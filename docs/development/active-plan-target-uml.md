@@ -4,7 +4,7 @@
 
 > **时间视点**：当前有效活跃计划按依赖顺序完成后的合并目标。当前事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> **状态边界（2026-12-02）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及已获用户认可的跨批修订。H6 replacement exact design已起草，H6-CRITIC-01/02已关闭，用户批准仍PENDING；日志方向为组件各自有logger并汇入Kermit，Kermit兼容性及持久化/UI/IPC/顺序/sink处理仍未核实或决定；插件内部JVM/native回调logger拆分只是建议。用户已将H6暂置并要求先做日志：下图保留H6为长期目标，不表示H6仍在当前执行范围；日志工作完成后，须由用户明确要求才恢复H6。production source/AIDL/AVD/真机仍NOT_RUN。H1–H5进程内runtime已实现，但部分业务目标仅作迁移基线；`diagnostic-v1`仍是唯一production runtime；本图不代表replacement source、Android `IRunHost`/PFD、App UID/Shizuku进程、AVD或真机通过。
+> **状态边界（2026-12-02）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及已获用户认可的跨批修订。H6 replacement exact design已起草，H6-CRITIC-01/02已关闭，用户批准仍PENDING；用户已认可[Log4j2应用日志系统目标](../../tools/engineering/openspec/changes/logging-runtime/design.md#logging-library-migration-draft)并授权开始实施，最终完全删除LogHub；具体机制和产品验证仍待门禁。App Log4j2是唯一产品日志中枢；其它进程只做本地接入/快照/transport；v2实际部署与必要IPC后续细化，不阻断当前LogHub删除。用户已将H6暂置并要求先做日志：下图保留H6为长期目标，不表示H6仍在当前执行范围；日志完成后，须由用户明确要求才恢复H6。production source/AIDL/AVD/真机仍NOT_RUN。H1–H5进程内runtime已实现，但部分业务目标仅作迁移基线；`diagnostic-v1`仍是唯一production runtime；本图不代表replacement source、Android `IRunHost`/PFD、App UID/Shizuku进程、AVD或真机通过。
 
 ## 1. 最终目标
 
@@ -30,6 +30,25 @@ flowchart LR
 ```
 
 目标不变量：Host拥有任务入口、catalog/source flow与modal容器；Consumer拥有完整Compose运行页，可通过Host组合Provider/Middleware UI，不自行枚举Provider。用户可选择的外部Provider由单个factory创建同一session，在Load Configuration显示其Compose UI并由Host触发produce；Host existing/import是直接入口；所有package source都提供交互UI，未来Host/KSP实际生成的内部入口才可省UI，package不自报来源类别。Provider对Document或受管Artifact输出负责；Tool无UI。SDK/Host-owned source point发现Provider；KSP从单个Q中带slot标记的ref字段生成含精确type/kind、required/optional和domain的source-slot descriptors，Host只匹配兼容source。Load Configuration按generated source-slot identity分别完成选择/产出，临时映射交Consumer assembler，组装后的唯一run输入root `Q`仍是ref/options权威，refs由KSP collector提取，Host不复制列表。Provider生产、提取、下载与发布在Run之前完成；source UI只得到Host持有的child Tool OperationExecutor，不能直接dispatch或启动Consumer root Operation；Run只组装、校验、冻结已完成refs和options，不调用Provider。worker在单参数调用前由生成binder预解码并注入Document。需要耐久结构化配置的type owner贡献repository，可显式选择SDK简单默认实现；Host以一次stage发布不可变bytes、common envelope、opaque repository metadata；preferred仍由独立的selection CAS维护，失败零发布。Provider Artifact经Host ArtifactManager流式ingest后才取得ref。43284当前build-time `.incbin` KO仍嵌在native，Host不冻结为外部ArtifactRef；仅未来单独批准外部KO选择迁移使用ArtifactRef/file ref，均不强制ByteArray/Document。UI插件代码在主进程，攻击/native在worker；UI session与已接受run的lease独立。`IRunHost.prepare`保留物理意义；H6细化见Host exact design §9，具名未知、独立审查、批准与真机判据仍保持原门。
+
+### 应用日志目标结构
+
+```mermaid
+flowchart LR
+  APP[App UI / extractor / attack component loggers] --> CENTER[App Log4j2: one product receipt and fan-out]
+  NATIVE[Native callback primary / FD retained] --> REMOTE[Worker Log4j2: local snapshot and transport]
+  WORKER[Worker component loggers] --> REMOTE
+  REMOTE --> WIRE[Source-complete transport]
+  WIRE --> CENTER
+  CENTER --> UI[UI view]
+  CENTER --> PRIVATE[Private file and stable share prefix]
+  CENTER --> MEDIA[Optional MediaStore]
+  CENTER --> LOGCAT[Logcat]
+  RUN[Typed execution session: admission / cancel / report] -. optional run identity .-> APP
+  RUN -. optional run identity .-> WORKER
+```
+
+App中央与四个输出各自无固定容量积压；App接受事件的顺序决定分发顺序，各输出完成时刻可不同。执行会话单独拥有run准入、lease、取消和typed结果。v2的`PluginContext.logs`在真实部署时由Host接入所在进程的Log4j2链；其UI、提取器与攻击日志不能默认都带run身份。该后续不阻断当前LogHub删除；当前图是目标，不表示生产接线或设备验收通过。
 
 ## 2. 43499输入到运行
 
@@ -85,7 +104,7 @@ flowchart LR
   AUDIT[Cross-plan supersession audit]
   SDK[Replace SDK business contracts]
   STORE[Replace configuration semantics]
-  LOG[Select logging library + adapter design]
+  LOG[Log4j2 app log center; remove LogHub]
   H6[Redesign H6 control and product terminal]
   CUT[Android Diagnose production cutover]
   REAL[43499 / 43284 / 98260 / Custom]
@@ -120,4 +139,4 @@ sequenceDiagram
   Freeze-->>Host: terminal or abrupt UNKNOWN disposition
 ```
 
-`RunTransport`只承载控制、typed decision、phase/progress与唯一terminal；配置文件经PFD，日志目标为各组件独立logger汇入Kermit。插件内部JVM/native回调logger拆分仍是建议；Kermit兼容性、日志处理及下游持久化/UI/IPC/顺序/sink均未验证或决定。decision上限与v2 AIDL数值仍是H6具名未知；物理`IRunHost.prepare`与插件业务source准备不同。
+`RunTransport`只承载控制、typed decision、phase/progress与唯一terminal；配置文件经PFD。日志使用已定的Log4j2，App链为唯一产品收集与分发权威，run身份只是可选筛选；其它进程只做本地接入和transport，native callback为主、FD保留。中央及UI/private/可选MediaStore/Logcat各自无固定容量积压；固定配置拓扑和具体队列仍需适用验证。v2真实部署与必要IPC在对应caller出现后细化，不借H6预造wire，也不阻断当前LogHub删除。decision上限与v2 AIDL数值仍是H6具名未知；物理`IRunHost.prepare`与插件业务source准备不同。

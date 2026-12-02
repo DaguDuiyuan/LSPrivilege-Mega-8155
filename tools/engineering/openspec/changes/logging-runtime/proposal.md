@@ -2,15 +2,15 @@
 
 日志v3、LogConnector与自动导出验收。完整迁入的有效设计/范围与验收正文；不是新增实施批。原批准/历史结果按原Beads记录，工具工件齐备不代表实现或门禁通过。
 
-2026-11-28用户纠正未来插件化日志不再继续升级自研LogHub，而应采用成熟logging library承接日志入口。现有v3/LogConnector仍是当前源码事实和功能回归基线；本文原自研拓扑不再是未来框架目标。2026-12-02用户方向为不同组件各自有logger并统一汇入Kermit；插件内部拆分JVM logger与专供native回调的logger只是建议。Kermit兼容性未验证；持久化、UI、IPC、顺序和sink处理未定。此前App Diagnose纵向spike已不再是当前已定实施范围，也未批准生产实施。详见[组件logger与Kermit汇入裁定](design.md#logging-library-migration-draft)。
+2026-11-28用户纠正未来插件化日志不得继续升级自研LogHub。2026-12-02用户认可自上而下的[Log4j2应用日志系统设计](design.md#logging-library-migration-draft)并授权开始实施：Log4j2是已定框架，最终完全删除LogHub；核心攻击、提取器、UI和插件等组件各有logger；App Log4j2是唯一产品日志中枢，收集run和非run事件并按App接收顺序分发至UI、private、可选MediaStore和Logcat独立输出；其它进程仅用Log4j2做本地接入/快照/transport。native callback为主要路径，FD保留；typed执行独立。中央及各sink无固定容量积压，但队列实现待证。v2实际App生产接线属于部署后续，不阻断当前LogHub删除。现有v3/LogConnector及GLLOG2、commitId、barrier是当前事实与回归来源，不自动成为新合同；单份应用文件仍是待测建议。各生产批保留原设计审查、适用验证与真机门，不因目标认可标为PASS。
 
 ## What Changes
 
-本次只改变旧计划的管理载体，不改变原产品内容、批准、任务依赖或门禁。当前承诺、非目标、候选与后继触发见同目录design；旧纯Markdown计划只保留历史。
+旧计划迁移沿革保留；本次按产品结果、事件和进程边界、职责、最小机制、实施批次的顺序修订目标设计。A设计与可行性、B执行/日志职责分离、C单一日志链切换并删除LogHub、D待v2部署后接线的依赖及停止条件见同目录design；旧纯Markdown计划只保留历史。
 
 ## Capabilities
 
-迁移既有设计/需求，无新增行为delta；skip_specs=true。尚未细化的需求不补造spec。
+历史迁移部分无新增行为delta；原 `skip_specs=true` 仅描述该迁移。后继目标结构已获用户认可；跨run与非run的应用级日志、独立sink输出、日志与typed结果分离是新增目标，生产实现和门禁仍未完成。后继公共spec按实际生产批次与真实消费者同步，不把历史v3语法直接复制为新合同。
 
 ## Impact
 

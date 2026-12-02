@@ -729,6 +729,7 @@ tasks.named("preBuild") {
 
 
 dependencies {
+    implementation(project(":logging-runtime"))
     implementation(project(":plugin:api"))
     implementation(project(":plugin:core"))
     implementation("androidx.activity:activity-compose:1.13.0")

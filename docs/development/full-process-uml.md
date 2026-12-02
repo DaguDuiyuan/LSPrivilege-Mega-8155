@@ -4,7 +4,7 @@
 
 > **时间视点**：当前工作树；只描述源码中已经存在的结构与行为。活跃计划完成后的目标见[活跃计划最终目标全局 UML](active-plan-target-uml.md#global-active-plan-target-view)。两份图回答不同问题，不互相替代。
 >
-> **当前截面（2026-12-02）**：`BXP3-B1` production source 已进入工作树，但完整 V1 与具名 ARM64 真机门尚未全部关闭。SDK-R1 H3–H5 replacement source 已按已批准合同落入工作树，独立代码复审已关闭定点 finding；本批适用 JVM/API/KSP/UI ABI 门已通过，尚未提交且尚未接入 App production。`:plugin:api` 现提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:plugin:core` 静态准入 Consumer、interactive configurationSource、configurationRepository 及 Operation descriptor；`:plugin:operation-ksp` 生成 slot descriptor、typed encoder/binder、递归 ref collector/guard/hydrator 与 dispatcher；`:plugin:ui-api` 提供 Consumer options/modal 与单 session interactive source UI；`:plugin:host` 的 H1/H2 基础结构保留，H3 管理 Consumer/source UI session 和 existing/import/fork，H4 管理 type-owner repository admission、staged configuration storage/catalog 与 ArtifactManager，H5 从 Consumer Q 校验、冻结精确 refs 和文件闭包，在独立 RunSession 中由 type-owner decoder 预解码后执行 Operation。新测试覆盖生成链与合同 seam，但 Host package UI→RunCoordinator 的完整真实运行尚未作为本批门禁。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。H6 Android `IRunHost`/AIDL/PFD 切换、Diagnose v2 迁移、真实攻击 backend、AVD 与真机门均未实现或未运行。
+> **当前截面（2026-12-02）**：`BXP3-B1` production source 已进入工作树，但完整 V1 与具名 ARM64 真机门尚未全部关闭。SDK-R1 H3–H5 replacement source 已按已批准合同落入工作树，独立代码复审已关闭定点 finding；本批适用 JVM/API/KSP/UI ABI 门已通过，尚未提交且尚未接入 App production。`:plugin:api` 现提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:plugin:core` 静态准入 Consumer、interactive configurationSource、configurationRepository 及 Operation descriptor；`:plugin:operation-ksp` 生成 slot descriptor、typed encoder/binder、递归 ref collector/guard/hydrator 与 dispatcher；`:plugin:ui-api` 提供 Consumer options/modal 与单 session interactive source UI；`:plugin:host` 的 H1/H2 基础结构保留，H3 管理 Consumer/source UI session 和 existing/import/fork，H4 管理 type-owner repository admission、staged configuration storage/catalog 与 ArtifactManager，H5 从 Consumer Q 校验、冻结精确 refs 和文件闭包，在独立 RunSession 中由 type-owner decoder 预解码后执行 Operation。新测试覆盖生成链与合同 seam，但 Host package UI→RunCoordinator 的完整真实运行尚未作为本批门禁。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。新增 `:logging-runtime` KMP Android/JVM 模块，App 仅有 Gradle implementation 依赖；模块提供 Log4j2 明确字段快照入口和有限 admission/drain timeout，默认链为 CENTRAL_ASYNC→HOST_CONSOLE_QUEUE→HOST_CONSOLE；各 AsyncAppender 使用无固定配置容量的 LinkedBlockingQueue。stop 先验证接收 marker 到达 terminal outputs，再请求 Log4j context/appender shutdown；成功还要求 context 与已注册 appenders 的 `isStopped` 状态可见。Batch A 受控 JVM 测试在正常 drain、sink failure shutdown 与 blocked timeout retry 后观察到实际 dispatcher worker 已退出；测试侧反射不构成生产保证，Android runtime/真机仍 NOT_RUN。真实 runtime 多 sink、失败隔离、level filtering、排空与 timeout 测试已通过，尚未接 App 生产调用者，旧 `LogHub` 仍是当前产品日志链。H6 Android `IRunHost`/AIDL/PFD 切换、Diagnose v2 迁移、真实攻击 backend、AVD 与真机门均未实现或未运行。
 >
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-02 当前截面。
 
@@ -36,6 +36,7 @@ flowchart TB
     TESTKIT[":plugin:testkit jvmSharedMain\nmetadata/archive / lifecycle / fake RUN_SESSION / classloader / Compose fixtures\nSDK contract tests only; no production Host"]
     HOSTV2[":plugin:host jvmSharedMain + Android/JVM loaders\nH1 install / scan / selection / dependency PluginSet\nH2 ExtensionArea / scoped services / persistent state\nH3 Consumer/source Compose sessions + direct input/fork paths\nH4 type-owner repositories / staged storage / catalog / ArtifactManager\nH5 Consumer Q freeze / exact closure / RunSession + decoder + registry"]
     DIAG[":plugin:packages:diagnose\nKotlin + JNA + private native source"]
+    LOGRT[":logging-runtime\nKMP Android/JVM · Log4j2 API/Core\nimmutable event fields · finite stop"]
     ZIP["verified builtin\n.glplugin.zip\nARM64 / one BACKEND component"]
     DIAG --> ZIP
     API -. compileOnly ABI .-> DIAG
@@ -52,6 +53,8 @@ flowchart TB
     TESTKIT -. package fixtures .-> HOSTV2
     SCHEMA -. generated resource .-> COREV2
   end
+
+  MAIN -. "Gradle implementation dependency only; no production caller" .-> LOGRT
 
   subgraph H5LOCAL["H5 JVM进程内 HOST fixture；尚非App production"]
     direction LR

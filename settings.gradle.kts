@@ -32,6 +32,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "GhostLock"
 include(":app")
+include(":logging-runtime")
 include(":plugin:api")
 include(":plugin:operation-ksp")
 include(":plugin:core")

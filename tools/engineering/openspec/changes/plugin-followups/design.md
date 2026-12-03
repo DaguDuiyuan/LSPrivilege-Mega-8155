@@ -1,5 +1,7 @@
 # 由真实consumer触发的插件后继需求
 
+> **用户强制裁定（2026-12-02 America/Toronto）**：取代下文仍称候选 backend、profile、native fixture 与门禁继续保留在 App 目录的当前时态表述。用户明确要求以只读备份 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（基线 `23247e414d3b811ea9668ff366396a235a5f43d4`）为参考，直接从 App 删除本次列明的残留，并跳过独立审查和构建/测试。代价已知：当前产品或门禁可能无法构建/运行。删除不表示插件迁移完成、backend 已支持/可选择或历史验证仍有效；后续由 `gl-aww` 按用户授权从备份/上游重建并恢复适用门禁。历史基线和门禁结论不改写。
+
 > **取代通知（2026-11-28）**：`gl-9lz`“profile可独立于攻击代码分发、只匹配所属Consumer、导入/提取/包内数据进入统一选择视图”的产品需求保留；其旧exact design、决策05以及2026-11-26所写Host `ConfigurationManager` typed-Document目标均已被当前[P-BACKEND-X-002修订](../plugin-architecture/design.md#current-requirements-ledger)取代。后续按IntelliJ-style dependency/extension/service、Consumer-owned Middleware point、configuration type owner repository与file authority重新细化；原证据只作历史输入。
 
 ## Context and scope
@@ -9,6 +11,16 @@
 来源：`043fdf6a:tools/engineering/.beads/issues.jsonl`；保留语义代号和原锚点。本文中的历史进度/门结果文字仅是其具名输入的沿革，当前状态从proposal列出的Beads读取。旧机制由正文已注明的后继差异取代；基线不重新授权实施。
 
 ## Decisions
+
+<a id="record-app-plugin-residue-removal"></a>
+
+## App 插件残留移除与恢复任务：gl-aww
+
+2026-12-02 用户要求从 App 删除本次明确列出的旧 backend/native、profile、转换器、Lua、caller-zero UI 与测试夹具残留。`app/src/test/resources/plugin-probe-conformance/**`、probe golden 与 wire-shape golden 迁至 `tools/extract_rs` 单一 fixture owner，以维持 extractor 现有读取合同，不在 App 保留副本。当前插件共享 Host/RunHost/catalog/composition/selection 代码、`DiagnoseBackendUi.kt` 与 `DiagnoseJnaSmokeTest.kt` 保留。
+
+本次仅清除 App 目录残留，不实施插件包迁移、不重建真实 backend、不声明 profile consumer，也不宣称插件化完成。用户已知情要求跳过独立审查和所有构建/测试；可能导致产品或门禁无法构建/运行。后续恢复只由 `gl-aww` 跟踪，来源限用户指定备份或上游，并需在新的授权批次中按实际 owner/consumer 重新设计，再恢复适用门禁。当前受影响构建/测试状态为 `NOT_RUN`，不能由本次文件删除推断 PASS。
+
+用户裁定及执行边界记录：Beads `gl-aww`；本节为本次范围与后续恢复入口，不改变真实 backend 的断开、support 或 device gate 判据。
 
 <a id="record-gl-2zi"></a>
 
@@ -54,8 +66,8 @@
 
 | 当前事实 | 物证 | 直接代价 |
 |---|---|---|
-| 85个HOCON profile/include仍位于App assets | `app/src/main/assets/kernel_profiles/**` | 上游只新增设备profile也必须重发、重装APK；profile owner错误地落在App分发物 |
-| runtime已无profile loader，只有caller-zero迁移残留 | `LegacyProfileConverter.kt`、`ValueModel.kt`无生产caller | assets既不能形成当前run输入，也不能证明未来backend能消费；继续堆文件只扩大假支持面 |
+| 85个HOCON profile/include此前仍位于App assets（本次裁定后已删除） | 基线 `23247e4` 的 `app/src/main/assets/kernel_profiles/**` | 上游只新增设备profile也必须重发、重装APK；本次删除不建立新 profile owner |
+| runtime此前已无profile loader，caller-zero迁移残留现已删除 | 基线 `23247e4` 的 `LegacyProfileConverter.kt`、`ValueModel.kt` | 旧资产不能形成当前run输入，也不能证明未来backend能消费；需按 `gl-aww` 从备份/上游重建，而非宣称迁移完成 |
 | 所有run仍强制携带单一`ProfileSnapshot(v3)` | `FrozenRunInput`、AIDL、`RunHostRequestModel`、`BackendFlowInput` | Diagnose不需要profile，却由`AndroidRunInputFreezer`每次生成`{"backend_key":"DIAGNOSE","schema_version":3}`假文件 |
 | format 1.0只接受一个`BACKEND`且必须有DEX | `PluginPackageManifest.normalized()` | 不能表达无代码、无native、`universal`的data-only provider |
 | builtin index只接受一个archive，catalog provenance只接受`BUILTIN_SEED` | `BuiltinPluginIndex`、`PluginCatalogSnapshot`、App asset producer | Diagnose和profile provider不能共同seed，用户也无法安装仅更新数据的包 |
@@ -540,7 +552,7 @@ GhostLock 本仓只保留 Maven consumer、backend/provider request、profile pr
 
 <!-- migrated-source: 043fdf6a Beads gl-2u2 description -->
 本节是迁入OpenSpec的现行设计/验收正文；Beads只保存执行状态、原批准和实际证据。历史来源仅作追溯。
-FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才接回registry/APK graph；保留真实目标设备门后才supported/selectable。对应批处理legacy native物理目录与有实际归属后的AES/HMAC；不复活旧43499 child。
+FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才接回registry/APK graph；保留真实目标设备门后才supported/selectable。2026-12-02用户裁定后，相关 legacy native 源码已从App删除；将来若重新批准须从指定备份/上游重建，并重新定义插件owner与consumer。不复活旧43499 child。
 原始来源（已归档/承接）：docs/archive/20261121-1301-backend-root-execution-unification-plan.md#p-backend-x-002-decision-03
 
 <!-- migrated-source: design gl-2u2 -->
@@ -553,7 +565,7 @@ FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才
 
 ##### P-BACKEND-NATIVE-001/批次01 43284-Glued carrier（未来独立 L 子计划）
 
-- native tree保持 `FREEZE_FUTURE_CANDIDATE`；独立 exact delta 只替换 bootstrap product hardcode→common script，root helper物理事务保留，同批完成不中断 root point。
+- 后继目标仍是 `FREEZE_FUTURE_CANDIDATE`；本节历史 exact delta 不再意味着对应 native tree 存在于 App。未来重建时才在新批准设计中重新定义 bootstrap/common-script 边界与root helper事务。
 
 
 
@@ -562,7 +574,7 @@ FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才
 ### 验收定义与原边界：gl-2u2
 
 <!-- migrated-source: acceptance_criteria gl-2u2 -->
-FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才接回registry/APK graph；保留真实目标设备门后才supported/selectable。对应批处理legacy native物理目录与有实际归属后的AES/HMAC；不复活旧43499 child。
+FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才接回registry/APK graph；保留真实目标设备门后才supported/selectable。2026-12-02用户裁定后，相关 legacy native 源码已从App删除；将来若重新批准须从指定备份/上游重建，并重新定义插件owner与consumer。不复活旧43499 child。
 
 批准/审核/实际结果：Beads `gl-2u2` notes；本段不维护实时勾选或新PASS。
 
@@ -572,7 +584,7 @@ FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才
 
 <!-- migrated-source: 043fdf6a Beads gl-2ot description -->
 本节是迁入OpenSpec的现行设计/验收正文；Beads只保存执行状态、原批准和实际证据。历史来源仅作追溯。
-FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才接回registry/APK graph；保留真实目标设备门后才supported/selectable。对应批处理legacy native物理目录与有实际归属后的AES/HMAC；不复活旧43499 child。
+FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才接回registry/APK graph；保留真实目标设备门后才supported/selectable。2026-12-02用户裁定后，相关 legacy native 源码已从App删除；将来若重新批准须从指定备份/上游重建，并重新定义插件owner与consumer。不复活旧43499 child。
 原始来源（已归档/承接）：docs/archive/20261121-1301-backend-root-execution-unification-plan.md#p-backend-x-002-decision-03
 
 <!-- migrated-source: design gl-2ot -->
@@ -585,7 +597,7 @@ FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才
 
 ##### P-BACKEND-NATIVE-002/批次01 98260 carrier（未来独立 L 子计划）
 
-- native tree保持 `FREEZE_FUTURE_CANDIDATE`；独立 exact delta 只替换 KSU product hardcode→common script，self-reentry/stage write/restore/park留在 executable。
+- 后继目标仍是 `FREEZE_FUTURE_CANDIDATE`；本节历史 exact delta 不再意味着对应 native tree 存在于 App。未来重建时才在新批准设计中重新定义 KSU/common-script 边界与 self-reentry/stage write/restore/park 行为。
 - 43499/43284 若未来重建 shared operation，按 P-DIAG-NATIVE-001/批次01 规则另立子计划；不复活旧 JNI。
 
 
@@ -595,7 +607,7 @@ FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才
 ### 验收定义与原边界：gl-2ot
 
 <!-- migrated-source: acceptance_criteria gl-2ot -->
-FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才接回registry/APK graph；保留真实目标设备门后才supported/selectable。对应批处理legacy native物理目录与有实际归属后的AES/HMAC；不复活旧43499 child。
+FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才接回registry/APK graph；保留真实目标设备门后才supported/selectable。2026-12-02用户裁定后，相关 legacy native 源码已从App删除；将来若重新批准须从指定备份/上游重建，并重新定义插件owner与consumer。不复活旧43499 child。
 
 批准/审核/实际结果：Beads `gl-2ot` notes；本段不维护实时勾选或新PASS。
 
@@ -605,7 +617,7 @@ FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才
 
 <!-- migrated-source: 043fdf6a Beads gl-m0f description -->
 本节是迁入OpenSpec的现行设计/验收正文；Beads只保存执行状态、原批准和实际证据。历史来源仅作追溯。
-FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才接回registry/APK graph；保留真实目标设备门后才supported/selectable。对应批处理legacy native物理目录与有实际归属后的AES/HMAC；不复活旧43499 child。
+FREEZE_FUTURE_CANDIDATE：未排期，待用户重新批准新L级exact计划才接回registry/APK graph；保留真实目标设备门后才supported/selectable。2026-12-02用户裁定后，相关 legacy native 源码已从App删除；将来若重新批准须从指定备份/上游重建，并重新定义插件owner与consumer。不复活旧43499 child。
 原始来源（已归档/承接）：docs/archive/20261121-1301-backend-root-execution-unification-plan.md#p-backend-x-002-decision-03
 
 <!-- migrated-source: design gl-m0f -->

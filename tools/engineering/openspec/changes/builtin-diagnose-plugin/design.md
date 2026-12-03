@@ -1,5 +1,7 @@
 # BXP3-B1 builtin Diagnose vertical
 
+> **用户强制裁定（2026-12-02 America/Toronto）**：本设计其余章节中称 legacy 43499/43284/98260 native source、common AES/HMAC source、profile 与 fixture 当前仍物理位于 App 的描述，仅反映设计基线，不再是当前树事实。用户指定从只读备份 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（`23247e414d3b811ea9668ff366396a235a5f43d4`）参考并直接从 App 删除所列残留，跳过独立审查与构建/测试；已知当前产品/门禁可能无法构建或运行。删除不是插件迁移完成或真实 backend 支持证据。后续重建由 `gl-aww` 跟踪，须来自备份/上游并经新的授权批次设计与恢复门禁。
+
 > **2026-11-28后继边界**：BXP3-B1证明并保留`.glplugin.zip`、插件Kotlin/JNA/native owner及现有App UID/Shizuku carrier的当前实现基线；其format-1 `BackendDefinition/Flow`、旧request/result/log callback和Diagnose专用装配不是未来目标。未来Diagnose迁移为普通builtin attack Consumer，统一使用configuration repository、OperationRegistry、Host Payload/Finish、RunTransport、RunAttempt和日志adapter；该后继尚未获批准，当前`diagnostic-v1`仍是production truth。
 
 ## Context and scope
@@ -512,7 +514,7 @@ App域workspace位于app-private目录；Shizuku域沿现有owner使用shell-own
 | physical arm64 device | 同一具名ARM64真机、同一current-tree app/test APK分别执行App域和Shizuku域正常Diagnose；各域记录APK SHA-256、plugin semantic content root、manifest逐文件DEX／ELF SHA-256、ABI/page size、PID序列、maps、typed result及destroy后的business binder death／PID absence，不记录或要求整包ZIP SHA-256 | 两域都必须各自证明catalog→PFD→DCL→plugin-owned JNA/private DSO→close/destroy→physical death；两个DSO只来自本run extracted path且下一run PID不同。Shizuku不可用时该域与B1-V3／B1总关闭保持`NOT_RUN`／open，不以App域代替，也不新增callback/watchdog；只证明Diagnose，不证明root product | Beads `gl-xme`（原运行记录保留于gl-dek notes） |
 | deferred matrix | external import trust、provider/profile独立更新、Custom/raw memory、ARMv7/x86/x86_64、Desktop、43499/43284/98260 | 本批不得执行假fixture并宣称支持；各自在后继真实consumer批补门 | Beads 后续任务：`gl-dt8/gl-9lz/gl-tz3/gl-75t/gl-m0f/gl-2u2/gl-2ot`；仅在对应真实consumer批执行，未细化项保持后续范围 |
 
-`:app`本批目标态“零native owner”严格指active build/runtime：没有App-owned C/C++ task/input、JNA/JNI dependency、project DSO或普通APK native entry；root `nativeTestHost`和package leaf CMake仍可存在，不因此把Host重新定义为native owner。当前已断图的43499／43284／98260 source仍物理位于legacy `app/src/main/cpp/backends/`，以及caller-zero AES/HMAC source仍位于legacy common目录；B1不编译它们，也不把大规模物理搬迁偷渡进Diagnose vertical，但这项目录债必须由各真实backend plugin批迁走，故本批不得宣称“repository内所有native source都已离开app目录”。JNA第三方bytecode内部调用`System.loadLibrary`不是Host source调用，但必须只在plugin classloader／nativeSearchPath内成功；缺库、错ABI和APK fallback负例都要失败。
+`:app`本批目标态“零native owner”严格指active build/runtime：没有App-owned C/C++ task/input、JNA/JNI dependency、project DSO或普通APK native entry。原设计称 root `nativeTestHost`及legacy App native tree仍存在，是基线事实；2026-12-02起 43499／43284／98260 source、caller-zero AES/HMAC common source及其门禁源码已按用户裁定从App删除。B1未迁移/重建这些候选；当前文件缺席不代表插件owner、迁移或真机支持完成，后续由 `gl-aww` 重建。JNA第三方bytecode内部调用`System.loadLibrary`不是Host source调用，但必须只在plugin classloader／nativeSearchPath内成功；缺库、错ABI和APK fallback负例都要失败。
 
 设备证据必须同时记录source checkout、APK SHA-256、plugin semantic content root、manifest逐文件DEX／ELF SHA-256和PID；整包ZIP SHA-256不是证据项。“assemble成功”“service stop”“unbind返回”或“terminal收到”均不能替代物理process death。App与Shizuku是B1已经承诺的两个execution domain，V3必须在同一具名ARM64真机逐域关闭；若设备上Shizuku尚不可用，则Shizuku行、B1-V3和B1总关闭继续`NOT_RUN`／open，除非用户以后明确把production scope改成App-only并重新处理该实质范围变更。这里仍只依赖Shizuku `daemon(false)`合同，不增加callback-death owner或watchdog。因本批不改真实攻击primitive，不要求root exploit成功判据，但DCL／plugin-owned native与process lifecycle本身是设备依赖行为，必须有上述双域真机证据后才能关闭B1-V3。
 

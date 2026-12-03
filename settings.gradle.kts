@@ -32,11 +32,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "GhostLock"
 include(":androidApp")
-include(":logging-runtime")
 include(":shared")
 include(":plugin-devel:api")
 include(":plugin-devel:operation-ksp")
-include(":plugin:host")
 include(":plugin-devel:ui-api")
 include(":tools:tests:host-fixture")
 include(":tools:tests:testkit")

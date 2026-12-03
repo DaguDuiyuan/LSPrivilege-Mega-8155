@@ -17,10 +17,10 @@
 ## 仓库模块
 
 - `androidApp/` 放 Android 应用入口、manifest、launcher 资源、AIDL 与 Android RunHost transport endpoint。
-- `shared/` 放共享 KMP runtime、Android UI 与应用组装源码；Kotlin 包名仍为 `com.ghostlock.app`。
+- `shared/` 按 Kotlin source set 承载 KMP runtime、Android UI 与应用组装、plugin Host runtime 和 Log4j runtime；Kotlin 包名仍为 `com.ghostlock.app`。
 - `plugin-devel/` 放 plugin API、KSP 工具、共享 UI API 与 package Gradle plugin build。
-- `bundled-plugins/` 放 APK 内置 production plugin；`plugin/host/` 保留为隔离的 Host 测试模块。
-- `tools/tests/` 放测试 fixture 与 host 工具；`logging-runtime/` 仍是独立 KMP 模块。
+- `bundled-plugins/` 放 APK 内置 production plugin。
+- `tools/tests/` 放共享测试 fixture 与 host 支撑代码。
 
 明确标记为**需要 Shizuku**的固件通过 shell UserService 执行。先使用 ADB 启动 Shizuku，再点击顶部支持状态区域授权；其余固件沿用应用内执行路径。
 

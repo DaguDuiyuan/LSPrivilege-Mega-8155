@@ -2164,7 +2164,7 @@ def architecture_violations(repo: Path) -> list[str]:
                 line = app_build_text.count("\n", 0, match.start()) + 1
                 violations.append(f"plugin-owner-boundary|androidApp/build.gradle.kts:{line}|{token}")
 
-    plugin_source_roots = (repo / "plugin-devel", repo / "bundled-plugins", repo / "plugin")
+    plugin_source_roots = (repo / "plugin-devel", repo / "bundled-plugins")
     for plugin_source_root in plugin_source_roots:
         if not plugin_source_root.is_dir():
             continue
@@ -2383,9 +2383,8 @@ def architecture_violations(repo: Path) -> list[str]:
         ("external-fun", re.compile(r"\bexternal\s+fun\b")),
         ("System.load", re.compile(r"\bSystem\s*\.\s*load(?:Library)?\s*\(")),
     )
-    contract_paths = kotlin_source_paths(repo)
-    contract_paths += sorted((repo / "androidApp/src/test/kotlin").rglob("*.kt"))
-    contract_paths += sorted((repo / "androidApp/src/androidTest/kotlin").rglob("*.kt"))
+    contract_paths = sorted((repo / "shared/src").rglob("*.kt"))
+    contract_paths += sorted((repo / "androidApp/src").rglob("*.kt"))
     contract_paths += sorted((repo / "androidApp/src/main/aidl").rglob("*.aidl"))
     contract_paths += [
         repo / "androidApp/src/main/AndroidManifest.xml",

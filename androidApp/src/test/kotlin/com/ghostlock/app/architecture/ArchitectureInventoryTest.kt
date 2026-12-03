@@ -49,7 +49,7 @@ internal object D0ToolTestSupport {
             "--repo",
             repo.toString(),
             "--fixtures",
-            repo.resolve("app/src/test/resources/architecture").toString(),
+            repo.resolve("androidApp/src/test/resources/architecture").toString(),
             "--section",
             section,
         )

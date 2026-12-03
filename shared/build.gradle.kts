@@ -2,6 +2,7 @@ plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("com.android.kotlin.multiplatform.library")
     id("org.jetbrains.kotlin.plugin.serialization")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 val pluginV2SchemaSource = rootProject.file(
@@ -46,6 +47,34 @@ kotlin {
         val jvmSharedMain = getByName("jvmSharedMain") {
             dependencies {
                 api(project(":plugin-devel:api"))
+                api(project(":plugin-devel:ui-api"))
+                implementation("org.apache.logging.log4j:log4j-api:2.26.1")
+                api("org.apache.logging.log4j:log4j-core:2.26.1")
+                implementation("androidx.compose.runtime:runtime:1.12.1")
+                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+                implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
+                implementation(kotlin("reflect"))
+            }
+        }
+        getByName("jvmTest") {
+            dependencies {
+                implementation(project(":tools:tests:testkit"))
+                implementation(project(":tools:tests:host-fixture"))
+                implementation(kotlin("test"))
+                implementation("org.apache.logging.log4j:log4j-core:2.26.1")
+                implementation("junit:junit:4.13.2")
+            }
+        }
+        getByName("androidHostTest") {
+            dependencies {
+                implementation(kotlin("test"))
+            }
+        }
+        getByName("androidDeviceTest") {
+            dependencies {
+                implementation("androidx.test:runner:1.7.0")
+                implementation("androidx.test.ext:junit:1.3.0")
+                implementation("org.apache.logging.log4j:log4j-core:2.26.1")
             }
         }
         getByName("androidMain") {
@@ -95,4 +124,16 @@ kotlin {
 
 tasks.named<Test>("jvmTest") {
     systemProperty("ghostlock.plugin.v2.schema.source", pluginV2SchemaSource.absolutePath)
+}
+
+evaluationDependsOn(":tools:tests:host-fixture")
+val hostFixtureJar = project(":tools:tests:host-fixture").tasks.named<Jar>("jar")
+
+tasks.named<Test>("jvmTest") {
+    dependsOn(hostFixtureJar)
+    systemProperty("ghostlock.host.fixture.jar", hostFixtureJar.get().archiveFile.get().asFile.absolutePath)
+}
+
+tasks.named("check") {
+    dependsOn(tasks.named("compileAndroidMain"))
 }

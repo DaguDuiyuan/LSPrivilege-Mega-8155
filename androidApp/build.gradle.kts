@@ -732,7 +732,6 @@ tasks.named("preBuild") {
 
 
 dependencies {
-    implementation(project(":logging-runtime"))
     implementation(project(":shared"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.foundation:foundation:1.12.1")
@@ -783,5 +782,4 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("org.apache.logging.log4j:log4j-core:2.26.1")
-    androidTestImplementation(project(":plugin:host"))
 }

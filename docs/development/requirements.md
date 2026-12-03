@@ -2,7 +2,7 @@
 
 <a id="legacy-requirement-identifiers"></a>
 
-> **旧号兼容说明（2026-11-05）**：本文件是带确定性标记的历史重建登记，F/I/Q/U 号只在此表解释；不是新的当前承诺基线。下文原“效力”及旧 MASTER 章节描述保留为重建沿革，不推翻现行用户裁定和活动计划。缺失/推断项、未决状态不因整理而获批；新需求用所属活动计划根号，旧号不重用、不补造含义。现行入口见 [MASTER](documentation-standards.md#work-identifiers)。
+> **旧号兼容说明（2026-11-05）**：本文件是带确定性标记的历史重建登记，F/I/Q/U 号只在此表解释；不是新的当前承诺基线。下文原“效力”及旧 MASTER 章节描述保留为重建沿革，不推翻现行用户裁定和活动计划。缺失/推断项、未决状态不因整理而获批；新需求用所属活动计划根号，旧号不重用、不补造含义。本文件不构成现行规划权威：设计以 OpenSpec 为准，执行任务、依赖与进度以 Beads 为准，详见[规划分工](documentation-standards.md#planning-tool-authority)及[日常命令](development-environment.md#planning-tools)。
 
 > **重建声明（2026-10-07）**：本文件原版在 **2026-10-07 22:44** 的写操作事故中**被截断且不可恢复**（未跟踪文件 ⇒ git 无对象、无副本、本机 TM 快照时点更早；取证见 `docs/analysis/incident-20261007-agents-requirements-revert.md`）。以下内容**尽力重建**：
 >
@@ -10,7 +10,7 @@
 > - **确定性标注**：**[确定]**（有物证：残片或显式引用）｜**[推断]**（由引用反推，措辞可能与原版不同）｜**[缺失]**（原文不可恢复，**只保留编号行，不编造条文**）。
 > - **重建人/时间**：docs-uml，2026-10-07（task-71）。**请 Lead/用户核对补全；缺失项须重新编写后再批准。**
 >
-> **效力**：与守则冲突 ⇒ 以守则为准；与 `AGENTS.md`/`docs/plan/MASTER-PLAN.md` 内的需求性条款冲突 ⇒ 以本文件为准（那些条款视为副本，待同步）。
+> **效力（历史原文）**：本条保留事故后重建登记时的历史表述，不授予本文件高于 `AGENTS.md`、OpenSpec 设计或 Beads 执行记录的现行优先级；本表只用于解释历史旧号。
 > **来源**：本会话用户原话 + `AGENTS.md`（含用户裁决标注）+ `docs/plan/MASTER-PLAN.md`。
 > **编号占用注记**：本表号段已被占用（F1–F29 · I1–I14 · Q1–Q10 · U1–U7），**新增需求不得复用**；新编号从下一可用号开始。
 
@@ -65,8 +65,7 @@
 
 - 守则：`docs/development/软件工程守则.md`（最高思想）
 - 流程条款与用户裁决副本：`AGENTS.md`（含「最高思想与质疑义务」「代码修改流程」「设计与规划审查岗 design-critic」「验证门槛」各节）
-- 进度与冻结清单：`docs/plan/MASTER-PLAN.md`（**§4 执行顺序与依赖** · **§7 风险与技术债**）
-- 活跃项与待裁决：`docs/plan/MASTER-PLAN.md`（**§1 目标与范围** · §2 阶段门）
-- 本轮规划：`docs/plan/MASTER-PLAN.md` · 经验条目：`docs/development/engineering-rules.md`
+- 设计目标、范围与承诺：OpenSpec proposal/design；执行进度、依赖与待处理任务：Beads。入口见[规划分工](documentation-standards.md#planning-tool-authority)。
+- 当前任务与设计查询命令（仓库根目录）：`npm --prefix tools/engineering run --silent bd -- list`、`npm --prefix tools/engineering run --silent bd -- show <id> --json --brief-deps`、`npm --prefix tools/engineering run --silent openspec -- list --json`；详见[Beads / OpenSpec 日常使用](development-environment.md#planning-tools)。经验条目：`docs/development/engineering-rules.md`
 - 架构自审查：`docs/analysis/top-down-architecture-20261007.md`
 - 事故归档：`docs/analysis/incident-20261007-agents-requirements-revert.md`

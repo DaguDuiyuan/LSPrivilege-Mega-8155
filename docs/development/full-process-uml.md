@@ -557,7 +557,7 @@ log	call	backend	stage	false	true	true	key	true	256
 | 件 | 位置 | 职责 |
 |---|---|---|
 | Kotlin | `app/` | 当前 App owner；旧 `profile-core/` module 已删除，下述能力草图不表示 current implementation |
-| Rust | `tools/extract_rs/` | boot.img / OTA → profile（`--format conf` / `json`） |
+| Rust | removed on 2026-12-02 | legacy boot.img / OTA profile extraction; no replacement currently |
 
 **Kotlin 能力契约（2026-10-14，接口已编译；backend 尚未接线）**：
 
@@ -1339,7 +1339,7 @@ Shizuku `remove=true` 后，客户端等待 binder-disconnected 回调及其所�
 
 ### 11.8 Diagnose plugin package build and legacy attack disconnection
 
-当前 Android native owner 是 `:plugin:packages:diagnose`，不是 App。该 module 的 package-owned CMake 从 `plugin/native-source/common` 编译私有 Diagnose DSO；release AAR、release runtime closure 与 JNA AAR 由唯一 `packageGlPlugin` producer 组合为 ARM64 `.glplugin.zip`，App 只通过 generated-assets consumer 把同一 archive 放入 debug/release APK。43499-Glued、43284-Glued、98260 的历史 native chunk 继续作为 source-only candidate 保留，不进入 Diagnose package 或 App production graph。
+当前 Android native owner 是 `:plugin:packages:diagnose`，不是 App。该 module 的 package-owned CMake 从 `plugin/native-source/common` 编译私有 Diagnose DSO；release AAR、release runtime closure 与 JNA AAR 由唯一 `packageGlPlugin` producer 组合为 ARM64 `.glplugin.zip`，App 只通过 generated-assets consumer 把同一 archive 放入 debug/release APK。2026-12-02 用户明确要求删除 App 中 43499-Glued、43284-Glued、98260 native source、旧 profile assets/converter 与 Rust extractor。plugin replacement 尚未实现；删除前基线见 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（`23247e414d3b811ea9668ff366396a235a5f43d4`）。
 
 仓库另有独立 included build `build-logic`，提供 `com.ghostlock.plugin-package` convention plugin。它面向后继 format-2 package module：每个待打包thin target只选择一个production KSP task；JVM与Android release有默认选择，KMP必须显式选择target task。构建只从该task的output provider读取generated extension fragment与operation descriptor，不扫描其它variant、test target或旧目录；selected KSP运行前先删除旧merged manifest/archive。随后把fragment合入作者descriptor指定的module，并核对plugin/module identity、同module `RUN_SESSION` service与operation descriptor resource的一一对应；作者手写operation surface、冲突、孤儿或身份漂移在打包前失败。合并完成后，它消费已准备好的单target package directory，以canonical v2 schema检查manifest字段形状，并验证目录安全、逐文件SHA-256与最终ZIP bytes，再产出普通`.glplugin.zip`及`glPluginElements` artifact。`:plugin:core`继续唯一拥有manifest跨字段semantic与semantic root；它现已实现Decision06 module/bean及Operation descriptor静态admission，并要求调用者从已验证module code root提供descriptor resource bytes。真实defined-class/protected namespace/implementation-interface/generated serializer及ELF bytes验证仍归后继Host admission/loader目标，不是当前owner。build logic不复制core权威，也不持有插件native实现，不进入任何runtime namespace。当前Diagnose仍使用下图既有format-1 inline producer；本批没有把v2 convention应用到Diagnose，也没有改变App builtin consumer。
 
@@ -1375,25 +1375,20 @@ flowchart LR
   ZIP --> ASSETS["App generateBuiltinPluginAssets"]
   ASSETS --> DEBUG["assembleDebug"]
   ASSETS --> RELEASE["assembleRelease"]
-  LEGACY["43499glued / 43284glued / 98260<br/>source-only"] -. no production edge .-> PACKAGE
 ```
 
-Host CTest 不复用 Android production CMake。root 只组合具名 module；`nativeTestContractsHost` 直接编译当前 common/Diagnose production source，`native-test-disposition.tsv` 约束所有已扫描 test/probe 的处置。excluded row 不是测试 PASS，inventory 尚未扫描 plugin 树的欠账也不由本图冒充关闭。
+Host CTest 不复用 Android production CMake。root 只组合具名 module；`nativeTestContractsHost` 直接编译当前 shared/Diagnose production source，`native-test-disposition.tsv` 约束当前 tools 下已扫描 test/probe 的处置。2026-12-02 用户明确要求删除 App legacy native tree 及其 43499 host task；此前 inventory 数量不可当作当前 source presence。
 
 ```mermaid
 flowchart LR
-  SOURCE["app legacy test/probe candidates + tools tests"] --> INVENTORY["verifyNativeTestInventory"]
+  SOURCE["current tools native test/probe candidates"] --> INVENTORY["verifyNativeTestInventory"]
   TSV["native-test-disposition.tsv<br/>machine authority"] --> INVENTORY
-  TSV --> C43499["43499glued/tests/CMakeLists.txt<br/>registration drift guard"]
   TSV --> CCONTRACT["tools/tests/CMakeLists.txt<br/>registration drift guard"]
-  INVENTORY --> T43499["nativeTest43499GluedHost"]
-  C43499 --> T43499
   INVENTORY --> TCONTRACT["nativeTestContractsHost"]
   CCONTRACT --> TCONTRACT
   PCOMMON["plugin/native-source/common"] --> TCONTRACT
   PDIAG["plugin/packages/diagnose/src/main/cpp"] --> TCONTRACT
   INVENTORY --> TAVB["avbcheck host task"]
-  T43499 --> HOST_GATE["root nativeTestHost"]
   TCONTRACT --> HOST_GATE
   TAVB --> HOST_GATE
   subgraph GATES["separately invoked gates"]
@@ -2652,7 +2647,7 @@ stateDiagram-v2
 
 ### 11.17 2026-11-08：当前 data 层边界与旧 43499 搬入代码清理
 
-本节描述 current production tree 的 `data/` 边界。§11.7 中的 HOCON、generic profile resolver、wire/route 与 Lua repository 只保留为 exec-glue 历史图，不再代表当前实现；本次没有改变内置 kernel profile 资产、extractor、冻结的 native backend source 或任何 Flow/RunHost 行为。
+本节描述 current production tree 的 `data/` 边界。§11.7 中的 HOCON、generic profile resolver、wire/route 与 Lua repository 只保留为 exec-glue 历史图，不再代表当前实现。2026-12-02 用户明确要求删除 App 旧 profile converter/assets、native backend source 与 Rust extractor；替代尚未实现，备份基线见 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app` (`23247e414d3b811ea9668ff366396a235a5f43d4`)。
 
 ~~~mermaid
 flowchart TB
@@ -2665,20 +2660,15 @@ flowchart TB
     DEVICE[data/device + privilege + diagnostics + update]
   end
 
-  subgraph MIGRATION[isolated legacy profile migration seam]
-    LEGACY[LegacyProfileConverter]
-    VALUE[ValueModel]
-    LEGACY --> VALUE
-  end
-
-  REMOVED[removed dead copied cluster<br/>HOCON loader + generic profile/resolver/exporter<br/>wire/route models + component placeholder<br/>Lua document repository]
+  REMOVED[removed dead copied cluster<br/>HOCON loader + generic profile/resolver/exporter<br/>wire/route models + component placeholder<br/>Lua document repository + legacy profile converter/model]
 
   APP --> SETTINGS
   APP --> BACKEND
   APP --> RUN
   APP --> DEVICE
   REMOVED -. no current production edge .- DATA
-  MIGRATION -. no current runtime caller .- APP
 ~~~
 
-`LegacyProfileConverter` 是 AGENTS §4 指定的唯一 v1/v2→v3 迁移点，因此本批保持源码与 package 不变；`ValueModel` 是它的直接模型依赖，同样保留。其余删除项在删除前没有 UI、Flow、RunHost、repository、Gradle task 或测试 caller，`com.typesafe:config` 也只服务已删除的 `HoconSupport`，因此依赖同批移除。若未来恢复某个需要系统内核偏移的真实 backend，应按该 backend 的 GLK profile 权威重新设计实际 consumer，而不是恢复这套无 owner 的 generic pipeline。
+2026-12-02 用户明确要求移除 `LegacyProfileConverter`、`ValueModel`、App profile fixtures/assets、旧 native source 与 Rust extractor。当前没有替代 profile authoring/import/extraction 实现；后续须从备份基线或上游重建。
+
+旧 converter 与 ValueModel 已按用户于 2026-12-02 的明确要求删除。后续恢复 profile 能力时，应由活跃 plugin/profile 设计确定新的唯一 owner 与实际 consumer，而不是恢复无 owner 的 generic pipeline。

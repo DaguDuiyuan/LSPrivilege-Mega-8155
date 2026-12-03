@@ -316,7 +316,7 @@ abstract class NativeTestHostSummaryTask : AllureReportTask() {
 
 /**
  * Proves that every current native test/probe candidate has one explicit
- * disposition and that the three host modules retain their frozen totals.
+ * disposition and that the host modules retain their frozen totals.
  */
 abstract class VerifyNativeTestInventoryTask : org.gradle.api.DefaultTask() {
     @get:org.gradle.api.tasks.Internal
@@ -430,13 +430,6 @@ val verifyNativeTestInventory = tasks.register<VerifyNativeTestInventoryTask>("v
     repoRoot.set(layout.projectDirectory)
     dispositionFile.set(layout.projectDirectory.file("tools/tests/native-test-disposition.tsv"))
     candidateFiles.from(
-        fileTree("app/src/main/cpp") {
-            include("**/*_test.c", "**/*_test.cc", "**/*_test.cpp")
-            include("**/test_*.c", "**/test_*.cc", "**/test_*.cpp")
-            include("backends/*/*_probe.c", "backends/*/*_probe.cpp")
-            include("backends/*/dev/*_probe.c", "backends/*/dev/*_probe.cpp")
-            include("backends/*/timer/*_probe.c", "backends/*/timer/*_probe.cpp")
-        },
         fileTree("tools") {
             include("**/*_test.c", "**/*_test.cc", "**/*_test.cpp")
             include("**/test_*.c", "**/test_*.cc", "**/test_*.cpp")
@@ -445,20 +438,15 @@ val verifyNativeTestInventory = tasks.register<VerifyNativeTestInventoryTask>("v
     )
     allowedRows.set(
         setOf(
-            "host-ctest\t43499glued\tnativeTest43499GluedHost",
             "host-ctest\tnative-contracts\tnativeTestContractsHost",
             "existing-host-ctest\tavbcheck\tavbcheck",
             "retired-orphan\tnone\tmissing-glk-log-owner",
-            "superseded-stale-api\tnone\tnativeTest43499GluedHost",
             "manual-linux-probe\tnone\tmanual-perf-policy-probe",
-            "manual-device-diagnostic\t98260\tdevice-gate-98260",
             "manual-diagnostic\tnone\tmanual-perf-task-probe",
-            "android-experiment-target\t98260\tdevice-gate-98260",
         ),
     )
     expectedHostCounts.set(
         mapOf(
-            "host-ctest:43499glued" to 27,
             "host-ctest:native-contracts" to 3,
             "existing-host-ctest:avbcheck" to 1,
         ),
@@ -481,28 +469,6 @@ val avbcheck = tasks.register<NativeHostCmakeTestTask>("avbcheck") {
     buildOptions.set(listOf("--parallel"))
     buildTargets.set(listOf("avbcheck-host", "avbcheck-tests"))
     ctestOptions.set(listOf("--output-on-failure"))
-    dependsOn(verifyNativeTestInventory)
-    outputs.upToDateWhen { false }
-}
-
-val nativeTest43499GluedHost = tasks.register<NativeHostCmakeTestTask>("nativeTest43499GluedHost") {
-    group = "verification"
-    description = "Builds and executes all host-compatible 43499-Glued CTests."
-    sourceDir.set(layout.projectDirectory.dir("app/src/main/cpp/backends/43499glued/tests"))
-    sourceInputs.from(
-        fileTree("app/src/main/cpp/backends/43499glued") {
-            include("**/*.c", "**/*.cc", "**/*.cpp", "**/*.h", "**/*.hpp", "**/CMakeLists.txt")
-        },
-        layout.projectDirectory.file("tools/tests/native-test-disposition.tsv"),
-    )
-    cmakeExecutable.set(glCmake)
-    ctestExecutable.set(glCtest)
-    ninjaExecutable.set(glNinja)
-    configureOptions.set(listOf("-G", "Ninja", "-DCMAKE_BUILD_TYPE=RelWithDebInfo"))
-    buildOptions.set(listOf("--parallel"))
-    buildTargets.set(emptyList())
-    ctestOptions.set(listOf("--output-on-failure"))
-    outputDir.set(layout.buildDirectory.dir("cmake/host-43499glued"))
     dependsOn(verifyNativeTestInventory)
     outputs.upToDateWhen { false }
 }
@@ -538,8 +504,8 @@ tasks.register<NativeTestHostSummaryTask>("nativeTestHost") {
     group = "verification"
     description = "Runs and reports the complete current-tree host-native aggregate with Allure."
     reportDirectory.set(layout.buildDirectory.dir("reports/allure/host-native"))
-    dependsOn(verifyNativeTestInventory, nativeTest43499GluedHost, nativeTestContractsHost, avbcheck)
-    expectedModules.set(listOf(nativeTest43499GluedHost.name, nativeTestContractsHost.name, avbcheck.name))
+    dependsOn(verifyNativeTestInventory, nativeTestContractsHost, avbcheck)
+    expectedModules.set(listOf(nativeTestContractsHost.name, avbcheck.name))
 }
 
 tasks.register("nativeBuildAndroid") {

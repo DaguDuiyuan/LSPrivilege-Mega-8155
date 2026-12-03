@@ -22,7 +22,7 @@ Linux 安装器面向 Ubuntu 24.04+、Debian 13+、Fedora 43+、openSUSE Tumblew
 |---|---|---|
 | 文档、设计、任务管理 | `planning` | Git、ripgrep、Python、Node、Beads、OpenSpec、Markdown lint |
 | Android 开发、host native 测试 | `android`（默认） | planning + C/C++、CMake/CTest、Ninja、JDK、Android SDK/NDK |
-| 还需要 retained Rust extractor | `full` | android + Rust/Cargo |
+
 
 不用预先安装 Python、Node、Java 或 Android Studio。安装器补齐所选任务的依赖；默认安装不包含模拟器镜像。
 
@@ -45,7 +45,7 @@ Windows 下，正式工作副本建议放在 WSL 的 Linux home，而不是 Wind
 
 ## 3. 安装并激活
 
-以下示例安装 `android`；只做文档时替换为 `planning`，需要 Rust 时替换为 `full`。
+以下示例安装 `android`；只做文档时替换为 `planning`。
 
 ### macOS / Linux
 
@@ -86,7 +86,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\engineering\inst
 source build/engineering/env-android.sh
 ```
 
-planning/full 分别使用 `env-planning.sh`、`env-full.sh`。这些文件位于忽略的 build 目录；安装器不修改你的 shell 启动文件。
+planning 使用 `env-planning.sh`。这些文件位于忽略的 build 目录；安装器不修改你的 shell 启动文件。
 
 <a id="android-setup"></a>
 
@@ -102,7 +102,7 @@ npm --prefix tools/engineering run --silent openspec -- --version
 
 三条命令应正常退出并显示版本。Beads/OpenSpec 的版本以[工程工具 package.json](../../tools/engineering/package.json)为准。
 
-### android / full 再检查
+### android 再检查
 
 ```sh
 java -version
@@ -119,7 +119,7 @@ ninja --version
 
 - 查任务、读设计：[Beads / OpenSpec 日常使用](#planning-tools)。
 - 编译或测试：按[工程规范中的适用门命令](engineering-standards.md#engineering-gate-commands)执行，不把所有门当成初始化步骤。
-- 配置模拟器、连接设备或使用 Rust：[可选配置](#optional-tools)。
+- 配置模拟器或连接设备：[可选配置](#optional-tools)。
 - 某一步失败：[常见问题](#environment-troubleshooting)。
 
 <a id="planning-tools"></a>
@@ -210,17 +210,6 @@ Linux 模拟器加速需要 KVM 权限；macOS 使用 Hypervisor.Framework。安
 
 真机先运行 `adb devices -l`，后续命令使用 `adb -s <SERIAL> ...`。Linux 可能需要 USB/udev 规则；WSL USB接入参考[Microsoft USB文档](https://learn.microsoft.com/windows/wsl/connect-usb)。原[真机门禁](engineering-standards.md#engineering-device-gate)不变，AVD不能替代其证据。
 
-### Rust extractor
-
-激活 full 档后：
-
-```sh
-rustc --version
-cargo --version
-```
-
-需要运行 extractor 测试时，进入 `tools/extract_rs` 再执行 `cargo test --release`。项目根目录没有 Cargo.toml。
-
 ### IDE 与已有 SDK
 
 IDE需要使用与激活脚本一致的 JDK 和 `GRADLE_USER_HOME`。安装器保留 `local.properties`；已有合法 `sdk.dir`时使用该 SDK，否则通过 `ANDROID_HOME`选择受管 SDK。NDK由模块的 `ndkVersion`选择，不写弃用的 `ndk.dir`。
@@ -284,11 +273,11 @@ IDE需要使用与激活脚本一致的 JDK 和 `GRADLE_USER_HOME`。安装器�
 | Android `clang/clang++`、`llvm-nm`、`llvm-objdump` | side-by-side NDK **30.0.16248370**，app/Diagnose `ndkVersion` | `ndk/<version>/toolchains/llvm/prebuilt/<host>/bin`；Android arm64-v8a交叉工具，不是host compiler |
 | host `cc/c++`、`clang/clang++`或`gcc/g++` | macOS CLT / Linux开发包 | [host CMake](../../tools/tests/CMakeLists.txt)用C11/C++23和POSIX；MSVC不是等价替代 |
 | `cmake`、`ctest` | 系统CMake包；host最低 **3.22**，无精确pin | 前者配置/构建，后者运行测试；SDK CMake不自动进入host PATH |
-| `ninja`、`make`、`pkg-config` | Ninja、系统开发包、pkgconf/pkg-config | host generator使用Ninja；Rust native依赖/开发包可能消费make/pkg-config；不是Gradle自身提供 |
+| `ninja`、`make`、`pkg-config` | Ninja、系统开发包、pkgconf/pkg-config | host generator使用Ninja；不是Gradle自身提供 |
 | `python3` | Python **≥3.9**；[Allure bridge](../../tools/allure_report.py)使用标准库 | Gradle直接调用python3；Windows `py`不自动等价；普通bridge无需pip包 |
 | `python3 tools/kotlin_architecture_d0.py …`、`python3 tools/tests/test_*.py` | 仓库检查器/测试文件 + Python解释器 | 检查器不是pip包；`--help`/指定现有测试按本批改动面选择 |
 | `allure` | npm `allure` **3.33.0**：[bridge VERSION](../../tools/allure_report.py) | 原Gradle门自动安装到`build/tooling/allure/node_modules/.bin/allure`；是Node版Allure3，不是Java版Allure2 |
-| `rustup`、`rustc`、`cargo` | rustup；[Cargo.toml](../../tools/extract_rs/Cargo.toml) MSRV **1.97.1**，依赖由Cargo.lock锁定 | 仅retained extractor；`cargo test --release` cwd为`tools/extract_rs`，根目录没有Cargo.toml |
+
 | CDA、作者自检、design-critic | 仓库[skills](../../tools/engineering/skills/)文本入口 | 无独立可执行命令，也不要求pip/npm再次安装 |
 
 ### 构建与测试命令的调用链
@@ -303,7 +292,7 @@ IDE需要使用与激活脚本一致的 JDK 和 `GRADLE_USER_HOME`。安装器�
 | `./gradlew :app:testDebugUnitTest` | AGP/Kotlin/JDK21 → app测试，当前也消费builtin plugin资产 |
 | `./gradlew :app:verifyDebugUnitTestXml :app:verifyReleaseUnitTestXml` | 原任务名 → 测试producer与Python/Allure结果解释；不再手写统计 |
 | `./gradlew :app:assembleDebug` | AGP/SDK/NDK及插件producer → debug APK；普通本地构建无需团队发布密钥 |
-| `cd tools/extract_rs && cargo test --release` | Cargo → rustc/linker/native依赖；只在extractor改动面适用时运行 |
+
 | `python3 tools/cmp_disasm.py …` | 仓库Python脚本 → `LLVM_OBJDUMP`或PATH/NDK的llvm-objdump；仍是可选诊断，非门禁 |
 | `…/allure agent query --from <报告目录> summary` | 已由原门安装的Allure3 → 已生成报告；不替代原测试退出状态和当前producer证据 |
 
@@ -332,7 +321,6 @@ planning安装左列；android/full在同一包安装命令中追加右列。
 | `~/.local/share/ghostlock-development/` | Node、JDK、默认SDK及专用Gradle user home |
 | `build/engineering/env-<profile>.sh` | 当前checkout/profile的激活文件，设置PATH及对应工具环境变量 |
 | `tools/engineering/node_modules/` | lockfile安装的工程CLI |
-| `CARGO_HOME` / `RUSTUP_HOME` | 既有设置或rustup默认目录，不更改全局Rust默认版本 |
 
 安装器源码：[Shell入口](../../tools/engineering/install/install.sh)、[Windows入口](../../tools/engineering/install/install.ps1)、[共用实现](../../tools/engineering/install/install.py)。Node选择24系列最新LTS patch；JDK按仓库major从Adoptium获取；Android CLI按Google元数据匹配OS/架构。下载按上游校验值核对。SDK CMake3.22.1是安装器兼容选择，不是仓库精确pin；Rust安装manifest MSRV对应版本，不表示只允许该版本。
 
@@ -358,7 +346,7 @@ bash tools/engineering/install/install.sh --plan --profile android
 - [WSL安装](https://learn.microsoft.com/windows/wsl/install)、[WSL USB设备](https://learn.microsoft.com/windows/wsl/connect-usb)。
 - [Node 24官方归档与校验文件](https://nodejs.org/download/release/latest-v24.x/)、[Adoptium API下载说明](https://github.com/adoptium/api.adoptium.net/blob/main/docs/cookbook.adoc)、[Gradle JDK自动发现](https://docs.gradle.org/current/userguide/toolchains.html)。
 - [Android SDK下载](https://developer.android.com/studio)、[sdkmanager](https://developer.android.com/tools/sdkmanager)、[NDK安装](https://developer.android.com/studio/projects/install-ndk)、[AVD](https://developer.android.com/studio/run/managing-avds)。
-- [Rustup安装](https://rust-lang.github.io/rustup/installation/index.html)、[CMake](https://cmake.org/download/)、[Ninja](https://github.com/ninja-build/ninja/wiki/Pre-built-Ninja-packages)。
+- [CMake](https://cmake.org/download/)、[Ninja](https://github.com/ninja-build/ninja/wiki/Pre-built-Ninja-packages)。
 
 ### 本文结构参考
 

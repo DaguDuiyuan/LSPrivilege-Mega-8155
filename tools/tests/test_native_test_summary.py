@@ -10,7 +10,7 @@ import unittest
 
 
 REPO = Path(__file__).resolve().parents[2]
-MODULES = ["nativeTest43499GluedHost", "nativeTestContractsHost", "avbcheck"]
+MODULES = ["nativeTestContractsHost", "avbcheck"]
 PASS = '<testcase name="pass" status="run"/>'
 FAIL = '<testcase name="fail" status="fail"><failure/></testcase>'
 ERROR = '<testcase name="error" status="fail"><error/></testcase>'
@@ -65,12 +65,12 @@ gradle.projectsEvaluated {{
 
     def test_actual_results_cache_reuse_and_excluded_producer(self):
         self.configure_real_ctest_fixture()
-        expected = "ALLURE_GATE=PASS_WITH_SKIPS SCOPE=host-native TOTAL=9 PASSED=3 FAILED=0 SKIPPED=6"
+        expected = "ALLURE_GATE=PASS_WITH_SKIPS SCOPE=host-native TOTAL=6 PASSED=2 FAILED=0 SKIPPED=4"
         for invocation in range(2):
             result = self.gradle("nativeTestHost")
             self.assertEqual(0, result.returncode, result.stdout)
             self.assertIn(expected, result.stdout)
-            self.assertIn("HOST_SOURCES=31", result.stdout)
+            self.assertIn("HOST_SOURCES=4", result.stdout)
             if invocation:
                 self.assertIn("Configuration cache entry reused.", result.stdout)
         # The preceding build left valid XML, but excluded producers supplied no current results.

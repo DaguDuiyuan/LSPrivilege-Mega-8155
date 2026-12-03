@@ -6,7 +6,7 @@
 
 - [Development environment](docs/development/development-environment.md) — task-specific setup, pinned dependency sources, official installation links, and known checkout wiring issues (Chinese).
 
-- [Kernel Profile Porting Guide](docs/profile/README.md) - add support for a new kernel. GhostLock matches kernels by exact `uname -r` and rejects unsupported builds, showing the status at the top. Built-in profiles live in `app/src/main/assets/profile/`: one HOCON file per release, `index.conf` as the runtime index, and `<major.minor>-template.conf` version-family templates.
+- [Kernel Profile Porting Guide](docs/profile/README.md) - add support for a new kernel. GhostLock matches kernels by exact `uname -r` and rejects unsupported builds, showing the status at the top. Profile authoring/import is currently unavailable after the user-directed removal of the legacy App profile path; see the porting guide status notice.
 - [Supported devices](docs/profile/SUPPORTED_DEVICES.md) - the built-in kernel list.
 - [Shared execution defaults](docs/profile/defaults.md) - every execution-tuning field, its default, and why.
 - [Profile schema](docs/profile/PROFILE_SCHEMA.md) - full profile structure and data flow.
@@ -28,7 +28,7 @@ App-process and Shizuku-shell execution use the same typed RunHost request, even
 
 Payload and Finish are independent version-3 documents. The common renderer publishes one root script; a concrete backend is responsible only for reaching its root execution point, dispatching that exact artifact, and reporting backend-private cleanup facts. R4 removed the caller-zero legacy SessionPhase. Automatic log export is a product capability, not dead residue: removing the capability together with its old object was the mistake. The current LogHub uses unlimited raw and processed channels with one processor and one nonblocking dispatcher. UI, private-file, and optional MediaStore sinks own independent queues; file workers buffer rows rather than flushing each row. The GLLOG2 formatter encodes each committed row once, and manual/diagnostic export copies an exact flushed private-file prefix instead of building a whole-document byte array. Explicit diagnostic-report creation, manual sharing, and automatic export remain diagnostic sinks and never become run-result authorities.
 
-Current membership deliberately contains no selectable production-root backend. The only installed package is the APK builtin, ARM64 `DIAGNOSE` plugin, which remains `DIAGNOSTIC_ONLY` in both build types. Its Kotlin entry, JNA classes, `libjnidispatch.so`, and `libghostlock_diagnose.so` are package-owned and are loaded only inside the selected one-shot RunHost; the host keeps only the shared API, verifier/loader, and generic Flow adapter. CUSTOM, providers, external import, additional ABIs, and real attack backends are not implemented. The retained 43284-Glued, 43499-Glued, and 98260 native trees remain disconnected source candidates, not registered support.
+Current membership deliberately contains no selectable production-root backend. The only installed package is the APK builtin, ARM64 `DIAGNOSE` plugin, which remains `DIAGNOSTIC_ONLY` in both build types. Its Kotlin entry, JNA classes, `libjnidispatch.so`, and `libghostlock_diagnose.so` are package-owned and are loaded only inside the selected one-shot RunHost; the host keeps only the shared API, verifier/loader, and generic Flow adapter. CUSTOM, providers, external import, additional ABIs, and real attack backends are not implemented. Legacy App native backends, profile migration assets, and the Rust extractor were removed on 2026-12-02 by explicit user direction; this does not mean plugin replacements are implemented. The pre-removal baseline is available in `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app` at commit `23247e414d3b811ea9668ff366396a235a5f43d4`.
 
 ## Quick Start
 
@@ -42,97 +42,9 @@ The retired core CLI and its load-prebuilt-profile, attack-selection, and JNI br
 
 The retained native executable trees are frozen carrier candidates and are not a supported public CLI. Use Diagnose for in-app transport diagnostics. A future desktop extractor may expose its own CLI, but that interface is independent of backend execution and root-product success.
 
-## Offset Extraction
+## Profile tooling status
 
-`tools/extract_rs` derives offsets from a `boot.img` (plus optional `xbl_config.img`), a full OTA ZIP, or an `http(s)` URL pointing at one. kallsyms come from `--kallsyms` or are recovered from the image's embedded table. `pselect_waiter_shift` and `off_slide_loggers_0_1` are derived by the built-in arm64 disassembler. MediaTek images have no `xbl_config.img` and usually no BTF: the physical load address is derived from kallsyms `_text` (override with `--phys`).
-
-```powershell
-Push-Location tools/extract_rs
-cargo build --release
-Pop-Location
-build/extract/release/ghostlock-extract.exe boot.img --xbl-config xbl_config.img --format conf --out profile.conf
-build/extract/release/ghostlock-extract.exe OTA.zip --format conf --out profile.conf
-```
-
-`--format conf` is the extractor output: a flattened, self-contained profile (no `include` lines, the shared 6.x credential/KernelSnitch constants inlined, the route selected from `--analysis` evidence unless `--route` overrides it). The extractor emits every field the image actually yields and omits the rest; it never fills gaps from a neighbouring kernel family's guesses (unverified-family 6.6, the default `-2`, the 5.15 multicast constants, or a phys default). Every output is an **unverified candidate**: importable and parseable, with missing or invalid fields blocked by the app's pre-execution validation, so a successful run never implies device support. On 5.x it also derives the credential reference repair from `init_cred` and the multicast geometry from BTF (see `docs/analysis/extractor-5x-derivation-plan.md`). `--format json` stays for the v1 import path. To add a built-in profile, complete and validate the matching version-family template, save it as a standalone `.conf` profile, and add it to `profile/index.conf`. The old C `offsets.h` registry is deprecated and removed.
-
-### MediaTek
-
-MediaTek images have no `xbl_config.img` and usually no embedded BTF, so the
-extractor cannot derive the two physical addresses (`kernel_phys_load`,
-`kernel_phys_offset`) from the image and leaves them `null`. The runtime then
-falls back to the SoC formula, which fails at W1 on MediaTek. Fill both by
-running the separate `tools/mtk-phys/` extractor on a rooted device (it reads
-`/proc/iomem`) and pasting the values into the app's advanced overrides. See
-[MEDIATEK.md](docs/profile/MEDIATEK.md).
-
-### Preflight
-
-The extractor disassembles `remove_waiter()` before extracting offsets. Kernels with the fix are rejected with exit code `6`; only vulnerable kernels continue.
-
-### On-device analysis
-
-A full OTA can be analyzed entirely on the phone: `boot` plus `xbl_config`
-are extracted automatically. Pass `--work-dir` an app-writable dir when
-running inside the app sandbox. Cross-compile and push:
-
-```powershell
-rustup target add aarch64-linux-android
-$ndk = "$env:ANDROID_HOME\ndk\<version>\toolchains\llvm\prebuilt\windows-x86_64\bin"
-$env:CC_aarch64_linux_android = "$ndk\aarch64-linux-android35-clang.cmd"
-$env:AR_aarch64_linux_android = "$ndk\llvm-ar.exe"
-$env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = $env:CC_aarch64_linux_android
-Push-Location tools/extract_rs
-cargo build --release --target aarch64-linux-android
-Pop-Location
-adb push build/extract/aarch64-linux-android/release/ghostlock-extract /data/local/tmp/
-adb shell /data/local/tmp/ghostlock-extract /sdcard/OTA.zip
-```
-
-### Importing offsets without rebuilding the app
-
-New kernels no longer need an app rebuild: tap **Import offsets.conf (HOCON)**
-and pick the extractor's flattened `.conf`, or use **Import offsets.json (v1)**
-for an older JSON report. v1 JSON is converted in-app, so nothing has to be
-pushed to the device: native always starts from the GLKv3 document (MessagePack root map with
-`schema == 3`; the removed v2 binary is rejected) the app sends on stdin, and matches the current
-`uname -r` against the resolved profile
-before rejecting the kernel. Imports merge across files; a release already
-stored prompts before overwrite.
-
-The app can also generate the profile itself — **Parse OTA link** (full OTA ZIP
-URL) and **Parse image** (`boot.img` + optional `xbl_config.img`) run the
-extractor in-process and write a flattened `.conf` into the app data dir on
-success:
-
-```hocon
-# GhostLock kernel profile (HOCON, canonical owner-qualified layout).
-ghostlock {
-  schema_version = 3
-  release = "6.12.38-android16-5-g844001fb8721-ab14552068-4k"
-  selection {
-    backend  = "cve_2026_43499"
-    terminal = "root_child"
-  }
-  common { kernel_major = 6 }
-  platform {
-    abi {
-      kernel { kernel_phys_load = 0xC7800000 }
-      task_struct { prio = 148, cred = 2304 }
-    }
-  }
-  backend {
-    cve_2026_43499 {
-      steps = "mcast_rootchild"        # the ONE user-visible selection token
-      route { multicast_waiter { waiter_shift = 0 } }
-      cred { caps_offset = 48, copy_size = 136, caps_count = 5, caps_value = -1 }
-      offset { init_task = 37801728, init_cred = 37891184 }
-    }
-  }
-}
-```
-
-The exact field list lives in [PROFILE_SCHEMA.md](docs/profile/PROFILE_SCHEMA.md); the extractor emits this same canonical layout.
+The App no longer contains the legacy native backend candidates, profile converter/assets, or the Rust image/OTA extractor. No replacement profile authoring or extraction flow is currently implemented. The pre-removal baseline is available at `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app` (commit `23247e414d3b811ea9668ff366396a235a5f43d4`).
 
 ## Plugins
 

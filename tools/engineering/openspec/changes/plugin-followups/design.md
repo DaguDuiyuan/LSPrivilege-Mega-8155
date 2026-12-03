@@ -312,7 +312,7 @@ plugin/
 
 `kernel-profiles/build.gradle.kts`使用JVM/Gradle API和构建期`com.typesafe:config`解析source、应用上述fallback顺序；该依赖只在producer build classpath，不进入package、App runtime、plugin API/core或RunHost。任务链为`generateProfileDocuments → packageGlPluginZip → verifyGlPluginZip`，并以独立`glPluginElements`提供archive；所有中间JSON、manifest和ZIP只写`plugin/packages/kernel-profiles/build/`。不新增shell构建脚本、checked-in生成JSON或ZIP。
 
-源码迁移以基线commit为身份：`app/src/main/assets/kernel_profiles/**`下85个tracked文件整体`MOVE_REWRITE`到provider source root，文件名与HOCON内容不因搬迁顺手改写；producer转换结果由test固定。`app/src/test/resources/profile-legacy/**`以及无caller的`LegacyProfileConverter.kt`/`ValueModel.kt`删除，不把旧转换器挪进Host或plugin runtime。`app/src/debug/assets/profile/43499/**`、`98260/**`和legacy native树仍属于各自冻结backend，不在本批移动或宣称清理完毕。
+**已被2026-12-02用户强制裁定取代，当前不执行：** 原计划将 `app/src/main/assets/kernel_profiles/**` 下85个tracked文件整体 `MOVE_REWRITE` 到provider source root。该树现按裁定从App删除，没有迁入新owner；producer也未实现。`app/src/test/resources/profile-legacy/**`以及无caller的`LegacyProfileConverter.kt`/`ValueModel.kt`删除，不把旧转换器挪进Host或plugin runtime。`app/src/debug/assets/profile/43499/**`、`98260/**`和legacy native树均已按用户2026-12-02裁定从App删除；无替代owner或重建结果。
 
 ### 9. 顺序、逐文件scope与阶段门
 
@@ -341,7 +341,7 @@ production source ledger如下；测试文件和文档也列入，不以相邻�
 | MODIFY | `plugin/packages/diagnose/build.gradle.kts`; `plugin/packages/diagnose/src/main/plugin/manifest-source.json` | format/API 1.1与optional requirement；producer仍只产Diagnose code/native。 |
 | MODIFY | `plugin/packages/diagnose/src/main/kotlin/com/ghostlock/plugin/diagnose/DiagnoseRun.kt` | 可选Document实际读取/digest诊断。 |
 | ADD | `plugin/packages/kernel-profiles/build.gradle.kts`; `plugin/packages/kernel-profiles/src/test/kotlin/com/ghostlock/plugin/profiles/KernelProfilePackageSourceTest.kt` | 独立HOCON→Document→data-only package producer及source coverage。 |
-| MOVE_REWRITE | `app/src/main/assets/kernel_profiles/**` → `plugin/packages/kernel-profiles/src/main/profiles/**` | 基线85个tracked source整体转owner；不搬生成物。 |
+| SUPERSEDED: DELETE | `app/src/main/assets/kernel_profiles/**` | 用户2026-12-02改判为从App删除；不迁入新owner。未来恢复须由 `gl-aww` 基于备份/上游重建并重新确认。 |
 | DELETE | `app/src/main/kotlin/com/ghostlock/app/data/LegacyProfileConverter.kt`; `app/src/main/kotlin/com/ghostlock/app/data/ValueModel.kt`; `app/src/test/resources/profile-legacy/**` | 删除无caller runtime迁移残留与其旧fixture。 |
 | MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifier.kt` | 支持data-only archive并验证Document envelope/export；verifier scratch采用固定owned name；无任意format quota。 |
 | MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidPluginCatalogStore.kt` | import时从verified manifest推导content root；保留object-before-catalog与显式无GC路径；增加bootstrap exact staging/scratch cleanup和只能移除固定identity user-imported profile record并验证其余object的窄recovery operation。 |

@@ -146,7 +146,7 @@ L 级改动**必须**先给出设计并获得用户认可，再写代码。计�
 app/ (Kotlin, UI/domain/data/shizuku)
   │  JNI（当前生产边界）：POD 参数 + fd/ByteBuffer；无 wire 文档
   ▼
-app/src/main/cpp/ (C11 薄原语；无 CLI/无全局)   tools/extract_rs/ (Rust 离线提取器)
+App legacy native source 与 Rust extractor 已于 2026-12-02 按用户明确要求删除；Plugin/Host 当前 owner 见活跃设计。
   · 历史（2026-10-17 前）：ProcessBuilder 启动 core/src C++23 ELF，stdin 写 GLK1
 ```
 
@@ -198,8 +198,7 @@ app/src/main/cpp/ (C11 薄原语；无 CLI/无全局)   tools/extract_rs/ (Rust 
 - `kernelsnitch/`（含 `futex_hash.h`、`utils.h` 的 `pr_*` 宏）是上游移植代码，**上游已冻结、不再更新
   → 可改写**；但必须在**顶级架构重构拆分之后**作为 backend `leak` 模块进行，并保测试，不得顺手改
   （见 ADR-0001 §17 与 `AGENTS.md`）。
-- v1（旧 `offsets.json`）只在 Kotlin 侧由 `LegacyProfileConverter.kt` 转换；native 不再解析 v1。新 route/新字段
-  **不得**修改 legacy 转换；兼容输入只做一次性转换。
+- App 内的 `LegacyProfileConverter` 与 Rust extractor 已按用户于 2026-12-02 的明确要求删除；profile replacement 尚未实现，需从备份或上游重建。
 
 ---
 
@@ -210,7 +209,7 @@ app/src/main/cpp/ (C11 薄原语；无 CLI/无全局)   tools/extract_rs/ (Rust 
 ### 3.1 配置数据流：单一权威
 
 - **配置权威按 backend 是否依赖系统内核偏移划分（2026-11-08 用户裁定）**：只有需要系统内核偏移信息的 backend，其配置才以 GLK profile（JSON 源 + JCS wire + **人工维护的 schema**）为权威；不需要系统内核偏移的 backend（包括 43284、Diagnose）以及其它应用设置不进入 GLK profile，各自由具名 typed data class 或专项文件作为唯一权威。执行层不得读配置类环境变量（只允许 `GHOSTLOCK_HOME`/`TMPDIR`/`GHOSTLOCK_KSU_LOG`）；新增内核偏移型 backend 状态时扩展其 GLK profile，其它状态扩展所属具名权威，禁止镜像双写。
-- **版本号统一为 3**；唯一迁移点 `LegacyProfileConverter.kt`（v1/v2→3，其余拒绝）；extractor 只认/只产最新版。**静态策略进文档，运行时密钥/SPI/端口绝不进文档**（走会话帧，用后清零）。
+- 旧 profile v3 约定只作历史参考：App `LegacyProfileConverter` 与 Rust extractor 已于 2026-12-02 按用户明确要求删除；替代尚未实现。**静态策略进文档，运行时密钥/SPI/端口绝不进文档**（走会话帧，用后清零）。
 
 <details>
 <summary>历史 HOCON/GLK1 数据流（2026-10-22，非当前配置模板）</summary>
@@ -438,10 +437,9 @@ setup → W1（SELinux）→ W2（凭据）→ W3（seccomp）→ handoff（root
 
 <a id="engineering-rust"></a>
 
-### 6.3 Rust（`tools/extract_rs`）
+### 6.3 Rust
 
-- `cargo fmt` + `cargo clippy` 作为默认门槛；错误处理用 `Result` + `?`，不 `unwrap` 可失败路径。
-- CLI 的格式/版本遵守 §3.1 当前合同；退出码必须有语义，新增 CLI 选项须更新 README 与 profile 适配文档。旧 `--format conf` 默认、`--format json` v1 导入及 preflight `6` 是历史例子，不是当前命令保证。
+当前仓库不包含 Rust extractor 工具。
 
 ### 6.4 提交、分支与评审批次
 
@@ -456,10 +454,10 @@ setup → W1（SELinux）→ W2（凭据）→ W3（seccomp）→ handoff（root
 - **跨平台硬要求**：不得依赖 `shasum` / `sha256sum` / `mkdir -p` / `mv` / `cp` / `find` / bash —— 一律用 JVM/Gradle API（`MessageDigest`、`Copy`/`Sync`、`FileTree`）。
 - **工具链路径不依赖 PATH**：Android native producer 通过 `androidComponents.sdkComponents.ndkDirectory` 取得与 AGP 一致的 NDK，再从 `toolchains/llvm/prebuilt/*/bin` 定位所需工具；不得硬编码 prebuilt host tag。
 - **容器引擎**：探测 `podman` → `docker`，允许 `-PcontainerEngine=` 覆盖；需要容器的任务（如 `buildLkmImages`）必须**显式**执行，**不挂** `preBuild`。
-- **跨端列表不得手抄**：8 个 KMI label 由 native 导出 `lkm-kmi-manifest.tsv`（两份逐字节一致）供 Gradle 与 Kotlin 消费——与 `profile-manifest-v3.tsv` / `combination-manifest.tsv` / `vocabulary-manifest.tsv` 同规。
+- App 旧 profile/native manifest 与生成器已删除；后续若恢复 profile 功能，必须先确定新的唯一权威与消费者。
 
 - **产物在仓库内真实 `build/`，禁止任何链接**；出问题 `./gradlew clean`；疑似旧树产物 `realpath` 核实后清理，不得并存两棵树。
-- Android module 的 NDK 由 DSL `ndkVersion` 与 SDK side-by-side 安装共同确定，`local.properties` 只写 `sdk.dir`，不用已弃用的 `ndk.dir`；不经 AGP 的独立诊断任务若需要其它路径，必须在其自身入口具名声明。Rust 交叉编译用 rustup 的 `rustc` + `rustup target add aarch64-linux-android`。
+- Android module 的 NDK 由 DSL `ndkVersion` 与 SDK side-by-side 安装共同确定，`local.properties` 只写 `sdk.dir`，不用已弃用的 `ndk.dir`；不经 AGP 的独立诊断任务若需要其它路径，必须在其自身入口具名声明。
 
 <a id="engineering-build-writers"></a>
 
@@ -540,7 +538,7 @@ setup → W1（SELinux）→ W2（凭据）→ W3（seccomp）→ handoff（root
 | 普通改动的 host 测试 | `./gradlew nativeTestHost --console=plain`：current-tree host CTest 聚合 |
 | 普通改动的 Android native 构建 | `./gradlew nativeBuildAndroid --console=plain`：验证唯一 Diagnose `.glplugin.zip` 及 debug/release APK 的 plugin boundary；证明该静态package／APK边界和依赖构建，不证明 RunHost DCL、App／Shizuku进程行为、真机加载或攻击成功 |
 | Kotlin 单测 | `./gradlew :app:testDebugUnitTest`；全量结果门沿用 `:app:verifyDebugUnitTestXml` / `:app:verifyReleaseUnitTestXml`（名称兼容，统计与报告由 Allure 负责） |
-| Rust 测试 | `cargo test --release` |
+| Legacy Rust extractor | 已于 2026-12-02 删除；暂无对应命令 |
 | 攻击路径诊断 / 真机 | [§8.2 可选形状诊断](#engineering-diagnostic) / [§8.3 必要设备证据](#engineering-device-gate)，两者不互相替代 |
 
 **报告入口**：上述结果门在原任务内调用 Allure Report 3.33.0 的 `agent inspect`，分别输出 `build/reports/allure/{host-native,android-debug,android-release}/`（`index.md` 给 Agent，`awesome/index.html` 给人，`summary.json` 为官方查询结果）。首用自动安装固定版本 CLI 至 `build/tooling/allure`，需要 Node.js ≥22.18 与 npm；不加测试运行器或另一轮检查。Agent 先读对应 `index.md`，按需用 `build/tooling/allure/node_modules/.bin/allure agent query --from <报告目录> summary` / `tests --status failed` 定点读取，不全量复读 XML。inspect 只解释结果，不证明命令执行成功；Test/CTest 原退出状态与当前 producer 证明仍由 Gradle 持有。Android 全量门保留零失败/错误/跳过；host 允许的 skipped/disabled 明示为跳过，不计通过。debug/release 分开，定点测试不冒充全量；真机判据仍见 §8.3。

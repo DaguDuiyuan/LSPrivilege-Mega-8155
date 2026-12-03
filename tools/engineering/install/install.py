@@ -46,7 +46,6 @@ def requirements(root=ROOT, profile="full"):
         'sdk': [f'platforms;android-{api}.{minor}',
                 'build-tools;' + match(r'val androidBuildToolsVersion\s*=\s*"([^"]+)"', plugin),
                 'ndk;' + ndk, 'cmake;3.22.1', 'platform-tools'],
-        'rust': (match(r'rust-version\s*=\s*"([^"]+)"', (root / 'tools/extract_rs/Cargo.toml').read_text()) if profile == 'full' else None),
     }
 
 
@@ -216,22 +215,6 @@ def install(args):
         version = tuple(map(int, re.search(r'(\d+)\.(\d+)\.(\d+)', cmake_version).groups()))
         if version < (3, 22, 0):
             raise ValueError('Host CMake must be >=3.22; use a supported workstation release')
-    if args.profile == 'full':
-        triple = arch.replace('x64', 'x86_64') + ('-apple-darwin' if host == 'mac' else '-unknown-linux-gnu')
-        url = 'https://static.rust-lang.org/rustup/dist/' + triple + '/rustup-init'
-        with tempfile.TemporaryDirectory(prefix='gl-rustup-') as tmp:
-            executable = Path(tmp) / 'rustup-init'
-            checked_download(url, get(url + '.sha256').decode().split()[0], executable)
-            executable.chmod(0o755)
-            run(executable, '-y', '--no-modify-path', '--default-toolchain', 'none', env=env)
-        cargo_bin = str(Path(env.get('CARGO_HOME', str(Path.home() / '.cargo'))) / 'bin')
-        paths.append(cargo_bin)
-        env['PATH'] = cargo_bin + os.pathsep + env['PATH']
-        run('rustup', 'toolchain', 'install', req['rust'], '--profile', 'minimal', env=env)
-        exports['RUSTUP_TOOLCHAIN'] = req['rust']
-        for key in ('CARGO_HOME', 'RUSTUP_HOME'):
-            if key in env:
-                exports[key] = env[key]
     activation = ROOT / 'build/engineering' / ('env-' + args.profile + '.sh')
     activation.parent.mkdir(parents=True, exist_ok=True)
     activation.write_text('# Generated environment; source in the shell used for this checkout.\n' +

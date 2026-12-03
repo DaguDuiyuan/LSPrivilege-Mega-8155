@@ -207,34 +207,6 @@ KEEP_TESTS = {
     "app/src/test/kotlin/com/ghostlock/app/data/run/RootManagerArtifactResolverTest.kt",
 }
 
-KEEP_NATIVE = {
-    "app/src/main/assets/kernel_profiles/6.6.30-android15-8-g24ffe62b0a0e-abogki387229724-4k.conf",
-    "app/src/main/cpp/backends/43284glued/SOURCE-MANIFEST.json",
-    "app/src/main/cpp/backends/43284glued/bootstrap.c",
-    "app/src/main/cpp/backends/43284glued/exp.c",
-    "app/src/main/cpp/backends/43499glued/attack/ops.cpp",
-    "app/src/main/cpp/backends/43499glued/main.cpp",
-    "app/src/main/cpp/backends/43499glued/route/frontend_contract.hpp",
-    "app/src/main/cpp/backends/43499glued/route/pipeline.hpp",
-    "app/src/main/cpp/backends/43499glued/session/backend/cve_2026_43499_backend.cpp",
-    "app/src/main/cpp/backends/43499glued/session/exploit_session.hpp",
-    "app/src/main/cpp/backends/43499glued/session/handoff_probe.cpp",
-    "app/src/main/cpp/backends/43499glued/session/handoff_probe.hpp",
-    "app/src/main/cpp/backends/43499glued/session/root_child_frontend.cpp",
-    "app/src/main/cpp/backends/43499glued/session/root_child_frontend.hpp",
-    "app/src/main/cpp/backends/43499glued/session/runtime_config.cpp",
-    "app/src/main/cpp/backends/43499glued/session/runtime_config.h",
-    "app/src/main/cpp/backends/43499glued/session/victim_process.cpp",
-    "app/src/main/cpp/backends/43499glued/tests/handoff_probe_test.cpp",
-    "app/src/main/cpp/backends/43499glued/tests/host/handoff_stub.cpp",
-    "app/src/main/cpp/backends/98260/CMakeLists.txt",
-    "app/src/main/cpp/backends/98260/README.md",
-    "app/src/main/cpp/backends/98260/timer/a301so_515_params.h",
-    "app/src/main/cpp/backends/98260/timer/avd_61_params.h",
-    "app/src/main/cpp/backends/98260/timer/target_params.h",
-    "app/src/main/cpp/backends/98260/timer/timer.c",
-}
-
 ADD_TARGETS = {
     "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidLogSinkFactory.kt": "R4B",
     "app/src/main/kotlin/com/ghostlock/app/domain/run/LogDocumentFormatter.kt": "R4A",
@@ -256,9 +228,6 @@ ADD_TARGETS = {
     "app/src/main/kotlin/com/ghostlock/app/AppContainer.kt": "D1d",
     "app/src/main/kotlin/com/ghostlock/app/AppViewModelFactory.kt": "D1d",
     "app/src/main/kotlin/com/ghostlock/app/ui/component/CapabilityGate.kt": "D2c",
-    "app/src/main/kotlin/com/ghostlock/app/ui/component/profile/ProfileDraft.kt": "D2b",
-    "app/src/main/kotlin/com/ghostlock/app/ui/component/profile/Capabilities.kt": "D2b",
-    "app/src/main/kotlin/com/ghostlock/app/ui/component/profile/Groups.kt": "D2b",
     "app/src/main/kotlin/com/ghostlock/app/domain/run/RunCommand.kt": "D5a",
     "app/src/main/kotlin/com/ghostlock/app/domain/run/RunSessionState.kt": "D5a",
     "app/src/main/kotlin/com/ghostlock/app/domain/run/RunSessionPort.kt": "D5a",
@@ -1080,12 +1049,6 @@ OLD_AIDL_CONTRACTS = {
     "IGhostlockCallback": "app/src/main/aidl/com/ghostlock/app/shizuku/IGhostlockCallback.aidl",
     "IShizukuShellRunHostService": "app/src/main/aidl/com/ghostlock/app/shizuku/IShizukuShellRunHostService.aidl",
 }
-
-MANUAL_JNI_EXEMPT_PREFIXES = (
-    "app/src/main/cpp/backends/43284glued/",
-    "app/src/main/cpp/backends/43499glued/",
-    "app/src/main/cpp/backends/98260/",
-)
 
 D7_COMPONENT_SOURCE_PATH = (
     "app/src/main/kotlin/com/ghostlock/app/ui/component/backend/CustomLuaConfig.kt"
@@ -2140,12 +2103,7 @@ def architecture_violations(repo: Path) -> list[str]:
         if (repo / rel).exists():
             violations.append(f"plugin-owner-boundary|{rel}:1|retired-host-plugin-owner")
 
-    for rel in (
-        "app/src/main/cpp/CMakeLists.txt",
-        "app/src/main/cpp/backends/CMakeLists.txt",
-        "app/src/main/cpp/backends/diagnose",
-        "app/src/main/cpp/common/CMakeLists.txt",
-    ):
+    for rel in ("app/src/main/cpp",):
         if (repo / rel).exists():
             violations.append(f"plugin-owner-boundary|{rel}:1|host-native-build-owner")
 
@@ -2421,20 +2379,6 @@ def architecture_violations(repo: Path) -> list[str]:
         r"DeleteGlobalRef|GetObjectClass|Call[A-Za-z]+Method|RegisterNatives|FindClass|"
         r"Java_[A-Za-z0-9_]+)\b"
     )
-    native_root = repo / "app/src/main/cpp"
-    for path in sorted(native_root.rglob("*")):
-        if path.suffix not in {".c", ".cc", ".cpp", ".h", ".hpp"}:
-            continue
-        rel = relative(path, repo)
-        if rel.startswith(MANUAL_JNI_EXEMPT_PREFIXES):
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        for match in manual_jni_pattern.finditer(text):
-            line = text.count("\n", 0, match.start()) + 1
-            violations.append(
-                f"manual-jni-object-marshalling|{rel}:{line}|{match.group(0)}"
-            )
-
     return sorted(set(violations))
 
 
@@ -2941,7 +2885,7 @@ def ksu_remove_rows(repo: Path) -> list[dict[str, object]]:
             "evidence": "manager-delete-closure" if exists else "deleted-manager-closure",
             "identity_state": "PRESENT" if exists else "ABSENT",
         })
-    keep_paths = KEEP_KOTLIN | KEEP_NATIVE
+    keep_paths = KEEP_KOTLIN
     for path in sorted((repo / "app/src/main").rglob("*")):
         if not path.is_file():
             continue
@@ -3002,18 +2946,6 @@ def ksu_keep_rows(repo: Path) -> list[dict[str, object]]:
                 "evidence": literal,
                 "identity_state": "PRESENT",
             })
-    for rel in sorted(KEEP_NATIVE):
-        path = repo / rel
-        rows.append({
-            "path": rel,
-            "symbol_resource": "file",
-            "current_owner": "native-or-asset",
-            "action": "KEEP_PRESENCE",
-            "target": rel,
-            "batch": "FROZEN-NATIVE",
-            "evidence": "native-handoff-loader-evidence",
-            "identity_state": "PRESENT",
-        })
     manifest = repo / "app/src/main/AndroidManifest.xml"
     for package_name in ("me.weishu.kernelsu.pr", "me.weishu.kernelsu"):
         literal = f'<package android:name="{package_name}" />'
@@ -3578,7 +3510,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
             preview = ",".join(row["path"] + ":" + row["symbol_resource"] for row in residue[:10])
             raise ValueError("KSU UI residue: " + preview)
         keep_files = {row["path"] for row in keep}
-        required = KEEP_KOTLIN | KEEP_NATIVE | KEEP_TESTS | {"app/src/main/AndroidManifest.xml"}
+        required = KEEP_KOTLIN | KEEP_TESTS | {"app/src/main/AndroidManifest.xml"}
         if not required.issubset(keep_files):
             raise ValueError("KEEP paths missing: " + ",".join(sorted(required - keep_files)))
         result["REMOVE_ROWS"] = len(remove)

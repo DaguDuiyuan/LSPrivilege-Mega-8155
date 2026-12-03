@@ -17,7 +17,7 @@ GhostLock 的产品成功不是 raw uid 0，而是 concrete backend 到达自己
 
 - 唯一installed package是APK builtin、ARM64、单BACKEND component的DIAGNOSE；它在debug/release都投影为`DIAGNOSTIC_ONLY`，即使native/JNA/shell纵向完成，产品成功仍为false。
 - CUSTOM不再以disabled placeholder占据membership；provider、external import、真实攻击backend与额外ABI均未实现。
-- R5-S1曾写入neutral common product host spine，但后续用户已取消R5-S2/S3并要求断开全部真攻击backend。43499-Glued、43284-Glued、98260只保留source-only candidate；它们不在plugin package、catalog或APK active native graph，源码存在不等于selectable、supported或device proof。
+- R5-S1曾写入neutral common product host spine，但后续用户已取消R5-S2/S3并要求断开全部真攻击backend。2026-12-02 用户明确要求删除App内43499-Glued、43284-Glued、98260旧native source及Rust extractor；这不代表plugin replacement已实现。删除前基线见 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（`23247e414d3b811ea9668ff366396a235a5f43d4`），后续从该基线或上游重建。
 
 ## 一、Android/Kotlin 分层
 
@@ -26,7 +26,7 @@ GhostLock 的产品成功不是 raw uid 0，而是 concrete backend 到达自己
 | domain/backend | neutral BackendDescriptor：stable key、selection、abort、execution-domain、capability；availability facts | Android、Compose、resource ID、Flow factory、配置 schema、concrete backend、persistence |
 | domain/run | FrozenRunInput、RunCapability、六层 RunReport、terminal 与 product-success projector | host implementation、日志推断 |
 | domain/payload 与 domain/finish | 两份独立完整 data class、校验和用户语义 | backend root primitive、Android storage |
-| data | 五个main-process typed DataStore、catalog object store/seeder/verifier/source、selection/session adapter、Android input/dispatch/presentation/sink adapter、physical root-script owner、RunHost client/Binder endpoint/preparation adapter、workspace、PFD staging、plugin loader、FD log connector与diagnostic report；旧profile迁移缝仅保留`LegacyProfileConverter`与`ValueModel` | UI membership、第二份host lifecycle、通用HOCON/profile/route pipeline |
+| data | 五个main-process typed DataStore、catalog object store/seeder/verifier/source、selection/session adapter、Android input/dispatch/presentation/sink adapter、physical root-script owner、RunHost client/Binder endpoint/preparation adapter、workspace、PFD staging、plugin loader、FD log connector与diagnostic report；不包含旧profile转换器或ValueModel | UI membership、第二份host lifecycle、通用HOCON/profile/route pipeline |
 | composition/plugin | application-scoped catalog bootstrap与唯一`INITIALIZING/READY/FAILED` StateFlow | Android path、plugin classload、第二份catalog |
 | composition/backend | 每个READY generation只产生一次descriptor + exact `PluginObjectRef`投影 | runtime factory、UI membership、可变package handle |
 | core/runhost | platform-neutral RunHost protocol、request/snapshot model、one-shot state machine与唯一shared controller | Android、AIDL Parcelable、data、composition、backend implementation、Compose |
@@ -39,7 +39,7 @@ GhostLock 的产品成功不是 raw uid 0，而是 concrete backend 到达自己
 
 `BackendDescriptor`不持有Flow、Context、资源、配置schema、插件class、PFD/path或persistence callback。authenticated manifest是descriptor事实来源；`BackendCatalogProjection`从同一catalog record同时产生descriptor与exact object ref，`BackendPresentationRegistry`只能为已存在key补Host UI。每次accepted run由RunHost loader创建新的plugin entry/run并包成generic `PluginBackendFlow`。只有依赖系统内核偏移信息的backend参数才由各自GLK profile v3表达；其它backend设置等待具名typed consumer。通用schema/renderer与Custom Lua→Compose映射均不存在。
 
-当前 `data/` 只放置有现役 caller 的 Android adapter/repository，以及唯一旧 profile 迁移入口所需的 `LegacyProfileConverter`/`ValueModel`。从旧 43499 exec-glue 搬入、但只在自身内部互相引用的 HOCON loader、generic profile model/resolver/exporter、wire/route model、component placeholder 与 Lua document repository 已删除；内置 kernel profile 资产、extractor、冻结的 native backend source 和历史图不因本次 data 分层清理而改变。
+当前 `data/` 只放置有现役 caller 的 Android adapter/repository。从旧 43499 exec-glue 搬入、但只在自身内部互相引用的 HOCON loader、generic profile model/resolver/exporter、wire/route model、component placeholder 与 Lua document repository 已删除。2026-12-02 用户进一步明确要求删除 App 旧 native/profile source 与整个 Rust extractor；当前没有 profile replacement，后续从备份基线或上游重建。
 
 ## 二、Payload、Finish 与单一 root script
 
@@ -78,10 +78,7 @@ plugin/packages/diagnose/
   src/main/plugin/       manifest source与普通license entries
 plugin/native-source/common/
   common/                package/host-contract test共用的source-only C authority
-app/src/main/cpp/
-  backends/43499glued/   frozen future executable carrier candidate
-  backends/43284glued/   frozen future executable/bootstrap candidate
-  backends/98260/        frozen future candidate, default build disabled
+旧 `app/src/main/cpp/` backend tree 已按用户要求删除；Host 不持有这些 backend 的 source owner。
 tools/tests/
 tools/avbcheck/
 ~~~
@@ -143,5 +140,5 @@ P-RUN-HANDOFF-001/批次01完成后，Diagnose接口已收敛为与App同版发�
 - P-DIAG-NATIVE-001/批次01：I1→I2→I3与V1已完成；4 KiB/16 KiB AVD的App/Shizuku debug与release runtime均已PASS，批次收口。
 - P-BACKEND-X-002/BXP3-B1：builtin Diagnose plugin source与host/build门正在`gl-dek`收口；V1、AVD双域/process death与ARM64真机任务仍open/blocked，provider/import/Custom/额外ABI不在本批。
 - P-BACKEND-NATIVE-001/批次01 / P-BACKEND-NATIVE-002/批次01：仍不自动排队；只有用户重新批准具名product-root backend后，才可另立L级计划引入carrier delta。
-- extractor/KMP、profile v3 schema 与 LegacyProfileConverter 不由本计划顺手改动。
+- 旧 extractor 与 LegacyProfileConverter 已于 2026-12-02 按用户明确要求删除；后续替代需要从备份或上游重建，本计划不宣称替代已完成。
 - current Class、Sequence、State 与 result projection 只维护在 docs/development/full-process-uml.md。

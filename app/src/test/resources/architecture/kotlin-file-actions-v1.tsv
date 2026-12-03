@@ -162,8 +162,6 @@ app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostController.kt	file	com
 app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostProtocol.kt	file	com.ghostlock.app.core.runhost	freeze	app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostProtocol.kt	P-RUN-CORE-001/批次02	unchanged-run-core-contract	PRESENT
 app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostRequest.kt	file	com.ghostlock.app.core.runhost	modify-in-place	app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostRequest.kt	P-BACKEND-X-002/BXP3-B1	builtin-plugin-integration-boundary	PRESENT
 app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostSnapshot.kt	file	com.ghostlock.app.core.runhost	modify-in-place	app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostSnapshot.kt	P-RUN-CORE-001/批次02	approved-run-core-boundary	PRESENT
-app/src/main/kotlin/com/ghostlock/app/data/LegacyProfileConverter.kt	file	com.ghostlock.app.data	freeze	app/src/main/kotlin/com/ghostlock/app/data/LegacyProfileConverter.kt	FROZEN	existing-unlisted-path	PRESENT
-app/src/main/kotlin/com/ghostlock/app/data/ValueModel.kt	file	com.ghostlock.app.data	freeze	app/src/main/kotlin/com/ghostlock/app/data/ValueModel.kt	FROZEN	existing-unlisted-path	PRESENT
 app/src/main/kotlin/com/ghostlock/app/data/backend/AndroidBackendConfigurationAdapter.kt	file	ABSENT	delete	ABSENT	P-BACKEND-CORE-001/批次01	retired-backend-core-contract	ABSENT
 app/src/main/kotlin/com/ghostlock/app/data/backend/BackendCatalogAdapter.kt	file	ABSENT	delete	ABSENT	P-BACKEND-CORE-001/批次01	retired-backend-core-contract	ABSENT
 app/src/main/kotlin/com/ghostlock/app/data/backend/BackendPresentationAdapter.kt	file	ABSENT	delete	ABSENT	P-BACKEND-CORE-001/批次01	retired-backend-core-contract	ABSENT

@@ -21,7 +21,7 @@ import com.ghostlock.app.ui.theme.ThemeController
  * @param setNavigationRailExpanded Domain command for the only shell preference mutated by navigation chrome.
  * @note Typed-store ownership belongs to the data adapter in AppContainer.
  */
-class MainActivityViewModel(
+class MainScreenViewModel(
     savedStateHandle: SavedStateHandle,
     observeUiPreferences: ObserveUiPreferencesUseCase,
     private val setNavigationRailExpanded: SetNavigationRailExpandedUseCase,
@@ -29,7 +29,7 @@ class MainActivityViewModel(
     private val mainPageState = MainPageState(savedStateHandle)
     private val preferences = observeUiPreferences()
 
-    val uiState: StateFlow<MainActivityUiState> = preferences
+    val uiState: StateFlow<MainScreenUiState> = preferences
         .map(::toUiState)
         .stateIn(
             scope = viewModelScope,
@@ -52,10 +52,10 @@ class MainActivityViewModel(
      * Maps one domain snapshot to the existing presentation contract.
      *
      * @param value Storage-neutral shell preferences.
-     * @return Current MainActivity renderer state.
+     * @return Current MainScreen renderer state.
      */
-    private fun toUiState(value: UiPreferences): MainActivityUiState {
-        return MainActivityUiState(
+    private fun toUiState(value: UiPreferences): MainScreenUiState {
+        return MainScreenUiState(
             appSettings = ThemeController.getAppSettings(value),
             pageScale = value.pageScale,
             enableBlur = value.enableBlur,

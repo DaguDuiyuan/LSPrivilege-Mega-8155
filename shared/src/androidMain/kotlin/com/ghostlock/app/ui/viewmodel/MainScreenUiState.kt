@@ -5,7 +5,7 @@ import com.ghostlock.app.ui.UiMode
 import com.ghostlock.app.ui.theme.AppSettings
 
 @Immutable
-data class MainActivityUiState(
+data class MainScreenUiState(
     val appSettings: AppSettings,
     val pageScale: Float,
     val enableBlur: Boolean,

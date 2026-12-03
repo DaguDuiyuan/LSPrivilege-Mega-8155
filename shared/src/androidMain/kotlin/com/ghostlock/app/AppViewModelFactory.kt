@@ -26,7 +26,7 @@ import com.ghostlock.app.domain.update.CheckAppUpdateUseCase
 import com.ghostlock.app.ui.viewmodel.HomeViewModel
 import com.ghostlock.app.ui.viewmodel.FinishSettingsViewModel
 import com.ghostlock.app.ui.viewmodel.PayloadViewModel
-import com.ghostlock.app.ui.viewmodel.MainActivityViewModel
+import com.ghostlock.app.ui.viewmodel.MainScreenViewModel
 import com.ghostlock.app.ui.viewmodel.PathViewModel
 import com.ghostlock.app.ui.viewmodel.SettingsViewModel
 import com.ghostlock.app.ui.viewmodel.RunViewModel
@@ -35,8 +35,8 @@ import com.ghostlock.app.ui.backend.BackendUiCatalog
 /**
  * Explicit composition factory for application-shell view models.
  *
- * @param observeUiPreferences Domain use case injected into MainActivityViewModel.
- * @param setNavigationRailExpanded Domain command injected into MainActivityViewModel.
+ * @param observeUiPreferences Domain use case injected into MainScreenViewModel.
+ * @param setNavigationRailExpanded Domain command injected into MainScreenViewModel.
  * @param readDeviceStatus Domain use case injected into HomeViewModel.
  * @note Unknown model classes fail by name instead of silently constructing a presentation dependency.
  */
@@ -70,13 +70,13 @@ class AppViewModelFactory(
      *
      * @param modelClass Requested ViewModel class.
      * @param extras Saved-state ownership supplied by the Activity.
-     * @return MainActivityViewModel with its domain dependency injected.
+     * @return MainScreenViewModel with its domain dependency injected.
      * @throws IllegalArgumentException When this factory receives an unregistered model class.
      */
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
-        if (modelClass == MainActivityViewModel::class.java) {
-            return MainActivityViewModel(
+        if (modelClass == MainScreenViewModel::class.java) {
+            return MainScreenViewModel(
                 savedStateHandle = extras.createSavedStateHandle(),
                 observeUiPreferences = observeUiPreferences,
                 setNavigationRailExpanded = setNavigationRailExpanded,

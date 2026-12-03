@@ -83,7 +83,7 @@ import com.ghostlock.app.ui.theme.LocalEnableFloatingBottomBar
 import com.ghostlock.app.ui.theme.LocalEnableFloatingBottomBarBlur
 import com.ghostlock.app.ui.util.rememberBlurBackdrop
 import com.ghostlock.app.ui.util.rememberContentReady
-import com.ghostlock.app.ui.viewmodel.MainActivityViewModel
+import com.ghostlock.app.ui.viewmodel.MainScreenViewModel
 import com.ghostlock.app.ui.viewmodel.MainPagerConfig
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.layerBackdrop

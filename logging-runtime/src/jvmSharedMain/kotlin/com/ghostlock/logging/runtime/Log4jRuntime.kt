@@ -1,12 +1,10 @@
 package com.ghostlock.logging.runtime
 
-import java.util.Collections
-import java.util.LinkedHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import org.apache.logging.log4j.Level
-import org.apache.logging.log4j.ThreadContext
+import org.apache.logging.log4j.Logger
 import org.apache.logging.log4j.core.LoggerContext
 import org.apache.logging.log4j.core.LogEvent
 import org.apache.logging.log4j.core.Appender
@@ -18,16 +16,6 @@ import org.apache.logging.log4j.core.config.Configuration
 import org.apache.logging.log4j.core.layout.PatternLayout
 import org.apache.logging.log4j.message.Message
 
-/** Immutable event values captured before logging admission. */
-public class LogEventSnapshot(
-    public val level: String,
-    public val loggerName: String,
-    public val message: String,
-    fields: Map<String, String> = emptyMap(),
-) {
-    public val fields: Map<String, String> = Collections.unmodifiableMap(LinkedHashMap(fields))
-}
-
 /** Process-local Log4j2 entry point with finite admission and drain semantics. */
 public object Log4jRuntime {
     private val lock = Object()
@@ -35,12 +23,31 @@ public object Log4jRuntime {
     private var accepting = false
     private var stopInProgress = false
     private var lastStopResult: Boolean? = null
-    private var inFlight = 0
 
     /** Starts the fixed Log4j2 pipeline. */
     @JvmStatic
     public fun start() {
         startPipeline(null)
+    }
+
+    /** Starts the configured Host product outputs before any component Logger is obtained. */
+    @JvmStatic
+    public fun start(appenders: List<Appender>) {
+        require(appenders.isNotEmpty()) { "at least one product appender is required" }
+        require(appenders.map(Appender::getName).distinct().size == appenders.size) {
+            "product appender names must be unique"
+        }
+        startPipeline(appenders.toList())
+    }
+
+    /** Returns a native Logger bound to the currently configured Host context. */
+    @JvmStatic
+    public fun getLogger(name: String): Logger {
+        require(name.isNotBlank()) { "logger name must not be blank" }
+        return synchronized(lock) {
+            check(accepting && context?.isStarted == true) { "logging runtime has not been configured by Host" }
+            requireNotNull(context) { "logging runtime context is unavailable" }.getLogger(name)
+        }
     }
 
     private fun startPipeline(testSinks: List<Appender>?) {
@@ -83,61 +90,15 @@ public object Log4jRuntime {
             context = null
             accepting = false
             stopInProgress = false
-            inFlight = 0
             lastStopResult = null
             lock.notifyAll()
         }
     }
 
-    /** Returns true only when the event passes its logger level and enters the admitted prefix. */
-    @JvmStatic
-    public fun log(event: LogEventSnapshot): Boolean {
-        val level = Level.getLevel(event.level.uppercase()) ?: return false
-        val fields = try {
-            event.fields.toMap()
-        } catch (_: Throwable) {
-            return false
-        }
-        try {
-            start()
-        } catch (_: Throwable) {
-            return false
-        }
-        val (admittedContext, logger) = synchronized(lock) {
-            if (!accepting) return false
-            val active = context ?: return false
-            val activeLogger = active.getLogger(event.loggerName)
-            if (!activeLogger.isEnabled(level)) return false
-            inFlight++
-            active to activeLogger
-        }
-        try {
-            val priorMap = ThreadContext.getImmutableContext()
-            val priorStack = ThreadContext.getImmutableStack().asList()
-            try {
-                ThreadContext.clearAll()
-                ThreadContext.putAll(fields)
-                logger.log(level, event.message)
-            } finally {
-                ThreadContext.clearAll()
-                ThreadContext.putAll(priorMap)
-                ThreadContext.setStack(priorStack)
-            }
-            return true
-        } catch (_: Throwable) {
-            return false
-        } finally {
-            synchronized(lock) {
-                inFlight--
-                lock.notifyAll()
-            }
-        }
-    }
-
     /**
-     * Closes admission, waits for admitted logger calls, then waits for a FIFO marker at every
-     * output appender, requests context shutdown, and reports the context's stopped state. This
-     * does not claim that every underlying dispatcher thread was joined.
+     * Closes Logger acquisition, waits for a FIFO marker at every output appender, requests
+     * context shutdown, and reports the context's stopped state. This does not claim that every
+     * underlying dispatcher thread was joined.
      */
     @JvmStatic
     public fun stop(timeout: Long, unit: TimeUnit): Boolean {
@@ -164,13 +125,6 @@ public object Log4jRuntime {
             val current = context ?: return lastStopResult ?: true
             accepting = false
             stopInProgress = true
-            while (inFlight > 0) {
-                if (!awaitChange()) {
-                    stopInProgress = false
-                    lock.notifyAll()
-                    return false
-                }
-            }
             current
         }
 

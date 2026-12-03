@@ -6,7 +6,6 @@ import com.ghostlock.plugin.api.v2.PluginContext
 import com.ghostlock.plugin.api.v2.PluginFailure
 import com.ghostlock.plugin.api.v2.PluginFailurePhase
 import com.ghostlock.plugin.api.v2.PluginIdentity
-import com.ghostlock.plugin.api.v2.PluginLogSink
 import com.ghostlock.plugin.api.v2.PluginMessages
 import com.ghostlock.plugin.api.v2.PluginPaths
 import com.ghostlock.plugin.api.v2.PluginArchitecture
@@ -14,10 +13,11 @@ import com.ghostlock.plugin.api.v2.PluginPlatform
 import com.ghostlock.plugin.api.v2.PluginRuntimeTarget
 import com.ghostlock.plugin.api.v2.ServiceContainer
 import java.nio.file.Path
+import org.apache.logging.log4j.Logger
 
 data class PluginRuntimeEnvironment(
     val messages: PluginMessages,
-    val logs: PluginLogSink,
+    val loggerProvider: (String) -> Logger,
 )
 
 internal class PluginRuntimeContextFactory(
@@ -38,7 +38,7 @@ internal class PluginRuntimeContextFactory(
             services = services(moduleId, scope),
             paths = paths[moduleId] ?: UnavailablePluginPaths,
             messages = environment.messages,
-            logs = environment.logs,
+            loggerProvider = environment.loggerProvider,
         )
     }
 
@@ -68,8 +68,13 @@ private data class PluginContextImpl(
     override val services: ServiceContainer,
     override val paths: PluginPaths,
     override val messages: PluginMessages,
-    override val logs: PluginLogSink,
-) : PluginContext
+    private val loggerProvider: (String) -> Logger,
+) : PluginContext {
+    override fun logger(name: String): Logger {
+        require(name.isNotBlank()) { "logger name must not be blank" }
+        return loggerProvider(name)
+    }
+}
 
 private object UnavailablePluginPaths : PluginPaths {
     override fun nativeLibrary(logicalName: String): Path =

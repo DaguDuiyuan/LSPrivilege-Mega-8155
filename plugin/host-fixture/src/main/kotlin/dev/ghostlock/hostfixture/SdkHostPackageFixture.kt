@@ -38,9 +38,6 @@ import com.ghostlock.plugin.api.v2.OperationOutcome
 import com.ghostlock.plugin.api.v2.OperationOutcome.Completed
 import com.ghostlock.plugin.api.v2.ExternalEffectState
 import com.ghostlock.plugin.api.v2.PluginContext
-import com.ghostlock.plugin.api.v2.PluginLogEvent
-import com.ghostlock.plugin.api.v2.PluginLogLevel
-import com.ghostlock.plugin.api.v2.PluginLogOrigin
 import com.ghostlock.plugin.api.v2.RequestSlot
 import com.ghostlock.plugin.api.v2.RunDocument
 import com.ghostlock.plugin.api.v2.SourceContext
@@ -80,26 +77,30 @@ interface HostFixtureOperations {
 }
 
 class HostFixtureRunService(private val plugin: PluginContext) : HostFixtureOperations, AutoCloseable {
+    private val logger = plugin.logger("$PLUGIN_ID.run")
+
     override suspend fun run(request: HostFixtureRequest): OperationOutcome<String> {
         val profile = requireNotNull(request.document) { "run request was not hydrated" }
-        plugin.logs.emit(PluginLogEvent(PluginLogLevel.INFO, PluginLogOrigin.PLUGIN, "FIXTURE_RUN", profile.value))
+        logger.info("FIXTURE_RUN ${profile.value}")
         return Completed("ran:${profile.value}", ExternalEffectState.NONE)
     }
 
     override fun close() {
-        plugin.logs.emit(PluginLogEvent(PluginLogLevel.INFO, PluginLogOrigin.PLUGIN, "FIXTURE_RUN_CLOSED", "closed"))
+        logger.info("FIXTURE_RUN_CLOSED closed")
     }
 }
 
 data class HostFixtureOptions(val marker: String) : ConsumerOptions
 
 class HostFixtureConsumerAssembler(private val plugin: PluginContext) : ConsumerInputAssembler<HostFixtureRequest> {
+    private val logger = plugin.logger("$PLUGIN_ID.consumer")
+
     override fun build(
         sources: Map<com.ghostlock.plugin.api.v2.RequestSlotId, com.ghostlock.plugin.api.v2.SelectedSourceInput>,
         options: ConsumerOptions,
     ): HostFixtureRequest {
         require(options is HostFixtureOptions)
-        plugin.logs.emit(PluginLogEvent(PluginLogLevel.DEBUG, PluginLogOrigin.PLUGIN, "FIXTURE_ASSEMBLED", options.marker))
+        logger.debug("FIXTURE_ASSEMBLED ${options.marker}")
         val input = sources.getValue(com.ghostlock.plugin.api.v2.RequestSlotId("profile"))
             as com.ghostlock.plugin.api.v2.SelectedSourceInput.Configuration
         @Suppress("UNCHECKED_CAST")
@@ -108,14 +109,14 @@ class HostFixtureConsumerAssembler(private val plugin: PluginContext) : Consumer
 }
 
 class HostFixtureConsumerUiFactory(private val plugin: PluginContext) : ConsumerUiFactory {
+    private val logger = plugin.logger("$PLUGIN_ID.consumer-ui")
+
     override fun create(context: ConsumerUiContext): ConsumerOptionsSession = object : ConsumerOptionsSession {
         @Composable
         override fun Content() = Unit
         override fun options(): ConsumerOptions = HostFixtureOptions("integration")
         override fun close() {
-            plugin.logs.emit(
-                PluginLogEvent(PluginLogLevel.INFO, PluginLogOrigin.PLUGIN, "FIXTURE_CONSUMER_UI_CLOSED", "closed"),
-            )
+            logger.info("FIXTURE_CONSUMER_UI_CLOSED closed")
         }
     }
 }
@@ -123,6 +124,7 @@ class HostFixtureConsumerUiFactory(private val plugin: PluginContext) : Consumer
 class HostFixtureSourceFactory(private val plugin: PluginContext) :
     InteractiveConfigurationSourceFactory<HostFixtureProfile> {
     override val outputClass: KClass<HostFixtureProfile> = HostFixtureProfile::class
+    private val logger = plugin.logger("$PLUGIN_ID.source")
 
     override fun open(input: SourceOpenInput, context: SourceContext): InteractiveConfigurationSource<HostFixtureProfile> =
         object : InteractiveConfigurationSource<HostFixtureProfile> {
@@ -131,9 +133,7 @@ class HostFixtureSourceFactory(private val plugin: PluginContext) :
             override suspend fun produce(): SourceResult<HostFixtureProfile> =
                 SourceResult.Complete(HostFixtureProfile("loaded-profile"), emptyList())
             override fun close() {
-                plugin.logs.emit(
-                    PluginLogEvent(PluginLogLevel.INFO, PluginLogOrigin.PLUGIN, "FIXTURE_SOURCE_CLOSED", input.slot.id),
-                )
+                logger.info("FIXTURE_SOURCE_CLOSED ${input.slot.id}")
             }
         }
 }
@@ -142,6 +142,7 @@ class HostFixtureRepositoryFactory(private val plugin: PluginContext) :
     ConfigurationRepositoryFactory<HostFixtureProfile> {
     override val typeId = ConfigurationTypeId(PLUGIN_ID, "profile")
     override val documentClass: KClass<HostFixtureProfile> = HostFixtureProfile::class
+    private val logger = plugin.logger("$PLUGIN_ID.repository")
 
     override fun createRepository(context: ConfigurationRepositoryContext): ConfigurationRepository<HostFixtureProfile> =
         HostFixtureRepository(context, plugin, typeId)
@@ -151,13 +152,11 @@ class HostFixtureRepositoryFactory(private val plugin: PluginContext) :
             override val typeId = this@HostFixtureRepositoryFactory.typeId
             override val documentClass = this@HostFixtureRepositoryFactory.documentClass
             override fun decode(snapshot: FrozenConfigurationSnapshot): HostFixtureProfile {
-                plugin.logs.emit(
-                    PluginLogEvent(PluginLogLevel.INFO, PluginLogOrigin.PLUGIN, "FIXTURE_RUN_DECODED", snapshot.ref.recordId.value),
-                )
+                logger.info("FIXTURE_RUN_DECODED ${snapshot.ref.recordId.value}")
                 return Json.decodeFromString(snapshot.bytes.decodeToString())
             }
             override fun close() {
-                plugin.logs.emit(PluginLogEvent(PluginLogLevel.INFO, PluginLogOrigin.PLUGIN, "FIXTURE_DECODER_CLOSED", "closed"))
+                logger.info("FIXTURE_DECODER_CLOSED closed")
             }
         }
 }
@@ -180,13 +179,8 @@ private class HostFixtureRepository(
         request: ConfigurationCreate<HostFixtureProfile>,
         attribution: HostConfigurationAttribution,
     ): ConfigurationCommitResult<HostFixtureProfile> {
-        plugin.logs.emit(
-            PluginLogEvent(
-                PluginLogLevel.INFO,
-                PluginLogOrigin.PLUGIN,
-                "FIXTURE_REPOSITORY_CREATE",
-                "origin=${attribution.origin};target=${request.target};state=${request.state}",
-            ),
+        plugin.logger("$PLUGIN_ID.repository").info(
+            "FIXTURE_REPOSITORY_CREATE origin=${attribution.origin};target=${request.target};state=${request.state}",
         )
         val bytes = Json.encodeToString(request.document).encodeToByteArray()
         val stage = context.storage.stage(typeId, null)
@@ -277,6 +271,6 @@ private class HostFixtureRepository(
     }
 
     override fun close() {
-        plugin.logs.emit(PluginLogEvent(PluginLogLevel.INFO, PluginLogOrigin.PLUGIN, "FIXTURE_REPOSITORY_CLOSED", "closed"))
+        plugin.logger("$PLUGIN_ID.repository").info("FIXTURE_REPOSITORY_CLOSED closed")
     }
 }

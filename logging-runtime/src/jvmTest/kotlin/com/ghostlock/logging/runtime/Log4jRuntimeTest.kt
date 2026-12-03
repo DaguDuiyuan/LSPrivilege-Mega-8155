@@ -7,8 +7,10 @@ import java.io.ByteArrayOutputStream
 import kotlin.test.Test
 import org.junit.After
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.apache.logging.log4j.ThreadContext
 import org.apache.logging.log4j.core.LogEvent
@@ -20,6 +22,39 @@ class Log4jRuntimeTest {
     @After
     fun resetRuntime() {
         Log4jRuntimeTestSupport.reset()
+    }
+
+    @Test
+    fun `host native logger is returned from the configured context and delivered once`() {
+        val messages = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val sink = RecordingAppender("native-logger-sink") { messages += it.message.formattedMessage }
+        Log4jRuntime.start(listOf(sink))
+        val logger = Log4jRuntime.getLogger("ghostlock.host.component")
+        assertSame(logger, runtimeContext().getLogger("ghostlock.host.component"))
+
+        logger.info("native-event")
+        assertTrue(Log4jRuntime.stop(3, TimeUnit.SECONDS))
+        assertEquals(listOf("native-event"), messages)
+    }
+
+    @Test
+    fun `logger retained from a stopped context does not enter a restarted context`() {
+        val previousMessages = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val nextMessages = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val previous = RecordingAppender("previous-context-sink") { previousMessages += it.message.formattedMessage }
+        Log4jRuntimeTestSupport.startWithSinks(listOf(previous))
+        val retained = Log4jRuntime.getLogger("ghostlock.host.retained")
+        retained.info("before-stop")
+        assertTrue(Log4jRuntime.stop(3, TimeUnit.SECONDS))
+
+        val next = RecordingAppender("next-context-sink") { nextMessages += it.message.formattedMessage }
+        Log4jRuntimeTestSupport.startWithSinks(listOf(next))
+        retained.info("stale-context")
+        Log4jRuntime.getLogger("ghostlock.host.current").info("current-context")
+        assertTrue(Log4jRuntime.stop(3, TimeUnit.SECONDS))
+
+        assertEquals(listOf("before-stop"), previousMessages)
+        assertEquals(listOf("current-context"), nextMessages)
     }
 
     @Test
@@ -42,7 +77,7 @@ class Log4jRuntimeTest {
         val workers = (listOf(central) + queues).map(::dispatcherThread)
         assertTrue(queues.all { queueType(it) == java.util.concurrent.LinkedBlockingQueue::class.java })
         assertTrue(queues.all { queue(it).remainingCapacity() == Int.MAX_VALUE })
-        assertTrue(Log4jRuntime.log(LogEventSnapshot("INFO", "isolation-test", "one")))
+        Log4jRuntime.getLogger("isolation-test").info("one")
 
         assertTrue(slowEntered.await(2, TimeUnit.SECONDS))
         assertTrue(fastDone.await(2, TimeUnit.SECONDS))
@@ -73,7 +108,8 @@ class Log4jRuntimeTest {
         val context = runtimeContext()
         val workers = context.configuration.appenders.values.filterIsInstance<AsyncAppender>()
             .map(::dispatcherThread)
-        repeat(2) { assertTrue(Log4jRuntime.log(LogEventSnapshot("INFO", "failure-test", "event-$it"))) }
+        val failureLogger = Log4jRuntime.getLogger("failure-test")
+        repeat(2) { failureLogger.info("event-$it") }
         assertTrue(healthyDone.await(2, TimeUnit.SECONDS))
         assertFalse(Log4jRuntime.stop(3, TimeUnit.SECONDS))
         assertEquals(listOf("event-0", "event-1"), healthyMessages)
@@ -105,7 +141,8 @@ class Log4jRuntimeTest {
         assertEquals(java.util.concurrent.LinkedBlockingQueue::class.java, queueType(sinkQueue))
         assertEquals(Int.MAX_VALUE, queue(central).remainingCapacity())
         assertEquals(Int.MAX_VALUE, queue(sinkQueue).remainingCapacity())
-        repeat(12) { assertTrue(Log4jRuntime.log(LogEventSnapshot("INFO", "stop-test", "batch-a-stop-$it"))) }
+        val stopLogger = Log4jRuntime.getLogger("stop-test")
+        repeat(12) { stopLogger.info("batch-a-stop-$it") }
         val stopStartedAt = System.nanoTime()
         assertTrue(Log4jRuntime.stop(150, TimeUnit.MILLISECONDS))
         val stopElapsedNanos = System.nanoTime() - stopStartedAt
@@ -121,24 +158,22 @@ class Log4jRuntimeTest {
     }
 
     @Test
-    fun `caller field map is snapshotted before logging returns`() {
+    fun `native logger captures thread context at the call site`() {
         val received = java.util.Collections.synchronizedList(mutableListOf<LogEvent>())
         val sink = RecordingAppender("runtime-snapshot-sink") { received += it.toImmutable() }
-        val fields = mutableMapOf("runId" to "before")
-        val snapshot = LogEventSnapshot("INFO", "snapshot-test", "message", fields)
-        fields["runId"] = "after"
         ThreadContext.put("ambientSecret", "must-not-leak")
         ThreadContext.push("ambient-stack")
         try {
             Log4jRuntimeTestSupport.startWithSinks(listOf(sink))
-            assertTrue(Log4jRuntime.log(snapshot))
-            assertEquals("before", snapshot.fields["runId"])
-            assertFalse(runCatching { (snapshot.fields as MutableMap<String, String>)["runId"] = "mutated" }.isSuccess)
+            val logger = Log4jRuntime.getLogger("snapshot-test")
+            ThreadContext.put("runId", "before")
+            logger.info("message")
+            ThreadContext.put("runId", "after")
             assertTrue(Log4jRuntime.stop(3, TimeUnit.SECONDS))
             val context = received.single().contextData.toMap()
             assertEquals("before", context["runId"])
             assertFalse("after" in context.values)
-            assertFalse("ambientSecret" in context)
+            assertEquals("must-not-leak", context["ambientSecret"])
             assertEquals("must-not-leak", ThreadContext.get("ambientSecret"))
             assertEquals("ambient-stack", ThreadContext.peek())
         } finally {
@@ -169,8 +204,9 @@ class Log4jRuntimeTest {
             assertEquals(setOf("CENTRAL_ASYNC"), configuration.rootLogger.appenders.keys)
             val centralQueue = assertNotNull(configuration.getAppender<AsyncAppender>("CENTRAL_ASYNC"))
             assertEquals(listOf("runtime-blocking-sink_QUEUE_0"), centralQueue.appenders.map { it.name })
+            val timeoutLogger = Log4jRuntime.getLogger("timeout-test")
             assertTrue((runtimeContext().getLogger("timeout-test") as org.apache.logging.log4j.core.Logger).get().appenders.containsKey("CENTRAL_ASYNC"))
-            assertTrue(Log4jRuntime.log(LogEventSnapshot("INFO", "timeout-test", "batch-a-held")))
+            timeoutLogger.info("batch-a-held")
             assertTrue(blockedOutput.entered.await(2, TimeUnit.SECONDS))
             val firstStop = Thread {
                 val startedAt = System.nanoTime()
@@ -184,19 +220,6 @@ class Log4jRuntimeTest {
             }
             firstStop.start()
 
-            var rejected = false
-            var candidate = 0
-            val acceptedCandidates = mutableListOf<String>()
-            val rejectionDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
-            while (!rejected && System.nanoTime() < rejectionDeadline) {
-                val message = "batch-a-candidate-$candidate"
-                rejected = !Log4jRuntime.log(LogEventSnapshot("INFO", "timeout-test", message))
-                if (!rejected) acceptedCandidates += message
-                candidate++
-                if (!rejected) Thread.yield()
-            }
-            assertTrue(rejected)
-            assertFalse(Log4jRuntime.log(LogEventSnapshot("INFO", "timeout-test", "batch-a-rejected")))
             secondStop.start()
             assertTrue(firstDone.await(2, TimeUnit.SECONDS))
             assertEquals(false, firstResult.get())
@@ -212,16 +235,16 @@ class Log4jRuntimeTest {
             assertFalse(runtimeHasContext())
             val written = blockedOutput.bytes.toString(Charsets.UTF_8)
             assertTrue("batch-a-held" in written)
-            assertTrue(acceptedCandidates.all { it in written })
-            assertFalse("batch-a-rejected" in written)
+            timeoutLogger.info("after-stop")
+            assertFalse("after-stop" in blockedOutput.bytes.toString(Charsets.UTF_8))
         } finally {
             blockedOutput.release.countDown()
         }
     }
 
     @Test
-    fun `ordinary logging failures are reported as rejection without throwing`() {
-        assertFalse(Log4jRuntime.log(LogEventSnapshot("NOT_A_LEVEL", "invalid-level", "ignored")))
+    fun `logger acquisition rejects a blank logger name`() {
+        assertFailsWith<IllegalArgumentException> { Log4jRuntime.getLogger("") }
     }
 
     @Test
@@ -230,22 +253,21 @@ class Log4jRuntimeTest {
         val sink = RecordingAppender("level-sink") { received += it.message.formattedMessage }
         Log4jRuntimeTestSupport.startWithSinks(listOf(sink))
 
-        assertFalse(Log4jRuntime.log(LogEventSnapshot("DEBUG", "filtered-debug", "debug")))
-        assertFalse(Log4jRuntime.log(LogEventSnapshot("TRACE", "filtered-trace", "trace")))
-        assertTrue(Log4jRuntime.log(LogEventSnapshot("INFO", "accepted-info", "info")))
+        val logger = Log4jRuntime.getLogger("level-filter-test")
+        logger.debug("debug")
+        logger.trace("trace")
+        logger.info("info")
         assertTrue(Log4jRuntime.stop(3, TimeUnit.SECONDS))
         assertEquals(listOf("info"), received)
     }
 
     @Test
-    fun `plugin API source and declared build dependencies have no log4j references`() {
-        val pluginApiFiles = java.io.File("../plugin/api/src").walkTopDown().filter { it.isFile }
-        assertFalse(pluginApiFiles.any { file -> file.readText().contains("org.apache.logging.log4j") })
-        assertFalse(java.io.File("../plugin/api/build.gradle.kts").readText().contains("org.apache.logging.log4j"))
-        assertTrue(LogEventSnapshot::class.java.methods.none { method ->
-            method.returnType.name.startsWith("org.apache.logging.log4j") ||
-                method.parameterTypes.any { it.name.startsWith("org.apache.logging.log4j") }
-        })
+    fun `plugin SDK exposes only log4j API as its public logging dependency`() {
+        val apiSource = java.io.File("../plugin/api/src/main/kotlin/com/ghostlock/plugin/api/v2/PluginRuntimeContracts.kt")
+        val apiBuild = java.io.File("../plugin/api/build.gradle.kts").readText()
+        assertTrue(apiSource.readText().contains("fun logger(name: String): Logger"))
+        assertTrue(apiBuild.contains("api(\"org.apache.logging.log4j:log4j-api:2.26.1\")"))
+        assertFalse(apiBuild.contains("log4j-core"))
     }
 
     private class RecordingAppender(name: String, private val action: (LogEvent) -> Unit) :

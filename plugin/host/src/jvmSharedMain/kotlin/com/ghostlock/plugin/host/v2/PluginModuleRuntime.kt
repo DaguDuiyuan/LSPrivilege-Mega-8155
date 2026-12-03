@@ -150,6 +150,7 @@ private val PLATFORM_PREFIXES = listOf(
     "kotlinx.",
     "android.",
     "androidx.",
+    "org.apache.logging.log4j.",
     "com.ghostlock.plugin.api.",
     "com.ghostlock.plugin.ui.",
 )

@@ -1,6 +1,7 @@
 package com.ghostlock.plugin.api.v2
 
 import java.nio.file.Path
+import org.apache.logging.log4j.Logger
 import kotlinx.coroutines.flow.StateFlow
 
 data class PluginRuntimeTarget(
@@ -82,7 +83,7 @@ interface PluginContext {
     val services: ServiceContainer
     val paths: PluginPaths
     val messages: PluginMessages
-    val logs: PluginLogSink
+    fun logger(name: String): Logger
 }
 
 data class StateIssue(

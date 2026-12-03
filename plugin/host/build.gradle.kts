@@ -48,6 +48,7 @@ kotlin {
                 implementation(project(":plugin:testkit"))
                 implementation(project(":plugin:host-fixture"))
                 implementation(kotlin("test"))
+                implementation("org.apache.logging.log4j:log4j-core:2.26.1")
             }
         }
     }

@@ -4,8 +4,6 @@ import dev.ghostlock.hostfixture.HostFixtureProfile
 import com.ghostlock.plugin.api.v2.ExecutionDomain
 import com.ghostlock.plugin.api.v2.OperationOutcome
 import com.ghostlock.plugin.api.v2.OperationValue
-import com.ghostlock.plugin.api.v2.PluginLogEvent
-import com.ghostlock.plugin.api.v2.PluginLogSink
 import com.ghostlock.plugin.api.v2.PluginMessages
 import com.ghostlock.plugin.api.v2.RequestSlotId
 import com.ghostlock.plugin.api.v2.SelectedSourceInput
@@ -15,6 +13,7 @@ import com.ghostlock.plugin.ui.v2.PluginNavigation
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
+import java.util.jar.JarFile
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.createTempDirectory
@@ -22,20 +21,52 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.apache.logging.log4j.Level
+import org.apache.logging.log4j.core.LogEvent
+import org.apache.logging.log4j.core.LoggerContext
+import org.apache.logging.log4j.core.appender.AbstractAppender
+import org.junit.After
 
 class SdkHostPackageIntegrationTest {
+    private var loggingContext: LoggerContext? = null
+
+    @After
+    fun closeLoggingContext() {
+        loggingContext?.stop()
+    }
+
     @Test
     fun `format two package runs source commit selected slot decode and dispatch through Host`() = runBlocking {
         val root = createTempDirectory("sdk-host-package-integration")
+        val fixtureJar = Path.of(requireNotNull(System.getProperty("ghostlock.host.fixture.jar")))
+        JarFile(fixtureJar.toFile()).use { jar ->
+            assertFalse(jar.entries().asSequence().any { entry ->
+                entry.name.startsWith("org/apache/logging/log4j/")
+            })
+        }
         val archive = packageArchive(root.resolve("fixture.glplugin.zip"))
         val manager = PluginManager(root, ANDROID_ARM64_HOST)
         val installed = manager.installExternal(archive)
-        val events = mutableListOf<PluginLogEvent>()
+        val events = java.util.Collections.synchronizedList(mutableListOf<LogEvent>())
+        val context = LoggerContext("sdk-host-package-test")
+        loggingContext = context
+        context.configuration.appenders.values.toList().forEach { appender ->
+            context.configuration.rootLogger.removeAppender(appender.name)
+            appender.stop()
+        }
+        val appender = CapturingAppender(events)
+        appender.start()
+        context.configuration.addAppender(appender)
+        context.configuration.rootLogger.level = Level.ALL
+        context.configuration.rootLogger.addAppender(appender, null, null)
+        context.updateLoggers()
+        val hostLogger = context.getLogger("ghostlock.host.integration")
         val build = manager.buildRuntime(
             JvmModuleClassLoaderFactory(),
             PluginRuntimeEnvironment(
@@ -43,9 +74,10 @@ class SdkHostPackageIntegrationTest {
                     override val locale = MutableStateFlow("en")
                     override fun message(key: String, arguments: Map<String, com.ghostlock.plugin.api.v2.PluginValue>) = key
                 },
-                logs = PluginLogSink(events::add),
+                loggerProvider = context::getLogger,
             ),
         )
+        hostLogger.info("HOST_CONTEXT_EVENT")
         val runtime = assertNotNull(build.runtime, build.minimalHostReason)
         val data = runtime.openDataRuntime(object : PluginDataIo {
             override suspend fun openImport(request: PluginDataImportRequest) = null
@@ -70,12 +102,12 @@ class SdkHostPackageIntegrationTest {
         val selected = assertIs<SelectedSourceInput.Configuration>(assertNotNull(publication.completedInput))
         assertEquals(slotId, publication.slot)
         assertTrue(events.any {
-            it.stableCode() == "FIXTURE_REPOSITORY_CREATE" &&
-                it.technicalDetail().contains("target=$target") &&
-                it.technicalDetail().contains("fixture-provider")
+            it.message.formattedMessage.contains("FIXTURE_REPOSITORY_CREATE") &&
+                it.message.formattedMessage.contains("target=$target") &&
+                it.message.formattedMessage.contains("fixture-provider")
         })
         source.close()
-        assertTrue(events.any { it.stableCode() == "FIXTURE_SOURCE_CLOSED" })
+        assertTrue(events.any { it.message.formattedMessage.contains("FIXTURE_SOURCE_CLOSED") })
 
         val wrongKind = uiHost.useExistingInput(
             consumer,
@@ -84,7 +116,7 @@ class SdkHostPackageIntegrationTest {
             SelectedSourceInput.Artifact(com.ghostlock.plugin.api.v2.ArtifactRef("x", "wrong", "0".repeat(64))),
         )
         assertEquals("EXISTING_ARTIFACT_SLOT_MISMATCH", (wrongKind as SourcePublicationResult.Rejected).code)
-        assertTrue(events.none { it.stableCode() == "FIXTURE_RUN" })
+        assertFalse(events.any { it.message.formattedMessage.startsWith("FIXTURE_RUN ") })
 
         val request = consumer.request(mapOf(slotId to selected))
         val requestRef = request.javaClass.getMethod("getProfile").invoke(request)
@@ -108,7 +140,7 @@ class SdkHostPackageIntegrationTest {
                 )
             }
         }
-        assertTrue(events.none { it.stableCode() == "FIXTURE_RUN" })
+        assertFalse(events.any { it.message.formattedMessage.startsWith("FIXTURE_RUN ") })
 
         val terminal = coordinator.start(snapshot).await()
         assertEquals(PluginRunVerdict.COMPLETED, terminal.verdict)
@@ -116,19 +148,22 @@ class SdkHostPackageIntegrationTest {
             OperationOutcome.Completed(OperationValue.StringValue("ran:loaded-profile"), com.ghostlock.plugin.api.v2.ExternalEffectState.NONE),
             terminal.primaryOutcome,
         )
-        val codes = events.map(PluginLogEvent::stableCode)
-        assertTrue(codes.indexOf("FIXTURE_RUN_DECODED") >= 0)
-        assertTrue(codes.indexOf("FIXTURE_RUN_DECODED") < codes.indexOf("FIXTURE_RUN"))
+        val messages = events.map { it.message.formattedMessage }
+        assertTrue(messages.count { it == "HOST_CONTEXT_EVENT" } == 1)
+        assertEquals(1, messages.count { it.contains("FIXTURE_RUN_DECODED") })
+        assertEquals(1, messages.count { it.startsWith("FIXTURE_RUN ") })
+        assertTrue(messages.indexOfFirst { it.contains("FIXTURE_RUN_DECODED") } <
+            messages.indexOfFirst { it.startsWith("FIXTURE_RUN ") })
         assertTrue(terminal.cleanupFacts.all { it.succeeded })
 
         consumer.close()
         uiHost.close()
         data.close()
         runtime.close()
-        assertTrue(events.any { it.stableCode() == "FIXTURE_CONSUMER_UI_CLOSED" })
-        assertTrue(events.any { it.stableCode() == "FIXTURE_REPOSITORY_CLOSED" })
-        assertTrue(events.any { it.stableCode() == "FIXTURE_DECODER_CLOSED" })
-        assertTrue(events.any { it.stableCode() == "FIXTURE_RUN_CLOSED" })
+        assertTrue(events.any { it.message.formattedMessage.contains("FIXTURE_CONSUMER_UI_CLOSED") })
+        assertTrue(events.any { it.message.formattedMessage.contains("FIXTURE_REPOSITORY_CLOSED") })
+        assertTrue(events.any { it.message.formattedMessage.contains("FIXTURE_DECODER_CLOSED") })
+        assertTrue(events.any { it.message.formattedMessage.contains("FIXTURE_RUN_CLOSED") })
         assertEquals(installed.identity.pluginId, "dev.ghostlock.hostfixture")
     }
 
@@ -181,4 +216,12 @@ class SdkHostPackageIntegrationTest {
     private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
         .digest(bytes)
         .joinToString("") { "%02x".format(it) }
+}
+
+private class CapturingAppender(
+    private val events: MutableList<LogEvent>,
+) : AbstractAppender("sdk-host-capture", null, null, true, emptyArray()) {
+    override fun append(event: LogEvent) {
+        events += event.toImmutable()
+    }
 }

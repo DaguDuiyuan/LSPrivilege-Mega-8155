@@ -47,6 +47,7 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 dependencies {
+    api("org.apache.logging.log4j:log4j-api:2.26.1")
     api(kotlin("stdlib"))
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     api("org.jetbrains.kotlinx:kotlinx-serialization-core:1.12.0")

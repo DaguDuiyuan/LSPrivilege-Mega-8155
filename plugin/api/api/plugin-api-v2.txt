@@ -2189,19 +2189,19 @@ TYPE com.ghostlock.plugin.api.v2.PluginArchitecture enum public final
 
 TYPE com.ghostlock.plugin.api.v2.PluginContext interface public abstract
   METHOD public abstract com.ghostlock.plugin.api.v2.ExtensionArea getExtensions()
-  METHOD public abstract com.ghostlock.plugin.api.v2.PluginLogSink getLogs()
   METHOD public abstract com.ghostlock.plugin.api.v2.PluginMessages getMessages()
   METHOD public abstract com.ghostlock.plugin.api.v2.ModuleIdentity getModule()
   METHOD public abstract com.ghostlock.plugin.api.v2.PluginPaths getPaths()
   METHOD public abstract com.ghostlock.plugin.api.v2.PluginIdentity getPlugin()
   METHOD public abstract com.ghostlock.plugin.api.v2.ServiceContainer getServices()
+  METHOD public abstract org.apache.logging.log4j.Logger logger(java.lang.String)
   KOTLIN_PROPERTY extensions:com.ghostlock.plugin.api.v2.ExtensionArea
-  KOTLIN_PROPERTY logs:com.ghostlock.plugin.api.v2.PluginLogSink
   KOTLIN_PROPERTY messages:com.ghostlock.plugin.api.v2.PluginMessages
   KOTLIN_PROPERTY module:com.ghostlock.plugin.api.v2.ModuleIdentity
   KOTLIN_PROPERTY paths:com.ghostlock.plugin.api.v2.PluginPaths
   KOTLIN_PROPERTY plugin:com.ghostlock.plugin.api.v2.PluginIdentity
   KOTLIN_PROPERTY services:com.ghostlock.plugin.api.v2.ServiceContainer
+  KOTLIN_FUNCTION logger(VALUE:name:kotlin.String:optional=false:vararg=false):org.apache.logging.log4j.Logger:suspend=false:typeParameters=[]
 
 TYPE com.ghostlock.plugin.api.v2.PluginFailure class public final
   EXTENDS java.lang.RuntimeException
@@ -2258,38 +2258,6 @@ TYPE com.ghostlock.plugin.api.v2.PluginIdentity class public final
   KOTLIN_FUNCTION equals(VALUE:other:kotlin.Any?:optional=false:vararg=false):kotlin.Boolean:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
-
-TYPE com.ghostlock.plugin.api.v2.PluginLogEvent record public final
-  RECORD_COMPONENTS com.ghostlock.plugin.api.v2.PluginLogLevel level,com.ghostlock.plugin.api.v2.PluginLogOrigin origin,java.lang.String stableCode,java.lang.String technicalDetail
-  CTOR public PluginLogEvent(com.ghostlock.plugin.api.v2.PluginLogLevel,com.ghostlock.plugin.api.v2.PluginLogOrigin,java.lang.String,java.lang.String)
-  METHOD public final boolean equals(java.lang.Object)
-  METHOD public final int hashCode()
-  METHOD public com.ghostlock.plugin.api.v2.PluginLogLevel level()
-  METHOD public com.ghostlock.plugin.api.v2.PluginLogOrigin origin()
-  METHOD public java.lang.String stableCode()
-  METHOD public java.lang.String technicalDetail()
-  METHOD public final java.lang.String toString()
-
-TYPE com.ghostlock.plugin.api.v2.PluginLogLevel enum public final
-  ENUM_CONSTANTS DEBUG,INFO,WARN,ERROR
-  FIELD public static final com.ghostlock.plugin.api.v2.PluginLogLevel DEBUG
-  FIELD public static final com.ghostlock.plugin.api.v2.PluginLogLevel ERROR
-  FIELD public static final com.ghostlock.plugin.api.v2.PluginLogLevel INFO
-  FIELD public static final com.ghostlock.plugin.api.v2.PluginLogLevel WARN
-  METHOD public static com.ghostlock.plugin.api.v2.PluginLogLevel valueOf(java.lang.String)
-  METHOD public static com.ghostlock.plugin.api.v2.PluginLogLevel[] values()
-
-TYPE com.ghostlock.plugin.api.v2.PluginLogOrigin enum public final
-  ENUM_CONSTANTS PLUGIN,NATIVE,SCRIPT,HOST_OPERATION
-  FIELD public static final com.ghostlock.plugin.api.v2.PluginLogOrigin HOST_OPERATION
-  FIELD public static final com.ghostlock.plugin.api.v2.PluginLogOrigin NATIVE
-  FIELD public static final com.ghostlock.plugin.api.v2.PluginLogOrigin PLUGIN
-  FIELD public static final com.ghostlock.plugin.api.v2.PluginLogOrigin SCRIPT
-  METHOD public static com.ghostlock.plugin.api.v2.PluginLogOrigin valueOf(java.lang.String)
-  METHOD public static com.ghostlock.plugin.api.v2.PluginLogOrigin[] values()
-
-TYPE com.ghostlock.plugin.api.v2.PluginLogSink interface public abstract
-  METHOD public abstract void emit(com.ghostlock.plugin.api.v2.PluginLogEvent)
 
 TYPE com.ghostlock.plugin.api.v2.PluginMessageRef record public final
   RECORD_COMPONENTS java.lang.String namespace,java.lang.String key,java.util.Map<java.lang.String, com.ghostlock.plugin.api.v2.PluginValue> arguments

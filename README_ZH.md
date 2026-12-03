@@ -6,13 +6,21 @@
 
 - [开发环境](docs/development/development-environment.md) —— 按任务安装依赖、定位固定版本与官方安装入口，区分环境缺失和工作树接线问题。
 
-- [Kernel Profile 适配指南](docs/profile/README_ZH.md) —— 如何支持一款新内核。GhostLock 按精确 `uname -r` 匹配，未匹配的内核直接拒绝运行并在 App 顶部显示状态。内置配置位于 `app/src/main/assets/profile/`：每个 release 一个 HOCON 文件，`index.conf` 保存运行索引，`<major.minor>-template.conf` 提供各内核大版本模板。
+- [Kernel Profile 适配指南](docs/profile/README_ZH.md) —— 如何支持一款新内核。GhostLock 按精确 `uname -r` 匹配，未匹配的内核直接拒绝运行并在 App 顶部显示状态。应用私有资产位于 `androidApp/src/main/assets/`；内核 profile 已从当前树移除。
 - [支持设备列表](docs/profile/SUPPORTED_DEVICES_ZH.md) —— 内置内核清单。
 - [公共执行默认值](docs/profile/defaults_ZH.md) —— 每个 `execution` 字段的默认值与取舍。
 - [Profile 结构文档](docs/profile/PROFILE_SCHEMA_ZH.md) —— profile 的完整结构、字段语义与数据流。
 - [新增组件指南](docs/development/adding-a-component.md) —— 为 native 添加新 backend / terminal / route 的开发者指南。
 
 新增设备的完整流程、内核版本模板跳转和公共参数理由见[Kernel Profile 适配指南](docs/profile/README_ZH.md)。
+
+## 仓库模块
+
+- `androidApp/` 放 Android 应用入口、manifest、launcher 资源、AIDL 与 Android RunHost transport endpoint。
+- `shared/` 放共享 KMP runtime、Android UI 与应用组装源码；Kotlin 包名仍为 `com.ghostlock.app`。
+- `plugin-devel/` 放 plugin API、KSP 工具、共享 UI API 与 package Gradle plugin build。
+- `bundled-plugins/` 放 APK 内置 production plugin；`plugin/host/` 保留为隔离的 Host 测试模块。
+- `tools/tests/` 放测试 fixture 与 host 工具；`logging-runtime/` 仍是独立 KMP 模块。
 
 明确标记为**需要 Shizuku**的固件通过 shell UserService 执行。先使用 ADB 启动 Shizuku，再点击顶部支持状态区域授权；其余固件沿用应用内执行路径。
 

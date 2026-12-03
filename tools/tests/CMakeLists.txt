@@ -21,9 +21,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 enable_testing()
 
 get_filename_component(GL_REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
-set(GL_COMMON_ROOT "${GL_REPO_ROOT}/plugin/native-source/common")
+set(GL_COMMON_ROOT "${GL_REPO_ROOT}/plugin-devel/native-source/common")
 set(GL_DIAGNOSE_ROOT
-    "${GL_REPO_ROOT}/plugin/packages/diagnose/src/main/cpp")
+    "${GL_REPO_ROOT}/bundled-plugins/diagnose/src/main/cpp")
 set(GL_DISPOSITION
     "${CMAKE_CURRENT_LIST_DIR}/native-test-disposition.tsv")
 set(GL_HOST_WARNINGS

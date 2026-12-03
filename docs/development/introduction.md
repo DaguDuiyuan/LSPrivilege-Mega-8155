@@ -72,18 +72,18 @@ App host workspace位于app-private no-backup root；Shizuku shell host位于she
 ## 四、native current tree
 
 ~~~text
-plugin/packages/diagnose/
+bundled-plugins/diagnose/
   src/main/kotlin/       plugin-owned entry、run、JNA binding与pipe collector
   src/main/cpp/          current non-root shared library with one ordinary-C export
   src/main/plugin/       manifest source与普通license entries
-plugin/native-source/common/
+plugin-devel/native-source/common/
   common/                package/host-contract test共用的source-only C authority
-旧 `app/src/main/cpp/` backend tree 已按用户要求删除；Host 不持有这些 backend 的 source owner。
+旧 `androidApp/src/main/cpp/` backend tree 已按用户要求删除；Host 不持有这些 backend 的 source owner。
 tools/tests/
 tools/avbcheck/
 ~~~
 
-original 43499/43284手写JNI closure、glgeneral、generic access/native-handle/public victim与旧native log bridge已退出current graph。`:app`没有`externalNativeBuild`、JNA runtime dependency或Diagnose DSO packaging；`:plugin:packages:diagnose`是唯一Diagnose Kotlin/JNA/native/package producer，普通APK `lib/`不包含`libghostlock_diagnose.so`或`libjnidispatch.so`。
+original 43499/43284手写JNI closure、glgeneral、generic access/native-handle/public victim与旧native log bridge已退出current graph。`:androidApp`没有`externalNativeBuild`、JNA runtime dependency或Diagnose DSO packaging；`:bundled-plugins:diagnose`是唯一Diagnose Kotlin/JNA/native/package producer，普通APK `lib/`不包含`libghostlock_diagnose.so`或`libjnidispatch.so`。
 
 RunHost loader从verified package按数字顺序装载DEX，并以package native search path解析plugin-private `libjnidispatch.so`与`libghostlock_diagnose.so`。`DiagnoseRun`在package内直接创建binding；binding设置JNA classloader选项后调用不带版本号的`gl_diagnose_run`。同一次native operation完成uid/pid/nonce round-trip、Native pipe日志、common固定位置handoff、Shell pipe日志与同步reap，并一次交付primitive和dispatch两项typed fact；Host不import JNA、不调用`System.load*`/`dlopen`、不持有mapping/pointer/native handle。
 
@@ -118,7 +118,7 @@ current architecture fixture已登记`core/log`、focused Android run adapters�
 ~~~sh
 ./gradlew nativeTestHost --console=plain
 ./gradlew nativeBuildAndroid --console=plain
-./gradlew :app:verifyDebugUnitTestXml :app:verifyReleaseUnitTestXml --console=plain
+./gradlew :androidApp:verifyDebugUnitTestXml :androidApp:verifyReleaseUnitTestXml --console=plain
 python3 tools/kotlin_architecture_d0.py verify --repo . --fixtures app/src/test/resources/architecture --section all
 ~~~
 

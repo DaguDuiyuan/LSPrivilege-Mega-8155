@@ -57,7 +57,7 @@ private fun resolveTool(name: String): String {
 // single root `clean` resets all of them.
 tasks.register<Delete>("clean") {
     description = "Delete every module build/ directory."
-    dependsOn(gradle.includedBuild("build-logic").task(":clean"))
+    dependsOn(gradle.includedBuild("plugin-devel/package-gradle-plugin").task(":clean"))
     delete(layout.buildDirectory)
     subprojects.forEach { delete(it.layout.buildDirectory) }
 }
@@ -481,10 +481,10 @@ val nativeTestContractsHost = tasks.register<NativeHostCmakeTestTask>("nativeTes
         fileTree("tools/tests") {
             include("**/*.c", "**/*.cc", "**/*.cpp", "**/*.h", "**/*.hpp", "CMakeLists.txt", "*.tsv")
         },
-        fileTree("plugin/native-source/common/common") {
+        fileTree("plugin-devel/native-source/common/common") {
             include("gl_log.c", "gl_log.h", "run_handoff.c", "run_handoff.h")
         },
-        fileTree("plugin/packages/diagnose/src/main/cpp") {
+        fileTree("bundled-plugins/diagnose/src/main/cpp") {
             include("diagnose.cpp", "api/diagnose_api.h", "CMakeLists.txt")
         },
     )
@@ -512,9 +512,9 @@ tasks.register("nativeBuildAndroid") {
     group = "verification"
     description = "Verifies the Diagnose package and both plugin-isolated App variants."
     dependsOn(
-        ":plugin:packages:diagnose:verifyGlPluginZip",
-        ":app:verifyDebugBuiltinPluginBoundary",
-        ":app:verifyReleaseBuiltinPluginBoundary",
+        ":bundled-plugins:diagnose:verifyGlPluginZip",
+        ":androidApp:verifyDebugBuiltinPluginBoundary",
+        ":androidApp:verifyReleaseBuiltinPluginBoundary",
     )
 }
 

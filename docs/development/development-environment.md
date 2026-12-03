@@ -262,14 +262,14 @@ IDE需要使用与激活脚本一致的 JDK 和 `GRADLE_USER_HOME`。安装器�
 | `npm … run --silent bd -- <子命令>` | `@beads/bd` **1.3.4**，同一package/lockfile | npm脚本加`--sandbox`；`list/show/ready/bootstrap/update/dep/export`都是bd子命令，不需额外Dolt服务 |
 | `npm … run --silent openspec -- <子命令>` | `@fission-ai/openspec` **2.1.1**，同一package/lockfile | `list/new/status/instructions/validate/archive`为OpenSpec子命令；按skill使用，不将工具ready当批准 |
 | `tools/engineering/node_modules/.bin/markdownlint-cli2` | npm `markdownlint-cli2` **0.23.3** | 只lint指定Markdown文件；直接从仓库根调用以保持配置/路径基准 |
-| `java`、`javac`、`jar`、`jarsigner`、`keytool` | JDK；daemon **25**：[criteria](../../gradle/gradle-daemon-jvm.properties)；编译 **21**：[app](../../app/build.gradle.kts)、[plugin API](../../plugin/api/build.gradle.kts) | launcher/daemon与编译toolchain职责不同；签名命令仅在获准签名时用，普通构建不生成团队密钥 |
+| `java`、`javac`、`jar`、`jarsigner`、`keytool` | JDK；daemon **25**：[criteria](../../gradle/gradle-daemon-jvm.properties)；编译 **21**：[androidApp](../../androidApp/build.gradle.kts)、[plugin API](../../plugin-devel/api/build.gradle.kts) | launcher/daemon与编译toolchain职责不同；签名命令仅在获准签名时用，普通构建不生成团队密钥 |
 | `./gradlew` / `gradlew.bat` | 仓库Wrapper：[properties](../../gradle/wrapper/gradle-wrapper.properties)，Gradle **9.8.1** | 不安装全局Gradle；`.bat`只是Windows launcher，不代表本项目全部task已原生适配Windows |
 | AGP **9.1.0**、Kotlin **2.4.20** | [根build.gradle.kts](../../build.gradle.kts)；Gradle从插件仓库下载 | 没有“先全局安装AGP/kotlinc”的步骤 |
 | `sdkmanager`、`avdmanager` | Google Android SDK Command-Line Tools | `$ANDROID_HOME/cmdline-tools/latest/bin/`；Windows原生为.bat；CLI自身未被项目pin |
 | `adb`、`fastboot` | SDK `platform-tools`包 | `$ANDROID_HOME/platform-tools/`；不是cmdline-tools提供；设备操作必须指定目标serial |
 | `emulator` | SDK `emulator`包，镜像另装 | `$ANDROID_HOME/emulator/`；安装SDK不等于已有AVD/可用加速器 |
-| platform API **37 minor2** | [app](../../app/build.gradle.kts) `release(37){minorApiLevel=2}` | SDK包`platforms;android-37.2`；不以基础37替代 |
-| `d8`、`dexdump`、`aapt2`、`apksigner`、`zipalign` | SDK Build Tools **37.0.0**：[Diagnose producer](../../plugin/packages/diagnose/build.gradle.kts) | `build-tools/37.0.0/`；producer按host选后缀；包存在不证明plugin边界过门 |
+| platform API **37 minor2** | [androidApp](../../androidApp/build.gradle.kts) `release(37){minorApiLevel=2}` | SDK包`platforms;android-37.2`；不以基础37替代 |
+| `d8`、`dexdump`、`aapt2`、`apksigner`、`zipalign` | SDK Build Tools **37.0.0**：[Diagnose producer](../../bundled-plugins/diagnose/build.gradle.kts) | `build-tools/37.0.0/`；producer按host选后缀；包存在不证明plugin边界过门 |
 | Android `clang/clang++`、`llvm-nm`、`llvm-objdump` | side-by-side NDK **30.0.16248370**，app/Diagnose `ndkVersion` | `ndk/<version>/toolchains/llvm/prebuilt/<host>/bin`；Android arm64-v8a交叉工具，不是host compiler |
 | host `cc/c++`、`clang/clang++`或`gcc/g++` | macOS CLT / Linux开发包 | [host CMake](../../tools/tests/CMakeLists.txt)用C11/C++23和POSIX；MSVC不是等价替代 |
 | `cmake`、`ctest` | 系统CMake包；host最低 **3.22**，无精确pin | 前者配置/构建，后者运行测试；SDK CMake不自动进入host PATH |
@@ -289,9 +289,9 @@ IDE需要使用与激活脚本一致的 JDK 和 `GRADLE_USER_HOME`。安装器�
 | `./gradlew --version` / `./gradlew javaToolchains` | Wrapper → Java launcher/daemon criteria → 已配置JDK；仅环境/工具链定位，不是产品通过 |
 | `./gradlew nativeTestHost --console=plain` | 根Gradle task → host CMake/Ninja/compiler → CTest → Python bridge → Node/Allure；配置阶段仍消费Android工程 |
 | `./gradlew nativeBuildAndroid --console=plain` | Gradle/AGP → SDK/NDK/CMake → Diagnose plugin producer → APK边界检查 |
-| `./gradlew :app:testDebugUnitTest` | AGP/Kotlin/JDK21 → app测试，当前也消费builtin plugin资产 |
-| `./gradlew :app:verifyDebugUnitTestXml :app:verifyReleaseUnitTestXml` | 原任务名 → 测试producer与Python/Allure结果解释；不再手写统计 |
-| `./gradlew :app:assembleDebug` | AGP/SDK/NDK及插件producer → debug APK；普通本地构建无需团队发布密钥 |
+| `./gradlew :androidApp:testDebugUnitTest` | AGP/Kotlin/JDK21 → androidApp测试，当前也消费builtin plugin资产 |
+| `./gradlew :androidApp:verifyDebugUnitTestXml :androidApp:verifyReleaseUnitTestXml` | 原任务名 → 测试producer与Python/Allure结果解释；不再手写统计 |
+| `./gradlew :androidApp:assembleDebug` | AGP/SDK/NDK及插件producer → debug APK；普通本地构建无需团队发布密钥 |
 
 | `python3 tools/cmp_disasm.py …` | 仓库Python脚本 → `LLVM_OBJDUMP`或PATH/NDK的llvm-objdump；仍是可选诊断，非门禁 |
 | `…/allure agent query --from <报告目录> summary` | 已由原门安装的Allure3 → 已生成报告；不替代原测试退出状态和当前producer证据 |

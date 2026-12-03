@@ -50,22 +50,24 @@ ARCHITECTURE_RULES = (
 )
 
 REFLECTION_FORBIDDEN_PREFIXES = (
-    "app/src/main/kotlin/com/ghostlock/app/backend/",
-    "app/src/main/kotlin/com/ghostlock/app/composition/backend/",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/",
-    "app/src/main/kotlin/com/ghostlock/app/core/runhost/",
-    "app/src/main/kotlin/com/ghostlock/app/data/log/",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/",
-    "app/src/main/kotlin/com/ghostlock/app/shizuku/",
-    "app/src/main/kotlin/com/ghostlock/app/runhost/",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/backend/",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/composition/backend/",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/core/flow/",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/core/run/",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/core/runhost/",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/data/log/",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/data/backend/",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/data/run/",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/data/runhost/",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/domain/backend/",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/domain/run/",
+    "androidApp/src/main/kotlin/com/ghostlock/app/data/runhost/",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/shizuku/",
+    "androidApp/src/main/kotlin/com/ghostlock/app/shizuku/",
+    "androidApp/src/main/kotlin/com/ghostlock/app/runhost/",
 )
 REFLECTION_FORBIDDEN_FILES = {
-    "app/src/main/kotlin/com/ghostlock/app/AppContainer.kt",
+    "shared/src/androidMain/kotlin/com/ghostlock/app/AppContainer.kt",
 }
 
 
@@ -1054,7 +1056,7 @@ D7_COMPONENT_SOURCE_PATH = (
     "app/src/main/kotlin/com/ghostlock/app/ui/component/backend/CustomLuaConfig.kt"
 )
 D7_COMPONENT_TARGET_PATH = (
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendDocumentConfigCard.kt"
+    "shared/src/androidMain/kotlin/com/ghostlock/app/ui/backend/BackendDocumentConfigCard.kt"
 )
 D7_COMPONENT_SOURCE_API_KEY = (
     "fun|com.ghostlock.app.ui.component.backend|CustomLuaConfig||0|"
@@ -1357,8 +1359,11 @@ def normalized_parameter_types(header: str) -> str:
 
 
 def component_rows(repo: Path) -> list[dict[str, object]]:
-    root = repo / "app/src/main/kotlin/com/ghostlock/app/ui/component"
-    files = sorted(root.rglob("*.kt"))
+    roots = (
+        repo / "shared/src/androidMain/kotlin/com/ghostlock/app/ui/component",
+        repo / "androidApp/src/main/kotlin/com/ghostlock/app/ui/component",
+    )
+    files = sorted(path for root in roots for path in root.rglob("*.kt"))
     d7_target = repo / D7_COMPONENT_TARGET_PATH
     if d7_target.is_file():
         files.append(d7_target)
@@ -1560,14 +1565,43 @@ def component_rows(repo: Path) -> list[dict[str, object]]:
 
 
 def kotlin_source_paths(repo: Path) -> list[Path]:
-    return sorted((repo / "app/src/main/kotlin").rglob("*.kt"))
+    roots = (repo / "shared/src/androidMain/kotlin", repo / "androidApp/src/main/kotlin")
+    return sorted(path for root in roots for path in root.rglob("*.kt"))
+
+
+def architecture_logical_path(path: Path, repo: Path) -> str:
+    """Map physical Android sources into the stable logical namespace used by boundary rules."""
+    rel = relative(path, repo)
+    for root in ("shared/src/androidMain/kotlin/", "androidApp/src/main/kotlin/"):
+        if rel.startswith(root):
+            return "app/src/main/kotlin/" + rel.removeprefix(root)
+    return rel
+
+
+def android_source_path(repo: Path, logical_path: str) -> Path:
+    """Resolve one Android Kotlin guard key to its current physical module owner."""
+    prefix = "app/src/main/kotlin/"
+    if logical_path.startswith(prefix):
+        suffix = logical_path.removeprefix(prefix)
+        for root in ("shared/src/androidMain/kotlin", "androidApp/src/main/kotlin"):
+            candidate = repo / root / suffix
+            if candidate.is_file():
+                return candidate
+    for old_root, current_root in (
+        ("app/src/test/", "androidApp/src/test/"),
+        ("app/src/androidTest/", "androidApp/src/androidTest/"),
+        ("app/src/test/resources/", "androidApp/src/test/resources/"),
+    ):
+        if logical_path.startswith(old_root):
+            candidate = repo / current_root / logical_path.removeprefix(old_root)
+            if candidate.is_file():
+                return candidate
+    return repo / logical_path
 
 
 def is_reflection_forbidden_scope(relative_path: str) -> bool:
     """Return whether one source belongs to the typed backend execution spine."""
-    if relative_path == (
-        "app/src/main/kotlin/com/ghostlock/app/data/runhost/plugin/RunHostPluginLoader.kt"
-    ):
+    if relative_path == "shared/src/androidMain/kotlin/com/ghostlock/app/data/runhost/plugin/RunHostPluginLoader.kt":
         return False
     return relative_path in REFLECTION_FORBIDDEN_FILES or relative_path.startswith(
         REFLECTION_FORBIDDEN_PREFIXES
@@ -1610,13 +1644,15 @@ def architecture_violations(repo: Path) -> list[str]:
     log_connector_declarations: list[str] = []
 
     for path in kotlin_source_paths(repo):
-        rel = relative(path, repo)
+        rel = architecture_logical_path(path, repo)
         if not rel.startswith(source_prefix):
             continue
         layer = rel.removeprefix(source_prefix).split("/", 1)[0]
         raw_text = path.read_text(encoding="utf-8")
         stripped = strip_kotlin(raw_text)
-        reflection_forbidden = is_reflection_forbidden_scope(rel) or rel == icon_authority
+        reflection_forbidden = is_reflection_forbidden_scope(physical_rel) or physical_rel == (
+            "shared/src/androidMain/kotlin/com/ghostlock/app/ui/icon/Icons.kt"
+        )
 
         if rel.startswith((
             source_prefix + "backend/transport/",
@@ -2100,14 +2136,14 @@ def architecture_violations(repo: Path) -> list[str]:
         source_prefix + "backend/backends/diagnose/jna/DiagnoseNativeBinding.kt",
     )
     for rel in retired_host_paths:
-        if (repo / rel).exists():
+        if android_source_path(repo, rel).exists():
             violations.append(f"plugin-owner-boundary|{rel}:1|retired-host-plugin-owner")
 
-    for rel in ("app/src/main/cpp",):
+    for rel in ("androidApp/src/main/cpp",):
         if (repo / rel).exists():
             violations.append(f"plugin-owner-boundary|{rel}:1|host-native-build-owner")
 
-    app_build = repo / "app/build.gradle.kts"
+    app_build = repo / "androidApp/build.gradle.kts"
     if app_build.is_file():
         app_build_text = app_build.read_text(encoding="utf-8")
         for token, pattern in (
@@ -2120,16 +2156,18 @@ def architecture_violations(repo: Path) -> list[str]:
             (
                 "diagnose-implementation-dependency",
                 r"(?:api|implementation|runtimeOnly)\s*\(\s*project\s*\(\s*"
-                r"[\"']:\s*plugin:packages:diagnose[\"']",
+                r"[\"']:\s*bundled-plugins:diagnose[\"']",
             ),
         ):
             match = re.search(pattern, app_build_text)
             if match:
                 line = app_build_text.count("\n", 0, match.start()) + 1
-                violations.append(f"plugin-owner-boundary|app/build.gradle.kts:{line}|{token}")
+                violations.append(f"plugin-owner-boundary|androidApp/build.gradle.kts:{line}|{token}")
 
-    plugin_source_root = repo / "plugin"
-    if plugin_source_root.is_dir():
+    plugin_source_roots = (repo / "plugin-devel", repo / "bundled-plugins", repo / "plugin")
+    for plugin_source_root in plugin_source_roots:
+        if not plugin_source_root.is_dir():
+            continue
         for path in sorted(plugin_source_root.rglob("*")):
             if not path.is_file() or "build" in path.parts or ".cxx" in path.parts:
                 continue
@@ -2148,7 +2186,7 @@ def architecture_violations(repo: Path) -> list[str]:
         source_prefix + "data/runhost/plugin/RunHostPluginLoader.kt": r"\bclass\s+RunHostPluginLoader\b",
     }
     for rel, pattern in required_plugin_owners.items():
-        path = repo / rel
+        path = android_source_path(repo, rel)
         count = 0 if not path.is_file() else len(
             re.findall(pattern, strip_kotlin(path.read_text(encoding="utf-8")))
         )
@@ -2158,11 +2196,11 @@ def architecture_violations(repo: Path) -> list[str]:
             )
 
     runhost_paths = {
-        "controller": source_prefix + "core/runhost/RunHostController.kt",
-        "preparation": source_prefix + "data/runhost/host/AndroidRunHostPreparationAdapter.kt",
-        "endpoint": source_prefix + "data/runhost/wire/RunHostBinderEndpoint.kt",
-        "app_entry": source_prefix + "runhost/appuid/AppUidRunHostService.kt",
-        "shizuku_entry": source_prefix + "runhost/shizukushell/ShizukuShellRunHostService.kt",
+        "controller": "shared/src/androidMain/kotlin/com/ghostlock/app/core/runhost/RunHostController.kt",
+        "preparation": "shared/src/androidMain/kotlin/com/ghostlock/app/data/runhost/host/AndroidRunHostPreparationAdapter.kt",
+        "endpoint": "androidApp/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpoint.kt",
+        "app_entry": "androidApp/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt",
+        "shizuku_entry": "androidApp/src/main/kotlin/com/ghostlock/app/runhost/shizukushell/ShizukuShellRunHostService.kt",
     }
     runhost_texts: dict[str, str] = {}
     for owner, rel in runhost_paths.items():
@@ -2345,12 +2383,14 @@ def architecture_violations(repo: Path) -> list[str]:
         ("external-fun", re.compile(r"\bexternal\s+fun\b")),
         ("System.load", re.compile(r"\bSystem\s*\.\s*load(?:Library)?\s*\(")),
     )
-    contract_paths = sorted((repo / "app/src").rglob("*.kt"))
-    contract_paths += sorted((repo / "app/src/main/aidl").rglob("*.aidl"))
+    contract_paths = kotlin_source_paths(repo)
+    contract_paths += sorted((repo / "androidApp/src/test/kotlin").rglob("*.kt"))
+    contract_paths += sorted((repo / "androidApp/src/androidTest/kotlin").rglob("*.kt"))
+    contract_paths += sorted((repo / "androidApp/src/main/aidl").rglob("*.aidl"))
     contract_paths += [
-        repo / "app/src/main/AndroidManifest.xml",
-        repo / "app/proguard-rules.pro",
-        repo / "app/build.gradle.kts",
+        repo / "androidApp/src/main/AndroidManifest.xml",
+        repo / "androidApp/proguard-rules.pro",
+        repo / "androidApp/build.gradle.kts",
     ]
     for path in contract_paths:
         if not path.is_file():
@@ -2384,53 +2424,56 @@ def architecture_violations(repo: Path) -> list[str]:
 
 def file_action_rows(repo: Path) -> list[dict[str, object]]:
     paths = kotlin_source_paths(repo)
+    paths += sorted((repo / "androidApp/src/test/kotlin").rglob("*.kt"))
+    paths += sorted((repo / "androidApp/src/androidTest/kotlin").rglob("*.kt"))
+    paths += sorted((repo / "androidApp/src/test/resources/architecture").glob("*"))
     paths += [
-        repo / rel
+        android_source_path(repo, rel)
         for rel in sorted(
             set(BXP3_B1_FILE_MOVES.values())
             | BXP3_B1_ADD_TARGETS
             | BXP3_B1_MODIFY_TARGETS
         )
-        if rel.startswith("app/") and (repo / rel).is_file()
+        if rel.startswith("app/") and android_source_path(repo, rel).is_file()
     ]
     paths += [
-        repo / rel
+        android_source_path(repo, rel)
         for rel in sorted(
             SETTINGS_ADD_TARGETS
             | SETTINGS_MODIFY_TARGETS
             | set(SETTINGS_FILE_MOVES.values())
         )
-        if (repo / rel).is_file()
+        if android_source_path(repo, rel).is_file()
     ]
-    paths += [repo / rel for rel in sorted(AUTOMATIC_LOG_TEST_TARGETS) if (repo / rel).is_file()]
-    paths += [repo / rel for rel in sorted(R6_KOTLIN_TARGETS) if (repo / rel).is_file()]
-    paths += [repo / rel for rel in sorted(LOG_V3_KOTLIN_TARGETS) if (repo / rel).is_file()]
-    paths += [repo / rel for rel in sorted(HND_MODIFY_TARGETS | HND_ADD_TARGETS) if (repo / rel).is_file()]
+    paths += [android_source_path(repo, rel) for rel in sorted(AUTOMATIC_LOG_TEST_TARGETS) if android_source_path(repo, rel).is_file()]
+    paths += [android_source_path(repo, rel) for rel in sorted(R6_KOTLIN_TARGETS) if android_source_path(repo, rel).is_file()]
+    paths += [android_source_path(repo, rel) for rel in sorted(LOG_V3_KOTLIN_TARGETS) if android_source_path(repo, rel).is_file()]
+    paths += [android_source_path(repo, rel) for rel in sorted(HND_MODIFY_TARGETS | HND_ADD_TARGETS) if android_source_path(repo, rel).is_file()]
     paths += [
-        repo / rel
+        android_source_path(repo, rel)
         for rel in sorted(
             RUNHOST_DEDUP_ADD_TARGETS | RUNHOST_DEDUP_MODIFY_TARGETS
         )
-        if (repo / rel).is_file()
+        if android_source_path(repo, rel).is_file()
     ]
     paths += [
-        repo / rel
+        android_source_path(repo, rel)
         for rel in sorted(
             set(RUN_CORE_FILE_MOVES.values())
             | RUN_CORE_ADD_TARGETS
             | RUN_CORE_MODIFY_TARGETS
             | RUN_CORE_FROZEN_TARGETS
         )
-        if (repo / rel).is_file()
+        if android_source_path(repo, rel).is_file()
     ]
     paths += [
-        repo / rel
+        android_source_path(repo, rel)
         for rel in sorted(
             set(RUNHOST_OWNER_FILE_MOVES.values())
             | RUNHOST_OWNER_ADD_TARGETS
             | RUNHOST_OWNER_MODIFY_TARGETS
         )
-        if (repo / rel).is_file()
+        if android_source_path(repo, rel).is_file()
     ]
     paths += [
         repo / rel
@@ -2439,13 +2482,17 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             | BACKEND_CORE_ADD_TARGETS
             | BACKEND_CORE_MODIFY_TARGETS
         )
-        if (repo / rel).is_file()
+        if android_source_path(repo, rel).is_file()
     ]
-    paths += sorted((repo / "app/src/main/aidl").rglob("*.aidl"))
-    paths += sorted((repo / "app/src/main/res").rglob("*.xml"))
-    paths += [repo / "app/src/main/AndroidManifest.xml"]
+    paths += sorted((repo / "androidApp/src/main/aidl").rglob("*.aidl"))
+    paths += sorted((repo / "androidApp/src/main/res").rglob("*.xml"))
+    paths += sorted((repo / "shared/src/androidMain/res").rglob("*.xml"))
+    paths += [repo / "androidApp/src/main/AndroidManifest.xml"]
     rows: list[dict[str, object]] = []
-    component_root = "app/src/main/kotlin/com/ghostlock/app/ui/component/"
+    component_roots = (
+        "shared/src/androidMain/kotlin/com/ghostlock/app/ui/component/",
+        "androidApp/src/main/kotlin/com/ghostlock/app/ui/component/",
+    )
     d7_move_targets = set(D7_FILE_MOVES.values())
     r6_move_targets = set(R6_FILE_MOVES.values())
     log_v3_move_targets = set(LOG_V3_FILE_MOVES.values())
@@ -2455,7 +2502,8 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
     run_core_move_targets = set(RUN_CORE_FILE_MOVES.values())
     bxp3_b1_move_targets = set(BXP3_B1_FILE_MOVES.values())
     for path in sorted(set(paths)):
-        rel = relative(path, repo)
+        physical_rel = relative(path, repo)
+        rel = architecture_logical_path(path, repo)
         text = path.read_text(encoding="utf-8", errors="replace")
         action = "freeze"
         target = rel
@@ -2596,7 +2644,7 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             target = "ABSENT"
             batch = "D3a" if rel.endswith("IntentDispatcher.kt") else ("D1e" if rel.endswith("ui/BuildConfig.kt") else "D3b")
             evidence = "ksu-manager-delete-closure"
-        elif rel.startswith(component_root):
+        elif rel.startswith(component_roots):
             action = "preserve-path"
             batch = "D2" if any(part in "/" + rel for part in INPUTIZE_COMPONENT_PARTS) else "FROZEN"
             evidence = "component-71-file-preservation"
@@ -2605,16 +2653,21 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             batch = "D3"
             evidence = "ksu-symbol-ledger"
         rows.append({
-            "path": rel,
+            "path": physical_rel,
             "symbol_resource": "file",
             "current_owner": owner_for(path, text),
             "action": action,
-            "target": target,
+            "target": (
+                relative(android_source_path(repo, target), repo)
+                if target != "ABSENT" and android_source_path(repo, target).is_file()
+                else target
+            ),
             "batch": batch,
             "evidence": evidence,
             "source_state": "PRESENT",
         })
     current_paths = {str(row["path"]) for row in rows}
+    current_paths |= {architecture_logical_path(path, repo) for path in paths}
     for rel, target in sorted(BXP3_B1_FILE_MOVES.items()):
         if rel in current_paths:
             continue
@@ -2886,7 +2939,8 @@ def ksu_remove_rows(repo: Path) -> list[dict[str, object]]:
             "identity_state": "PRESENT" if exists else "ABSENT",
         })
     keep_paths = KEEP_KOTLIN
-    for path in sorted((repo / "app/src/main").rglob("*")):
+    main_roots = (repo / "shared/src/androidMain", repo / "androidApp/src/main")
+    for path in sorted(path for root in main_roots for path in root.rglob("*")):
         if not path.is_file():
             continue
         if path.suffix not in {".kt", ".aidl", ".xml"}:
@@ -2910,7 +2964,7 @@ def ksu_remove_rows(repo: Path) -> list[dict[str, object]]:
                 "evidence": literal,
                 "identity_state": "PRESENT",
             })
-    manifest = repo / "app/src/main/AndroidManifest.xml"
+    manifest = repo / "androidApp/src/main/AndroidManifest.xml"
     manifest_text = manifest.read_text(encoding="utf-8")
     for line_number, line in enumerate(manifest_text.splitlines(), start=1):
         if "Theme.KernelSU" in line or "KernelSU 管理器" in line:
@@ -2931,22 +2985,22 @@ def ksu_remove_rows(repo: Path) -> list[dict[str, object]]:
 def ksu_keep_rows(repo: Path) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
     for rel in sorted(KEEP_KOTLIN):
-        path = repo / rel
+        path = android_source_path(repo, rel)
         hits = textual_hits(path)
         if not hits:
             hits = [(1, "execution-contract", "file")]
         for line, token, literal in hits:
             rows.append({
-                "path": rel,
+                "path": relative(path, repo),
                 "symbol_resource": f"line:{line}:{token}",
                 "current_owner": owner_for(path, path.read_text(encoding="utf-8", errors="replace")),
                 "action": "KEEP_LITERAL",
-                "target": rel,
+                "target": relative(path, repo),
                 "batch": ADD_TARGETS.get(rel, "FROZEN-D1-D6"),
                 "evidence": literal,
                 "identity_state": "PRESENT",
             })
-    manifest = repo / "app/src/main/AndroidManifest.xml"
+    manifest = repo / "androidApp/src/main/AndroidManifest.xml"
     for package_name in ("me.weishu.kernelsu.pr", "me.weishu.kernelsu"):
         literal = f'<package android:name="{package_name}" />'
         rows.append({
@@ -2960,13 +3014,13 @@ def ksu_keep_rows(repo: Path) -> list[dict[str, object]]:
             "identity_state": "PRESENT",
         })
     for rel in sorted(KEEP_TESTS):
-        path = repo / rel
+        path = android_source_path(repo, rel)
         rows.append({
-            "path": rel,
+            "path": relative(path, repo),
             "symbol_resource": "file",
             "current_owner": "test",
             "action": "KEEP_TEST",
-            "target": rel,
+            "target": relative(path, repo),
             "batch": "FROZEN-TEST",
             "evidence": "guard-preflight-handoff-characterization",
             "identity_state": "PRESENT",
@@ -3510,7 +3564,10 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
             preview = ",".join(row["path"] + ":" + row["symbol_resource"] for row in residue[:10])
             raise ValueError("KSU UI residue: " + preview)
         keep_files = {row["path"] for row in keep}
-        required = KEEP_KOTLIN | KEEP_TESTS | {"app/src/main/AndroidManifest.xml"}
+        required = {
+            relative(android_source_path(repo, rel), repo)
+            for rel in KEEP_KOTLIN | KEEP_TESTS
+        } | {"androidApp/src/main/AndroidManifest.xml"}
         if not required.issubset(keep_files):
             raise ValueError("KEEP paths missing: " + ",".join(sorted(required - keep_files)))
         result["REMOVE_ROWS"] = len(remove)
@@ -4150,7 +4207,7 @@ def pack_goldens(input_dir: Path, matrix: Path, output: Path) -> str:
 
 D0_ALLOWED_PATHS = {
     "AGENTS.md",
-    "app/build.gradle.kts",
+    "androidApp/build.gradle.kts",
     "docs/analysis/architecture-review-log.md",
     "docs/analysis/kotlin-clean-architecture-d0.md",
     "docs/plan/43499-kotlin-package-refactor-plan.md",
@@ -4162,9 +4219,9 @@ D0_ALLOWED_PATHS = {
 }
 
 D0_ALLOWED_PREFIXES = (
-    "app/src/test/kotlin/com/ghostlock/app/architecture/",
-    "app/src/androidTest/kotlin/com/ghostlock/app/architecture/",
-    "app/src/test/resources/architecture/",
+    "androidApp/src/test/kotlin/com/ghostlock/app/architecture/",
+    "androidApp/src/androidTest/kotlin/com/ghostlock/app/architecture/",
+    "androidApp/src/test/resources/architecture/",
 )
 
 

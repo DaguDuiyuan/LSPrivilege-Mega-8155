@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-evaluationDependsOn(":plugin:host-fixture")
+evaluationDependsOn(":tools:tests:host-fixture")
 
 kotlin {
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
@@ -33,9 +33,9 @@ kotlin {
     sourceSets {
         val jvmSharedMain = getByName("jvmSharedMain") {
             dependencies {
-                api(project(":plugin:api"))
-                api(project(":plugin:core"))
-                api(project(":plugin:ui-api"))
+                api(project(":plugin-devel:api"))
+                api(project(":shared"))
+                api(project(":plugin-devel:ui-api"))
                 implementation("androidx.compose.runtime:runtime:1.12.1")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
                 implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
@@ -45,8 +45,8 @@ kotlin {
         getByName("androidMain").dependsOn(jvmSharedMain)
         getByName("jvmTest") {
             dependencies {
-                implementation(project(":plugin:testkit"))
-                implementation(project(":plugin:host-fixture"))
+                implementation(project(":tools:tests:testkit"))
+                implementation(project(":tools:tests:host-fixture"))
                 implementation(kotlin("test"))
                 implementation("org.apache.logging.log4j:log4j-core:2.26.1")
             }
@@ -54,7 +54,7 @@ kotlin {
     }
 }
 
-val hostFixtureJar = project(":plugin:host-fixture").tasks.named<Jar>("jar")
+val hostFixtureJar = project(":tools:tests:host-fixture").tasks.named<Jar>("jar")
 
 tasks.named<Test>("jvmTest") {
     dependsOn(hostFixtureJar)

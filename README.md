@@ -14,6 +14,14 @@
 
 For the complete device-porting workflow, kernel-family template links, and tuning rationale, see the [Kernel Profile Porting Guide](docs/profile/README.md).
 
+## Repository modules
+
+- `androidApp/` owns the Android application, manifest, launcher resources, AIDL, and Android RunHost transport endpoints.
+- `shared/` owns the shared KMP runtime and Android UI/application composition sources; its Kotlin package remains `com.ghostlock.app`.
+- `plugin-devel/` contains plugin APIs, KSP tooling, shared UI API, and the package Gradle plugin build.
+- `bundled-plugins/` contains APK-bundled production plugins; `plugin/host/` remains the isolated Host test module.
+- `tools/tests/` contains test fixtures and host-side tools; `logging-runtime/` remains a separate KMP module.
+
 Rows explicitly marked **Shizuku required** run through a shell UserService. Start Shizuku with ADB and tap the status card to grant access; all other rows use the app's normal execution path.
 
 ## Android application architecture

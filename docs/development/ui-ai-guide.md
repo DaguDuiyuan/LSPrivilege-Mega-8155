@@ -6,7 +6,7 @@
 
 - 日期：2026-10-21
 - 状态：AI 生成 UI 的默认规范
-- 快照：HEAD `d2778a1a`；范围 `app/src/main/kotlin/com/ghostlock/app/ui/component/**`、`ui/kit/**` 与四个根页面
+- 快照：HEAD `d2778a1a`；范围 `shared/src/androidMain/kotlin/com/ghostlock/app/ui/component/**`、`ui/kit/**` 与四个根页面
 - 原则：**共享状态 + 双套件实现 + 语义 facade**。禁止复制业务状态、禁止只写一套；`LocalUiKit` 只能作为由 `LocalUiMode` 派生的 component/plugin skin，不能成为第二 selector。
 
 ---

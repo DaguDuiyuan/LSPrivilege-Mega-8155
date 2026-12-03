@@ -8,8 +8,8 @@ import unittest
 
 
 REPO = Path(__file__).resolve().parents[2]
-PRODUCER = ":app:testDebugUnitTest"
-GATE = ":app:verifyDebugUnitTestXml"
+PRODUCER = ":androidApp:testDebugUnitTest"
+GATE = ":androidApp:verifyDebugUnitTestXml"
 PASS = '<testcase name="pass" classname="Fixture"/>'
 FAIL = '<testcase name="fail" classname="Fixture"><failure/></testcase>'
 ERROR = '<testcase name="error" classname="Fixture"><error/></testcase>'

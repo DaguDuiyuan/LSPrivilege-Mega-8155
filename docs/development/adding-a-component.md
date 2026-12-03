@@ -159,7 +159,7 @@ make -C core ghostlock            # 真机二进制
 make -C core native-host-tests    # 主机单元测试（含 R1 防火墙与对拍）
 make -C core lint-tidy            # clang-tidy（0 findings）
 python3 tools/cmp_disasm.py build/native/ghostlock-B0 build/native/ghostlock
-./gradlew :app:testDebugUnitTest --offline
+./gradlew :androidApp:testDebugUnitTest --offline
 ```
 
 最后在真机跑一次（冷机、固定 CPU 对、单 route、KernelSU 未加载），确认组件被选中、写验证通过，

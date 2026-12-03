@@ -1,7 +1,7 @@
 @file:Suppress("UnstableApiUsage")
 
 pluginManagement {
-    includeBuild("build-logic")
+    includeBuild("plugin-devel/package-gradle-plugin")
     repositories {
         google {
             mavenContent {
@@ -31,13 +31,13 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "GhostLock"
-include(":app")
+include(":androidApp")
 include(":logging-runtime")
-include(":plugin:api")
-include(":plugin:operation-ksp")
-include(":plugin:core")
+include(":shared")
+include(":plugin-devel:api")
+include(":plugin-devel:operation-ksp")
 include(":plugin:host")
-include(":plugin:host-fixture")
-include(":plugin:ui-api")
-include(":plugin:testkit")
-include(":plugin:packages:diagnose")
+include(":plugin-devel:ui-api")
+include(":tools:tests:host-fixture")
+include(":tools:tests:testkit")
+include(":bundled-plugins:diagnose")

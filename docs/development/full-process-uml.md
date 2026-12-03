@@ -926,12 +926,12 @@ sequenceDiagram
 
 > 本文件 §2.1「计划（脚本）生命周期」、§3 的 `script/` 面、§4.4 handoff 等章节属 **Lua/script 时代**（2026-10-17 已删除，见 MASTER-PLAN §0.1），保留作沿革，**不得作为现行结构依据**。
 >
-> 执行层的结构与状态机权威图已迁至 **`docs/plan/execution-architecture.md`**：
+> 执行层历史结构与状态机说明归档于 **`docs/archive/20261104-2030-execution-architecture.md`**。这是历史架构入口，不代表归档内容是当前权威：
 > - 组件图：`ExecutionEngine → BackendRun → PipelineEngine → node（Cve43499OpNode / Cve43284StageNode）` + 数据面 `AccessSession → capabilities`；
 > - 状态机：`SessionPhase`（INITIALIZING/READY/FAILED/CLOSING/CLOSED）与 close/shutdown 互斥；
 > - 决策记录：`docs/analysis/adr/0018-execution-authority.md`。
 >
-> 一处结构只留一处权威图 ⇒ 本文件不再复制这两张图，只保留指针。
+> 本节保留历史指针，不复制归档中的图；当前结构权威按现行设计入口维护。
 
 ## 10. 43499 C 核心会话骨架（历史；批准后由 §11 取代）
 

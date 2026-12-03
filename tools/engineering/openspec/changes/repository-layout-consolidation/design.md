@@ -1,64 +1,86 @@
-# 仓库目录归位：物理位置变，产品与构建身份不变
+# 仓库目录归位：Android 出包、KMP 共享、插件开发入口
 
 <a id="layout-target"></a>
 
 ## 目标与不变量
 
-**采用哪一个官方范式。** Kotlin [推荐结构](https://kotlinlang.org/docs/multiplatform/multiplatform-project-recommended-structure.html)把可运行的平台入口与共享库分成不同模块。[基础模板的 Gradle 配置](https://github.com/Kotlin/KMP-App-Template/blob/main/settings.gradle.kts)把 `:androidApp` 和 `:shared` 并列；JetBrains 的[实际 KotlinConf 应用](https://github.com/JetBrains/kotlinconf-app/blob/main/settings.gradle.kts)则在 `app/` 下直接并列 `androidApp`、`shared`、`ui-components` 等模块。本项目既要让 App 维护的代码归 App 一侧，又要让根 `plugin/` 只给插件作者用，故取后者的**产品分组＋平级模块**，不照搬该应用的 server、桌面或 Web 入口。
-
-**在本项目的取舍（核对至 `16f8d6fc`）。** 只有 Android APK 是应用入口；JVM 库目标和单测不是第二个应用。官方示例中的 `shared` 是有 Gradle 配置和源码的库，不是装其余模块的目录。保留本项目已有的、职责不同的模型库、宿主库与日志库，直接放在 APK 模块旁；不为套模板而合成一个 shared 库或加空 shared 层。测试样品、随附插件和对外 SDK 是本项目的分类，不是 KMP 的硬性规定。
+Android 用户只安装一个 GhostLock APK；产品维护者在共享模块维护产品逻辑；插件作者只需要公共合同、编译期工具及可直接编入的源码。采用 [Kotlin 推荐的入口与共享模块分离](https://kotlinlang.org/docs/multiplatform/multiplatform-project-recommended-structure.html)：根模块 `:androidApp → :shared`，不套产品分组，不以空模块模拟 KMP。下树是**整理完成后的目标**，不是当前检出或提前接线授权。展示全部受版本控制的一级入口、有关模块与源码集；省略不变的叶文件、生成物和本地缓存。
 
 ```text
-app/                                  产品分组，无模块构建文件或 src/
-  androidApp/                         :app；Android APK 入口
-    src/{main,test,androidTest}/       非 KMP 模块，保留 Android 源码集
-  plugin-model/                       :plugin:core；APK 与 Host 共用的包模型
-  plugin-host/                        :plugin:host；真正的 KMP 宿主库，自己拥有 src/
-  logging-runtime/                    :logging-runtime；KMP 日志库，不含 APK 入口
-  testing/{testkit,host-fixture}/      两个独立测试依赖；不是产品共享库或对外 SDK
-  bundled-plugins/diagnose/            App 随附但独立产包的诊断插件
-plugin/                               插件作者入口，不嵌套另一个 sdk/
-  api/                                插件公共合同；自己的 API 基线跟随本模块
-  ui-api/                             仅实现界面时使用的公共合同
-  operation-ksp/                      构建插件用的编译期处理器，不属于运行时
-  native-source/common/               具体 native 插件直接编入的公共源码，非 Gradle 模块
-docs/                                 文档按用途分，不放项目源码或构建工具
-  development/                        日常开发规范、当前图与目标图（区分时间视点）
-  analysis/                           调研、分析与证据，不充当当前架构入口
-  archive/                            退役资料；旧 UML 在这里保留历史身份
-  profile/                            面向配置维护者的格式与适配文档
-tools/                                工程操作，不随 APK 交付
-  engineering/                        OpenSpec、Beads、skills、安装与依赖仍在同一入口
-  tests/                              现有工具回归和宿主侧测试入口；其余工具不重排
-build-logic/                          Gradle 编译的构建逻辑；不是产品模块
-gradle/                               wrapper 与 Gradle 自身配置；不是构建逻辑源码
-.github/workflows/                    GitHub 发现 CI 的约定位置
+ghostlock-app/
+├── androidApp/                         :androidApp · Android application，唯一产品 APK
+│   ├── build.gradle.kts                应用 ID、变体、签名、APK 装配
+│   ├── proguard-rules.pro
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml
+│       │   ├── kotlin/                 Application、启动 Activity、平台入口装配
+│       │   ├── aidl/                   Android IPC 声明和使用它的入口适配同侧
+│       │   ├── res/                    应用入口资源
+│       │   └── assets/                 APK 自带的静态资产；生成物不回写这里
+│       ├── test/                       应用入口与装配的本机测试
+│       └── androidTest/                安装后从真实 APK 入口进入的测试
+├── shared/                             :shared · KMP 产品库，Android 与 JVM 目标，不出 APK
+│   ├── build.gradle.kts
+│   └── src/
+│       ├── commonMain/kotlin/          平台无关的产品逻辑与插件包模型
+│       ├── androidMain/kotlin/         Android 产品适配、Android 专属界面
+│       ├── jvmMain/kotlin/             JVM 专用实现，不是桌面应用
+│       ├── jvmSharedMain/
+│       │   ├── kotlin/                 Android/JVM 共用且依赖 JVM API 的实现
+│       │   └── resources/              含日志运行时配置
+│       ├── commonTest/kotlin/
+│       ├── jvmTest/kotlin/             模型、宿主和日志的 JVM 行为测试
+│       ├── androidHostTest/            KMP 库的 Android 本机测试
+│       └── androidDeviceTest/          KMP 库的设备测试，不替代实际 APK 的测试
+├── plugin-devel/                       只收插件作者直接使用的内容
+│   ├── api/                            公共 JVM API；build.gradle.kts、api/ 基线、src/{main,test}/
+│   ├── ui-api/                         可选 KMP UI API；构建文件、api/ 基线、src/{jvmSharedMain,jvmTest}/
+│   ├── operation-ksp/                  插件工程用的 JVM 编译期处理器；构建文件、src/{main,test}/
+│   └── native-source/common/           native 插件直接编入的公共源码，非 Gradle 模块
+├── bundled-plugins/
+│   └── diagnose/                       随附但独立产包；构建文件、src/{main,test}/
+├── tools/
+│   ├── tests/
+│   │   ├── testkit/                    内部测试支撑库，只进测试依赖
+│   │   ├── host-fixture/               独立生成供宿主测试加载的 fixture JAR
+│   │   └── …                           已有 CMake/Python 回归、测试资源
+│   ├── engineering/
+│   │   ├── openspec/                   设计与规范
+│   │   ├── .beads/                     执行任务、依赖与证据
+│   │   ├── skills/
+│   │   ├── install/
+│   │   └── package.json、package-lock.json
+│   └── …                               其余现有工程工具原位
+├── build-logic/                        Gradle 构建逻辑，不是产品源码
+├── gradle/                             wrapper、Gradle 配置
+├── docs/{development,analysis,profile,archive}/
+├── .github/{workflows,scripts}/
+├── settings.gradle.kts、build.gradle.kts、gradle.properties
+├── gradlew、gradlew.bat
+└── AGENTS.md、README.md、README_ZH.md、LICENSE、.gitattributes、.gitignore
 ```
 
-**模块内部按源码集，不按壳目录。** 参见 [KMP 源码集说明](https://kotlinlang.org/docs/multiplatform/multiplatform-discover-project.html)。包模型已有 `src/commonMain` 和 `commonTest`；宿主的 `src/androidMain`、`jvmMain` 各放平台实现，两端能共用 JVM API 的代码在项目已配置的中间源集 `jvmSharedMain`。日志使用 Log4j 的 JVM 类型，也留在现有 `jvmSharedMain`，不移入 `commonMain`。公开 API 与 KSP 处理器是 JVM 模块，保留各自的 `src/main`；UI API 才是 KMP 库。不新建空的源码集，不为目录整理改 targets 或合并模块。移动当前 APK 模块，是为让 `app/` 只作分组，并不是 KMP 强制将 `:app` 改名。
-
-**不变量。** 通过根 settings 的 `projectDir` 分开 Gradle 逻辑 ID 和磁盘路径。所有原 ID、任务、包名、API/ABI、插件身份、产物位置约定和 owner 均不变。特别是 `:app` 仍产 APK，`:plugin:packages:diagnose` 仍产独立插件，不进入 App 的编译/运行类路径。新的物理分组不隐式变成 Gradle 模块；不留软链接、转发脚本或第二份源码。原“统一 plugin/ 子树”的物理约定以及 `:app` 根路径变更须按本次差异请批；原打包隔离和批准记录不改写。
+库用 KMP 和 Android KMP library 插件，入口用 Android application 插件；编译依赖只有入口指向共享库，没有反向引用。按 `src/<源码集>/` 发现手写源码，不重定向旧目录、不建空目录凑树。`jvmSharedMain` 是项目原有 Android/JVM 中间源码集，沿用其标准物理位置，不是所有 KMP 项目默认创建的目录。两个模块的 Android 测试按被测对象区分，不为改名删、复制或降级已有用例。保留应用 ID、签名/发布身份、公共包名、API/ABI、插件合同、生成资产与产物交付约定；**Gradle 工程路径会变，外部身份不随目录名重命名**。
 
 <a id="plugin-cutover"></a>
 
-## APK 模块与宿主一次归位（gl-877.1）
+## APK、共享代码与插件开发入口（gl-877.1）
 
-**谁直接使用。** `:app` 依赖 `:plugin:core`，`:plugin:host` 也依赖并导出它；KSP 与 testkit 的 core 依赖位于测试配置。核心模型的生产职责是宿主识别/校验插件包，而不是作者实现插件的 SDK，因此移到 `app/plugin-model/`，不塞进 `app/src`，不把它锁在 Host 实现里，也不撤销已有可见性。Host 的 JVM 测试直接依赖 testkit、并加载单独构建的 host-fixture JAR。当前查到的 testkit 外部模块消费者是 Host 测试，而不是插件构建；保持其逻辑坐标和调用能力，不凭名字将它宣称为公开开发套件。与之相反，`native-source/common` 是具体插件直接编译使用的 source-only 入口，原设计明确它不属于 Host；因此原位保留。
+- **产品。** 原 `:app` 的 APK 入口、资源装配与打包职责迁至 `:androidApp`；非入口代码按实际平台依赖进入 `:shared`。原 `:plugin:core` 的包模型不对插件作者发布，进入共享库；平台专属实现不降入 common。库不反向引用 APK 的生成类或资源。原 KSP/testkit 对模型的使用仍限测试，不能把整个产品库暴露为 SDK 生产依赖。
+- **宿主边界。** 当前 APK 仅通过 `androidTestImplementation(project(":plugin:host"))` 使用该宿主。目标库中的宿主必须遵守[既有宿主设计与批准边界](../host-v2-integration-exact-design/design.md)：移动到由 APK 依赖的库本身就可能把类带入产品，不能只检查入口有没有调用。若原测试隔离仍需要，保留原测试依赖和独立构件，宿主退役项待原条件满足；不复制实现、不启用或催办已暂停的业务，不把中间布局标成最终完成。
+- **对外与对内。** SDK、UI API、KSP 从 `plugin/` 切到 `plugin-devel/`，目标 Gradle 项目为 `:plugin-devel:{api,ui-api,operation-ksp}`；随模块原样迁移 API 基线，不重生成以过门。`native-source/common` 迁到同名新根下，修正实际源码消费者。原 testkit、host-fixture 在 `tools/tests/` 下独立构建；原 packages/diagnose 变为 `:bundled-plugins:diagnose`，交付现有插件包，由 APK 装配，不进产品编译/运行类路径。
+- **直接消费者同批切。** 核对根 settings、CI 的版本/构件定位、构建逻辑、architecture 检查器及其回归、打包输入和活跃文档。SDK 移动当批即修复日志 JVM 测试的 `../plugin/api`：从新 API 项目的 projectDirectory 声明输入；日志模块合并前也要可运行。第一批仍从现有日志构件取得运行时，下一批再退役它。不留软链接、旧 Gradle 工程别名或双份权威源码。
 
-**切换与路径消费者。** 一次交付以下两项，避免中间提交出现“模块与 `src/` 同层”：
-
-1. 将原 `:app` 的受跟踪输入（`app/build.gradle.kts`、`app/proguard-rules.pro`、整个 `app/src/`）一并搬入 `app/androidApp/`，显式映射 `:app`。它的构建目录已指向仓库 `build/app`，不随源目录改名；生成物不搬。模块自身相对地址随模块移动，**从仓库根读 `app/src`、从文件位置回溯根或跨目录取输入的地址不能照抄**。同批更新实际使用旧路径的构建与引用：包括读取版本号的 `.github/workflows/build.yml`、`tools/kotlin_architecture_d0.py` 与其回归、Android/native 构建输入和有效计划的直接执行入口；历史证据中当时的路径不批改。不得因为路径失效跳过输入或放宽检查。
-2. 按上图移动 core、host、testkit、host-fixture、packages:diagnose 五个模块的完整目录；四个插件作者入口不动。`:plugin:host` 直接指向有构建脚本和源码集的 `app/plugin-host/`；原隐式父项目 `:plugin:packages` 映射到 `app/bundled-plugins/`，不依赖遗留空目录。更新内置插件、本地与 CI 打包所消费的物理输入及原内置设计的当前指针；不机械替换 Kotlin 包名、逻辑 ID 或产物路径。
-
-**旧入口与验收。** 在无旧输出、无空目录兜底的检出中，`./gradlew projects` 仍解析原项目集合；`:app` 的实际 projectDir 为 `app/androidApp`、`:plugin:host` 的为 `app/plugin-host`，`app/` 只是分组，无受跟踪的 `src/` 或模块构建文件；APK、模型、宿主各从自己的模块根构建。按工作流相同的版本读取方式能从新构建脚本取到预期值；原 architecture 检查和对应回归必须实际读到新 App 源树并保持对原违规的识别，不能以扫空结果通过。运行 `:app:testDebugUnitTest` 并核对实际用例执行，Android 仪器测试原入口仍可发现；`plugin/` 第一层只有上述四个作者入口，五个迁出的旧子树不再有受跟踪文件或活动路径消费者。在仓库根执行 `./gradlew :plugin:api:checkPluginApiV2Dump :plugin:ui-api:checkPluginUiApiV2Dump :plugin:operation-ksp:test :plugin:core:jvmTest :plugin:host:jvmTest`，确认原测试实际执行、Host 加载真实 fixture，不重生成基线来过门。再以原 `:plugin:packages:diagnose:verifyGlPluginZip` 和 `:app:assembleDebug` 核实 App 仍装配独立的内置插件包；维持原类路径隔离、构件校验及适用设备门，不以构建成功冒充运行通过。若发现已有受支持的插件工程直接消费待迁文件路径，仅暂停相应路径切换，先交接，不保留两份源码。
+**本批交接与验收。** 从无旧输出兜底的检出，确认 Gradle 解析真实的 `:androidApp`、`:shared` 和插件开发模块；`:androidApp:assembleDebug` 得到具有原应用身份的 APK，验证内置独立包及类路径隔离，未获准的宿主代码不得进入 APK。两侧编译、原 API/ABI 基线、KSP、原模型/宿主用例（含实际加载独立 fixture）、插件包校验与原 APK 测试均在各自的新入口执行，核对实际用例及结果；没有用例或只跑了 JVM 测试不算 Android 通过。CI、构建输入和 architecture 回归须确实读到新源码且仍识别原违规。新作者根仅含树中的四个入口。若宿主还只准用于测试，验证其独立构件可加载且未进入产品 APK；这满足本批宿主隔离判据。共享模块、SDK 及其余本批判据满足后即可交接日志批，不等暂停事项恢复。仓外受支持消费者受影响时先交接该入口，不靠兼容副本通过。
 
 <a id="logging-cutover"></a>
 
-## 日志：归 App 所有，不合并模块（gl-877.2）
+## 日志运行时合入 shared（gl-877.2）
 
-**切换。** 原 SDK 路径 `plugin/api/` 这次不动。但 `Log4jRuntimeTest.kt` 从工作目录通过 `../plugin/api` 读取 SDK 源文件和构建文件；日志模块挪动仍会使它们失效。因此由**本批**从逻辑项目 `:plugin:api` 的 `layout.projectDirectory` 定位两个文件，在现有 JVM Test 任务中声明输入并传给原断言，不依赖插件搬迁。基线中只有 `:app` 直接依赖 `:logging-runtime`；插件 API 使用上游 Log4j API，不依赖这个运行时。Android/JVM 两个编译目标是保留独立编译和 JVM 验证的理由，不是占用仓库顶层的理由。将整个模块移至 `app/logging-runtime/`，只改物理映射与真实路径消费者；`:app` 的依赖、日志配置资源、已有 JVM 和 Android 源集不变。本次明确**不**合并到 `app/src`，也不为假想消费者建立 `shared/`。
+消费第一批已经可编译的共享库和 SDK 新入口。将原 `:logging-runtime` 的 JVM 实现、Log4j 配置与 JVM 测试分别并入 `shared/src/jvmSharedMain/{kotlin,resources}/`、`shared/src/jvmTest/kotlin/`；Android/JVM 两个目标都仍能消费它，不移入 commonMain。APK 依赖共享库，不再直接拉旧日志模块；插件 API 仍只依赖公开日志 API，不依赖产品运行时。本批不更换日志系统或改变其行为。
 
-**旧入口与验收。** 原根目录不再有受跟踪的模块文件；使用原任务路径运行 `./gradlew :logging-runtime:jvmTest :app:assembleDebug`，确认测试读到 SDK 输入，App 从新目录编译/装配该模块，仍使用原 Log4j 配置资源；以原模块建成的旧输出或缓存不能证明新路径成功。至少一次在无旧模块输出的受控环境复验受影响任务，既有发布/设备证据不得因迁移改标通过。
+**实施验收。** 在无旧输出的构建中运行共享库 JVM 测试（核对原日志用例真实执行，能读取迁后的 API 输入）及 APK 装配，核对配置资源在产物中且只装配一份；Android 编译、原行为和设备门保持原判据。移除旧根目录、settings 条目、项目依赖及活动任务引用后，仍从新入口构建和运行；不以编译通过代替运行证据。
 
 <a id="navigation-cutover"></a>
 
@@ -72,7 +94,6 @@ gradle/                               wrapper 与 Gradle 自身配置；不是�
 
 ## 执行依赖与完成定义
 
-- 本次只出计划。用户批准前不认领实施；原合同和各自未完成的审批/门禁不变。实现任务、依赖、审批和实测证据以 Beads 为准。
-- `gl-at4` 改动宿主、SDK 和日志模块；两项物理搬迁都等待它交接最终文件（日志批经 APK/宿主批传递依赖），不以“工作树干净”代替交接。APK/宿主批先将 `app/` 释放为纯产品分组，再落地日志模块；新依赖是可验收的目录结构，不是 SDK 测试依赖。因此实际合入顺序为 `gl-at4 → gl-877.1 → gl-877.2`，不要求日志改动先行，也不把文档批串在后面。
-- 每个子批将路径切换、直接消费者修订、旧入口清理同批提交；新入口通过不自动证明旧入口已退出。保留历史记录中的旧路径，排查只针对活动读者。若发现仓外仍受支持的物理路径消费者，先处理其迁移/兼容合同，不能默设无人使用。真正改变已批准合同或 owner 时停在受影响的批次，走原差异审查，不借整理改行为。
-- 三批各自的完成条件均满足、真实依赖和旧入口已收口才算整体完成。计划校验不等于实施或真机通过；未执行产品门保持 `NOT_RUN`。
+- 本次用户决定的是目标布局和计划同步，不是源码搬迁、宿主接线、业务审批或真机验证。OpenSpec 保存唯一目标树；Beads 保存执行、依赖、历史批准及证据。
+- 现有依赖不变：`gl-at4 → gl-877.1 → gl-877.2`。第一批等既有文件交接；第二批消费第一批可用的共享模块与新 SDK 路径。文档线 `gl-877.3` 不依赖源码搬迁，文档要区分当前与目标。
+- 每批先交付新入口和可观察结果，再按同一批次约定移除旧入口及直接消费者；批准条件未到的部分不提前合入产品。母任务除三批验收外，还须确认旧模块、任务与路径已无活动消费者并退出。仅作测试的独立宿主若仍暂留，在原母任务记明该待退役项；不阻塞日志批，也不把整树标成已完成。历史记录不重写；未运行的产品与设备门保持 `NOT_RUN`。

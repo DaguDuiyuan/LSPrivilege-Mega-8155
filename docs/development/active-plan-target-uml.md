@@ -6,6 +6,8 @@
 >
 > **状态边界（2026-12-02）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及已获用户认可的跨批修订。H6 replacement exact design已起草，H6-CRITIC-01/02已关闭，用户批准仍PENDING；用户已认可[Log4j2应用日志系统目标](../../tools/engineering/openspec/changes/logging-runtime/design.md#logging-library-migration-draft)并授权开始实施，最终完全删除LogHub；具体机制和产品验证仍待门禁。本批只覆盖Host唯一产品链、Host组件Logger、既有RunHost/FD输入与SDK原生Logger获取，不处理插件内部或新增native callback；v2实际部署与必要IPC后续细化。用户已将H6暂置并要求先做日志：下图保留H6为长期目标，不表示H6仍在当前执行范围；日志完成后，须由用户明确要求才恢复H6。production source/AIDL/AVD/真机仍NOT_RUN。H1–H5进程内runtime已实现，但部分业务目标仅作迁移基线；`diagnostic-v1`仍是唯一production runtime；本图不代表replacement source、Android `IRunHost`/PFD、App UID/Shizuku进程、AVD或真机通过。
 
+**构建边界（目标，不是当前接线）**：`:androidApp` 唯一出产品 APK，依赖 KMP 库 `:shared`；`plugin-devel/` 只提供插件作者直接使用的入口。具体构件、源码集和测试隔离只在[目录归位目标树](../../tools/engineering/openspec/changes/repository-layout-consolidation/design.md#layout-target)维护；下图的产品职责与原批准边界不变。
+
 ## 1. 最终目标
 
 ```mermaid
@@ -52,7 +54,7 @@ flowchart LR
   RUN -. optional run identity .-> HOSTLOG
 ```
 
-App中央、UI、应用文件、run private file、可选MediaStore与Logcat各自无固定容量积压；App接受事件的顺序决定分发顺序，各输出完成时刻可不同。run private file appender 与 MediaStore appender 消费同一 run-filtered 事件并使用相同编码规则，但独立异步输出、互不读取；MediaStore不读取private file，private失败时MediaStore仍可成功，MediaStore失败时private及其分享仍可成功，分享/诊断只读取private run file已完成稳定前缀，慢MediaStore不阻塞其它输出。执行会话单独拥有run准入、lease、取消和typed结果。Host配置唯一Context，SDK只返回与其相连的原生Logger；`plugin:api`公开依赖`log4j-api`，隔离ClassLoader共享Host/platform提供的唯一`org.apache.logging.log4j`类身份。批次C包含plugin/host-fixture内全部`PluginLogSink`机械适配、相关Host集成测试及`plugin-api-v2` dump；不迁移真实插件，不新增facade、callback、FD helper或插件内部要求。Host的序号与完成校验只用于其RunHost transport。当前图是目标，不表示生产接线或设备验收通过。
+App中央、UI、应用文件、run private file、可选MediaStore与Logcat各自无固定容量积压；App接受事件的顺序决定分发顺序，各输出完成时刻可不同。run private file appender 与 MediaStore appender 消费同一 run-filtered 事件并使用相同编码规则，但独立异步输出、互不读取；MediaStore不读取private file，private失败时MediaStore仍可成功，MediaStore失败时private及其分享仍可成功，分享/诊断只读取private run file已完成稳定前缀，慢MediaStore不阻塞其它输出。执行会话单独拥有run准入、lease、取消和typed结果。Host配置唯一Context，SDK只返回与其相连的原生Logger；插件公共 API 公开依赖`log4j-api`，隔离ClassLoader共享Host/platform提供的唯一`org.apache.logging.log4j`类身份。批次C包含宿主测试 fixture 内全部`PluginLogSink`机械适配、相关Host集成测试及`plugin-api-v2` dump；不迁移真实插件，不新增facade、callback、FD helper或插件内部要求。Host的序号与完成校验只用于其RunHost transport。当前图是目标，不表示生产接线或设备验收通过。
 
 ## 2. 43499输入到运行
 

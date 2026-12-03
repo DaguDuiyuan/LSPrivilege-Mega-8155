@@ -2,6 +2,8 @@
 
 > **用户强制裁定（2026-12-02 America/Toronto）**：取代下文仍称候选 backend、profile、native fixture 与门禁继续保留在 App 目录的当前时态表述。用户明确要求以只读备份 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（基线 `23247e414d3b811ea9668ff366396a235a5f43d4`）为参考，直接从 App 删除本次列明的残留，并跳过独立审查和构建/测试。代价已知：当前产品或门禁可能无法构建/运行。删除不表示插件迁移完成、backend 已支持/可选择或历史验证仍有效；后续由 `gl-aww` 按用户授权从备份/上游重建并恢复适用门禁。历史基线和门禁结论不改写。
 
+> **用户后续确认（2026-12-02 America/Toronto）**：旧Rust离线 extractor `tools/extract_rs/**` 及配套 `tools/verify_kernels.py` 与仅用于已删除 App native/profile 源码的Python分析脚本整体删除；不把probe、profile manifest或其它 extractor fixtures 迁到新位置。先前“probe fixtures迁到 extractor tests”的执行安排被此确认取代。没有替代 extractor / parser；本次删除不实现插件 profile/provider，也不代表plugin migration完成。后续仍由 `gl-aww` 在新的明确授权下从备份/上游重建。
+
 > **取代通知（2026-11-28）**：`gl-9lz`“profile可独立于攻击代码分发、只匹配所属Consumer、导入/提取/包内数据进入统一选择视图”的产品需求保留；其旧exact design、决策05以及2026-11-26所写Host `ConfigurationManager` typed-Document目标均已被当前[P-BACKEND-X-002修订](../plugin-architecture/design.md#current-requirements-ledger)取代。后续按IntelliJ-style dependency/extension/service、Consumer-owned Middleware point、configuration type owner repository与file authority重新细化；原证据只作历史输入。
 
 ## Context and scope
@@ -16,9 +18,9 @@
 
 ## App 插件残留移除与恢复任务：gl-aww
 
-2026-12-02 用户要求从 App 删除本次明确列出的旧 backend/native、profile、转换器、Lua、caller-zero UI 与测试夹具残留。`app/src/test/resources/plugin-probe-conformance/**`、probe golden 与 wire-shape golden 迁至 `tools/extract_rs` 单一 fixture owner，以维持 extractor 现有读取合同，不在 App 保留副本。当前插件共享 Host/RunHost/catalog/composition/selection 代码、`DiagnoseBackendUi.kt` 与 `DiagnoseJnaSmokeTest.kt` 保留。
+2026-12-02 用户要求从 App 删除本次明确列出的旧 backend/native、profile、转换器、Lua、caller-zero UI 与测试夹具残留；随后明确确认整体删除旧 Rust extractor 及其专用 Python 工具。probe conformance/golden、profile/combination manifest 不迁到新 owner，均随旧 extractor 删除。当前插件共享 Host/RunHost/catalog/composition/selection 代码、`DiagnoseBackendUi.kt` 与 `DiagnoseJnaSmokeTest.kt` 保留。
 
-本次仅清除 App 目录残留，不实施插件包迁移、不重建真实 backend、不声明 profile consumer，也不宣称插件化完成。用户已知情要求跳过独立审查和所有构建/测试；可能导致产品或门禁无法构建/运行。后续恢复只由 `gl-aww` 跟踪，来源限用户指定备份或上游，并需在新的授权批次中按实际 owner/consumer 重新设计，再恢复适用门禁。当前受影响构建/测试状态为 `NOT_RUN`，不能由本次文件删除推断 PASS。
+本次仅删除 App 目录残留和明确退役的旧 extractor，不实施插件包迁移、不重建真实 backend、不声明 profile consumer，也不宣称插件化完成。用户已知情要求跳过独立审查和所有构建/测试；可能导致产品或门禁无法构建/运行。后续恢复只由 `gl-aww` 跟踪，来源限用户指定备份或上游，并需在新的授权批次中按实际 owner/consumer 重新设计，再恢复适用门禁。当前受影响构建/测试状态为 `NOT_RUN`，不能由本次文件删除推断 PASS。
 
 用户裁定及执行边界记录：Beads `gl-aww`；本节为本次范围与后续恢复入口，不改变真实 backend 的断开、support 或 device gate 判据。
 

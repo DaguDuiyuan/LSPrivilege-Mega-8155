@@ -2,6 +2,8 @@
 
 > **用户强制裁定（2026-12-02 America/Toronto）**：本设计其余章节中称 legacy 43499/43284/98260 native source、common AES/HMAC source、profile 与 fixture 当前仍物理位于 App 的描述，仅反映设计基线，不再是当前树事实。用户指定从只读备份 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（`23247e414d3b811ea9668ff366396a235a5f43d4`）参考并直接从 App 删除所列残留，跳过独立审查与构建/测试；已知当前产品/门禁可能无法构建或运行。删除不是插件迁移完成或真实 backend 支持证据。后续重建由 `gl-aww` 跟踪，须来自备份/上游并经新的授权批次设计与恢复门禁。
 
+> **2026-12-02 用户后续确认**：旧Rust extractor及其fixtures整体删除，不迁移到新的 extractor owner；同批移除仅服务已删除 App native/profile 源码的Python工具。此项不改变 B1 的 Diagnose Host/RunHost/插件实现事实，也不表示其它 plugin profile/provider 已实现。
+
 > **2026-11-28后继边界**：BXP3-B1证明并保留`.glplugin.zip`、插件Kotlin/JNA/native owner及现有App UID/Shizuku carrier的当前实现基线；其format-1 `BackendDefinition/Flow`、旧request/result/log callback和Diagnose专用装配不是未来目标。未来Diagnose迁移为普通builtin attack Consumer，统一使用configuration repository、OperationRegistry、Host Payload/Finish、RunTransport、RunAttempt和日志adapter；该后继尚未获批准，当前`diagnostic-v1`仍是production truth。
 
 ## Context and scope

@@ -4,7 +4,7 @@
 
 > **时间视点**：当前有效活跃计划按依赖顺序完成后的合并目标。当前事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> **状态边界（2026-12-02）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及已获用户认可的跨批修订。H6 replacement exact design已起草，H6-CRITIC-01/02已关闭，用户批准仍PENDING；用户已认可[Log4j2应用日志系统目标](../../tools/engineering/openspec/changes/logging-runtime/design.md#logging-library-migration-draft)并授权开始实施，最终完全删除LogHub；具体机制和产品验证仍待门禁。App Log4j2是唯一产品日志中枢；插件自行持有所在进程的Logger，只有Host控制的RunHost transport由Host保留序列和drain边界；v2实际部署与必要IPC后续细化，native callback实施批次待裁定，均不阻断当前LogHub删除。用户已将H6暂置并要求先做日志：下图保留H6为长期目标，不表示H6仍在当前执行范围；日志完成后，须由用户明确要求才恢复H6。production source/AIDL/AVD/真机仍NOT_RUN。H1–H5进程内runtime已实现，但部分业务目标仅作迁移基线；`diagnostic-v1`仍是唯一production runtime；本图不代表replacement source、Android `IRunHost`/PFD、App UID/Shizuku进程、AVD或真机通过。
+> **状态边界（2026-12-02）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及已获用户认可的跨批修订。H6 replacement exact design已起草，H6-CRITIC-01/02已关闭，用户批准仍PENDING；用户已认可[Log4j2应用日志系统目标](../../tools/engineering/openspec/changes/logging-runtime/design.md#logging-library-migration-draft)并授权开始实施，最终完全删除LogHub；具体机制和产品验证仍待门禁。本批只覆盖Host唯一产品链、Host组件Logger、既有RunHost/FD输入与SDK原生Logger获取，不处理插件内部或新增native callback；v2实际部署与必要IPC后续细化。用户已将H6暂置并要求先做日志：下图保留H6为长期目标，不表示H6仍在当前执行范围；日志完成后，须由用户明确要求才恢复H6。production source/AIDL/AVD/真机仍NOT_RUN。H1–H5进程内runtime已实现，但部分业务目标仅作迁移基线；`diagnostic-v1`仍是唯一production runtime；本图不代表replacement source、Android `IRunHost`/PFD、App UID/Shizuku进程、AVD或真机通过。
 
 ## 1. 最终目标
 
@@ -35,26 +35,24 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  SDK[SDK: configured Log4j2 Logger access] --> PLUGIN[Plugin-owned JVM Logger]
-  PLUGIN -.->|injects callback or configures optional FD collection; ownership/setup relation, not log flow| NATIVE[Plugin-owned native Logger: callback recommended / FD helper optional]
-  APP[App UI / extractor / attack component loggers] --> CENTER[App Log4j2: one product receipt and fan-out]
-  PLUGIN -->|when connected in App process| CENTER
-  NATIVE -->|plugin-selected callback or FD bridge| PLUGIN
+  HOST[Host configures one Log4j2 Context] --> CENTER[App Log4j2: one product receipt and fan-out]
+  HOST --> SDK[SDK returns native org.apache.logging.log4j.Logger from configured Context]
+  SDK --> CALLER[SDK caller holds native Logger]
+  APP[Host UI / extractor / attack component loggers] --> CENTER
+  CALLER -->|same configured Context when called| CENTER
   RUNHOST[Host-controlled App/Shizuku RunHost source] --> WIRE[Host transport: sequence / final marker / drain / incomplete]
   WIRE --> HOSTLOG[App Host-owned RunHost Logger]
   HOSTLOG --> CENTER
-  PLUGIN -->|when hosted in another process: placement/connection later| REMOTE[Process-local Log4j2]
-  REMOTE -.->|only with explicit transport decision| CENTER
-  DEBUG[Plugin-independent Logcat / stdout / file] -.->|not automatic product ingress| OUTSIDE[Independent debug output]
   CENTER --> UI[UI view]
-  CENTER --> PRIVATE[Private file and stable share prefix]
-  CENTER --> MEDIA[Optional MediaStore]
+  CENTER --> APPFILE[Private app file: run and non-run]
+  CENTER -->|same run-filtered events and encoding; independent async sink| RUNFILE[Private per-run file: stable completed share / diagnostic prefix]
+  CENTER -->|same run-filtered events and encoding; independent async sink| MEDIA[Optional MediaStore]
   CENTER --> LOGCAT[Logcat]
   RUN[Typed execution session: admission / cancel / report] -. optional run identity .-> APP
-  RUN -. optional run identity .-> PLUGIN
+  RUN -. optional run identity .-> HOSTLOG
 ```
 
-App中央与四个输出各自无固定容量积压；App接受事件的顺序决定分发顺序，各输出完成时刻可不同。执行会话单独拥有run准入、lease、取消和typed结果。v2现有`PluginContext.logs`不是最终Host逐条代理的依据；目标是SDK提供已配置Log4j2环境的Logger能力，由插件自行持有Logger，UI、提取器与攻击日志不能默认都带run身份。Host的序号与完成校验只用于其RunHost transport。插件独立调试输出不自动进入产品日志；callback实施批次与跨进程插件实际接线仍待裁定。该后续不阻断当前LogHub删除；当前图是目标，不表示生产接线或设备验收通过。
+App中央、UI、应用文件、run private file、可选MediaStore与Logcat各自无固定容量积压；App接受事件的顺序决定分发顺序，各输出完成时刻可不同。run private file appender 与 MediaStore appender 消费同一 run-filtered 事件并使用相同编码规则，但独立异步输出、互不读取；MediaStore不读取private file，private失败时MediaStore仍可成功，MediaStore失败时private及其分享仍可成功，分享/诊断只读取private run file已完成稳定前缀，慢MediaStore不阻塞其它输出。执行会话单独拥有run准入、lease、取消和typed结果。Host配置唯一Context，SDK只返回与其相连的原生Logger；`plugin:api`公开依赖`log4j-api`，隔离ClassLoader共享Host/platform提供的唯一`org.apache.logging.log4j`类身份。批次C包含plugin/host-fixture内全部`PluginLogSink`机械适配、相关Host集成测试及`plugin-api-v2` dump；不迁移真实插件，不新增facade、callback、FD helper或插件内部要求。Host的序号与完成校验只用于其RunHost transport。当前图是目标，不表示生产接线或设备验收通过。
 
 ## 2. 43499输入到运行
 
@@ -145,4 +143,4 @@ sequenceDiagram
   Freeze-->>Host: terminal or abrupt UNKNOWN disposition
 ```
 
-`RunTransport`只承载控制、typed decision、phase/progress与唯一terminal；配置文件经PFD。日志使用已定的Log4j2，App链为唯一GhostLock产品收集与分发权威，run身份只是可选筛选。SDK提供与Host已配置环境相连的Logger能力，插件自行持有JVM/native Logger；native callback注入插件自己的库是推荐路径，FD和可选SDK helper保留，实施批次待裁定。只有Host控制的RunHost日志transport由Host核对序号、完成与drain，并用自己的RunHost Logger接入App链；普通插件日志不经Host逐条代理。中央及UI/private/可选MediaStore/Logcat各自无固定容量积压；固定配置拓扑和具体队列仍需适用验证。v2真实部署与必要IPC在对应caller出现后细化，不借H6预造wire，也不阻断当前LogHub删除。decision上限与v2 AIDL数值仍是H6具名未知；物理`IRunHost.prepare`与插件业务source准备不同。
+`RunTransport`只承载控制、typed decision、phase/progress与唯一terminal；配置文件经PFD。日志使用已定的Log4j2，App链为唯一GhostLock产品收集与分发权威，run身份只是可选筛选。Host配置并持有链，SDK只返回连接该Context的原生Logger；本批包含SDK Host fixture必要适配与隔离ClassLoader验证，不迁移真实插件。只有Host控制的RunHost日志transport由Host核对序号、完成与drain，并用自己的RunHost Logger接入App链。中央及UI、应用文件、run private file、可选MediaStore、Logcat各自无固定容量积压；run private file 与 MediaStore 基于相同run-filtered事件及编码规则独立异步输出，MediaStore不读private file；share/diagnostic只读private run file已完成稳定前缀。固定配置拓扑和具体队列仍需适用验证。v2真实部署与必要IPC在对应caller出现后细化，不借H6预造wire，也不阻断当前LogHub删除。decision上限与v2 AIDL数值仍是H6具名未知；物理`IRunHost.prepare`与插件业务source准备不同。

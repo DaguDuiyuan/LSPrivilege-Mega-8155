@@ -12,22 +12,27 @@
 
 ## P-LOG-X-001/后继设计：Log4j2 应用日志系统
 
-**目标结构已获用户于 2026-12-02 认可并授权开始实施；本文仍是待门禁的设计正文。** 本设计细化上层决定：组件独立 logger、App 统一收集、无固定容量积压、成熟库替代自研日志中枢。本次用户进一步指定 Log4j2，要求最终完全删除 LogHub，并确认 native callback 是主要日志路径、FD 保留。下方 `Decisions` 是现行 v3 的批准与实现沿革，不把旧机制投射为新目标。基线 `8a7f81bd`；`gl-f47` 真机欠账、Beads 状态与 H6 暂置仍按原入口。
+**目标结构已获用户于 2026-12-02 认可并授权开始实施；本文仍是待门禁的设计正文。** 本设计细化上层决定：组件独立 logger、App 统一收集、无固定容量积压、成熟库替代自研日志中枢。本次用户进一步指定 Log4j2，要求最终完全删除 LogHub，并确认 native callback 是推荐的主要原生路径、FD 保留。随后用户纠正插件 logger 的 owner：SDK 提供连接 Host 已配置 Log4j2 环境的能力，插件自行创建、命名和持有 logger；Host 不逐条代理普通插件日志。callback 的具体实施批次仍待裁定，不能从“推荐路径”推得 C、D 或其它批次的批准范围。下方 `Decisions` 是现行 v3 的批准与实现沿革，不把旧机制投射为新目标。基线 `8a7f81bd`；`gl-f47` 真机欠账、Beads 状态与 H6 暂置仍按原入口。
 
 ### 产品结果与系统边界
 
 用户在运行页能按本次 run 看日志，在应用级日志中也能看到 run 以外的 UI、提取和其它组件事件；活动中与结束后均可分享可读的完整记录前缀。保存、已启用的自动 MediaStore 导出和 Logcat 输出各自前进；清屏只影响当前 UI 视图。日志不充当执行事实来源：取消、typed terminal、`RunReport` 与产品成功由执行系统独立决定。日志来源缺失、sink 失败或进程死亡可使日志不完整，不能把部分文件或输出成功误称为完整，也不能改变攻击结果。级别、来源与保密继续遵守[工程规范 §6.7](../../../../../docs/development/engineering-standards.md#engineering-logging)。
 
-一条跨边界的**不可变日志事件**保留级别、来源类别、组件/logger 身份、消息、可选插件与模块身份、可选 runId/generation；只有属于已接受 run 的事件带 run 身份。v2 的 `stableCode/technicalDetail` 和 `PLUGIN/NATIVE/SCRIPT/HOST_OPERATION` 来源具有自身语义，接入时不得压进消息文本或强行折成旧的 Kotlin/Native/Shell 三值。身份由创建 logger、Host 注入上下文或执行上下文提供，不从 tag/消息反推。源时间可作诊断元数据；App 唯一接收点按**接受进入中央链的顺序**确定分发次序，不按不同线程或进程的时钟回溯重排，也不保证各独立 sink 同时完成。过滤不得先于统一阈值丢掉应保留记录；typed report 的普通 Info 摘要仍按日志阈值过滤，typed report 本身不被过滤。
+进入产品链的**不可变日志事件**保留级别、来源类别、组件/logger 身份、消息、可选插件与模块身份、可选 runId/generation；只有属于已接受 run 的事件带 run 身份。v2 的 `stableCode/technicalDetail` 和 `PLUGIN/NATIVE/SCRIPT/HOST_OPERATION` 来源具有自身语义，实际接入时不得压进消息文本或强行折成旧的 Kotlin/Native/Shell 三值；现有 RunHost wire/FD 不因此被宣称已承载这些字段。插件身份由插件自己的 logger 与 SDK 上下文提供；Host 只为自己控制的 RunHost transport 附加执行/传输上下文，不从 tag/消息反推普通插件身份。源时间可作诊断元数据；App 唯一接收点按**接受进入中央链的顺序**确定分发次序，不按不同线程或进程的时钟回溯重排，也不保证各独立 sink 同时完成。过滤不得先于统一阈值丢掉应保留记录；typed report 的普通 Info 摘要仍按日志阈值过滤，typed report 本身不被过滤。
 
-App 进程的 Log4j2 链是**唯一产品日志中枢**，接收本地 run 与非 run 事件，以及其它进程交来的事件，统一过滤并分发到 UI、private file、可选 MediaStore 和 Logcat 的独立输出。其它进程的 Log4j2 只负责本地 logger 接入、不可变字段快照和 transport 交接，不自行成为另一个产品收集/保存中枢；各进程不共享 `LoggerContext`。跨进程源在终结标记前必须完成本地待交接日志的 drain；缺口、重复、失序或 peer death 只影响日志完整性判定。当前 App UID/Shizuku RunHost 的 typed callback 与 source sequence 是真实 transport；v2 插件驻留位置与必要 IPC 要待实际部署决定。native callback 为主要原生事件入口；现有 FD/pipe 解码保留给仍使用该路径的 native/shell 来源，由边界 owner 关闭资源，同一条消息只接入一次。
+App 进程的 Log4j2 链是**唯一 GhostLock 产品日志中枢**，统一过滤并分发到 UI、private file、可选 MediaStore 和 Logcat 的独立输出。插件 SDK 直接提供连接所在进程 Host 已配置 Log4j2 环境的接口或取得原生 Log4j2 `Logger` 的能力；插件自行创建、命名和持有 JVM logger，并在该环境发声。Host 不逐条代理、注入或解析普通插件日志。不同进程不共享 `LoggerContext`；只有实际接入 GhostLock 产品链的事件才进入 UI/导出/诊断。插件可自行写 Logcat、stdout、文件或其它调试输出，这些独立输出不会自动进入 GhostLock 产品链。
+
+**Host 控制的 RunHost transport** 是另一条具名边界：当前 App UID/Shizuku RunHost 的 typed callback 与 source sequence 承载已有运行日志。此处保留序号、完成标记、incomplete、drain 与 reader/transport 资源终结；App Host 侧核对边界并用自己的 RunHost logger 将接受的事件写入 App Log4j2 链。同一条 transport 事件只写入产品链一次；缺口、重复、失序或 peer death 只影响日志完整性判定。此边界规则不适用于普通插件 logger，也不要求 Host 解析插件直接发出的消息。当前代码仍以 LogHub、LogDraft 和 FD/pipe 为生产链，SDK 的上述 logger 能力尚未实现。
+
+推荐的 native 路径由插件自己创建并持有专用 native logger，把日志 callback 函数指针或对象注入自己的 native 库；插件也可选择 FD，用 SDK helper/collector 收取后写入自己的 logger。helper 是便利能力，不是安全强制入口；插件可选择自己的 Logcat/stdout/file 调试路径，代价是不会自动进入 GhostLock UI、导出和诊断。现有 FD/pipe 解码及其资源 owner 保留给实际使用的 native/shell 来源；同一条消息只接入产品链一次。新增 native callback 的具体批次和是否涉及 ABI 改动待裁定，不由本段预先分配。
 
 ### 职责与最小机制
 
 | 职责角色 | 独占的决定和终结 | 建议实现边界 |
 | --- | --- | --- |
 | 执行会话 | 准入、唯一运行槽、lease/job、取消、typed terminal/report 与释放；日志故障不参与成功判定 | 执行域，不属于 Log4j2 appender |
-| 来源与传输 | 事件来源身份、native callback/FD、跨进程序列、drain、缺失及资源关闭 | 进程边界适配，不复制执行状态机 |
+| 插件日志来源 | 自行创建、命名、持有 JVM/native logger，选择 native callback、FD 或独立调试输出；SDK 提供已配置环境接入及可选 helper | 插件直接使用所在进程的 Log4j2 能力；Host 不逐条代理普通插件日志 |
+| RunHost 来源与传输 | Host 控制的 transport 事件身份、跨进程序列、完成标记、drain、缺失及资源关闭 | RunHost 边界 adapter；App Host 以自己的 RunHost logger 接入，不复制执行状态机 |
 | 日志处理 | 组件 logger、阈值、App 接收顺序与向独立 sink 的一次分发 | Log4j2 API/Core；不另建 GhostLock 通用 dispatcher |
 | 产品输出 | UI 只读投影、Android private/MediaStore I/O、Logcat、稳定已写入前缀与分享 | GhostLock 只实现库没有的产品/平台适配；每个 sink 自己终结与报错 |
 
@@ -41,8 +46,8 @@ Log4j2 的[架构](https://logging.apache.org/log4j/2.x/manual/architecture.html
 | --- | --- | --- |
 | A. 设计与适用可行性 | 以官方资料核对 Log4j2 Android/Desktop、队列、过滤、ClassLoader、许可和进程边界；完成本设计、自检、独立设计审查与适用批准。获 L 级生产授权后，才按实验纪律通过最小真实路径验证库的接入/排空/独立输出，不把实验旁路留作产品接口。 | 无产品行为变化；若库无法满足已定无固定容量、独立 sink 或目标平台，则暂停后继生产切换，带证据修订设计，不偷偷换框架或重造 LogHub。 |
 | B. 执行与日志职责分离 | A 的设计门与适用库可行性证据已过。按上表将运行槽、lease/job、取消、typed report 与 source drain 从现行混合实现移至对应执行/来源职责；本批暂沿现行日志处理链，只有一个运行状态权威，不新增 Log4j2→LogHub 双链。同步当前状态 UML。 | 同一 run 只准入一次；拒绝零存储 I/O，取消/异常只关闭一次 lease；旧源 drain 后才终结；typed terminal/report 不依赖日志 sink。若出现双运行 owner 或丢失原行为，停批。 |
-| C. 单一日志链切换并删除 | B 已验过。一次把当前生产 App 本地 run/非 run 来源、现有 RunHost transport 与 native callback/保留 FD、统一过滤、UI/private/MediaStore/Logcat、活动/结束分享切至 App Log4j2 产品链；重写行为测试，移除 LogHub、raw/processed 自研处理与旧专属测试，更新当前/目标 UML、相关文档和构建依赖。不在新链后接旧 LogHub。若实现范围须分批，每一切口仍只保留一个产品日志权威，前一切口适用验收后才继续。 | App 与 Shizuku 真实来源、run+非 run 汇集和来源/级别/身份正确；App 接收序下无重复，Warn 过滤不动 typed report；慢/失败 MediaStore 不拖其它 sink；UI 清屏不删持久化；private 与成功导出、分享是可读完整前缀，失败/死亡只报 partial；大日志与双皮肤/设备依赖行为按原适用门。任何当前生产 caller 仍依赖 LogHub、分享等待不终结或日志故障改变执行结果时，不过删除门。 |
-| D. v2 实际部署后续 | SDK `PluginContext.logs: PluginLogSink` 保留；Host 在真实 plugin/module 上下文注入日志接入 adapter，覆盖插件 UI、提取器和攻击来源。实际驻留进程决定是否需要 IPC；不为 H6 预造 wire/ABI。 | 在真实 v2 production caller 出现时验证 run 与非 run、来源和身份、卸载与终结。该尚未接线的后续不阻断 C 删除当前 LogHub。 |
+| C. 单一日志链切换并删除 | B 已验过。把当前生产 App 本地来源、Host 控制的 RunHost transport 与现有 FD 来源、统一过滤、UI/private/MediaStore/Logcat、活动/结束分享切至 App Log4j2 产品链；重写行为测试，移除 LogHub、raw/processed 自研处理与旧专属测试，更新实现后当前 UML、相关文档和构建依赖。不在新链后接旧 LogHub。新增 native callback 归属 C 或后续的决定仍开放，不以本行默许 ABI 变更。若实现范围须分批，每一切口仍只保留一个产品日志权威，前一切口适用验收后才继续。 | App 与 Shizuku 真实来源、run+非 run 汇集和来源/级别/身份正确；App 接收序下无重复，Warn 过滤不动 typed report；慢/失败 MediaStore 不拖其它 sink；UI 清屏不删持久化；private 与成功导出、分享是可读完整前缀，失败/死亡只报 partial；大日志与双皮肤/设备依赖行为按原适用门。任何当前生产 caller 仍依赖 LogHub、分享等待不终结或日志故障改变执行结果时，不过删除门。 |
+| D. v2 实际部署后续 | SDK `PluginContext.logs: PluginLogSink` 是当前代码合同，不把它当成目标的 Host 逐条代理入口；在真实 plugin/module 上下文提供与已配置 Log4j2 环境相连的 logger 获取能力，由插件直接持有 JVM logger。插件 native callback/FD helper 的具体实施批次尚未裁定；实际驻留进程决定必要的接入/IPC，不为 H6 预造 wire/ABI。 | 在真实 v2 production caller 出现时验证 run 与非 run、来源和身份、卸载与终结；独立调试输出不会自动进入产品日志。该尚未接线的后续不阻断当前 LogHub 删除。 |
 
 批次 C 的定位输入是当前 `RunSessionCoordinator`/`LogHub`/`RunHostLogConnector`/`AndroidLogSinkFactory`/`AndroidRunPresentationAdapter`/`RunSessionPort`/两套 RunPage 的真实调用链；这些名字只用于迁移盘点，不预定目标 owner。具体逐文件清单按 B 的切面和 A 的实验结果在实施前补足，不把将来的接口细节先写死。现有 v3 `GLLOG2`、`commitId`、raw/processed 队列与 barrier 是历史实现；只保留有真实消费者的查看、保存、自动导出、分享、来源与失败行为。旧 gl-f47 真机门债仍需按原判据关闭，设计通过不等于设备或产品验收通过。
 

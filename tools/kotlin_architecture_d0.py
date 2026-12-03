@@ -2033,6 +2033,38 @@ def architecture_violations(repo: Path) -> list[str]:
                     f"runhost-client-log-sink-owner|{rel}:{line}|{match.group(0)}"
                 )
 
+        if rel == source_prefix + "core/log/LogHub.kt":
+            for match in re.finditer(
+                r"\b(?:activeJob|abortRequested|requestAbort|RunDispatchLease|"
+                r"RunExecutionResult|LogConnector|LogConnectorEnd)\b",
+                stripped,
+            ):
+                line = stripped.count("\n", 0, match.start()) + 1
+                violations.append(f"run-execution-owner|{rel}:{line}|log-hub-{match.group(0)}")
+
+        if rel == source_prefix + "core/run/RunSessionCoordinator.kt":
+            required = {
+                "execution job": r"\bactiveExecution\b",
+                "slot reservation": r"\bexecutionReserved\b",
+                "terminal claim": r"\bterminalClaim\b",
+                "lease finalizer": r"\bcloseLease\s*\(",
+                "token-scoped ingress": r"logHub\.append\s*\(",
+                "typed finish projection": r"logHub\.finish\s*\(",
+            }
+            for label, pattern in required.items():
+                if re.search(pattern, stripped) is None:
+                    violations.append(
+                        f"run-execution-owner|{rel}:1|coordinator-missing-{label.replace(' ', '-') }"
+                    )
+
+        if rel == source_prefix + "data/runhost/client/AndroidRunHostDispatchAdapter.kt":
+            if re.search(r"connector\.collect\s*\(\s*emit\s*\)", stripped) is None:
+                violations.append(f"run-execution-owner|{rel}:1|transport-missing-source-collect")
+            if re.search(r"finally\s*\{\s*connector\.close\s*\(\)", stripped) is None:
+                violations.append(f"run-execution-owner|{rel}:1|transport-missing-source-close")
+            if "LogConnectorEnd.Incomplete" not in stripped:
+                violations.append(f"run-execution-owner|{rel}:1|transport-missing-incomplete-result")
+
         if rel.startswith(source_prefix + "backend/backends/"):
             for match in re.finditer(
                 r"\b(?:RootScriptRenderer|PayloadScriptRenderer|RootScriptResultCodec|"

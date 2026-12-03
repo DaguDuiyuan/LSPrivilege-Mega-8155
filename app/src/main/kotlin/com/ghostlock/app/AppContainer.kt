@@ -71,7 +71,7 @@ import kotlinx.coroutines.async
  * @param context Application context used to construct Android data adapters once.
  * @property viewModelFactory Factory that injects the settings and device-domain use cases.
  * @note Physical adapter lifetime equals the application process; presentation never constructs it directly.
- * The sole LogHub is source-neutral: run adapters attach already-instantiated connectors rather than factories.
+ * The sole LogHub owns product log ordering and sinks; execution/source owners submit token-scoped drafts.
  */
 class AppContainer(context: Context) {
     private val applicationContext = context.applicationContext

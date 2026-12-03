@@ -23,13 +23,15 @@ import com.ghostlock.app.domain.privilege.ObservePrivilegeUseCase
 import com.ghostlock.app.domain.privilege.PrivilegePort
 import com.ghostlock.app.domain.privilege.PrivilegeState
 import com.ghostlock.app.domain.run.DiagnosticOutcome
-import com.ghostlock.app.domain.run.LogConnector
-import com.ghostlock.app.domain.run.LogConnectorEnd
+import com.ghostlock.app.domain.run.LogDraft
+import com.ghostlock.app.domain.run.LogLevel
+import com.ghostlock.app.domain.run.LogOrigin
 import com.ghostlock.app.domain.run.LogDocumentFormatter
 import com.ghostlock.app.domain.run.LogFilePrefix
 import com.ghostlock.app.domain.run.LogFileSink
 import com.ghostlock.app.domain.run.LogFormatConfig
 import com.ghostlock.app.domain.run.LogSinkBinding
+import com.ghostlock.app.domain.run.LogSink
 import com.ghostlock.app.domain.run.LogSinkEvent
 import com.ghostlock.app.domain.run.LogSinkRequest
 import com.ghostlock.app.domain.run.LogSinkRole
@@ -39,16 +41,20 @@ import com.ghostlock.app.domain.run.RunExecutionResult
 import com.ghostlock.app.domain.run.RunPresentationPort
 import com.ghostlock.app.domain.run.RunReport
 import com.ghostlock.app.domain.run.RunSessionState
+import com.ghostlock.app.domain.run.RunSessionPhase
 import com.ghostlock.app.domain.run.RunTerminal
 import com.ghostlock.app.domain.run.StageResult
 import com.ghostlock.app.domain.settings.OperationalPreferences
 import com.ghostlock.app.domain.settings.OperationalPreferencesPort
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,12 +62,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import com.ghostlock.plugin.core.PluginContentSha256
 import com.ghostlock.plugin.core.PluginPackageIdentity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertThrows
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -134,74 +141,63 @@ class RunSessionCoordinatorTest {
         }
     }
 
-    /** An unmodeled provider failure propagates and closes the untransferred dispatch lease once. */
+    /** Log sink setup failure degrades logging without rejecting accepted execution. */
     @Test
-    fun providerThrowClosesPreparedLeaseOnce() {
+    fun providerThrowDoesNotRejectExecutionOrLeakLease() = runBlocking {
         val lease = FakeLease()
         val fixture = fixture(
             dispatch = preparedDispatch(lease),
             sinkProvider = LogSinkProvider { _, _ -> error("provider") },
         )
-        val failure = assertThrows(IllegalStateException::class.java) {
-            runBlocking { fixture.coordinator.start(RunCommand(SPEC.key)).await() }
-        }
-        assertEquals("provider", failure.message)
+        assertTrue(fixture.coordinator.start(RunCommand(SPEC.key)).await())
+        waitFor { lease.closeCount.get() == 1 }
+        assertEquals(1, lease.dispatchCount.get())
+        assertEquals(RunTerminal.DIAGNOSTIC_COMPLETE, fixture.hub.state.value.report?.terminal)
         assertEquals(1, lease.closeCount.get())
-        assertEquals(0, lease.dispatchCount.get())
     }
 
-    /** LogHub's invalid pre-commit sink throw closes the lease without starting dispatch. */
+    /** Invalid log-session setup degrades logging while the execution owner retains its lease. */
     @Test
-    fun logHubPreCommitThrowClosesPreparedLeaseOnce() {
+    fun invalidLogSessionDoesNotRejectPreparedExecution() = runBlocking {
         val lease = FakeLease()
         val fixture = fixture(
             dispatch = preparedDispatch(lease),
             sinkProvider = LogSinkProvider { _, _ -> emptyList() },
         )
-        assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { fixture.coordinator.start(RunCommand(SPEC.key)).await() }
-        }
+        assertTrue(fixture.coordinator.start(RunCommand(SPEC.key)).await())
+        waitFor { lease.closeCount.get() == 1 }
         assertEquals(1, lease.closeCount.get())
-        assertEquals(0, lease.dispatchCount.get())
+        assertEquals(1, lease.dispatchCount.get())
+        assertEquals(RunTerminal.DIAGNOSTIC_COMPLETE, fixture.hub.state.value.report?.terminal)
     }
 
-    /** A run accepted during Android preparation makes the later LogHub rejection close both owners. */
+    /** A competing start is rejected before its sink provider or prepared lease is used. */
     @Test
-    fun logHubFalseAbortsSuppliedSinkAndClosesLease() = runBlocking {
+    fun coordinatorCompetitionRejectsBeforeStorageProvider() = runBlocking {
         val prepareGate = CompletableDeferred<Unit>()
         val lease = FakeLease()
         val dispatch = FakeDispatch { _, _, _ ->
             prepareGate.await()
             RunDispatchPreparation.Prepared(lease)
         }
-        val providedSink = RecordingFileSink()
+        val providerCalls = AtomicInteger(0)
         val fixture = fixture(
             dispatch = dispatch,
             sinkProvider = LogSinkProvider { _, _ ->
-                listOf(LogSinkBinding(LogSinkRole.PRIVATE_FILE, providedSink))
+                providerCalls.incrementAndGet()
+                listOf(LogSinkBinding(LogSinkRole.PRIVATE_FILE, RecordingFileSink()))
             },
         )
         val pending = fixture.coordinator.start(RunCommand(SPEC.key))
-        val directRelease = CompletableDeferred<Unit>()
-        assertTrue(
-            fixture.hub.start(
-                context = runningContext(),
-                sinkRequest = sinkRequest(),
-                storageSinks = listOf(
-                    LogSinkBinding(LogSinkRole.PRIVATE_FILE, RecordingFileSink()),
-                ),
-            ) {
-                directRelease.await()
-                RunExecutionResult.Completed(diagnosticReport())
-            },
-        )
+        assertFalse(fixture.coordinator.start(RunCommand(SPEC.key)).await())
+        assertEquals(0, providerCalls.get())
         prepareGate.complete(Unit)
 
-        assertFalse(pending.await())
+        assertTrue(pending.await())
+        waitFor { lease.closeCount.get() == 1 }
+        assertEquals(1, providerCalls.get())
+        assertEquals(1, lease.dispatchCount.get())
         assertEquals(1, lease.closeCount.get())
-        assertEquals(0, lease.dispatchCount.get())
-        assertEquals(1, providedSink.abortCount.get())
-        directRelease.complete(Unit)
         Unit
     }
 
@@ -219,6 +215,182 @@ class RunSessionCoordinatorTest {
         assertEquals(RunTerminal.DIAGNOSTIC_COMPLETE, fixture.hub.state.value.report?.terminal)
     }
 
+    @Test
+    fun sourceIncompleteWarningDoesNotChangeTypedReport() = runBlocking {
+        val lease = FakeLease().apply {
+            drafts = listOf(
+                LogDraft(LogOrigin.Native, LogLevel.Info, "accepted-prefix"),
+                LogDraft(LogOrigin.Kotlin, LogLevel.Warn, "log source incomplete: marker-missing"),
+            )
+        }
+        val fixture = fixture(dispatch = preparedDispatch(lease))
+
+        assertTrue(fixture.coordinator.start(RunCommand(SPEC.key)).await())
+        waitFor { lease.closeCount.get() == 1 && fixture.hub.state.value.report != null }
+        waitFor {
+            fixture.hub.state.value.entries.any { row ->
+                row.message == "log source incomplete: marker-missing"
+            }
+        }
+        assertEquals(RunTerminal.DIAGNOSTIC_COMPLETE, fixture.hub.state.value.report?.terminal)
+        assertEquals(1, fixture.hub.state.value.entries.count { row ->
+            row.message == "log source incomplete: marker-missing"
+        })
+    }
+
+    @Test
+    fun dispatchThrowClosesAcceptedLeaseOnceAndPreservesNoReport() = runBlocking {
+        val lease = FakeLease().apply { dispatchFailure = IllegalStateException("dispatch") }
+        val fixture = fixture(dispatch = preparedDispatch(lease))
+
+        assertTrue(fixture.coordinator.start(RunCommand(SPEC.key)).await())
+        waitFor { lease.closeCount.get() == 1 }
+        assertEquals(1, lease.dispatchCount.get())
+        assertEquals(null, fixture.hub.state.value.report)
+        assertEquals(com.ghostlock.app.domain.run.RunSessionPhase.Done, fixture.hub.state.value.phase)
+    }
+
+    @Test
+    fun slowOrFailingLogSinkDoesNotHoldExecutionSlot() = runBlocking {
+        for (acceptEvents in listOf(true, false)) {
+            val lease = FakeLease()
+            val providerCalls = AtomicInteger(0)
+            val sink = NonCompletingFileSink(acceptEvents)
+            val fixture = fixture(
+                dispatch = preparedDispatch(lease),
+                sinkProvider = LogSinkProvider { _, _ ->
+                    providerCalls.incrementAndGet()
+                    listOf(LogSinkBinding(LogSinkRole.PRIVATE_FILE, sink))
+                },
+            )
+
+            assertTrue(fixture.coordinator.start(RunCommand(SPEC.key)).await())
+            waitFor { lease.closeCount.get() == 1 }
+            assertEquals(com.ghostlock.app.domain.run.RunSessionPhase.Done, fixture.hub.state.value.phase)
+            assertTrue(fixture.coordinator.start(RunCommand(SPEC.key)).await())
+            waitFor { lease.closeCount.get() == 2 }
+            assertEquals(2, providerCalls.get())
+        }
+    }
+
+    @Test
+    fun failedLogStreamDoesNotRejectExecutionAdmission() = runBlocking {
+        val hub = LogHub(LogDocumentFormatter())
+        val oldFile = RecordingFileSink()
+        val oldToken = hub.start(
+            runningContext(),
+            sinkRequest(),
+            listOf(LogSinkBinding(LogSinkRole.PRIVATE_FILE, oldFile)),
+        )
+        hub.finish(oldToken, RunSessionPhase.Done, diagnosticReport(), emptyList())
+        withTimeout(5_000L) { oldFile.finished.await() }
+        assertTrue(hub.filePrefix() != null)
+
+        val triggerFile = RecordingFileSink()
+        val failedDispatcher = object : LogSink {
+            override fun tryEmit(event: LogSinkEvent): Boolean = error("synthetic-dispatcher-failure")
+            override fun abort(reason: String) = Unit
+        }
+        hub.start(
+            runningContext(),
+            sinkRequest(),
+            listOf(
+                LogSinkBinding(LogSinkRole.PRIVATE_FILE, triggerFile),
+                LogSinkBinding(LogSinkRole.MEDIA_STORE, failedDispatcher),
+            ),
+        )
+        waitFor {
+            LogHub::class.java.getDeclaredField("streamFailure").also { it.isAccessible = true }
+                .get(hub) != null
+        }
+        val leases = java.util.concurrent.CopyOnWriteArrayList<FakeLease>()
+        val dispatch = FakeDispatch { _, _, _ ->
+            RunDispatchPreparation.Prepared(FakeLease().also(leases::add))
+        }
+        val createdSinks = java.util.concurrent.CopyOnWriteArrayList<RecordingFileSink>()
+        val fixture = fixture(
+            dispatch = dispatch,
+            hub = hub,
+            sinkProvider = LogSinkProvider { _, _ ->
+                listOf(RecordingFileSink().also(createdSinks::add).let { sink ->
+                    LogSinkBinding(LogSinkRole.PRIVATE_FILE, sink)
+                })
+            },
+        )
+
+        assertTrue(fixture.coordinator.start(RunCommand(SPEC.key)).await())
+        waitFor { leases.size == 1 && leases[0].closeCount.get() == 1 }
+        assertEquals(1, leases[0].dispatchCount.get())
+        assertEquals(RunTerminal.DIAGNOSTIC_COMPLETE, hub.state.value.report?.terminal)
+        assertNull(withTimeout(1_000L) { hub.filePrefix() })
+
+        assertTrue(fixture.coordinator.start(RunCommand(SPEC.key)).await())
+        waitFor { leases.size == 2 && leases[1].closeCount.get() == 1 }
+        assertEquals(RunTerminal.DIAGNOSTIC_COMPLETE, hub.state.value.report?.terminal)
+        assertNull(withTimeout(1_000L) { hub.filePrefix() })
+        assertTrue(createdSinks.all { sink -> sink.abortCount.get() == 1 })
+    }
+
+    @Test
+    fun dispatchResultTerminalClaimRejectsCompetingAbortBeforeLogCommit() = runBlocking {
+        val hub = LogHub(LogDocumentFormatter())
+        val lease = FakeLease().apply {
+            dispatchReturnGate = CompletableDeferred()
+            dispatchReturned = CountDownLatch(1)
+        }
+        val fixture = fixture(dispatch = preparedDispatch(lease), hub = hub)
+        val hubLockField = LogHub::class.java.getDeclaredField("lock").also { it.isAccessible = true }
+        val hubLock = requireNotNull(hubLockField.get(hub))
+        val coordinatorLockField = RunSessionCoordinator::class.java.getDeclaredField("executionLock")
+            .also { it.isAccessible = true }
+        val coordinatorLock = requireNotNull(coordinatorLockField.get(fixture.coordinator))
+        val terminalClaimField = RunSessionCoordinator::class.java.getDeclaredField("terminalClaim")
+            .also { it.isAccessible = true }
+
+        assertTrue(fixture.coordinator.start(RunCommand(SPEC.key)).await())
+        synchronized(hubLock) {
+            lease.dispatchReturnGate?.complete(Unit)
+            assertTrue(lease.dispatchReturned?.await(5, TimeUnit.SECONDS) == true)
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            var claimed = false
+            while (System.nanoTime() < deadline && !claimed) {
+                claimed = synchronized(coordinatorLock) {
+                    requireNotNull(terminalClaimField.get(fixture.coordinator)).toString() == "RESULT"
+                }
+                if (!claimed) Thread.yield()
+            }
+            assertTrue("typed result did not claim terminal before log commit", claimed)
+            assertFalse(fixture.coordinator.abort())
+            assertEquals(RunSessionPhase.Running, hub.state.value.phase)
+        }
+        waitFor { lease.closeCount.get() == 1 }
+        assertEquals(RunTerminal.DIAGNOSTIC_COMPLETE, hub.state.value.report?.terminal)
+        assertEquals(RunSessionPhase.Done, hub.state.value.phase)
+    }
+
+    @Test
+    fun abortTerminalClaimWinsWhenDispatchReturnsAfterCancellation() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val hub = LogHub(LogDocumentFormatter(), dispatcher)
+        val lease = FakeLease().apply {
+            dispatchEntered = CompletableDeferred()
+            dispatchReturnGate = CompletableDeferred()
+        }
+        val fixture = fixture(dispatch = preparedDispatch(lease), hub = hub, applicationScope = this)
+
+        assertTrue(fixture.coordinator.start(RunCommand(SPEC.key)).await())
+        testScheduler.runCurrent()
+        lease.dispatchEntered?.await()
+        assertTrue(fixture.coordinator.abort())
+        lease.dispatchReturnGate?.complete(Unit)
+        testScheduler.runCurrent()
+
+        assertEquals(1, lease.closeCount.get())
+        assertEquals(null, hub.state.value.report)
+        assertEquals(RunSessionPhase.Aborted, hub.state.value.phase)
+        assertFalse(fixture.coordinator.abort())
+    }
+
     /** Cancellation before the accepted execute body enters still closes its lease and releases the slot. */
     @Test
     fun acceptedAbortBeforeExecuteEntryClosesLeaseAndReleasesSlot() = runTest {
@@ -233,25 +405,17 @@ class RunSessionCoordinatorTest {
 
         assertTrue(fixture.coordinator.start(RunCommand(SPEC.key)).await())
         assertEquals(0, lease.dispatchCount.get())
-        assertTrue(hub.requestAbort("abort-now"))
+        assertTrue(fixture.coordinator.abort())
         testScheduler.runCurrent()
 
         assertEquals(1, lease.closeCount.get())
         assertEquals(0, lease.dispatchCount.get())
-        assertFalse(hub.isRunning())
         assertEquals(com.ghostlock.app.domain.run.RunSessionPhase.Aborted, hub.state.value.phase)
 
-        val replacement = RecordingFileSink()
-        assertTrue(
-            hub.start(
-                context = runningContext().copy(abortable = true),
-                sinkRequest = sinkRequest(),
-                storageSinks = listOf(LogSinkBinding(LogSinkRole.PRIVATE_FILE, replacement)),
-            ) { RunExecutionResult.Completed(diagnosticReport()) },
-        )
-        assertTrue(hub.requestAbort("replacement-abort"))
+        assertTrue(fixture.coordinator.start(RunCommand(SPEC.key)).await())
+        assertTrue(fixture.coordinator.abort())
         testScheduler.runCurrent()
-        assertFalse(hub.isRunning())
+        assertEquals(2, lease.closeCount.get())
     }
 
     /** Creates one coordinator fixture with only the requested failure seam replaced. */
@@ -424,11 +588,21 @@ class RunSessionCoordinatorTest {
         override val backendKey: String = SPEC.key
         val dispatchCount = AtomicInteger(0)
         val closeCount = AtomicInteger(0)
+        var dispatchEntered: CompletableDeferred<Unit>? = null
+        var dispatchReturnGate: CompletableDeferred<Unit>? = null
+        var dispatchReturned: CountDownLatch? = null
+        var drafts: List<LogDraft> = emptyList()
+        var dispatchFailure: Throwable? = null
 
         override suspend fun dispatch(
-            attach: suspend (LogConnector) -> LogConnectorEnd,
+            emit: suspend (LogDraft) -> Unit,
         ): RunExecutionResult {
             dispatchCount.incrementAndGet()
+            dispatchEntered?.complete(Unit)
+            dispatchReturnGate?.let { gate -> withContext(NonCancellable) { gate.await() } }
+            drafts.forEach { draft -> emit(draft) }
+            dispatchFailure?.let { throw it }
+            dispatchReturned?.countDown()
             return RunExecutionResult.Completed(diagnosticReportStatic())
         }
 
@@ -455,6 +629,13 @@ class RunSessionCoordinatorTest {
             abortCount.incrementAndGet()
             if (!completion.isCompleted) completion.completeExceptionally(IllegalStateException(reason))
         }
+    }
+
+    /** Represents a worker that never completes, or one that has failed to accept events. */
+    private class NonCompletingFileSink(private val accepts: Boolean) : LogFileSink {
+        override val finished: Deferred<LogFilePrefix> = CompletableDeferred()
+        override fun tryEmit(event: LogSinkEvent): Boolean = accepts
+        override fun abort(reason: String) = Unit
     }
 
     private object FakePresentation : RunPresentationPort {

@@ -1596,7 +1596,7 @@ stateDiagram-v2
 - A301SO/Mondrian debug config 与 43499 finish request factory 是 cve43499 attack-private owner；旧 `data/cve43499/A301SoDebugConfig.kt`、`core/finish/FinishHandoffAdapter.kt` 与零 caller 的 `core/finish/FinishExecution.kt` 已分别 move/move/delete，不再形成 backend→data 或 core→concrete-backend 倒置。
 - Shizuku binder 与 permission listener 只归 `AndroidPrivilegeAdapter`；executor 选择写入 `AppSelection`，在线、permission、uid 与 SELinux domain 始终实时读取。Home dialog 与 Run gate/launcher 读取同一个 `PrivilegeState` snapshot，presentation 不直接调用 Shizuku 或平台存储。
 - Settings 的外观控件只消费 `UiPreferences`，日志、运行提示与开机控件只消费 `OperationalPreferences + SettingsScreenActions`；两个完整 data class 分别由独立 typed DataStore 持有。字体字节保存在 app-private 文件，store 只保存固定相对引用；run adapter 使用同一 actor cutoff 返回的 operational 对象。
-- `LogHub` 拥有 launcher coroutine；VM 只订阅 `StateFlow`。renderer 只读 state 并调用 actions，不能持有/close/cancel host、fd、payload 或 attack child。
+- `RunSessionCoordinator` 拥有 application-scoped execution job、cancel 与 accepted lease finalizer；VM 只订阅 `StateFlow`。renderer 只读 state 并调用 actions，不能持有/close/cancel host、fd、payload 或 attack child。
 - Payload 与 Finish 分别由 `DataStorePayloadRepository`、`DataStoreFinishRepository` 直接持有完整 data class；没有内部 version wrapper、JCS、legacy codec 或 profile 镜像。新安装 Finish 默认包含 `finish-restore-selinux`，显式空 Finish 仍用于 Payload-only preview 与 Diagnose。
 - page-level `LocalUiMode` 分支继续决定 Material/Miuix 外观；Home/Backend/Run/Settings/About/ColorPalette/Payload/Finish 均先绑定同一语义 state/actions，再进入独立 renderer。Payload 使用 `PayloadPageMaterial` / `PayloadPageMiuix`，Finish 设置保持独立页面；共享语义层不抹平两套组件的几何、色彩或 typography。
 - `kotlin_architecture_d0.py verify --section architecture` 对 domain 外向依赖、data/backend 反向 UI 依赖、非 UI Compose、UI 直连 data/backend/core、旧 persistence authority、secondary-process DataStore、UI 直连 Shizuku，以及 UI/data/core 的 concrete-backend edge fail-closed。
@@ -1857,7 +1857,7 @@ classDiagram
   BackendRuntime --> Flow : fresh one-shot instance
   RunSessionCoordinator --> BackendDescriptor : captured exact stable key
   RunSessionCoordinator --> RunDispatchPort : immutable executor plus actor cutoffs
-  RunSessionCoordinator --> LogHub : accepted commit and lease transfer
+  RunSessionCoordinator --> LogHub : token-scoped log session and read-only execution projection
   RunSessionCoordinator --> RunPresentationPort : abort text and terminal font
   RunDispatchPort <|.. AndroidRunHostDispatchAdapter
   AndroidRunHostDispatchAdapter --> AndroidRunInputFreezer : freeze once
@@ -1897,7 +1897,7 @@ sequenceDiagram
   participant RG as BackendRegistry
   participant DD as AndroidRunHostDispatchAdapter
   participant FR as AndroidRunInputFreezer
-  participant RC as LogHub
+  participant LH as LogHub
   participant CL as App or Shizuku RunHostClient
   participant FE as thin framework entry
   participant EP as Binder endpoint
@@ -1912,14 +1912,16 @@ sequenceDiagram
   SC->>RG: captured descriptor key and dynamic availability callback
   RG-->>SC: neutral BackendDescriptor and availability
   SC->>SC: capture one executor and Operational/Payload/Finish cutoffs
+  SC->>SC: linearize single execution slot before preparation
   SC->>DD: prepare(descriptor, fixed executor, cutoffs)
   DD->>FR: freeze profile and opened inputs
   FR-->>DD: AndroidFrozenRunInputLease with master PFDs
   DD->>DD: duplicate into typed request, close masters
   DD-->>SC: RunDispatchLease owning request PFDs
-  SC->>RC: start context, unopened storage sinks, lease execute closure
-  RC->>RC: accepted commit before execute starts
-  RC->>DD: dispatch fixed App or Shizuku target
+  SC->>LH: open log session with context, request and unopened storage sinks
+  LH-->>SC: token-scoped log handle
+  SC->>SC: accepted job owns cancel and lease finalizer
+  SC->>DD: dispatch fixed App or Shizuku target with LogDraft ingress
   DD->>CL: typed RunHostRequest plus read-only PFDs
   CL->>FE: setCallback(runId, generation)
   FE->>EP: delegate
@@ -1962,10 +1964,12 @@ sequenceDiagram
     EP->>HC: snapshot(identity)
     HC-->>CL: bounded current or terminal snapshot
   end
-  CL-->>DD: typed terminal client outcome
-  DD-->>RC: RunExecutionResult, close request PFDs
-  RC-->>VM: RunSessionState(report)
+  CL-->>DD: typed terminal client outcome after source drain and close
+  DD-->>SC: RunExecutionResult, source closed
+  SC->>LH: finish token with execution phase/report projection and ordinary summaries
+  LH-->>VM: RunSessionState read-only projection
   VM-->>UI: six layers plus independent diagnostic and product projector
+  SC->>SC: close accepted lease once and release slot without waiting for sinks
   CL->>FE: requestClose(runId, generation)
   FE->>EP: delegate
   EP->>HC: wait allowed-state quiescence, revalidate and close
@@ -2042,24 +2046,20 @@ flowchart LR
 
 <a id="run-view-r4c"></a>
 
-### 11.14 2026-11-08：P-LOG-X-001/批次03 LogConnector + 双流 LogHub（current topology）
+### 11.14 2026-12-02：P-LOG-X-001/批次B 执行会话与旧日志链职责分离（current topology）
 
-`LogHub`是唯一应用日志中枢，也是全局`commitId`的唯一owner。它只依赖`domain/run.LogConnector`与`LogDraft`，不知道PFD、AIDL、JNA、shell grammar或具体backend。Kotlin/coroutine producer使用`KotlinLogConnector`；Native/Shell pipe使用`FdLogConnector`；App/Shizuku oneway callback使用`RunHostLogConnector`。每个connector保留自己的FIFO；RunHost sequence只检测该transport的gap/duplicate/inversion/final delivery，source clock只作元数据。跨source顺序固定为draft被LogHub raw ingress接受的先后，不按timestamp或transport sequence回溯重排。
+`RunSessionCoordinator`是执行会话owner：线性化唯一slot，持有accepted job、取消、typed result/report投影和lease finalizer。`LogHub`只拥有raw/processed日志顺序、阈值、格式、fanout、UI/sink/share，以及执行态只读phase/report投影；stream failure不拒绝或改写执行。RunHost的`AndroidRunHostDispatchAdapter`创建并拥有`RunHostLogConnector`收集、accepted-prefix drain/incomplete判定与close；LogHub只接收token-scoped `LogDraft` ingress，不collect/close source。FD没有main caller，本批不接入。
 
-每次accepted run拥有独立connector scope，并允许执行期间动态attach/detach。正常结束顺序固定为producer停止并join/reap→关闭write side或发送terminal marker→connector drain accepted prefix→返回`Drained/Incomplete`→关闭reader/transport→LogHub追加普通Warn（仅Incomplete）→普通Info RunReport摘要→End；abort才允许提前close/cancel。`Incomplete`不改变typed report或产品成功。Android data adapter仍按冻结请求预构造未打开的private-file和可选MediaStore sink；LogHub接受后才补UI sink。raw、processed、Kotlin/RunHost source及每个sink queue均为`Channel.UNLIMITED`，不设累计记录/字节阈值；单条wire/Parcel边界继续有效，所有无界队列仍受真实进程资源约束。
+正常结束顺序为RunHost producer stop/marker→transport adapter drain accepted prefix并close→执行owner得到typed result→LogHub按FIFO提交source Warn（若Incomplete）、执行owner提供的普通报告摘要与End→执行owner close lease并释放slot。取消/异常使transport adapter结束source并close，执行owner发布Aborted/失败投影并finalize lease；所有sink只接收非阻塞queue事件，不能延迟slot release。产品sink仍沿用旧LogHub链；本批不接入Log4j2、不做双链、不删LogHub。raw、processed和各sink queue保持原无限队列行为。
 
 ~~~mermaid
 flowchart LR
-  K[Kotlin and Flow producers] --> KC[KotlinLogConnector]
-  N[Native pipe source] --> FC[FdLogConnector]
-  S[Shell handoff source] --> FC
-  FC -->|validated LogDraft FIFO| KC
-  KC --> RH[RunHost callback forwarder]
-  RH --> RC[RunHostLogConnector]
-  LC[future/direct local connector] -. same LogConnector contract .-> H[LogHub dynamic attach]
-  RC --> H
+  RH[RunHost callback forwarder] --> RC[RunHostLogConnector]
+  RC -->|adapter collects, drains and closes| DA[AndroidRunHostDispatchAdapter]
+  DA -->|token-scoped LogDraft ingress| H[LogHub log session]
+  X[FdLogConnector retained; no main caller]
   H --> R[raw unlimited FIFO: Start Record Clear Barrier End]
-  T[Flow typed RunReport] -->|nine ordinary Info drafts after source drain| R
+  T[Coordinator typed result/report] -->|ordinary report drafts after source drain| R
   R --> P[single processor: threshold commitId hub elapsed GLLOG2 row]
   P --> Q[processed unlimited FIFO]
   Q --> D[single nonblocking dispatcher]
@@ -2110,7 +2110,9 @@ classDiagram
     -Channel raw
     -Channel processed
     +StateFlow state
-    +start(context, request, storageSinks, execute attach)
+    +start(context, request, storageSinks) token
+    +append(token, LogDraft)
+    +finish(token, phase, report, summaries)
     +filePrefix()
     +clearTerminal()
   }
@@ -2136,9 +2138,13 @@ classDiagram
   }
   class RunSessionCoordinator {
     +start(command)
+    +abort()
+    -activeExecution Job
+    -accepted lease finalizer
   }
   class AndroidRunHostDispatchAdapter {
     +prepare(descriptor, target, cutoff)
+    +dispatch(emit LogDraft)
   }
   class AndroidRunPresentationAdapter {
     +shareTerminal(title)
@@ -2147,14 +2153,15 @@ classDiagram
   LogConnector <|.. FdLogConnector
   LogConnector <|.. RunHostLogConnector
   LogConnector --> LogConnectorEnd
-  LogHub --> LogConnector : run-scoped dynamic attach and drain
   LogHub --> LogDocumentFormatter : sole row encoder
   LogHub --> LogSinkBinding : one run-owned list
   LogHub --> LogRowsSnapshot : publishes UI prefix
   RunSessionCoordinator --> AndroidLogSinkFactory : create unopened storage sinks through LogSinkProvider
   RunSessionCoordinator --> AndroidRunHostDispatchAdapter : prepared single-owner dispatch lease
-  RunSessionCoordinator --> LogHub : pass storage bindings and execute closure
+  RunSessionCoordinator --> LogHub : log session token and read-only projection
   AndroidRunHostDispatchAdapter --> RunHostLogConnector : one per App or Shizuku request
+  AndroidRunHostDispatchAdapter --> LogHub : emit accepted drafts
+  RunSessionCoordinator --> RunDispatchLease : job, cancellation and close-once finalizer
   AndroidRunPresentationAdapter --> LogHub : copy exact private-file prefix
   AndroidLogSinkFactory --> LogSinkBinding : private and optional MediaStore
   LogSinkBinding --> LogSink
@@ -2171,82 +2178,72 @@ sequenceDiagram
   participant RC as RunHostLogConnector
   participant CL as App or Shizuku client
   participant RH as RunHost
-  participant KC as KotlinLogConnector
-  participant FC as Native/Shell FdLogConnector
+  participant KC as RunHost source collector
   participant P as raw processor
   participant D as processed dispatcher
   participant F as private-file worker
   participant M as optional MediaStore worker
   participant V as UI sink
   UI->>A: start selected backend after immutable target and input cutoffs
+  A->>A: reserve one execution slot before async preparation
   A->>DA: prepare typed request lease
   DA-->>A: lease with fixed App or Shizuku target
   A->>C: create frozen request's unopened storage sinks
   C-->>A: private-file and optional MediaStore bindings
-  A->>H: start frozen context, request, storage bindings
-  alt run rejected
-    H->>F: abort unopened sink without file I/O
-    H->>M: abort unopened sink without MediaStore I/O
-  else run accepted
-    H->>H: commit token, context, sinks and lazy execute, then start execute
-    H->>P: raw Start then initial Info
-    H->>DA: dispatch accepted lease
-    DA->>RC: create for exact run identity
-    DA->>H: attach RC in run-scoped connector scope
-    DA->>CL: run(request, RC)
-    CL->>RH: setCallback + prepare + start
-    RH->>KC: create source before Flow
-    RH->>RH: start KC collector before producer
-    opt current Diagnose native chain
-      RH->>FC: create Native and Shell readers before JNA call
-      FC-->>KC: complete validated drafts in physical FIFO
-      RH->>RH: native returns, close write ends
-      FC-->>RH: EOF then Drained or accepted-prefix Incomplete
-      RH->>FC: close read endpoints after collect
-    end
-    loop each accepted RunHost source record
-      KC-->>RH: source draft FIFO
-      RH-->>CL: onLog with source-private sequence
-      CL->>RC: receive(record), validate identity/sequence/line
-      RC-->>H: LogDraft through attached collect
-      H->>P: raw Record in acceptance order
-      P->>P: threshold, commitId, elapsed, encode once
-      P->>D: processed Entry
-      D-->>V: role-list tryEmit same event
-      D-->>F: role-list tryEmit same event
-      D-->>M: role-list tryEmit same event if enabled
-    end
-    RH->>KC: Flow stopped, finishInput
-    KC-->>RH: drain then Drained/Incomplete
-    RH->>KC: close after collect
-    RH-->>CL: immutable terminal snapshot plus callback marker
-    CL->>RC: receiveTerminal(final sequence, dropped count)
-    CL->>CL: one completion deadline waits snapshot + marker + connector end
-    alt contiguous marker and no drops
-      RC-->>H: Drained after accepted FIFO
-    else gap, duplicate, peer death, timeout, or source failure
-      RC-->>H: Incomplete after accepted prefix
-      H->>P: ordinary Warn draft, typed result unchanged
-    end
-    H->>RC: close transport after collect
-    CL-->>DA: typed RunReport outcome
-    DA-->>H: normalized execution result, close request descriptors
-    H->>H: freeze new attach, await all connector jobs
-    H->>P: nine ordinary Info rows under same threshold, then End
-    P->>D: ordered processed rows and End
-    D-->>V: nonblocking enqueue
-    D-->>F: nonblocking enqueue
-    D-->>M: nonblocking enqueue
-    H-->>UI: typed phase/report without waiting for slow sink
-    opt active manual share or diagnostic
-      S->>H: filePrefix()
-      H->>P: raw FileBarrier
-      P->>D: processed FileBarrier
-      D-->>F: enqueue barrier
-      F->>F: flush preceding rows once
-      F-->>S: stable path and exact byte length
-      S->>S: copy only that prefix
-    end
+  A->>H: open log session with frozen context, request and sinks
+  H-->>A: log token (not execution admission)
+  A->>A: launch job; retain lease finalizer and cancel handle
+  H->>P: raw Start then initial Info
+  A->>DA: dispatch lease with token-scoped LogDraft ingress
+  DA->>RC: create for exact run identity
+  DA->>DA: collect connector into LogDraft ingress
+  DA->>CL: run(request, RC)
+  CL->>RH: setCallback + prepare + start
+  RH->>KC: create source before Flow
+  RH->>RH: start source collector before producer
+  loop each accepted RunHost source record
+    KC-->>RH: source draft FIFO
+    RH-->>CL: onLog with source-private sequence
+    CL->>RC: receive(record), validate identity/sequence/line
+    RC-->>DA: validated LogDraft
+    DA-->>H: token-scoped append
+    H->>P: raw Record in acceptance order
+    P->>P: threshold, commitId, elapsed, encode once
+    P->>D: processed Entry
+    D-->>V: role-list tryEmit same event
+    D-->>F: role-list tryEmit same event
+    D-->>M: role-list tryEmit same event if enabled
+  end
+  RH->>KC: Flow stopped, send terminal sequence marker
+  RH-->>DA: drain then Drained/Incomplete
+  DA->>RC: close after collect
+  RH-->>CL: immutable terminal snapshot plus callback marker
+  CL->>RC: receiveTerminal(final sequence, dropped count)
+  CL->>CL: one completion deadline waits snapshot + marker + connector end
+  alt contiguous marker and no drops
+    DA-->>A: source drained after accepted FIFO
+  else gap, duplicate, peer death, timeout, or source failure
+    DA-->>H: ordinary Warn draft for incomplete accepted prefix
+    DA-->>A: source incomplete; typed result unchanged
+  end
+  CL-->>DA: typed RunReport outcome
+  DA-->>A: normalized execution result after source close
+  A->>H: finish with typed projection and ordinary report drafts
+  H->>P: report rows under same threshold, then End
+  P->>D: ordered processed rows and End
+  D-->>V: nonblocking enqueue
+  D-->>F: nonblocking enqueue
+  D-->>M: nonblocking enqueue
+  H-->>UI: read-only phase/report projection
+  A->>A: close lease once and release execution slot without sink wait
+  opt active manual share or diagnostic
+    S->>H: filePrefix()
+    H->>P: raw FileBarrier
+    P->>D: processed FileBarrier
+    D-->>F: enqueue barrier
+    F->>F: flush preceding rows once
+    F-->>S: stable path and exact byte length
+    S->>S: copy only that prefix
   end
 ~~~
 
@@ -2254,8 +2251,8 @@ Connector lifecycle：
 
 ~~~mermaid
 stateDiagram-v2
-  [*] --> Attached: LogHub accepts connector in active run
-  Attached --> Collecting: hub-owned collector starts
+  [*] --> Attached: transport adapter creates source connector
+  Attached --> Collecting: source owner starts collection
   Collecting --> WaitingForEnd: source FIFO temporarily empty
   WaitingForEnd --> Collecting: producer accepts another draft
   Collecting --> Draining: producer stopped and write side closed or marker queued
@@ -2263,7 +2260,7 @@ stateDiagram-v2
   Draining --> Drained: complete FIFO plus valid terminal evidence
   Draining --> Incomplete: gap, malformed tail, peer death, read error, or missing marker
   Collecting --> Incomplete: run abort closes reader then cancels collector
-  Drained --> Closed: LogHub closes final reader or transport resource
+  Drained --> Closed: source owner closes reader or transport resource
   Incomplete --> Closed: accepted prefix retained; ordinary Warn only
   Closed --> [*]
 ~~~
@@ -2286,7 +2283,7 @@ stateDiagram-v2
   Closed --> [*]
 ~~~
 
-`RunReport`仍归Flow并作为typed terminal与产品成功权威；其九条展示摘要只是Kotlin/Info raw records，Warn或Error阈值会在UI、private-file、MediaStore和manual/diagnostic日志中共同过滤它们。LogHub只在全部已attach connector结束后提交这些摘要与End；connector失败仅产生一条普通Warn。UI sink维护完整本次run的append-only数组，发布固定prefix的`LogRowsSnapshot`；ViewModel不对历史全量`map`，两个renderer只按可见index读取，更不会按`sourceElapsedMs`排序。`UiClear`只替换UI backing list，不删除private-file或MediaStore内容。private-file始终启用，活动期barrier完成精确已flush前缀，terminal后由发起分享/诊断的协程等待file worker结束；processor、dispatcher、Flow terminal不等待任何sink I/O。`GLLOG2`只有header、meta、entry、session、end物理行，没有隐藏typed report trailer。source不完整和sink故障都不改变typed结果。
+`RunSessionCoordinator`仍是typed terminal、`RunReport`与产品成功的唯一执行authority；其九条展示摘要只是Kotlin/Info raw records，Warn或Error阈值会在UI、private-file、MediaStore和manual/diagnostic日志中共同过滤它们。LogHub只接收执行owner给出的phase/report投影与摘要，不判断结果，不等待source或sink。transport source不完整只产生一条普通Warn，不改变typed结果。UI sink维护完整本次run的append-only数组，发布固定prefix的`LogRowsSnapshot`；ViewModel不对历史全量`map`，两个renderer只按可见index读取，更不会按`sourceElapsedMs`排序。`UiClear`只替换UI backing list，不删除private-file或MediaStore内容。private-file始终启用，活动期barrier完成精确已flush前缀，terminal后由发起分享/诊断的协程等待file worker结束；processor、dispatcher和执行owner都不等待sink I/O。`GLLOG2`只有header、meta、entry、session、end物理行，没有隐藏typed report trailer。
 
 <a id="run-view-r5"></a>
 
@@ -2402,7 +2399,7 @@ sequenceDiagram
   D->>L: freeze profile + carrier + manager opened objects
   D->>L: duplicate each opaque token into request
   D->>L: close masters and owned private source
-  D->>H: prepare typed request after LogHub accepted commit
+  D->>H: prepare typed request after execution session accepts the run slot
   H->>H: structure/capability/registry/domain/readiness gates
   H->>S: stage owned PFDs and close them
   S-->>H: staged identity list + published catalog

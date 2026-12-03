@@ -64,9 +64,8 @@ class LogHubMediaStoreIntegrationTest {
         var stored: StoredDocument? = null
 
         try {
-            assertTrue(
-                logHub.start(
-                    context = RunSessionState(
+            val token = logHub.start(
+                context = RunSessionState(
                         backendKey = BACKEND_KEY,
                         backendLabel = "Debug Probe",
                         startAllowed = true,
@@ -74,22 +73,24 @@ class LogHubMediaStoreIntegrationTest {
                     ),
                     sinkRequest = sinkRequest,
                     storageSinks = storageSinks,
-                ) { attach ->
-                    coroutineScope {
-                        val source = KotlinLogConnector()
-                        val collection = async { attach(source) }
-                        repeat(INPUT_RECORD_COUNT) { index ->
-                            source.emit(LogDraft(LogOrigin.Native, LogLevel.Info, messageFor(index)))
-                        }
-                        source.finishInput()
-                        collection.await()
-                        RunExecutionResult.Completed(diagnosticReport())
-                    }
-                },
+                )
+            repeat(INPUT_RECORD_COUNT) { index ->
+                logHub.append(token, LogDraft(LogOrigin.Native, LogLevel.Info, messageFor(index)))
+            }
+            logHub.finish(
+                token,
+                RunSessionPhase.Done,
+                diagnosticReport(),
+                listOf(
+                    "Capability: DIAGNOSTIC_ONLY", "Diagnostic: PASS",
+                    "Backend primitive: SUCCESS/NONE", "Root-script dispatch: SKIPPED/NONE",
+                    "Payload: SKIPPED/NONE (0)", "Finish: SKIPPED/NONE (0)",
+                    "Backend cleanup: SUCCESS/NONE", "Terminal: DIAGNOSTIC_COMPLETE",
+                    "Product success: NO",
+                ).map { value -> LogDraft(LogOrigin.Kotlin, LogLevel.Info, value) },
             )
             withTimeout(WAIT_TIMEOUT_MS) {
                 logHub.state.first { state -> state.phase == RunSessionPhase.Done }
-                while (logHub.isRunning()) yield()
             }
             // Flow completion does not imply that the independently queued UI sink has drained.
             val uiRows = withTimeout(WAIT_TIMEOUT_MS) {

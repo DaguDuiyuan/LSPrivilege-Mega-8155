@@ -87,6 +87,29 @@ class ArchitectureInputTests(unittest.TestCase):
                 ]
                 self.assertEqual(1 if bounded else 0, len(violations), violations)
 
+    def test_execution_owner_boundary_rejects_hub_job_or_missing_transport_close(self):
+        hub = self.repo / "app/src/main/kotlin/com/ghostlock/app/core/log/LogHub.kt"
+        coordinator = self.repo / "app/src/main/kotlin/com/ghostlock/app/core/run/RunSessionCoordinator.kt"
+        adapter = self.repo / "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AndroidRunHostDispatchAdapter.kt"
+        for path in (hub, coordinator, adapter):
+            path.parent.mkdir(parents=True, exist_ok=True)
+        hub.write_text("class LogHub { private var activeJob: Job? = null }", encoding="utf-8")
+        coordinator.write_text(
+            "activeExecution executionReserved closeLease() logHub.append() logHub.finish()",
+            encoding="utf-8",
+        )
+        adapter.write_text(
+            "connector.collect(emit)\nfinally { connector.close() }\nLogConnectorEnd.Incomplete",
+            encoding="utf-8",
+        )
+        violations = d0.architecture_violations(self.repo)
+        self.assertTrue(any("run-execution-owner|" in item and "log-hub-activeJob" in item for item in violations))
+
+        hub.write_text("class LogHub {}", encoding="utf-8")
+        adapter.write_text("connector.collect(emit)\nLogConnectorEnd.Incomplete", encoding="utf-8")
+        violations = d0.architecture_violations(self.repo)
+        self.assertTrue(any("transport-missing-source-close" in item for item in violations))
+
     def test_manifest_sections_still_require_all_manifests(self):
         expected = "missing manifests: " + ",".join(d0.TSV_NAMES)
         for section in ("all", "inventory", "component", "ksu", "surface"):

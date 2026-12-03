@@ -18,7 +18,7 @@ sealed interface LogConnectorEnd {
 }
 
 /**
- * Pull boundary between one source-local FIFO and the application log hub.
+ * Pull boundary between one source-local FIFO and its source owner.
  *
  * The producer owner establishes EOF or a terminal marker before normal collection returns. [close] only releases
  * reader or transport resources after collection, except when aborting an active run.
@@ -27,7 +27,7 @@ interface LogConnector : AutoCloseable {
     /**
      * Drains accepted drafts in source order.
      *
-     * @param emit Suspended raw-ingress acceptance owned by the sole LogHub.
+     * @param emit Suspended raw-ingress acceptance for the accepted run.
      * @return Whether the complete source or only its accepted prefix was drained.
      */
     suspend fun collect(emit: suspend (LogDraft) -> Unit): LogConnectorEnd

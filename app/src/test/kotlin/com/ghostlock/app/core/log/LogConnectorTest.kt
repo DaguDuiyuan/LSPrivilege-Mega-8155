@@ -4,6 +4,7 @@ import com.ghostlock.app.data.log.FdLogConnector
 import com.ghostlock.app.core.runhost.RunHostCode
 import com.ghostlock.app.core.runhost.RunHostIdentity
 import com.ghostlock.app.data.runhost.client.RunHostLogConnector
+import com.ghostlock.app.data.runhost.client.asIncompleteWarning
 import com.ghostlock.app.core.runhost.RunHostSnapshotModel
 import com.ghostlock.app.core.runhost.RunHostState
 import com.ghostlock.app.domain.run.DiagnosticOutcome
@@ -31,6 +32,15 @@ import org.junit.Test
 
 /** Source-contract tests for complete FIFO drain, accepted-prefix failure, and terminal ownership. */
 class LogConnectorTest {
+    @Test
+    fun incompleteRunHostSourceMapsToOrdinaryWarnOnly() {
+        assertEquals(null, LogConnectorEnd.Drained.asIncompleteWarning())
+        assertEquals(
+            LogDraft(LogOrigin.Kotlin, LogLevel.Warn, "log source incomplete: marker-missing"),
+            LogConnectorEnd.Incomplete("marker-missing").asIncompleteWarning(),
+        )
+    }
+
     /** A Kotlin producer has no cumulative count gate and drains every accepted draft before normal completion. */
     @Test
     fun kotlinSourceDrainsUnlimitedFifoBeforeDrained() = runBlocking {

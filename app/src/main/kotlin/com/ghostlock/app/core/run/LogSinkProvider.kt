@@ -4,7 +4,7 @@ import com.ghostlock.app.domain.run.LogSinkBinding
 import com.ghostlock.app.domain.run.LogSinkFailure
 import com.ghostlock.app.domain.run.LogSinkRequest
 
-/** Creates unopened run-scoped storage sinks before LogHub decides whether to accept the run. */
+/** Creates unopened run-scoped storage sinks for an already-reserved execution session. */
 fun interface LogSinkProvider {
     /**
      * Creates the current private-file sink and optional MediaStore sink.

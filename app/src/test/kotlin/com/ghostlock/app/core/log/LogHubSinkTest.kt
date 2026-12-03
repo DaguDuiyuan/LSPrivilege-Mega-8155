@@ -2,21 +2,19 @@ package com.ghostlock.app.core.log
 
 import com.ghostlock.app.domain.run.*
 import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,29 +24,18 @@ class LogHubSinkTest {
     fun suppliedSinkValidationAndFailureWarningDoNotStopFlow() = runBlocking {
         val hub = LogHub(LogDocumentFormatter())
         assertTrue(runCatching {
-            hub.start(context(), request(), emptyList()) { RunExecutionResult.Completed(diagnosticReport()) }
+            hub.start(context(), request(), emptyList())
         }.exceptionOrNull() is IllegalArgumentException)
         val duplicates = RecordingFactory()
         val duplicateBindings = duplicates.create() + duplicates.create()
         assertTrue(runCatching {
-            hub.start(context(), request(), duplicateBindings) {
-                RunExecutionResult.Completed(diagnosticReport())
-            }
+            hub.start(context(), request(), duplicateBindings)
         }.exceptionOrNull() is IllegalArgumentException)
         assertTrue(duplicates.files().all(RecordingFileSink::aborted))
-        val rejected = RecordingFactory()
-        assertFalse(hub.start(context().copy(startAllowed = false), request(), rejected.create()) {
-            RunExecutionResult.Completed(diagnosticReport())
-        })
-        assertTrue(rejected.file().aborted)
         val accepted = RecordingFactory()
-        val release = CompletableDeferred<Unit>()
-        assertTrue(hub.start(context(), request(), accepted.create()) {
-            release.await()
-            RunExecutionResult.Completed(diagnosticReport())
-        })
+        val token = hub.start(context(), request(), accepted.create())
         hub.reportSinkFailure(request(), LogSinkFailure(LogSinkFailureKind.OPEN, "synthetic"))
-        release.complete(Unit)
+        finishSession(hub, token, diagnosticReport())
         waitFor { hub.state.value.entries.size == 11 }
         assertEquals(1, hub.state.value.entries.count { row ->
             row.level == LogLevel.Warn && row.message == "log sink: OPEN: synthetic"
@@ -66,33 +53,34 @@ class LogHubSinkTest {
         }
         val factory = RecordingFactory()
 
-        assertTrue(
-            runCatching {
-                hub.start(context(), request(), factory.create()) {
-                    RunExecutionResult.Completed(diagnosticReport())
-                }
-            }.exceptionOrNull() is IllegalStateException,
-        )
+        assertTrue(runCatching { hub.start(context(), request(), factory.create()) }
+            .exceptionOrNull() is IllegalStateException)
         assertTrue(factory.file().aborted)
-        assertFalse(hub.isRunning())
     }
 
-    /** The execute coroutine observes the run only after the complete accepted commit is installed. */
     @Test
-    fun acceptedCommitPrecedesExecuteStart() = runBlocking {
+    fun failedStreamRejectsLogSessionAndAbortsUnopenedSinks() = runBlocking {
+        val hub = LogHub(LogDocumentFormatter())
+        LogHub::class.java.getDeclaredMethod("failStream", Throwable::class.java).also { method ->
+            method.isAccessible = true
+            method.invoke(hub, IllegalStateException("synthetic-log-stream-failure"))
+        }
+        val factory = RecordingFactory()
+
+        assertTrue(runCatching { hub.start(context(), request(), factory.create()) }
+            .exceptionOrNull() is IllegalStateException)
+        assertTrue(factory.file().aborted)
+        withTimeout(1_000L) { assertNull(hub.filePrefix()) }
+    }
+
+    /** Log session publication is a read-only projection; the coordinator owns execution admission. */
+    @Test
+    fun logSessionPublishesRunningProjection() = runBlocking {
         val hub = LogHub(LogDocumentFormatter())
         val factory = RecordingFactory()
-        val observed = CompletableDeferred<Pair<Boolean, RunSessionPhase>>()
-        val release = CompletableDeferred<Unit>()
-
-        assertTrue(hub.start(context(), request(), factory.create()) {
-            observed.complete(hub.isRunning() to hub.state.value.phase)
-            release.await()
-            RunExecutionResult.Completed(diagnosticReport())
-        })
-
-        assertEquals(true to RunSessionPhase.Running, observed.await())
-        release.complete(Unit)
+        val token = hub.start(context(), request(), factory.create())
+        assertEquals(RunSessionPhase.Running, hub.state.value.phase)
+        finishSession(hub, token, diagnosticReport())
         withTimeout(10_000L) { factory.file().finished.await() }
         Unit
     }
@@ -101,13 +89,10 @@ class LogHubSinkTest {
     fun committedRowsAndInfoReportShareOneGllog2Order() = runBlocking {
         val factory = RecordingFactory()
         val hub = LogHub(LogDocumentFormatter())
-        assertTrue(hub.start(context(), request(), factory.create()) { attach ->
-            emitSource(attach) { source ->
-                source.emit(LogDraft(LogOrigin.Native, LogLevel.Info, "native-one"))
-                source.emit(LogDraft(LogOrigin.Shell, LogLevel.Warn, "shell-two"))
-            }
-            RunExecutionResult.Completed(diagnosticReport())
-        })
+        val token = hub.start(context(), request(), factory.create())
+        hub.append(token, LogDraft(LogOrigin.Native, LogLevel.Info, "native-one"))
+        hub.append(token, LogDraft(LogOrigin.Shell, LogLevel.Warn, "shell-two"))
+        finishSession(hub, token, diagnosticReport())
         val file = withTimeout(10_000L) { factory.file().finished.await() }
         waitFor { hub.state.value.entries.size == 12 }
         val text = File(file.path).readText()
@@ -125,29 +110,15 @@ class LogHubSinkTest {
     fun concurrentSourcesKeepOwnFifoAndCommitOnlyByRawAcceptance() = runBlocking {
         val factory = RecordingFactory()
         val hub = LogHub(LogDocumentFormatter())
-        assertTrue(hub.start(context(), request(), factory.create()) { attach ->
-            coroutineScope {
-                val first = KotlinLogConnector()
-                val second = KotlinLogConnector()
-                val firstCollection = async { attach(first) }
-                val secondCollection = async { attach(second) }
-
-                first.emit(LogDraft(LogOrigin.Kotlin, LogLevel.Info, "first-a", 400L))
-                waitFor { hub.state.value.entries.size >= 2 }
-                second.emit(LogDraft(LogOrigin.Native, LogLevel.Info, "second-a", 100L))
-                waitFor { hub.state.value.entries.size >= 3 }
-                first.emit(LogDraft(LogOrigin.Kotlin, LogLevel.Info, "first-b", 300L))
-                waitFor { hub.state.value.entries.size >= 4 }
-                second.emit(LogDraft(LogOrigin.Native, LogLevel.Info, "second-b", 0L))
-                waitFor { hub.state.value.entries.size >= 5 }
-
-                first.finishInput()
-                second.finishInput()
-                assertEquals(LogConnectorEnd.Drained, firstCollection.await())
-                assertEquals(LogConnectorEnd.Drained, secondCollection.await())
-            }
-            RunExecutionResult.Completed(diagnosticReport())
-        })
+        val token = hub.start(context(), request(), factory.create())
+        hub.append(token, LogDraft(LogOrigin.Kotlin, LogLevel.Info, "first-a", 400L))
+        waitFor { hub.state.value.entries.size >= 2 }
+        hub.append(token, LogDraft(LogOrigin.Native, LogLevel.Info, "second-a", 100L))
+        waitFor { hub.state.value.entries.size >= 3 }
+        hub.append(token, LogDraft(LogOrigin.Kotlin, LogLevel.Info, "first-b", 300L))
+        waitFor { hub.state.value.entries.size >= 4 }
+        hub.append(token, LogDraft(LogOrigin.Native, LogLevel.Info, "second-b", 0L))
+        finishSession(hub, token, diagnosticReport())
 
         withTimeout(10_000L) { factory.file().finished.await() }
         waitFor { hub.state.value.entries.size == 14 }
@@ -161,28 +132,14 @@ class LogHubSinkTest {
     fun incompleteSourceWarnsThenOtherSourceAndTypedReportStillComplete() = runBlocking {
         val factory = RecordingFactory()
         val hub = LogHub(LogDocumentFormatter())
-        val incompleteClosed = AtomicBoolean(false)
-        assertTrue(hub.start(context(), request(), factory.create()) { attach ->
-            val incomplete = object : LogConnector {
-                override suspend fun collect(emit: suspend (LogDraft) -> Unit): LogConnectorEnd {
-                    emit(LogDraft(LogOrigin.Native, LogLevel.Info, "accepted-prefix"))
-                    return LogConnectorEnd.Incomplete("synthetic-source-failure")
-                }
-
-                override fun close() {
-                    incompleteClosed.set(true)
-                }
-            }
-            assertTrue(attach(incomplete) is LogConnectorEnd.Incomplete)
-            emitSource(attach) { source ->
-                source.emit(LogDraft(LogOrigin.Shell, LogLevel.Info, "healthy-source"))
-            }
-            RunExecutionResult.Completed(diagnosticReport())
-        })
+        val token = hub.start(context(), request(), factory.create())
+        hub.append(token, LogDraft(LogOrigin.Native, LogLevel.Info, "accepted-prefix"))
+        hub.append(token, LogDraft(LogOrigin.Kotlin, LogLevel.Warn, "log source incomplete: synthetic-source-failure"))
+        hub.append(token, LogDraft(LogOrigin.Shell, LogLevel.Info, "healthy-source"))
+        finishSession(hub, token, diagnosticReport())
 
         withTimeout(10_000L) { factory.file().finished.await() }
         waitFor { hub.state.value.entries.size == 13 }
-        assertTrue(incompleteClosed.get())
         assertEquals(1, hub.state.value.entries.count { row -> row.message == "accepted-prefix" })
         assertEquals(1, hub.state.value.entries.count { row -> row.message == "healthy-source" })
         assertEquals(1, hub.state.value.entries.count { row ->
@@ -195,12 +152,9 @@ class LogHubSinkTest {
     fun warnThresholdFiltersAllNineReportInfoRowsWithoutChangingTypedReport() = runBlocking {
         val factory = RecordingFactory()
         val hub = LogHub(LogDocumentFormatter())
-        assertTrue(hub.start(context(LogLevel.Warn), request(), factory.create()) { attach ->
-            emitSource(attach) { source ->
-                source.emit(LogDraft(LogOrigin.Native, LogLevel.Warn, "warn-only"))
-            }
-            RunExecutionResult.Completed(diagnosticReport())
-        })
+        val token = hub.start(context(LogLevel.Warn), request(), factory.create())
+        hub.append(token, LogDraft(LogOrigin.Native, LogLevel.Warn, "warn-only"))
+        finishSession(hub, token, diagnosticReport())
         val prefix = withTimeout(10_000L) { factory.file().finished.await() }
         waitFor { hub.state.value.entries.size == 1 }
         val text = File(prefix.path).readText()
@@ -216,12 +170,9 @@ class LogHubSinkTest {
         val factory = RecordingFactory(blockMedia = true)
         val hub = LogHub(LogDocumentFormatter())
         val message = "x".repeat(640)
-        assertTrue(hub.start(context(), request(enabled = true), factory.create()) { attach ->
-            emitSource(attach) { source ->
-                repeat(16_384) { source.emit(LogDraft(LogOrigin.Native, LogLevel.Info, message)) }
-            }
-            RunExecutionResult.Completed(diagnosticReport())
-        })
+        val token = hub.start(context(), request(enabled = true), factory.create())
+        repeat(16_384) { hub.append(token, LogDraft(LogOrigin.Native, LogLevel.Info, message)) }
+        finishSession(hub, token, diagnosticReport())
         val prefix = withTimeout(60_000L) { factory.file().finished.await() }
         waitFor(60_000L) { hub.state.value.entries.size == 16_394 }
         assertTrue(prefix.byteLength > 10L * 1024L * 1024L)
@@ -235,18 +186,8 @@ class LogHubSinkTest {
     fun clearAndActiveBarrierPreserveOldSnapshotAndExactFilePrefix() = runBlocking {
         val factory = RecordingFactory(blockMedia = true)
         val hub = LogHub(LogDocumentFormatter())
-        val firstEmitted = CompletableDeferred<Unit>()
-        val resume = CompletableDeferred<Unit>()
-        assertTrue(hub.start(context(), request(), factory.create()) { attach ->
-            emitSource(attach) { source ->
-                source.emit(LogDraft(LogOrigin.Native, LogLevel.Info, "before-clear"))
-                firstEmitted.complete(Unit)
-                resume.await()
-                source.emit(LogDraft(LogOrigin.Native, LogLevel.Info, "after-clear"))
-            }
-            RunExecutionResult.Completed(diagnosticReport())
-        })
-        firstEmitted.await()
+        val token = hub.start(context(), request(), factory.create())
+        hub.append(token, LogDraft(LogOrigin.Native, LogLevel.Info, "before-clear"))
         waitFor { hub.state.value.entries.size == 2 }
         val old = hub.state.value.entries
         val prefix = withTimeout(10_000L) { hub.filePrefix()!! }
@@ -255,7 +196,8 @@ class LogHubSinkTest {
         assertFalse(prefixBytes.contains("after-clear"))
         hub.clearTerminal()
         waitFor { hub.state.value.entries.isEmpty() }
-        resume.complete(Unit)
+        hub.append(token, LogDraft(LogOrigin.Native, LogLevel.Info, "after-clear"))
+        finishSession(hub, token, diagnosticReport())
         withTimeout(10_000L) { factory.file().finished.await() }
         waitFor { hub.state.value.entries.size == 10 }
         assertEquals(2, old.size)
@@ -287,16 +229,23 @@ class LogHubSinkTest {
         withTimeout(timeoutMs) { while (!predicate()) delay(5L) }
     }
 
-    /** Attaches one Kotlin source, stops its write side, and waits for complete prefix drain. */
-    private suspend fun emitSource(
-        attach: suspend (LogConnector) -> LogConnectorEnd,
-        emit: suspend (KotlinLogConnector) -> Unit,
-    ) = coroutineScope {
-        val source = KotlinLogConnector()
-        val collection = async { attach(source) }
-        emit(source)
-        source.finishInput()
-        assertEquals(LogConnectorEnd.Drained, collection.await())
+    /** Test-owned projection supplies the same nine ordinary report rows without giving LogHub result authority. */
+    private fun finishSession(hub: LogHub, token: Long, report: RunReport) {
+        val summaries = listOf(
+            "Capability: ${report.runCapability.name}",
+            "Diagnostic: ${report.diagnosticOutcome.name}",
+            "Backend primitive: ${report.backendPrimitive.state}/${report.backendPrimitive.reason}",
+            "Root-script dispatch: ${report.rootScriptDispatch.state}/${report.rootScriptDispatch.reason}",
+            "Payload: ${report.payloadOverall.state}/${report.payloadOverall.reason} (${report.payloadItems.size})",
+            "Finish: ${report.finishOverall.state}/${report.finishOverall.reason} (${report.finishItems.size})",
+            "Backend cleanup: ${report.backendCleanup.state}/${report.backendCleanup.reason}",
+            "Terminal: ${report.terminal.name}",
+            "Product success: ${if (report.isProductSuccess) "YES" else "NO"}",
+        ).map { text -> LogDraft(LogOrigin.Kotlin, LogLevel.Info, text) }
+        val phase = if (report.terminal == RunTerminal.REBOOT_REQUESTED) {
+            RunSessionPhase.HandoffRequested
+        } else RunSessionPhase.Done
+        hub.finish(token, phase, report, summaries)
     }
 
     private fun context(minimum: LogLevel = LogLevel.Info) = RunSessionState(

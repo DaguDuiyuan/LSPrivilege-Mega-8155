@@ -12,6 +12,9 @@ import com.ghostlock.app.domain.backend.BackendDescriptor
 import com.ghostlock.app.domain.privilege.AttackExecutorKind
 import com.ghostlock.app.domain.run.LogConnector
 import com.ghostlock.app.domain.run.LogConnectorEnd
+import com.ghostlock.app.domain.run.LogDraft
+import com.ghostlock.app.domain.run.LogLevel
+import com.ghostlock.app.domain.run.LogOrigin
 import com.ghostlock.app.domain.run.RunExecutionResult
 import com.ghostlock.app.run.RunHostRequest
 import java.util.concurrent.atomic.AtomicBoolean
@@ -88,27 +91,36 @@ internal class AndroidRunHostDispatchAdapter(
 
         /** Runs only the executor captured during admission and drains its callback connector. */
         override suspend fun dispatch(
-            attach: suspend (LogConnector) -> LogConnectorEnd,
+            emit: suspend (LogDraft) -> Unit,
         ): RunExecutionResult = coroutineScope {
             check(!closed.get()) { "run dispatch lease is closed" }
+            if (target == AttackExecutorKind.SHIZUKU && shizukuClient == null) {
+                return@coroutineScope RunExecutionResult.Refused(
+                    listOf("The typed Shizuku RunHost is not connected."),
+                )
+            }
             val connector = RunHostLogConnector(identity)
-            val collection = async { attach(connector) }
+            val collection = async { connector.collect(emit) }
+            var clientFailure: Throwable? = null
             val outcome = try {
                 when (target) {
                     AttackExecutorKind.APP -> appClient.run(request, connector)
-                    AttackExecutorKind.SHIZUKU -> {
-                        val client = shizukuClient
-                            ?: return@coroutineScope RunExecutionResult.Refused(
-                                listOf("The typed Shizuku RunHost is not connected."),
-                            )
-                        client.run(request, connector)
-                    }
+                    AttackExecutorKind.SHIZUKU -> requireNotNull(shizukuClient).run(request, connector)
                 }
+            } catch (problem: Throwable) {
+                clientFailure = problem
+                null
             } finally {
                 connector.finishIncomplete("runhost-client-returned-without-terminal-marker")
             }
-            collection.await()
-            outcome.toDomain()
+            val sourceEnd = try {
+                collection.await()
+            } finally {
+                connector.close()
+            }
+            sourceEnd.asIncompleteWarning()?.let { warning -> emit(warning) }
+            clientFailure?.let { throw it }
+            checkNotNull(outcome).toDomain()
         }
 
         /** Closes request duplicates once; client request ownership semantics remain unchanged. */
@@ -128,4 +140,14 @@ internal class AndroidRunHostDispatchAdapter(
             )
         }
     }
+}
+
+/** Maps a transport-local incomplete terminal to one ordinary product warning draft. */
+internal fun LogConnectorEnd.asIncompleteWarning(): LogDraft? = when (this) {
+    LogConnectorEnd.Drained -> null
+    is LogConnectorEnd.Incomplete -> LogDraft(
+        origin = LogOrigin.Kotlin,
+        level = LogLevel.Warn,
+        message = "log source incomplete: $reason",
+    )
 }

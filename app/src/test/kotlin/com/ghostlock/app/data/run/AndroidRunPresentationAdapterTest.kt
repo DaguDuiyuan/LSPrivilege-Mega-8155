@@ -7,9 +7,12 @@ import com.ghostlock.app.R
 import com.ghostlock.app.core.log.LogHub
 import com.ghostlock.app.domain.run.DiagnosticOutcome
 import com.ghostlock.app.domain.run.LogDocumentFormatter
+import com.ghostlock.app.domain.run.LogDraft
 import com.ghostlock.app.domain.run.LogFilePrefix
 import com.ghostlock.app.domain.run.LogFileSink
 import com.ghostlock.app.domain.run.LogFormatConfig
+import com.ghostlock.app.domain.run.LogLevel
+import com.ghostlock.app.domain.run.LogOrigin
 import com.ghostlock.app.domain.run.LogSinkBinding
 import com.ghostlock.app.domain.run.LogSinkEvent
 import com.ghostlock.app.domain.run.LogSinkRequest
@@ -68,12 +71,16 @@ class AndroidRunPresentationAdapterTest {
         val source = Files.createTempFile("terminal-prefix", ".log").toFile()
         source.writeText("first\nsecond\n")
         val sink = PrefixFileSink(LogFilePrefix(source.absolutePath, "first\n".toByteArray().size.toLong()))
-        assertTrue(
-            hub.start(
-                RunSessionState(backendKey = "diagnose", backendLabel = "Diagnose", startAllowed = true),
-                request(),
-                listOf(LogSinkBinding(LogSinkRole.PRIVATE_FILE, sink)),
-            ) { RunExecutionResult.Completed(report()) },
+        val token = hub.start(
+            RunSessionState(backendKey = "diagnose", backendLabel = "Diagnose", startAllowed = true),
+            request(),
+            listOf(LogSinkBinding(LogSinkRole.PRIVATE_FILE, sink)),
+        )
+        hub.finish(
+            token,
+            RunSessionPhase.Done,
+            report(),
+            listOf(LogDraft(LogOrigin.Kotlin, LogLevel.Info, "Product success: NO")),
         )
         waitFor { hub.state.value.phase == RunSessionPhase.Done }
         val adapter = adapter(context, hub) { }

@@ -573,6 +573,9 @@ android {
         disable += "ChromeOsAbiSupport"
     }
     packaging {
+        resources {
+            excludes += "META-INF/DEPENDENCIES"
+        }
         jniLibs {
             useLegacyPackaging = true
             excludes += "lib/*/libandroidx.graphics.path.so"

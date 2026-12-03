@@ -12,7 +12,7 @@
 
 ## P-LOG-X-001/后继设计：Log4j2 应用日志系统
 
-**2026-12-02 已认可目标；本段为实施前细化，尚待本次差异审查。** 本设计细化组件独立 logger、App 唯一 Log4j2 产品链、无固定容量积压、最终删除 LogHub。用户已把本批收窄到 Host 与 SDK：Host 配置并持有产品链及自身各组件 Logger；SDK 只让调用者取得真正连接此配置的原生 `org.apache.logging.log4j.Logger`。插件内部日志路径、native callback/FD/helper、插件代码迁移及插件合规均不在本批设计和验收范围，不为 callback 分配或保留待裁定批次。下方 `Decisions` 是现行 v3 的批准与实现沿革，不把旧机制投射为新目标。基线 `8a7f81bd`；`gl-f47` 真机欠账、Beads 状态与 H6 暂置仍按原入口。
+**2026-12-02 已认可目标；本段实施前细化已完成非作者差异审查。LOG-C-01 与 LOG-C-02 按复审条件均已关闭，未发现同范围新阻断。** 本设计细化组件独立 logger、App 唯一 Log4j2 产品链、无固定容量积压、最终删除 LogHub。用户已把本批收窄到 Host 与 SDK：Host 配置并持有产品链及自身各组件 Logger；SDK 只让调用者取得真正连接此配置的原生 `org.apache.logging.log4j.Logger`。插件内部日志路径、native callback/FD/helper、插件代码迁移及插件合规均不在本批设计和验收范围，不为 callback 分配或保留待裁定批次。下方 `Decisions` 是现行 v3 的批准与实现沿革，不把旧机制投射为新目标。基线 `8a7f81bd`；`gl-f47` 真机欠账、Beads 状态与 H6 暂置仍按原入口。
 
 ### 产品结果与系统边界
 

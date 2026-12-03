@@ -4,40 +4,43 @@
 
 ## 目标与不变量
 
-依据：2026-12-03，工作树基线 `a71c6494`。从插件作者找 API、Host 维护者找加载实现、测试作者找样品、App 维护者找日志配置，以及读者找当前设计这五种用法出发。只改变其中有歧义的入口。
+依据：2026-12-03，目录和直接依赖核对至 `01ac2d49`。**根 `plugin/` 的读者是编写插件的人；只有他们编写、构建或测试插件时直接使用的合同、工具或公共源码才属于这里。** 类型与插件有关、Host 传递暴露它、内部测试依赖它，都不是把实现放在作者入口的理由。
 
 ```text
+plugin/                         给插件作者使用，不再套一层 sdk/
+  api/                          插件实现调用的公共接口
+  ui-api/                       插件提供 UI 时使用的接口
+  operation-ksp/                构建插件时使用的编译期处理器
+  native-source/common/         具体 native 插件直接编入的公共源码；非宿主库
 app/
-  src/                       原 App 源码与 Android 适配，保持
-  logging-runtime/           原顶层 logging-runtime；仍独立构建
-plugin/
-  sdk/{api,ui-api,operation-ksp}/  公共合同、UI 合同、编译期处理器
-  host/                      宿主实现，保持
-  package-model/             原 core：包身份、清单、目录模型和校验
-  packages/diagnose/         实际内置插件，保持
-  testing/{testkit,host-fixture}/  测试工具库、单独构建供 Host 加载的插件样品
-  native-source/common/      不属于单一插件包的共享源码，保持
-docs/{development,analysis,archive,profile}/   保持四个用途不同的现有入口
-tools/engineering/           OpenSpec、Beads、skills 和依赖原位
+  src/                          Android 应用代码
+  plugin-model/                 原 plugin/core；宿主读取的包身份、清单、目录模型和校验
+  plugin-host/                  原 plugin/host；发现、装载和运行插件的宿主实现
+    testing/testkit/            当前用于宿主验收的测试工具
+    testing/host-fixture/       由宿主测试加载的独立插件样品
+  bundled-plugins/diagnose/     App 随附的产品插件，不是 SDK 示例
+  logging-runtime/              原顶层日志模块；仍独立构建
+docs/{development,analysis,archive,profile}/   原文档分类
+tools/engineering/              OpenSpec、Beads、skills 和依赖原位
 ```
 
-图中的新中间目录只分组，不是新 Gradle 项目。保留现有项目 ID、任务路径、构件名、Kotlin/Java 包名、SDK API/ABI、插件身份与产物内容约定，不改公开依赖和产品日志的 owner。用根 `settings.gradle.kts` 的 `projectDir` 将原 ID 映射到新目录；例如 `:plugin:api` → `plugin/sdk/api`、`:logging-runtime` → `app/logging-runtime`。不添加旧路径副本、符号链接、转接模块或新脚本。没有行为或组件关系变化，不重画当前/目标架构，只修移动造成的现行路径失效。
+目录说明服务对象，不改变编译、发布或加载边界。保留 Gradle ID、任务路径、构件、包名、API/ABI、插件身份及 App 的日志 owner。`app/plugin-model/` 仍是独立的 `:plugin:core`，不是 `:app` 的源码集，更不依赖 Android App；同理，内置插件虽然与 App 放在一起，仍独立产包，不进入 App 编译或运行类路径。原设计的“统一 plugin/ 子树”与新布局有明确分歧；本次请批仅取代这一物理约定，不重写原批准记录。没有行为或组件关系变化；只更新因搬迁失效的现行路径及布局说明，不复制正文或重画运行架构。
 
 <a id="plugin-cutover"></a>
 
-## 插件：按使用者归位（gl-877.1）
+## 插件作者入口与 App 宿主归位（gl-877.1）
 
-**切换。** 将 `plugin/{api,ui-api,operation-ksp}` 分别移入 `plugin/sdk/`，`plugin/{testkit,host-fixture}` 移入 `plugin/testing/`，`plugin/core` 移至 `plugin/package-model`。保留六个模块各自的源码集、基线和构建文件。Host 的 JVM 测试把 fixture 当独立 jar 加载；它不能合并为普通测试源码。package-model 有 App 和插件 Host 两个消费者，不并入其中之一。共享 native 代码并非 Gradle 子模块，保留现有 CMake 来源；不为目录对称调整它。
+**谁直接使用。** `:app` 依赖 `:plugin:core`，`:plugin:host` 也依赖并导出它；KSP 与 testkit 的 core 依赖位于测试配置。核心模型的生产职责是宿主识别/校验插件包，而不是作者实现插件的 SDK，因此直接移到 `app/plugin-model/`，不塞进 `app/src`，不把它锁在 Host 实现里，也不撤销已有可见性。Host 的 JVM 测试直接依赖 testkit、并加载单独构建的 host-fixture JAR。当前查到的 testkit 外部模块消费者是 Host 测试，而不是插件构建；保持其逻辑坐标和调用能力，不凭名字将它宣称为公开开发套件。与之相反，`native-source/common` 是具体插件直接编译使用的 source-only 入口，原设计明确它不属于 Host；因此原位保留。
 
-**先解除一条真实路径依赖。** 基线的 `Log4jRuntimeTest.kt` 直接从 `../plugin/api/src/…/PluginRuntimeContracts.kt` 和 `../plugin/api/build.gradle.kts` 读 SDK 的公开日志合同。插件目录或日志测试工作目录挪动都会使它失效。此批让已有 JVM Test 任务按逻辑项目 `:plugin:api` 的 projectDirectory 定位这两个文件，声明为 Gradle 测试输入并传给原测试，保留原断言；不把 SDK 搬进日志模块，也不靠切换测试工作目录。用同一提交切换六个 projectDir、源码目录及所有直接消费旧物理路径的构建、CI、测试或现行设计指针。不得把包名、Gradle ID 或 API dump 中合法的逻辑名称一并替换。
+**切换。** 五个逻辑模块按上图移动：core、host、testkit、host-fixture、packages:diagnose。其余四个原入口不动。由根 `settings.gradle.kts` 的 `projectDir` 指向真实目录；原隐式父项目 `:plugin:packages` 映射到 `app/bundled-plugins`，不靠遗留空 `plugin/packages/` 维持配置。产品包仍经现有的独立打包和 App 装配合同交付。更新构建脚本、测试、CI 和现行文档中直接读取旧物理位置的地方；区分输入源码路径与既有构件/输出路径，不机械改包名、Gradle ID、API dump 或产物名。特别核对根构建文件对内置插件源码的读取，以及内置插件移动后对原位公共源码的相对引用。实施时在[原内置插件设计](../builtin-diagnose-plugin/design.md)的现行入口指向本布局；保留历史批准和当时路径。
 
-**旧入口与验收。** 旧物理目录无受跟踪源码、无活动读者，生成物不作为“未搬完”的证据，也不清理别人的构建目录。在仓库根运行 `./gradlew projects`，原 ID 集合仍在且没有多余分组项目；再运行 `./gradlew :plugin:api:checkPluginApiV2Dump :plugin:ui-api:checkPluginUiApiV2Dump :plugin:operation-ksp:test :plugin:core:jvmTest :plugin:host:jvmTest :logging-runtime:jvmTest`。原 API 基线不得为使任务通过而重生成；原 Host 集成用例须实际用新位置构建的 fixture，SDK 日志合同用例须实际运行。若搬迁影响 Android 构建/装配，再走原适用构建、设备门，不以 JVM 结果代替。
+**旧入口与验收。** 在无旧输出、无空目录兜底的检出中，`./gradlew projects` 仍解析原项目集合；`plugin/` 第一层只有上述四个作者入口，五个迁出的旧子树不再有受跟踪文件或活动路径消费者。在仓库根执行 `./gradlew :plugin:api:checkPluginApiV2Dump :plugin:ui-api:checkPluginUiApiV2Dump :plugin:operation-ksp:test :plugin:core:jvmTest :plugin:host:jvmTest`，确认原测试实际执行、Host 加载真实 fixture，不重生成基线来过门。再以原 `:plugin:packages:diagnose:verifyGlPluginZip` 和 `:app:assembleDebug` 核实 App 仍装配独立的内置插件包；维持原类路径隔离、构件校验及适用设备门，不以构建成功冒充运行通过。若发现已有受支持的插件工程直接消费待迁文件路径，仅暂停相应路径切换，先交接，不保留两份源码。
 
 <a id="logging-cutover"></a>
 
 ## 日志：归 App 所有，不合并模块（gl-877.2）
 
-**切换。** 基线中只有 `:app` 直接依赖 `:logging-runtime`；插件 API 使用上游 Log4j API，不依赖这个运行时。Android/JVM 两个编译目标是保留独立编译和 JVM 验证的理由，不是占用仓库顶层的理由。将整个模块移至 `app/logging-runtime/`，只改物理映射与真实路径消费者；`:app` 的依赖、日志配置资源、已有 JVM 和 Android 源集不变。本次明确**不**合并到 `app/src`，也不为假想消费者建立 `shared/`。
+**切换。** 原 SDK 路径 `plugin/api/` 这次不动。但 `Log4jRuntimeTest.kt` 从工作目录通过 `../plugin/api` 读取 SDK 源文件和构建文件；日志模块挪动仍会使它们失效。因此由**本批**从逻辑项目 `:plugin:api` 的 `layout.projectDirectory` 定位两个文件，在现有 JVM Test 任务中声明输入并传给原断言，不依赖插件搬迁。基线中只有 `:app` 直接依赖 `:logging-runtime`；插件 API 使用上游 Log4j API，不依赖这个运行时。Android/JVM 两个编译目标是保留独立编译和 JVM 验证的理由，不是占用仓库顶层的理由。将整个模块移至 `app/logging-runtime/`，只改物理映射与真实路径消费者；`:app` 的依赖、日志配置资源、已有 JVM 和 Android 源集不变。本次明确**不**合并到 `app/src`，也不为假想消费者建立 `shared/`。
 
 **旧入口与验收。** 原根目录不再有受跟踪的模块文件；使用原任务路径运行 `./gradlew :logging-runtime:jvmTest :app:assembleDebug`，确认测试读到 SDK 输入，App 从新目录编译/装配该模块，仍使用原 Log4j 配置资源；以原模块建成的旧输出或缓存不能证明新路径成功。至少一次在无旧模块输出的受控环境复验受影响任务，既有发布/设备证据不得因迁移改标通过。
 
@@ -54,6 +57,6 @@ tools/engineering/           OpenSpec、Beads、skills 和依赖原位
 ## 执行依赖与完成定义
 
 - 本次只出计划。用户批准前不认领实施；原合同和各自未完成的审批/门禁不变。实现任务、依赖、审批和实测证据以 Beads 为准。
-- `gl-at4` 的日志/SDK 变动涉及同一批文件。插件批消费该批已交接的最终构建、SDK 和测试输入；不以“工作树干净”代替交接。日志批再消费插件批交付的位置无关测试，因此 `gl-at4 → gl-877.1 → gl-877.2`。文档批没有这条依赖；独立工作树可并行，同一工作树和共享构建仍按已有排他规则执行。
+- `gl-at4` 改动宿主、SDK 和日志模块；两项物理搬迁都等待它交接最终文件，各自直接依赖 `gl-at4`，不以“工作树干净”代替交接。插件批不再搬 SDK，日志批不再消费插件批的产出；两者没有先后依赖。但都要改根 settings 并用共享构建，实际写入/集成串行或在独立工作树中协调。文档批没有这条依赖。
 - 每个子批将路径切换、直接消费者修订、旧入口清理同批提交；新入口通过不自动证明旧入口已退出。保留历史记录中的旧路径，排查只针对活动读者。若发现仓外仍受支持的物理路径消费者，先处理其迁移/兼容合同，不能默设无人使用。真正改变已批准合同或 owner 时停在受影响的批次，走原差异审查，不借整理改行为。
 - 三批各自的完成条件均满足、真实依赖和旧入口已收口才算整体完成。计划校验不等于实施或真机通过；未执行产品门保持 `NOT_RUN`。

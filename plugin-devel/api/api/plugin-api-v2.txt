@@ -1541,6 +1541,17 @@ TYPE com.ghostlock.plugin.api.v2.ModuleIdentity class public final
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
 
+TYPE com.ghostlock.plugin.api.v2.NativeLoggerBridge class public final
+  FIELD public static final com.ghostlock.plugin.api.v2.NativeLoggerBridge INSTANCE
+  FIELD public static final int MAX_FD_LINE_BYTES=4096
+  METHOD public static final void emit(org.apache.logging.log4j.Logger,int,java.lang.String,int,java.lang.String)
+  METHOD public static final int readFd(java.io.FileInputStream,org.apache.logging.log4j.Logger)
+  METHOD public static final int readFdLines(java.io.InputStream,org.apache.logging.log4j.Logger)
+  KOTLIN_PROPERTY MAX_FD_LINE_BYTES:kotlin.Int
+  KOTLIN_FUNCTION emit(VALUE:logger:org.apache.logging.log4j.Logger:optional=false:vararg=false,VALUE:level:kotlin.Int:optional=false:vararg=false,VALUE:file:kotlin.String?:optional=false:vararg=false,VALUE:line:kotlin.Int:optional=false:vararg=false,VALUE:message:kotlin.String:optional=false:vararg=false):kotlin.Unit:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION readFd(VALUE:input:java.io.FileInputStream:optional=false:vararg=false,VALUE:logger:org.apache.logging.log4j.Logger:optional=false:vararg=false):kotlin.Int:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION readFdLines(VALUE:input:java.io.InputStream:optional=false:vararg=false,VALUE:logger:org.apache.logging.log4j.Logger:optional=false:vararg=false):kotlin.Int:suspend=false:typeParameters=[]
+
 TYPE com.ghostlock.plugin.api.v2.OperationCall class public final
   CTOR public OperationCall(com.ghostlock.plugin.api.v2.OperationRef,com.ghostlock.plugin.api.v2.OperationValue)
   METHOD public final com.ghostlock.plugin.api.v2.OperationRef component1()

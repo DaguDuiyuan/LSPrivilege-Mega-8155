@@ -170,6 +170,7 @@ class PluginRunRuntime private constructor(
     private val modules: PluginModuleRuntime,
     private val services: PluginServiceRuntime,
     private val extensions: PluginExtensionRuntime,
+    private val contexts: PluginRuntimeContextFactory,
     private val runScope: ScopedServiceContainer,
     internal val registry: OperationRegistryImpl,
     private val configurationDecoders: List<AdmittedRunDecoder>,
@@ -203,6 +204,7 @@ class PluginRunRuntime private constructor(
         closeWithFact("services", services, facts)
         closeWithFact("module-loaders", modules, facts)
         closeWithFact("plugin-set", pluginSet, facts)
+        closeWithFact("logger-scope", contexts, facts)
         closeWithFact("workspace", workspace, facts)
         return java.util.List.copyOf(facts)
     }
@@ -233,7 +235,7 @@ class PluginRunRuntime private constructor(
                     RuntimeModuleId(it.plugin.identity.pluginId, it.module.id)
                 }
                 val runPaths = workspace.runPaths()
-                val contexts = PluginRuntimeContextFactory(loaded, environment, runPaths)
+                val contexts = PluginRuntimeContextFactory(loaded, environment, runPaths).also(opened::add)
                 val services = PluginServiceRuntime(pluginSet, modules, contexts).also(opened::add)
                 val extensions = PluginExtensionRuntime(pluginSet, modules, contexts).also(opened::add)
                 contexts.extensions = extensions::view
@@ -267,6 +269,7 @@ class PluginRunRuntime private constructor(
                     modules,
                     services,
                     extensions,
+                    contexts,
                     runScope,
                     registry,
                     decoderOwner.decoders,

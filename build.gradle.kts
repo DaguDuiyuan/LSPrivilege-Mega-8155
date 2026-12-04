@@ -441,13 +441,14 @@ val verifyNativeTestInventory = tasks.register<VerifyNativeTestInventoryTask>("v
             "host-ctest\tnative-contracts\tnativeTestContractsHost",
             "existing-host-ctest\tavbcheck\tavbcheck",
             "retired-orphan\tnone\tmissing-glk-log-owner",
+            "retired-orphan\tnone\tmissing-kernelsnitch-owner",
             "manual-linux-probe\tnone\tmanual-perf-policy-probe",
             "manual-diagnostic\tnone\tmanual-perf-task-probe",
         ),
     )
     expectedHostCounts.set(
         mapOf(
-            "host-ctest:native-contracts" to 3,
+            "host-ctest:native-contracts" to 4,
             "existing-host-ctest:avbcheck" to 1,
         ),
     )
@@ -482,7 +483,7 @@ val nativeTestContractsHost = tasks.register<NativeHostCmakeTestTask>("nativeTes
             include("**/*.c", "**/*.cc", "**/*.cpp", "**/*.h", "**/*.hpp", "CMakeLists.txt", "*.tsv")
         },
         fileTree("plugin-devel/native-source/common/common") {
-            include("gl_log.c", "gl_log.h", "run_handoff.c", "run_handoff.h")
+            include("gl_log.c", "gl_log.h", "gl_log_sink.c", "gl_log_sink.h", "run_handoff.c", "run_handoff.h")
         },
         fileTree("bundled-plugins/diagnose/src/main/cpp") {
             include("diagnose.cpp", "api/diagnose_api.h", "CMakeLists.txt")

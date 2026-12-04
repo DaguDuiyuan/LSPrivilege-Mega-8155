@@ -4,6 +4,7 @@ include_guard(GLOBAL)
 # these objects directly; this directory never produces a shared/static runtime library.
 add_library(gl_common OBJECT
     ${CMAKE_CURRENT_LIST_DIR}/common/gl_log.c
+    ${CMAKE_CURRENT_LIST_DIR}/common/gl_log_sink.c
     ${CMAKE_CURRENT_LIST_DIR}/common/run_handoff.c
 )
 target_include_directories(gl_common PUBLIC ${CMAKE_CURRENT_LIST_DIR})

@@ -6,7 +6,7 @@
 >
 > **导航**：开发环境、Beads / OpenSpec 日常用法与工程工具职责见[开发环境与规划工具](development-environment.md#planning-tools)和[规划工具职责分工](documentation-standards.md#planning-tool-authority)。历史旧图只在[归档快照](../archive/20261203-1934-old-full-process-uml.md)保留。
 >
-> **当前截面（2026-12-04）**：Host H1–H5 runtime、Log4j runtime 与 Android Host 产品链均位于 `:shared` 对应 source sets。`:plugin-devel:api` 提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:shared` commonMain 保留 manifest/catalog model，jvmSharedMain 承载静态 admission、Host、Compose UI API 消费及 Log4j runtime，Android/JVM loader 分别在 androidMain/jvmMain。H3 管理 Consumer/source UI session 和 existing/import/fork，H4 管理 type-owner repository admission、staged configuration storage/catalog 与 ArtifactManager，H5 从 Consumer Q 校验、冻结精确 refs 和文件闭包，在独立 RunSession 中由 type-owner decoder 预解码后执行 Operation。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。AppContainer 在取得 Host/SDK Logger 前配置唯一 Log4j2 Context；Host 组件与 PluginContext 都取得该 Context 的原生 Logger。RunSessionCoordinator 只持有执行与 typed result；RunHost transport 由 Host logger 接入 Context，UI、app-private、run-private、MediaStore 与 Logcat 是独立输出，share/diagnostics 读取 run-private 完成前缀。Batch C 的 D0、45 项 shared JVM、201 项 shared Host、debug/release 各 25 项 unit、XML、debug/release assemble、Android test APK build 与 API dump 检查通过；GhostLock_6_6 API 35 arm64-v8a 上 6 项 shared device tests 和 1 项 AppRunHostSmoke 通过。真机/root 未运行；H6 Android `IRunHost`/AIDL/PFD 切换、Diagnose v2 迁移与真实攻击 backend 仍未实现或未验证。
+> **当前截面（2026-12-04）**：Host H1–H5 runtime、Log4j runtime 与 Android Host 产品链均位于 `:shared` 对应 source sets。`:plugin-devel:api` 提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:shared` commonMain 保留 manifest/catalog model，jvmSharedMain 承载静态 admission、Host、Compose UI API 消费及 Log4j runtime，Android/JVM loader 分别在 androidMain/jvmMain。H3 管理 Consumer/source UI session 和 existing/import/fork，H4 管理 type-owner repository admission、staged configuration storage/catalog 与 ArtifactManager，H5 从 Consumer Q 校验、冻结精确 refs 和文件闭包，在独立 RunSession 中由 type-owner decoder 预解码后执行 Operation。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。AppContainer 在取得 Host/SDK Logger 前配置唯一产品 Log4j2 Context；Host loggerProvider 向 PluginContext 提供带 authenticated plugin/module context 的原生 Logger，仅在调用者给出完整 runId/generation 时附加run字段；现有H5 runtime没有generation，故当前run logger不写run字段，UI scope同样不写run字段。批次2已在 shared JVM source 加入可复用的独立 RunHost LoggerContext/bootstrap、transport appender/sender、App LoggerContext 重投 seam、bounded event/batch codec 与 private sequence/ACK/drain/incomplete 状态；App receiver 可用 private file cursor store 跨进程重启续接；App UID/Shizuku v1 service 尚未接此logger transport，旧 v1 LogDraft caller仍保留。RunHost logs 不进入 RunTransport 或产品结果；native SDK 增加 caller Logger callback/FD line bridge 及显式 context/sink C ABI，旧无 caller 的 FdLogConnector 删除。批次2 JVM/SDK/C host 定点测试已过；Android App v2/AIDL caller、Diagnose v2 迁移、AVD/真机仍未实现或未验证。
 >
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-03 当前截面。
 
@@ -38,11 +38,14 @@ flowchart TB
     TESTKIT[":tools:tests:testkit jvmSharedMain\nmetadata/archive / lifecycle / fake RUN_SESSION / classloader / Compose fixtures\nSDK contract tests only; no production Host"]
     HOSTV2[":shared jvmSharedMain + Android/JVM loaders\nH1 install / scan / selection / dependency PluginSet\nH2 ExtensionArea / scoped services / persistent state\nH3 Consumer/source Compose sessions + direct input/fork paths\nH4 type-owner repositories / staged storage / catalog / ArtifactManager\nH5 Consumer Q freeze / exact closure / RunSession + decoder + registry"]
     DIAG[":bundled-plugins:diagnose\nKotlin + JNA + private native source"]
-    LOGRT[":shared jvmSharedMain\nLog4jRuntime · Host-configured Log4j2 Context\nnative Logger · static Host appenders · finite drain/stop"]
+    LOGRT[":shared jvmSharedMain\nLog4jRuntime · App product LoggerContext\nnative Logger · product appenders · finite drain/stop"]
+    LOGADAPTER[":shared jvmSharedMain\nHostContextualLogger + isolated LoggerContext\nRunHost transport appender/sender + App redelivery seam"]
     ZIP["verified builtin\n.glplugin.zip\nARM64 / one BACKEND component"]
     DIAG --> ZIP
     API -. compileOnly ABI .-> DIAG
     API --- APIV2
+    APIV2 --> LOGADAPTER
+    HOSTV2 --> LOGADAPTER
     APIV2 -. generated code target ABI .-> OPKSP
     OPKSP --> CONVENTION
     CONVENTION -. merged descriptor; no Host consumer .-> COREV2
@@ -56,7 +59,8 @@ flowchart TB
     SCHEMA -. generated resource .-> COREV2
   end
 
-  MAIN -. "depends on :shared; logger runtime has no product caller yet" .-> LOGRT
+  MAIN --> LOGRT
+  LOGADAPTER -. "reusable internal bootstrap; not wired to v1 Android RunHost service" .-> LOGRT
 
   subgraph H5LOCAL["H5 JVM进程内 HOST fixture；尚非App production"]
     direction LR

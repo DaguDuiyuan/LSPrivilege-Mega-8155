@@ -72,6 +72,15 @@ target_compile_options(gl_log_test PRIVATE ${GL_HOST_WARNINGS})
 add_test(NAME gl_log_test COMMAND gl_log_test)
 list(APPEND GL_REGISTERED_CONTRACT_SOURCES tools/tests/gl_log_test.c)
 
+gl_add_contract_host_test(
+    gl_log_sink_test
+    tools/tests/gl_log_sink_test.c
+)
+target_sources(gl_log_sink_test PRIVATE
+    "${GL_COMMON_ROOT}/common/gl_log_sink.c"
+)
+target_include_directories(gl_log_sink_test PRIVATE "${GL_COMMON_ROOT}")
+
 # The common handoff contract test executes the exact production locator/spawn
 # implementation with the host-only compile-time shell/fd-root selection.
 add_executable(run_handoff_test

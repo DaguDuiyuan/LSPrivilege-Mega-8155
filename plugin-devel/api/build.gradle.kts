@@ -52,6 +52,7 @@ dependencies {
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     api("org.jetbrains.kotlinx:kotlinx-serialization-core:1.12.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.apache.logging.log4j:log4j-core:2.26.1")
     testImplementation(kotlin("reflect"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
 }

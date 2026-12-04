@@ -157,6 +157,7 @@ class PluginRuntimeSet private constructor(
         closeInto(services, failures)
         closeInto(modules, failures)
         closeInto(pluginSet, failures)
+        closeInto(contexts, failures)
         synchronized(this) { state = RuntimeSetState.CLOSED }
         if (failures.isNotEmpty()) {
             throw PluginRuntimeCloseException("one or more PluginSet runtime owners failed to close", failures)
@@ -181,7 +182,7 @@ class PluginRuntimeSet private constructor(
                 val loadedModules = pluginSet.moduleOrder.associateBy {
                     RuntimeModuleId(it.plugin.identity.pluginId, it.module.id)
                 }
-                val contexts = PluginRuntimeContextFactory(loadedModules, environment)
+                val contexts = PluginRuntimeContextFactory(loadedModules, environment).also(opened::add)
                 val services = PluginServiceRuntime(pluginSet, modules, contexts).also(opened::add)
                 val extensions = PluginExtensionRuntime(pluginSet, modules, contexts).also(opened::add)
                 contexts.extensions = extensions::view

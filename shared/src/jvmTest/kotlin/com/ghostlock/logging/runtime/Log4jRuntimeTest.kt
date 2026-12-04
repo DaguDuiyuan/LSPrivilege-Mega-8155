@@ -274,7 +274,7 @@ class Log4jRuntimeTest {
         val apiBuild = java.io.File("../plugin-devel/api/build.gradle.kts").readText()
         assertTrue(apiSource.readText().contains("fun logger(name: String): Logger"))
         assertTrue(apiBuild.contains("api(\"org.apache.logging.log4j:log4j-api:2.26.1\")"))
-        assertFalse(apiBuild.contains("log4j-core"))
+        assertFalse(Regex("(?m)^\\s*api\\([^\\n]*log4j-core").containsMatchIn(apiBuild))
     }
 
     private class RecordingAppender(name: String, private val action: (LogEvent) -> Unit) :

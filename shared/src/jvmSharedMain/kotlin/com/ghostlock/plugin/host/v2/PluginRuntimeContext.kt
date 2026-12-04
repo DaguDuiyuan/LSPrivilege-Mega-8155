@@ -24,7 +24,9 @@ internal class PluginRuntimeContextFactory(
     private val modules: Map<RuntimeModuleId, LoadedPluginModule>,
     private val environment: PluginRuntimeEnvironment,
     private val paths: Map<RuntimeModuleId, PluginPaths> = emptyMap(),
-) {
+    runIdentity: Pair<String, Long>? = null,
+) : AutoCloseable {
+    private val loggerScope = HostLoggerScope(runIdentity)
     lateinit var extensions: (RuntimeModuleId) -> ExtensionArea
     lateinit var services: (RuntimeModuleId, RuntimeServiceScope?) -> ServiceContainer
 
@@ -38,9 +40,18 @@ internal class PluginRuntimeContextFactory(
             services = services(moduleId, scope),
             paths = paths[moduleId] ?: UnavailablePluginPaths,
             messages = environment.messages,
-            loggerProvider = environment.loggerProvider,
+            loggerProvider = { name ->
+                loggerScope.logger(
+                    pluginId = plugin.id,
+                    moduleId = loaded.module.id,
+                    name = name,
+                    delegate = environment.loggerProvider(name),
+                )
+            },
         )
     }
+
+    override fun close() = loggerScope.close()
 
     fun failure(
         moduleId: RuntimeModuleId,

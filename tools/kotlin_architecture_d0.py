@@ -675,6 +675,7 @@ RUNHOST_OWNER_FILE_MOVES = {
 }
 
 RUNHOST_OWNER_FILE_DELETES = {
+    "app/src/main/kotlin/com/ghostlock/app/data/log/FdLogConnector.kt",
     "app/src/main/kotlin/com/ghostlock/app/backend/transport/BackendProcessCarrier.kt",
     "app/src/test/kotlin/com/ghostlock/app/backend/transport/BackendProcessCarrierTest.kt",
 }
@@ -684,6 +685,10 @@ RUNHOST_OWNER_ADD_TARGETS = {
     "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostSnapshotWireCodec.kt",
     "app/src/test/kotlin/com/ghostlock/app/data/runhost/client/RunHostLogCursorTest.kt",
     "app/src/test/kotlin/com/ghostlock/app/data/runhost/host/ExecutionDomainVerifierTest.kt",
+}
+
+H6_LOGGING_ADD_TARGETS = {
+    "app/src/test/kotlin/com/ghostlock/app/data/logging/RunHostLoggingHostTest.kt",
 }
 
 RUNHOST_OWNER_MODIFY_TARGETS = {
@@ -715,6 +720,7 @@ RUNHOST_OWNER_FROZEN_AIDL = {
 
 ADD_TARGETS.update({target: RUNHOST_OWNER_BATCH for target in RUNHOST_OWNER_FILE_MOVES.values()})
 ADD_TARGETS.update({target: RUNHOST_OWNER_BATCH for target in RUNHOST_OWNER_ADD_TARGETS})
+ADD_TARGETS.update({target: "P-BACKEND-X-002/H6/batch02" for target in H6_LOGGING_ADD_TARGETS})
 
 RUN_CORE_BATCH = "P-RUN-CORE-001/批次02"
 
@@ -2469,6 +2475,7 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             set(BXP3_B1_FILE_MOVES.values())
             | BXP3_B1_ADD_TARGETS
             | BXP3_B1_MODIFY_TARGETS
+            | H6_LOGGING_ADD_TARGETS
         )
         if rel.startswith("app/") and android_source_path(repo, rel).is_file()
     ]
@@ -2611,6 +2618,10 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             action = "move-target-1to1" if rel in runhost_owner_move_targets else "added-approved"
             batch = RUNHOST_OWNER_BATCH
             evidence = "runhost-owner-target"
+        elif rel in H6_LOGGING_ADD_TARGETS:
+            action = "added-approved"
+            batch = "P-BACKEND-X-002/H6/batch02"
+            evidence = "h6-log-transport-contract-test"
         elif rel in RUNHOST_OWNER_FROZEN_AIDL:
             action = "freeze"
             batch = RUNHOST_OWNER_BATCH

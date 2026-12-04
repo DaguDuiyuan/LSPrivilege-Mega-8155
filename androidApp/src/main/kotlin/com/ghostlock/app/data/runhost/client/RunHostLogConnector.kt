@@ -123,7 +123,7 @@ internal class RunHostLogConnector(
         finishIncomplete("runhost-log-connector-aborted")
     }
 
-    /** Source-private transport events; none is a LogHub commit or product result. */
+    /** Source-private transport events; none is product execution evidence or a global event sequence. */
     private sealed interface Event {
         data class Record(val record: RunHostLogRecord) : Event
         data class Terminal(val finalSequence: Long, val droppedLogs: Long) : Event

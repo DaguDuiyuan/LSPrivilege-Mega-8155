@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ghostlock.app.domain.run.LogLevel
 import com.ghostlock.app.domain.run.LogOrigin
-import com.ghostlock.app.domain.run.LogRecord
+import com.ghostlock.app.domain.run.RunLogRow
 import com.ghostlock.app.domain.run.LogRowsSnapshot
 import com.ghostlock.app.ui.UiMode
 import com.ghostlock.app.ui.theme.GhostLockAppTheme
@@ -75,19 +75,19 @@ class RunPageLogStreamTest {
     /** Builds enough earlier rows to require a virtualized tail jump without hiding the final Info row. */
     private fun state(includeSummary: Boolean): RunUiState {
         val prefix = (1L..5_000L).map { id ->
-            LogRecord(
+            RunLogRow(
                 LogOrigin.Native,
                 LogLevel.Debug,
                 "debug-$id",
-                commitId = id,
+                rowId = id,
                 sourceElapsedMs = 5_001L - id,
             )
         }
-        val rows = if (includeSummary) prefix + LogRecord(
+        val rows = if (includeSummary) prefix + RunLogRow(
             LogOrigin.Kotlin,
             LogLevel.Info,
             "Product success: \u001B[32mYES\u001B[0m",
-            commitId = 5_001L,
+            rowId = 5_001L,
             sourceElapsedMs = 0L,
         ) else prefix
         return RunUiState(

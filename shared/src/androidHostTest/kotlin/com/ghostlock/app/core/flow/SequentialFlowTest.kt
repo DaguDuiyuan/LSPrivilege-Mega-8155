@@ -2,7 +2,7 @@ package com.ghostlock.app.core.flow
 
 import com.ghostlock.app.core.rootscript.PublishedArtifactIdentity
 import com.ghostlock.app.core.rootscript.RootScriptArtifact
-import com.ghostlock.app.core.log.KotlinLogConnector
+import com.ghostlock.app.core.runhost.RunHostLogSource
 import com.ghostlock.app.domain.run.LogConnectorEnd
 import com.ghostlock.app.domain.run.ProfileSnapshot
 import com.ghostlock.app.domain.run.RunCancellationView
@@ -25,7 +25,7 @@ class SequentialFlowTest {
     @Test
     fun sequentialFlowIsOneShotAndReturnsFacts() = runBlocking {
         val records = mutableListOf<LogDraft>()
-        val source = KotlinLogConnector()
+        val source = RunHostLogSource()
         val collection = async(start = CoroutineStart.UNDISPATCHED) { source.collect(records::add) }
         val input = input(logs = source)
         val flow = object : SequentialFlow() {

@@ -253,6 +253,13 @@ class Log4jRuntimeTest {
         val sink = RecordingAppender("level-sink") { received += it.message.formattedMessage }
         Log4jRuntimeTestSupport.startWithSinks(listOf(sink))
 
+        val configuration = runtimeContext().configuration
+        configuration.addLogger("level-filter-test", org.apache.logging.log4j.core.config.LoggerConfig(
+            "level-filter-test",
+            org.apache.logging.log4j.Level.INFO,
+            true,
+        ))
+        runtimeContext().updateLoggers()
         val logger = Log4jRuntime.getLogger("level-filter-test")
         logger.debug("debug")
         logger.trace("trace")

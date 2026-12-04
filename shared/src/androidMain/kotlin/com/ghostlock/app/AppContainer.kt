@@ -8,13 +8,14 @@ import android.system.Os
 import androidx.lifecycle.ViewModelProvider
 import com.ghostlock.shared.R
 import com.ghostlock.app.composition.plugin.PluginCatalogCoordinator
-import com.ghostlock.app.core.log.LogHub
 import com.ghostlock.app.core.plugin.PluginCatalogState
 import com.ghostlock.app.core.run.RunSessionCoordinator
+import com.ghostlock.app.core.log.RunSessionProjection
 import com.ghostlock.app.data.backend.BackendSelectionAdapter
 import com.ghostlock.app.data.backend.BackendSessionStore
 import com.ghostlock.app.data.device.AndroidDeviceStatusAdapter
 import com.ghostlock.app.data.diagnostics.AndroidDiagnosticReportBuilder
+import com.ghostlock.app.data.logging.AndroidLogProducts
 import com.ghostlock.app.data.finish.DataStoreFinishRepository
 import com.ghostlock.app.data.payload.DataStorePayloadRepository
 import com.ghostlock.app.data.plugin.AndroidBuiltinPluginAssets
@@ -24,7 +25,6 @@ import com.ghostlock.app.data.plugin.PluginObjectSource
 import com.ghostlock.app.data.privilege.AndroidPrivilegeAdapter
 import com.ghostlock.app.data.rootscript.PreviewRootScriptPublisher
 import com.ghostlock.app.data.rootscript.RootScriptArtifactPublisher
-import com.ghostlock.app.data.run.AndroidLogSinkFactory
 import com.ghostlock.app.data.run.AndroidRunInputFreezer
 import com.ghostlock.app.data.run.AndroidRunPresentationAdapter
 import com.ghostlock.app.data.run.RootManagerArtifactResolver
@@ -42,7 +42,7 @@ import com.ghostlock.app.domain.finish.SaveFinishSettingsUseCase
 import com.ghostlock.app.domain.payload.ReadPayloadEditorUseCase
 import com.ghostlock.app.domain.payload.SavePayloadEditorUseCase
 import com.ghostlock.app.domain.run.PreviewRootScriptUseCase
-import com.ghostlock.app.domain.run.LogDocumentFormatter
+import com.ghostlock.logging.runtime.Log4jRuntime
 import com.ghostlock.app.core.rootscript.RootScriptRenderer
 import com.ghostlock.app.domain.privilege.ObservePrivilegeUseCase
 import com.ghostlock.app.domain.privilege.RefreshPrivilegeUseCase
@@ -69,7 +69,7 @@ import kotlinx.coroutines.async
  * @param context Application context used to construct Android data adapters once.
  * @property viewModelFactory Factory that injects the settings and device-domain use cases.
  * @note Physical adapter lifetime equals the application process; presentation never constructs it directly.
- * The sole LogHub owns product log ordering and sinks; execution/source owners submit token-scoped drafts.
+ * The configured Log4j2 runtime owns Host log processing; execution and source owners retain their own facts.
  */
 class AppContainer(
     context: Context,
@@ -78,11 +78,13 @@ class AppContainer(
 ) {
     private val applicationContext = context.applicationContext
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val logProducts = AndroidLogProducts.forApplication(applicationContext)
     private val robolectricHost = Build.FINGERPRINT == "robolectric"
     init {
         check(Application.getProcessName() == applicationContext.packageName) {
             "AppContainer is restricted to the main application process"
         }
+        Log4jRuntime.start(logProducts.appenders())
     }
     private val pluginCatalogStore = AndroidPluginCatalogStore(
         java.io.File(applicationContext.noBackupFilesDir, "plugin-catalog"),
@@ -163,13 +165,10 @@ class AppContainer(
         rootManagerResolver = rootManagerArtifactResolver,
         openPluginObject = pluginObjectSource::open,
     )
-    private val logDocumentFormatter = LogDocumentFormatter()
-    private val logHub = LogHub(logDocumentFormatter)
     private val runPresentation = AndroidRunPresentationAdapter(
         context = context,
         fileProviderAuthority = buildInfo.fileProviderAuthority,
-        logHub = logHub,
-        formatter = logDocumentFormatter,
+        logProducts = logProducts,
     )
     private val runDispatch = runDispatchFactory(runInputFreezer)
     private val runSession = RunSessionCoordinator(
@@ -179,9 +178,9 @@ class AppContainer(
             backendUiCatalog.entry(key)?.let(backendUiCatalog::displayName)
         },
         selectedKey = { backendSessionStore.selectedKey },
-        logHub = logHub,
+        logProjection = logProducts.projection,
         dispatch = runDispatch,
-        sinkProvider = AndroidLogSinkFactory(applicationContext),
+        logSessionFactory = logProducts,
         presentation = runPresentation,
         operationalPreferencesPort = operationalPreferencesAdapter,
         payloadRepository = payloadRepository,
@@ -196,9 +195,8 @@ class AppContainer(
     private val diagnosticReportAdapter = AndroidDiagnosticReportBuilder(
         context = context,
         buildInfo = buildInfo,
-        runState = { logHub.state.value },
-        runLog = logHub::filePrefix,
-        formatter = logDocumentFormatter,
+        runState = { logProducts.projection.state.value },
+        runLog = logProducts::latestPrivatePrefix,
     )
     private val readFinishSettings = ReadFinishSettingsUseCase(finishRepository)
     private val saveFinishSettings = SaveFinishSettingsUseCase(finishRepository)

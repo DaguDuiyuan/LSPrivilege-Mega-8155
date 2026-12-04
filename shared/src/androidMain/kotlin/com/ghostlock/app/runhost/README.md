@@ -6,7 +6,7 @@
 
 - `core/runhost/`：platform-neutral protocol、request/snapshot model、one-shot state machine与唯一`RunHostController`；
 - `core/run/`：application `RunSessionCoordinator`、fixed-target dispatch/sink port与actor cutoff；
-- `core/log/`：唯一 `LogHub` 与 Kotlin connector；
+- `core/log/`：run identity/context、logging session contract 与 UI projection；Host 以原生 Log4j2 Logger 输出；
 - `data/runhost/client/`：App/Shizuku Binder client、snapshot poller 与 callback log connector；
 - `data/runhost/client/AndroidRunHostDispatchAdapter`：input freeze、AIDL assembly和固定App/Shizuku target的唯一application dispatch owner；
 - `data/runhost/wire/`：generated AIDL Parcelable 与 core model 之间的唯一codec/Parcel budget owner；`RunHostBinderEndpoint`还独占callback wire与六个business delegate；
@@ -23,6 +23,6 @@
 
 archive PFD与ordinary artifact PFD沿同一request进入，但owner不同。Binder endpoint在每个prepare出口关闭decode PFD；wire codec先验证archive为只读ordinary file，再产生validated duplicate holder。holder把ordinary PFD一次性转移给staging、把archive一次性转移给loader，之后只关闭未转移余项。staging与loader各自只关闭自己取得的descriptor，不能由Host或plugin重复接管。
 
-application侧不再有混合的`AndroidRunSessionAdapter`：coordinator在同一次READY catalog view中固定descriptor、exact `PluginObjectRef`、executor与actor cutoff，dispatch adapter持有request descriptor lease；RunSessionCoordinator独占执行slot、active job/cancel与accepted lease close-once finalizer。LogHub只负责旧产品日志链及run presentation投影；它不准入、启动或取消执行。RunHost transport adapter拥有connector collect、accepted-prefix drain/incomplete判定及source close；慢/失败sink不延迟typed terminal或slot release。client在terminal或prepare rejection后完成`requestClose`、`destroy`和unbind，再等待business binder death；5秒内未观察到death时返回transport failure并quarantine原binder，直到迟到death解除。PRODUCT_ROOT的Flow仍只看到neutral `RootScriptResultReader`，不会接触`File`、descriptor或`RootScriptResultCodec`的physical入口。
+application侧不再有混合的`AndroidRunSessionAdapter`：coordinator在同一次READY catalog view中固定descriptor、exact `PluginObjectRef`、executor与actor cutoff，dispatch adapter持有request descriptor lease；RunSessionCoordinator独占执行slot、active job/cancel与accepted lease close-once finalizer。执行会话只建立run identity并关闭日志 session，不处理日志；Host 的 RunHost transport logger 将已验证的来源事件投递到同一 Log4j2 Context，各输出独立排空，慢/失败输出不延迟 typed terminal 或 slot release。RunHost transport adapter拥有connector collect、accepted-prefix drain/incomplete判定及source close；client在terminal或prepare rejection后完成`requestClose`、`destroy`和unbind，再等待business binder death；5秒内未观察到death时返回transport failure并quarantine原binder，直到迟到death解除。PRODUCT_ROOT的Flow仍只看到neutral `RootScriptResultReader`，不会接触`File`、descriptor或`RootScriptResultCodec`的physical入口。
 
 当前plugin增量只在既有AIDL request上增加archive PFD与semantic content root；business method set、其余字段顺序、profile形状、Payload/Finish与产品成功语义保持不变。当前唯一package是builtin ARM64 Diagnose；provider、import、Custom、真实攻击backend和额外ABI不在本目录中预实现。

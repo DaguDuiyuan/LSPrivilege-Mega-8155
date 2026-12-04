@@ -1,7 +1,7 @@
 package com.ghostlock.app.data.settings
 
 import android.content.Context
-import android.util.Log
+import com.ghostlock.logging.runtime.Log4jRuntime
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
@@ -57,7 +57,8 @@ class DataStoreAppSelectionRepository constructor(
                 dataStore = DataStoreFactory.create(
                     serializer = AppSelectionSerializer(defaultValue),
                     corruptionHandler = ReplaceFileCorruptionHandler { problem ->
-                        Log.e(TAG, "application selection was corrupt; requiring a new backend choice", problem)
+                        Log4jRuntime.getLogger("ghostlock.settings.app-selection")
+                            .error("application selection was corrupt; requiring a new backend choice", problem)
                         AppSelection(backendSelectionState = BackendSelectionState.NEEDS_USER_CHOICE)
                     },
                     scope = scope,

@@ -66,7 +66,7 @@ import com.ghostlock.app.ui.screen.run.RunPageMiuix
 import com.ghostlock.app.ui.screen.run.RunActions
 import com.ghostlock.app.ui.screen.run.RunUiPhase
 import com.ghostlock.app.domain.run.LogRowsSnapshot
-import com.ghostlock.app.domain.run.initialLogRecords
+import com.ghostlock.app.domain.run.initialRunLogRows
 import com.ghostlock.app.ui.screen.run.RunUiState
 import com.ghostlock.app.ui.screen.settings.SettingPagerMaterial
 import com.ghostlock.app.ui.screen.settings.SettingPagerMiuix
@@ -465,7 +465,7 @@ internal object UiBaselineFixtures {
         startAllowed = false,
         blockedReasons = listOf("D0 capture does not dispatch"),
         phase = RunUiPhase.Idle,
-        entries = LogRowsSnapshot.fromRecords(initialLogRecords()),
+        entries = LogRowsSnapshot.fromRecords(initialRunLogRows()),
     )
 
     /** @return Inert semantic callbacks proving the capture does not dispatch or mutate a session. */

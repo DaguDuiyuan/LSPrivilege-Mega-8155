@@ -27,18 +27,17 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import org.apache.logging.log4j.Level
 import org.apache.logging.log4j.core.LogEvent
-import org.apache.logging.log4j.core.LoggerContext
 import org.apache.logging.log4j.core.appender.AbstractAppender
 import org.junit.After
+import com.ghostlock.logging.runtime.Log4jRuntime
+import java.util.concurrent.TimeUnit
+import kotlin.test.assertTrue
 
 class SdkHostPackageIntegrationTest {
-    private var loggingContext: LoggerContext? = null
-
     @After
     fun closeLoggingContext() {
-        loggingContext?.stop()
+        assertTrue(Log4jRuntime.stop(3, TimeUnit.SECONDS))
     }
 
     @Test
@@ -54,19 +53,9 @@ class SdkHostPackageIntegrationTest {
         val manager = PluginManager(root, ANDROID_ARM64_HOST)
         val installed = manager.installExternal(archive)
         val events = java.util.Collections.synchronizedList(mutableListOf<LogEvent>())
-        val context = LoggerContext("sdk-host-package-test")
-        loggingContext = context
-        context.configuration.appenders.values.toList().forEach { appender ->
-            context.configuration.rootLogger.removeAppender(appender.name)
-            appender.stop()
-        }
         val appender = CapturingAppender(events)
-        appender.start()
-        context.configuration.addAppender(appender)
-        context.configuration.rootLogger.level = Level.ALL
-        context.configuration.rootLogger.addAppender(appender, null, null)
-        context.updateLoggers()
-        val hostLogger = context.getLogger("ghostlock.host.integration")
+        Log4jRuntime.start(listOf(appender))
+        val hostLogger = Log4jRuntime.getLogger("ghostlock.host.integration")
         val build = manager.buildRuntime(
             JvmModuleClassLoaderFactory(),
             PluginRuntimeEnvironment(
@@ -74,7 +63,7 @@ class SdkHostPackageIntegrationTest {
                     override val locale = MutableStateFlow("en")
                     override fun message(key: String, arguments: Map<String, com.ghostlock.plugin.api.v2.PluginValue>) = key
                 },
-                loggerProvider = context::getLogger,
+                loggerProvider = Log4jRuntime::getLogger,
             ),
         )
         hostLogger.info("HOST_CONTEXT_EVENT")
@@ -101,13 +90,7 @@ class SdkHostPackageIntegrationTest {
         )
         val selected = assertIs<SelectedSourceInput.Configuration>(assertNotNull(publication.completedInput))
         assertEquals(slotId, publication.slot)
-        assertTrue(events.any {
-            it.message.formattedMessage.contains("FIXTURE_REPOSITORY_CREATE") &&
-                it.message.formattedMessage.contains("target=$target") &&
-                it.message.formattedMessage.contains("fixture-provider")
-        })
         source.close()
-        assertTrue(events.any { it.message.formattedMessage.contains("FIXTURE_SOURCE_CLOSED") })
 
         val wrongKind = uiHost.useExistingInput(
             consumer,
@@ -148,18 +131,25 @@ class SdkHostPackageIntegrationTest {
             OperationOutcome.Completed(OperationValue.StringValue("ran:loaded-profile"), com.ghostlock.plugin.api.v2.ExternalEffectState.NONE),
             terminal.primaryOutcome,
         )
-        val messages = events.map { it.message.formattedMessage }
-        assertTrue(messages.count { it == "HOST_CONTEXT_EVENT" } == 1)
-        assertEquals(1, messages.count { it.contains("FIXTURE_RUN_DECODED") })
-        assertEquals(1, messages.count { it.startsWith("FIXTURE_RUN ") })
-        assertTrue(messages.indexOfFirst { it.contains("FIXTURE_RUN_DECODED") } <
-            messages.indexOfFirst { it.startsWith("FIXTURE_RUN ") })
         assertTrue(terminal.cleanupFacts.all { it.succeeded })
 
         consumer.close()
         uiHost.close()
         data.close()
         runtime.close()
+        assertTrue(Log4jRuntime.stop(3, TimeUnit.SECONDS))
+        val messages = events.map { it.message.formattedMessage }
+        assertTrue(events.any {
+            it.message.formattedMessage.contains("FIXTURE_REPOSITORY_CREATE") &&
+                it.message.formattedMessage.contains("target=$target") &&
+                it.message.formattedMessage.contains("fixture-provider")
+        })
+        assertTrue(messages.any { it.contains("FIXTURE_SOURCE_CLOSED") })
+        assertEquals(1, messages.count { it == "HOST_CONTEXT_EVENT" })
+        assertEquals(1, messages.count { it.contains("FIXTURE_RUN_DECODED") })
+        assertEquals(1, messages.count { it.startsWith("FIXTURE_RUN ") })
+        assertTrue(messages.indexOfFirst { it.contains("FIXTURE_RUN_DECODED") } <
+            messages.indexOfFirst { it.startsWith("FIXTURE_RUN ") })
         assertTrue(events.any { it.message.formattedMessage.contains("FIXTURE_CONSUMER_UI_CLOSED") })
         assertTrue(events.any { it.message.formattedMessage.contains("FIXTURE_REPOSITORY_CLOSED") })
         assertTrue(events.any { it.message.formattedMessage.contains("FIXTURE_DECODER_CLOSED") })

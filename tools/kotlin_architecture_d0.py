@@ -963,6 +963,23 @@ BXP3_B1_SUPERSEDED_PATHS = (
     | BXP3_B1_FILE_DELETES
     | BXP3_B1_ADD_TARGETS
     | BXP3_B1_MODIFY_TARGETS
+    # Logging Batch C deletes the former log processor and keeps only run-source transport.
+    | {
+        "app/src/main/kotlin/com/ghostlock/app/core/log/KotlinLogConnector.kt",
+        "app/src/main/kotlin/com/ghostlock/app/core/log/LogHub.kt",
+        "app/src/main/kotlin/com/ghostlock/app/core/run/LogSinkProvider.kt",
+        "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidLogSinkFactory.kt",
+        "app/src/main/kotlin/com/ghostlock/app/domain/run/LogDocumentFormatter.kt",
+        "app/src/main/kotlin/com/ghostlock/app/domain/run/LogSink.kt",
+        "app/src/test/kotlin/com/ghostlock/app/core/log/LogHubSinkTest.kt",
+        "app/src/test/kotlin/com/ghostlock/app/core/log/LogConnectorTest.kt",
+        "app/src/test/kotlin/com/ghostlock/app/core/flow/SequentialFlowTest.kt",
+        "app/src/test/kotlin/com/ghostlock/app/core/run/RunSessionCoordinatorTest.kt",
+        "app/src/test/kotlin/com/ghostlock/app/data/run/AndroidRunPresentationAdapterTest.kt",
+        "app/src/test/kotlin/com/ghostlock/app/domain/run/LogDocumentFormatterTest.kt",
+        "app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidLogSinkFactoryTest.kt",
+        "app/src/androidTest/kotlin/com/ghostlock/app/data/run/LogHubMediaStoreIntegrationTest.kt",
+    }
 )
 
 D7_FILE_MOVES = {
@@ -2064,8 +2081,8 @@ def architecture_violations(repo: Path) -> list[str]:
                 "slot reservation": r"\bexecutionReserved\b",
                 "terminal claim": r"\bterminalClaim\b",
                 "lease finalizer": r"\bcloseLease\s*\(",
-                "token-scoped ingress": r"logHub\.append\s*\(",
-                "typed finish projection": r"logHub\.finish\s*\(",
+                "run logging session": r"logSessionFactory\.openRun\s*\(",
+                "typed finish projection": r"logProjection\.projectExecution\s*\(",
             }
             for label, pattern in required.items():
                 if re.search(pattern, stripped) is None:
@@ -2105,11 +2122,9 @@ def architecture_violations(repo: Path) -> list[str]:
                     f"backend-declaration-concrete-implementation|{rel}:{line}|{match.group(0)}"
                 )
 
-    if len(log_hub_declarations) != 1 or not log_hub_declarations[0].startswith(
-        source_prefix + "core/log/LogHub.kt:"
-    ):
+    if log_hub_declarations:
         violations.append(
-            "diagnose-native-boundary|app/src/main/kotlin:1|log-hub-declarations="
+            "superseded-run-log-topology|app/src/main/kotlin:1|log-hub-declarations="
             + ",".join(log_hub_declarations)
         )
 
@@ -2239,7 +2254,7 @@ def architecture_violations(repo: Path) -> list[str]:
             )
 
     require_exact("controller", r"\bRunHostStateMachine\s*\(\s*\)", 1, "state-machine-owner")
-    require_exact("controller", r"\bKotlinLogConnector\s*\(\s*\)", 1, "kotlin-log-owner")
+    require_exact("controller", r"\bRunHostLogSource\s*\(\s*\)", 1, "runhost-log-source-owner")
     require_exact("controller", r"\bBackendFlowInput\s*\(", 1, "flow-input-owner")
     require_exact(
         "controller",
@@ -2281,7 +2296,7 @@ def architecture_violations(repo: Path) -> list[str]:
 
     preparation_text = runhost_texts.get("preparation", "")
     for token, pattern in (
-        ("preparation-lifecycle-owner", r"\b(?:RunHostStateMachine|KotlinLogConnector)\b"),
+        ("preparation-lifecycle-owner", r"\b(?:RunHostStateMachine|RunHostLogSource)\b"),
         ("preparation-wire-owner", r"\b(?:IRunHost|IRunHostCallback|RunHostLogRecord|SystemClock)\b"),
         ("preparation-composition-owner", r"\bBackendRegistry\b"),
         ("preparation-terminal-owner", r"\b(?:publishTerminal|droppedLogs|logSequence)\b"),

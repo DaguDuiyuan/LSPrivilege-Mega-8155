@@ -1,7 +1,6 @@
 package com.ghostlock.app.ui.component.dialog
 
 import android.os.Parcelable
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -25,8 +24,9 @@ import kotlinx.parcelize.Parcelize
 import com.ghostlock.app.ui.LocalUiMode
 import com.ghostlock.app.ui.UiMode
 import kotlin.coroutines.resume
+import com.ghostlock.logging.runtime.Log4jRuntime
 
-private const val TAG = "DialogComponent"
+private val logger by lazy { Log4jRuntime.getLogger("ghostlock.ui.dialog") }
 
 interface ConfirmDialogVisuals : Parcelable {
     val title: String
@@ -181,7 +181,7 @@ private class ConfirmDialogHandleImpl(
         private val callback: ConfirmCallback
     ) : FlowCollector<ConfirmResult> {
         fun handleResult(result: ConfirmResult) {
-            Log.d(TAG, "handleResult: ${result.javaClass.simpleName}")
+            logger.debug("handleResult: ${result.javaClass.simpleName}")
             when (result) {
                 ConfirmResult.Confirmed -> onConfirm()
                 ConfirmResult.Canceled -> onDismiss()
@@ -296,7 +296,7 @@ private class ConfirmDialogHandleImpl(
                 it.visuals
             },
             restore = {
-                Log.d(TAG, "ConfirmDialog restore, visuals: $it")
+                logger.debug("ConfirmDialog restore, visuals: $it")
                 ConfirmDialogHandleImpl(visible, coroutineScope, callback, it, resultChannel)
             }
         )

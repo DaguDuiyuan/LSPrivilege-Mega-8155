@@ -61,6 +61,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.ghostlock.app.GhostLockApp
+import com.ghostlock.logging.runtime.Log4jRuntime
 import com.ghostlock.app.ui.component.bottombar.BottomBar
 import com.ghostlock.app.ui.component.bottombar.MainNavigationDestination
 import com.ghostlock.app.ui.component.bottombar.MainPagerState
@@ -210,7 +211,7 @@ class MainActivity : ComponentActivity() {
             }
                 }
             } catch (problem: Throwable) {
-                android.util.Log.e("GhostLockStartup", "application initialization failed", problem)
+                Log4jRuntime.getLogger("ghostlock.ui.startup").error("application initialization failed", problem)
                 contentReady = true
                 finish()
             }

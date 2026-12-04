@@ -5,11 +5,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.ghostlock.shared.R
-import com.ghostlock.app.core.log.LogHub
-import com.ghostlock.app.domain.run.LogDocumentFormatter
-import com.ghostlock.app.domain.run.LogFormatConfig
+import com.ghostlock.app.data.logging.AndroidLogProducts
+import com.ghostlock.app.data.logging.RunPrivatePrefix
+import com.ghostlock.app.data.logging.copyRunPrivatePrefix
 import com.ghostlock.app.domain.run.RunPresentationPort
-import com.ghostlock.app.domain.run.initialLogRecords
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,15 +17,13 @@ import kotlinx.coroutines.withContext
  * Android presentation-I/O adapter for run sharing, abort text, and private font resolution.
  *
  * @param context Application context used for resources, private files, FileProvider, and chooser launch.
- * @param logHub Sole source of the current flushed private-log prefix and terminal state.
- * @param formatter Canonical GLLOG document formatter used when no accepted run exists yet.
+ * @param logProducts Host Log4j2 outputs; sharing waits only for the run private-file output.
  * @param uriProvider Narrow Android URI boundary; production uses FileProvider.
  * @param intentLauncher Narrow Android launch boundary; production starts the chooser activity.
  */
 class AndroidRunPresentationAdapter constructor(
     context: Context,
-    private val logHub: LogHub,
-    private val formatter: LogDocumentFormatter,
+    private val logProducts: AndroidLogProducts,
     private val uriProvider: (Context, File) -> Uri,
     private val intentLauncher: (Context, Intent) -> Unit,
 ) : RunPresentationPort {
@@ -36,12 +33,10 @@ class AndroidRunPresentationAdapter constructor(
     constructor(
         context: Context,
         fileProviderAuthority: String,
-        logHub: LogHub,
-        formatter: LogDocumentFormatter,
+        logProducts: AndroidLogProducts,
     ) : this(
         context = context,
-        logHub = logHub,
-        formatter = formatter,
+        logProducts = logProducts,
         uriProvider = { owner, file ->
             FileProvider.getUriForFile(
                 owner,
@@ -75,19 +70,11 @@ class AndroidRunPresentationAdapter constructor(
                 check(mkdirs() || isDirectory)
             }
             val file = File(directory, "ghostlock-terminal-" + System.currentTimeMillis() + ".log")
-            val prefix = logHub.filePrefix()
+            val prefix = logProducts.latestPrivatePrefix()
             if (prefix == null) {
-                file.outputStream().buffered().use { output ->
-                    formatter.formatHeader(null).forEach(output::write)
-                    val state = logHub.state.value
-                    val config = LogFormatConfig(showTimestamp = state.showTimestamp)
-                    initialLogRecords(state.minimumLogLevel).forEach { record ->
-                        output.write(formatter.formatRecord(record, config))
-                    }
-                    formatter.formatTrailer(state.phase).forEach(output::write)
-                }
+                file.writeText("GhostLock terminal\nwaiting for execution\n")
             } else {
-                copyLogPrefix(prefix, file)
+                copyRunPrivatePrefix(prefix, file)
             }
             val uri = uriProvider(applicationContext, file)
             val send = Intent(Intent.ACTION_SEND).apply {

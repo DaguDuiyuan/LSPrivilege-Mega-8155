@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
-import android.util.Log
+import com.ghostlock.logging.runtime.Log4jRuntime
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -139,7 +139,8 @@ class DataStoreOperationalPreferencesRepository constructor(
                         validate = ::validate,
                     ),
                     corruptionHandler = ReplaceFileCorruptionHandler { problem ->
-                        Log.e(TAG, "operational preferences were corrupt; replacing with defaults", problem)
+                        Log4jRuntime.getLogger("ghostlock.settings.operational-preferences")
+                            .error("operational preferences were corrupt; replacing with defaults", problem)
                         defaultValue
                     },
                     scope = scope,

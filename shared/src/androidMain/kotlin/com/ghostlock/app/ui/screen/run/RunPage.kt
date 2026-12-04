@@ -60,7 +60,7 @@ import com.ghostlock.app.ui.component.dialog.rememberConfirmDialog
 import com.ghostlock.app.ui.component.material.ExpressiveScaffold
 import com.ghostlock.app.ui.component.material.expressiveTopAppBarColors
 import com.ghostlock.app.ui.viewmodel.RunViewModel
-import com.ghostlock.app.domain.run.LogRecord
+import com.ghostlock.app.domain.run.RunLogRow
 import com.ghostlock.app.domain.run.LogLevel
 import com.ghostlock.app.domain.run.LogOrigin
 import java.util.Locale
@@ -196,7 +196,7 @@ private fun elapsedText(elapsedMs: Long): String = String.format(
 )
 
 /** Maps only a composed visible row; the ViewModel never remaps the complete history. */
-private fun LogRecord.toUiEntry(): RunTerminalEntry = RunTerminalEntry(
+private fun RunLogRow.toUiEntry(): RunTerminalEntry = RunTerminalEntry(
     origin = when (origin) {
         LogOrigin.Kotlin -> RunTerminalOrigin.Kotlin
         LogOrigin.Native -> RunTerminalOrigin.Native
@@ -231,7 +231,7 @@ private fun RunTerminalRows(
         ) {
             items(
                 count = state.entries.size,
-                key = { index -> state.entries.token to state.entries[index].commitId },
+                key = { index -> state.entries.token to state.entries[index].rowId },
             ) { index ->
                 val entry = state.entries[index].toUiEntry()
                 val prefix = if (state.showTimestamp) {

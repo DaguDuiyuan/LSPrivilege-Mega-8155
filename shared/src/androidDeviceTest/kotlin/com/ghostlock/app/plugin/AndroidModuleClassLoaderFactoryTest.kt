@@ -9,11 +9,11 @@ import com.ghostlock.plugin.host.v2.RuntimeModuleId
 import java.nio.file.Path
 import java.lang.reflect.Proxy
 import java.util.Collections
-import org.apache.logging.log4j.Level
 import org.apache.logging.log4j.Logger
 import org.apache.logging.log4j.core.LogEvent
-import org.apache.logging.log4j.core.LoggerContext
 import org.apache.logging.log4j.core.appender.AbstractAppender
+import com.ghostlock.logging.runtime.Log4jRuntime
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
@@ -54,24 +54,16 @@ class AndroidModuleClassLoaderFactoryTest {
             platformLoader = requireNotNull(PluginContext::class.java.classLoader),
         )
         val events = Collections.synchronizedList(mutableListOf<LogEvent>())
-        val context = LoggerContext("android-isolated-plugin-logger-test")
         val appender = CapturingAppender(events)
+        var stopped = false
         try {
-            context.configuration.appenders.values.toList().forEach { current ->
-                context.configuration.rootLogger.removeAppender(current.name)
-                current.stop()
-            }
-            appender.start()
-            context.configuration.addAppender(appender)
-            context.configuration.rootLogger.level = Level.ALL
-            context.configuration.rootLogger.addAppender(appender, null, null)
-            context.updateLoggers()
+            Log4jRuntime.start(listOf(appender))
             val pluginContext = Proxy.newProxyInstance(
                 PluginContext::class.java.classLoader,
                 arrayOf(PluginContext::class.java),
             ) { _, method, arguments ->
                 when (method.name) {
-                    "logger" -> context.getLogger(arguments?.single() as String)
+                    "logger" -> Log4jRuntime.getLogger(arguments?.single() as String)
                     else -> error("unexpected PluginContext call ${method.name}")
                 }
             } as PluginContext
@@ -83,9 +75,11 @@ class AndroidModuleClassLoaderFactoryTest {
                     fixture.getMethod("emit", PluginContext::class.java).invoke(instance, pluginContext)
                 }
             }
-            assertTrue(events.singleOrNull()?.message?.formattedMessage == "ANDROID_PLUGIN_CONTEXT_LOGGER")
+            stopped = Log4jRuntime.stop(3, TimeUnit.SECONDS)
+            assertTrue(stopped)
+            assertEquals(1, events.count { it.message.formattedMessage == "ANDROID_PLUGIN_CONTEXT_LOGGER" })
         } finally {
-            context.stop()
+            if (!stopped) Log4jRuntime.stop(3, TimeUnit.SECONDS)
             loader.close()
         }
     }

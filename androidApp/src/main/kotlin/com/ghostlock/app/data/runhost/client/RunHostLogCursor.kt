@@ -22,7 +22,7 @@ internal sealed interface RunHostLogCursorResult {
  *
  * @param identity Immutable run identity established before callback registration.
  * @param parcelSize Exact Android parcel-size reader; injectable only for host tests.
- * @note Source sequence detects gaps, duplicates, and inversions but never becomes global LogHub commit order.
+ * @note Source sequence detects gaps, duplicates, and inversions but never becomes process-wide Log4j2 event order.
  */
 internal class RunHostLogCursor(
     private val identity: RunHostIdentity,

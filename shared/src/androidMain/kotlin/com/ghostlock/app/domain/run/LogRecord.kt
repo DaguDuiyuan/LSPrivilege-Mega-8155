@@ -21,7 +21,7 @@ enum class LogOrigin(val wireValue: Int) {
 }
 
 /**
- * Producer message before LogHub assigns global commit order and run-relative time.
+ * RunHost source message before the Host logger maps it into the active run context.
  *
  * @property sourceElapsedMs Optional source-local elapsed time retained only as diagnostic metadata.
  */
@@ -36,13 +36,13 @@ data class LogDraft(
     }
 }
 
-/** Immutable row committed in LogHub order; [commitId] is unique within its document. */
-data class LogRecord(
+/** Immutable row projected into the active run terminal; [rowId] is unique within its UI snapshot. */
+data class RunLogRow(
     val origin: LogOrigin,
     val level: LogLevel,
     val message: String,
     val elapsedMs: Long = 0L,
-    val commitId: Long = 0L,
+    val rowId: Long = 0L,
     val sourceElapsedMs: Long? = null,
 )
 

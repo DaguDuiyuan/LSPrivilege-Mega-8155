@@ -129,7 +129,7 @@ data class RunHostIdentity(
 /**
  * Wire grammar and per-record budget authority shared by validator, service, and both clients.
  *
- * RunHost callback sequence is source-private delivery evidence; LogHub raw acceptance remains the sole global
+ * RunHost callback sequence is source-private delivery evidence; Host logger acceptance remains the only product-chain
  * commit authority across Kotlin, native, shell, App-host, and Shizuku-host sources.
  */
 object RunHostProtocol {

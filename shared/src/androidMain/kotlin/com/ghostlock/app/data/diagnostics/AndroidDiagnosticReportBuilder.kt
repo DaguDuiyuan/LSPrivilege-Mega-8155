@@ -5,11 +5,8 @@ import android.os.Build
 import android.system.Os
 import com.ghostlock.app.AppBuildInfo
 import com.ghostlock.app.domain.diagnostics.DiagnosticReportPort
-import com.ghostlock.app.data.run.copyLogPrefix
-import com.ghostlock.app.domain.run.LogDocumentFormatter
-import com.ghostlock.app.domain.run.LogFilePrefix
-import com.ghostlock.app.domain.run.LogFormatConfig
-import com.ghostlock.app.domain.run.initialLogRecords
+import com.ghostlock.app.data.logging.RunPrivatePrefix
+import com.ghostlock.app.data.logging.copyRunPrivatePrefix
 import com.ghostlock.app.domain.run.RunReport
 import com.ghostlock.app.domain.run.RunSessionState
 import com.ghostlock.app.domain.run.StageResult
@@ -30,15 +27,14 @@ import java.util.concurrent.TimeUnit
  *
  * @param context Application-capable context used for cache ownership.
  * @param runState Typed application-scoped session snapshot supplier.
- * @param runLog Exact flushed GLLOG2 private-file prefix supplier owned by the sole log hub.
+ * @param runLog Stable flushed private run-file prefix supplied by its Log4j2 output.
  * @note Collection does not invoke privileged shells or read manager-private paths and never mutates attack state.
  */
 class AndroidDiagnosticReportBuilder(
     context: Context,
     private val buildInfo: AppBuildInfo,
     private val runState: () -> RunSessionState,
-    private val runLog: suspend () -> LogFilePrefix?,
-    private val formatter: LogDocumentFormatter,
+    private val runLog: suspend () -> RunPrivatePrefix?,
 ) : DiagnosticReportPort {
     private val applicationContext = context.applicationContext
 
@@ -156,17 +152,9 @@ class AndroidDiagnosticReportBuilder(
     private suspend fun writeRuntimeLog(target: File) {
         val prefix = runLog()
         if (prefix != null) {
-            copyLogPrefix(prefix, target)
+            copyRunPrivatePrefix(prefix, target)
         } else {
-            target.outputStream().buffered().use { output ->
-                formatter.formatHeader(null).forEach(output::write)
-                val session = runState()
-                val config = LogFormatConfig(session.showTimestamp)
-                initialLogRecords(session.minimumLogLevel).forEach { record ->
-                    output.write(formatter.formatRecord(record, config))
-                }
-                formatter.formatTrailer(session.phase).forEach(output::write)
-            }
+            target.writeText("No accepted run has produced a private log prefix.\n")
         }
     }
 

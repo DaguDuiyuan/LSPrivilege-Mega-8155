@@ -70,7 +70,9 @@ public object Log4jRuntime {
             runtimeConfiguration.outputs.forEach { it.startIfNeeded() }
             runtimeConfiguration.sinkQueues.forEach { it.startIfNeeded() }
             runtimeConfiguration.central.startIfNeeded()
-            loggerContext.configuration.rootLogger.level = Level.INFO
+            // Severity filtering belongs to each product output; lifecycle markers must cross
+            // the same ordered chain even when the user selected Warn or Error.
+            loggerContext.configuration.rootLogger.level = Level.ALL
             loggerContext.configuration.rootLogger.addAppender(runtimeConfiguration.central, null, null)
             loggerContext.updateLoggers()
             context = loggerContext

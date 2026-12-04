@@ -1,5 +1,7 @@
 package com.ghostlock.app.core.log
 
+import com.ghostlock.app.core.runhost.RunHostLogSource
+
 import com.ghostlock.app.data.log.FdLogConnector
 import com.ghostlock.app.domain.run.LogConnectorEnd
 import com.ghostlock.app.domain.run.LogDraft
@@ -24,7 +26,7 @@ class LogConnectorTest {
     /** A Kotlin producer has no cumulative count gate and drains every accepted draft before normal completion. */
     @Test
     fun kotlinSourceDrainsUnlimitedFifoBeforeDrained() = runBlocking {
-        val connector = KotlinLogConnector()
+        val connector = RunHostLogSource()
         val records = mutableListOf<LogDraft>()
         val collection = async(start = CoroutineStart.UNDISPATCHED) {
             connector.collect(records::add)
@@ -44,7 +46,7 @@ class LogConnectorTest {
     /** Producer failure closes only the write side and preserves the complete already-accepted prefix. */
     @Test
     fun kotlinSourceFailureDrainsAcceptedPrefixAsIncomplete() = runBlocking {
-        val connector = KotlinLogConnector()
+        val connector = RunHostLogSource()
         val records = mutableListOf<LogDraft>()
         val collection = async(start = CoroutineStart.UNDISPATCHED) {
             connector.collect(records::add)

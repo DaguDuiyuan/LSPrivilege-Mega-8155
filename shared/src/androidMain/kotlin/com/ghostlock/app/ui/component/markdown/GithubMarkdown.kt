@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
-import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.webkit.JavascriptInterface
@@ -37,6 +36,7 @@ import com.ghostlock.app.ui.util.cssColorFromArgb
 import com.ghostlock.app.ui.util.ensureVisibleByMix
 import com.ghostlock.app.ui.util.relativeLuminance
 import org.commonmark.ext.autolink.AutolinkExtension
+import com.ghostlock.logging.runtime.Log4jRuntime
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.ext.task.list.items.TaskListItemsExtension
@@ -46,6 +46,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
 import kotlin.math.abs
+
+private val logger by lazy { Log4jRuntime.getLogger("ghostlock.ui.github-markdown") }
 
 private const val APP_ASSETS_ORIGIN = "https://appassets.androidplatform.net"
 
@@ -259,7 +261,7 @@ fun GithubMarkdown(
                                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 context.startActivity(intent)
                             } catch (_: ActivityNotFoundException) {
-                                Log.w("GithubMarkdown", "No activity to handle: ${request.url}")
+                                logger.warn("No activity to handle: ${request.url}")
                             }
                             return true
                         }
@@ -336,7 +338,7 @@ fun GithubMarkdown(
                         }
                     })
                 } catch (e: Throwable) {
-                    Log.e("GithubMarkdown", "WebView setup failed", e)
+                    logger.error("WebView setup failed", e)
                 }
             }
             frameLayout.addView(webView)

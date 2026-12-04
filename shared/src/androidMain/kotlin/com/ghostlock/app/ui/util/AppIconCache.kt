@@ -5,7 +5,6 @@ import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.os.Process
 import android.os.UserManager
-import android.util.Log
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
@@ -14,6 +13,7 @@ import kotlinx.coroutines.withContext
 import com.ghostlock.app.ui.util.AppIconCache.getMainUserId
 import me.zhanghai.android.appiconloader.AppIconLoader
 import org.lsposed.hiddenapibypass.HiddenApiBypass
+import com.ghostlock.logging.runtime.Log4jRuntime
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -31,7 +31,7 @@ fun ApplicationInfo.withMainUserUid(context: Context): ApplicationInfo {
 }
 
 object AppIconCache {
-    private const val TAG = "AppIconCache"
+    private val logger by lazy { Log4jRuntime.getLogger("ghostlock.ui.app-icon-cache") }
     private val maxMemory = Runtime.getRuntime().maxMemory() / 1024
     private val cacheSize = (maxMemory / 8).toInt()
     private val loadSemaphore = Semaphore(4)
@@ -85,7 +85,7 @@ object AppIconCache {
                     }
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Failed to resolve main user id via hasBadge", e)
+                logger.warn("Failed to resolve main user id via hasBadge", e)
             }
             cachedMainUserId = foundMainUserId
             return foundMainUserId
@@ -116,7 +116,7 @@ object AppIconCache {
             try {
                 loader.loadIcon(applicationInfo)
             } catch (_: SecurityException) {
-                Log.d(TAG, "SecurityException loading icon for userId ${userId(applicationInfo.uid)}, retrying with main user uid")
+                logger.debug("SecurityException loading icon for userId ${userId(applicationInfo.uid)}, retrying with main user uid")
                 markOtherProfileGroupUser(applicationInfo.uid)
                 loader.loadIcon(applicationInfo.withMainUserUid(context))
             }
@@ -163,7 +163,7 @@ object AppIconCache {
                         bitmap.recycle()
                     } ?: bitmap.also { it.prepareToDraw() }
                 } catch (e: Exception) {
-                    Log.d(TAG, "Failed to copy bitmap to HARDWARE config", e)
+                    logger.debug("Failed to copy bitmap to HARDWARE config", e)
                     bitmap.also { it.prepareToDraw() }
                 }
 

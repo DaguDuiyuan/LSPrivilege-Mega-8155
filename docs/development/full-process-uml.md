@@ -6,7 +6,7 @@
 >
 > **导航**：开发环境、Beads / OpenSpec 日常用法与工程工具职责见[开发环境与规划工具](development-environment.md#planning-tools)和[规划工具职责分工](documentation-standards.md#planning-tool-authority)。历史旧图只在[归档快照](../archive/20261203-1934-old-full-process-uml.md)保留。
 >
-> **当前截面（2026-12-03）**：Host H1–H5 runtime、Log4j runtime 实现、资源与测试已按 source set 并入 `:shared`；本次只调整模块归属与构建边界，不表示产品日志链、Host Android 接线或设备门通过。`:plugin-devel:api` 提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:shared` commonMain 保留 manifest/catalog model，jvmSharedMain 承载静态 admission、Host、Compose UI API 消费及 Log4j runtime，Android/JVM loader 分别在 androidMain/jvmMain。H3 管理 Consumer/source UI session 和 existing/import/fork，H4 管理 type-owner repository admission、staged configuration storage/catalog 与 ArtifactManager，H5 从 Consumer Q 校验、冻结精确 refs 和文件闭包，在独立 RunSession 中由 type-owner decoder 预解码后执行 Operation。新测试覆盖生成链与合同 seam，但 Host package UI→RunCoordinator 的完整真实运行仍未作为本次门禁。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。Log4j `Log4jRuntime` 配置 Context 后提供原生 Logger，静态 Host 输出经 CENTRAL_ASYNC→HOST_CONSOLE_QUEUE→HOST_CONSOLE；AsyncAppender 使用无界 LinkedBlockingQueue，stop 发送输出 drain marker 并观察 context/appender shutdown。`:plugin-devel:api` 将原生 Log4j Logger 作为 PluginContext API；`:shared` 的 Host runtime 注入 Host loggerProvider，隔离 module classloader 复用平台 Log4j API 类身份。App production 仍使用旧 `LogHub` 链，未接入 Log4j runtime。所有构建、产品测试、审查、Android runtime/真机仍 `NOT_RUN`。H6 Android `IRunHost`/AIDL/PFD 切换、Diagnose v2 迁移、真实攻击 backend、AVD 与真机门仍未实现或未运行。
+> **当前截面（2026-12-04）**：Host H1–H5 runtime、Log4j runtime 与 Android Host 产品链均位于 `:shared` 对应 source sets。`:plugin-devel:api` 提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:shared` commonMain 保留 manifest/catalog model，jvmSharedMain 承载静态 admission、Host、Compose UI API 消费及 Log4j runtime，Android/JVM loader 分别在 androidMain/jvmMain。H3 管理 Consumer/source UI session 和 existing/import/fork，H4 管理 type-owner repository admission、staged configuration storage/catalog 与 ArtifactManager，H5 从 Consumer Q 校验、冻结精确 refs 和文件闭包，在独立 RunSession 中由 type-owner decoder 预解码后执行 Operation。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。AppContainer 在取得 Host/SDK Logger 前配置唯一 Log4j2 Context；Host 组件与 PluginContext 都取得该 Context 的原生 Logger。RunSessionCoordinator 只持有执行与 typed result；RunHost transport 由 Host logger 接入 Context，UI、app-private、run-private、MediaStore 与 Logcat 是独立输出，share/diagnostics 读取 run-private 完成前缀。Batch C 的 D0、45 项 shared JVM、201 项 shared Host、debug/release 各 25 项 unit、XML、debug/release assemble、Android test APK build 与 API dump 检查通过；GhostLock_6_6 API 35 arm64-v8a 上 6 项 shared device tests 和 1 项 AppRunHostSmoke 通过。真机/root 未运行；H6 Android `IRunHost`/AIDL/PFD 切换、Diagnose v2 迁移与真实攻击 backend 仍未实现或未验证。
 >
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-03 当前截面。
 
@@ -2043,246 +2043,87 @@ flowchart LR
 
 <a id="run-view-r4c"></a>
 
-### 11.14 2026-12-02：P-LOG-X-001/批次B 执行会话与旧日志链职责分离（current topology）
+### 11.14 2026-12-03：P-LOG-X-001/批次C Host Log4j2 产品链（current topology）
 
-`RunSessionCoordinator`是执行会话owner：线性化唯一slot，持有accepted job、取消、typed result/report投影和lease finalizer。`LogHub`只拥有raw/processed日志顺序、阈值、格式、fanout、UI/sink/share，以及执行态只读phase/report投影；stream failure不拒绝或改写执行。RunHost的`AndroidRunHostDispatchAdapter`创建并拥有`RunHostLogConnector`收集、accepted-prefix drain/incomplete判定与close；LogHub只接收token-scoped `LogDraft` ingress，不collect/close source。FD没有main caller，本批不接入。
+`RunSessionCoordinator`只拥有执行slot、accepted job/cancellation、typed result/report和lease终结。接受执行后，它通过core层`RunLoggingSessionFactory`创建run handle；handle仅设置/恢复Log4j `ThreadContext`中的run identity与来源元数据，并按序投递Start、UI clear、private-prefix barrier和End标记。Coordinator不收集日志、不编码、不分发、不等待sink I/O。执行摘要以Host execution Logger写入；RunHost callback/FD来源仍由各自source owner验证sequence、marker、drain/incomplete和资源关闭，App Host只将接受的记录用RunHost Logger映射进同一Context一次，日志缺失不改变typed result。
 
-正常结束顺序为RunHost producer stop/marker→transport adapter drain accepted prefix并close→执行owner得到typed result→LogHub按FIFO提交source Warn（若Incomplete）、执行owner提供的普通报告摘要与End→执行owner close lease并释放slot。取消/异常使transport adapter结束source并close，执行owner发布Aborted/失败投影并finalize lease；所有sink只接收非阻塞queue事件，不能延迟slot release。产品sink仍沿用旧LogHub链；本批不接入Log4j2、不做双链、不删LogHub。raw、processed和各sink queue保持原无限队列行为。
+AppContainer在取得任一Host或SDK Logger之前配置唯一Log4j2 Context。Host各组件按自身命名空间取得原生Logger；PluginContext返回同一Context的Log4j API Logger，隔离加载器共享Host平台API类身份。一个产品事件经过Log4j2统一过滤与central async后，UI projection、application-private file、run-private file、可选MediaStore与Android Logcat各有独立异步输出；run-private与MediaStore消费同一run-filtered事件并用同一编码器，MediaStore不读取private file。输出失败只记录sink自身事实，不拒绝执行、不改变`RunReport`、不占用execution slot。旧`LogHub`、自研raw/processed队列、`LogSink`/factory、`GLLOG2`与`commitId`行合同已从生产代码移除。
+
+Share与诊断只请求run-private appender完成稳定前缀，再复制该文件的固定byte length；请求等待属于调用方，不阻塞RunHost、Log4j central chain或执行slot。UI clear只清projection；不会改写private file或MediaStore。运行时、库和目标平台的完整验证状态以本批门禁记录为准；current topology不代表真机或root验证通过。
 
 ~~~mermaid
 flowchart LR
-  RH[RunHost callback forwarder] --> RC[RunHostLogConnector]
-  RC -->|adapter collects, drains and closes| DA[AndroidRunHostDispatchAdapter]
-  DA -->|token-scoped LogDraft ingress| H[LogHub log session]
-  X[FdLogConnector retained; no main caller]
-  H --> R[raw unlimited FIFO: Start Record Clear Barrier End]
-  T[Coordinator typed result/report] -->|ordinary report drafts after source drain| R
-  R --> P[single processor: threshold commitId hub elapsed GLLOG2 row]
-  P --> Q[processed unlimited FIFO]
-  Q --> D[single nonblocking dispatcher]
-  D --> U[UI sink unlimited queue]
-  D --> F[private-file sink unlimited queue]
-  D --> M[optional MediaStore sink unlimited queue]
-  U --> V[append-only rows and O1 prefix snapshot]
-  V --> W[ViewModel pass-through]
-  W --> X[Material and Miuix keyed LazyColumn]
-  F --> Y[buffered private log]
-  Y --> Z[manual share and diagnostic exact flushed prefix]
-  M --> A[buffered MediaStore output]
-  T --> B[typed terminal and product-success authority]
-  B -. not reconstructed from text .-> X
-  ST[source timestamp and RunHost sequence] -. metadata and integrity only; never sort .-> R
+  subgraph HOST[App process: one configured Log4j2 Context]
+    C[Host components: native named Loggers]
+    SDK[PluginContext.logger: Log4j API]
+    RUN[RunSessionCoordinator: execution and typed result only]
+    HANDLE[RunLoggingSessionHandle: run identity and lifecycle markers]
+    SRC[RunHost source owners: sequence / final / drain / incomplete]
+    RH[RunHost Logger]
+    CENTRAL[Log4j2 central async chain]
+    UI[Run UI projection appender]
+    APP[Application private file appender]
+    PRIVATE[Run private file appender]
+    MEDIA[MediaStore appender]
+    LOGCAT[Android Logcat appender]
+  end
+  C --> CENTRAL
+  SDK --> CENTRAL
+  RUN -->|create / close / typed projection| HANDLE
+  SRC -->|accepted transport record once| RH
+  RUN -->|execution summaries| CENTRAL
+  HANDLE -->|ThreadContext run identity| CENTRAL
+  RH --> CENTRAL
+  CENTRAL --> UI
+  CENTRAL --> APP
+  CENTRAL --> PRIVATE
+  CENTRAL --> MEDIA
+  CENTRAL --> LOGCAT
+  PRIVATE -->|stable completed byte prefix| SHARE[Share and diagnostics]
+  PRIVATE -->|same filtered events and encoder| MEDIA
+  UI --> STATE[UI row snapshot]
+  STATE --> VIEW[ViewModel and terminal renderer]
+  RUN -->|RunReport remains authority| STATE
 ~~~
 
-~~~mermaid
-classDiagram
-  class LogConnector {
-    <<interface>>
-    +collect(emit LogDraft) LogConnectorEnd
-    +close()
-  }
-  class LogConnectorEnd {
-    <<sealed>>
-    Drained
-    Incomplete(reason)
-  }
-  class KotlinLogConnector {
-    -Channel~LogDraft~ input
-    +emit(LogDraft)
-    +finishInput()
-    +finishInputIncomplete(reason)
-  }
-  class FdLogConnector {
-    -InputStream readEnd
-    +collect(emit) LogConnectorEnd
-  }
-  class RunHostLogConnector {
-    -Channel~Event~ events
-    -RunHostLogCursor cursor
-    +receive(RunHostLogRecord)
-    +receiveTerminal(snapshot)
-    +finishIncomplete(reason)
-  }
-  class LogHub {
-    -Channel raw
-    -Channel processed
-    +StateFlow state
-    +start(context, request, storageSinks) token
-    +append(token, LogDraft)
-    +finish(token, phase, report, summaries)
-    +filePrefix()
-    +clearTerminal()
-  }
-  class LogDocumentFormatter {
-    +formatHeader(identity)
-    +formatRecord(record, config)
-    +formatTrailer(phase)
-  }
-  class LogSinkBinding {
-    +LogSinkRole role
-    +LogSink sink
-  }
-  class LogRowsSnapshot {
-    +Long token
-    +Long revision
-    +Int size
-    +get(index) LogRecord
-  }
-  class AndroidLogSinkFactory {
-    +create(request, onFailure) List~LogSinkBinding~
-    -PrivateFileSink
-    -MediaStoreSink
-  }
-  class RunSessionCoordinator {
-    +start(command)
-    +abort()
-    -activeExecution Job
-    -accepted lease finalizer
-  }
-  class AndroidRunHostDispatchAdapter {
-    +prepare(descriptor, target, cutoff)
-    +dispatch(emit LogDraft)
-  }
-  class AndroidRunPresentationAdapter {
-    +shareTerminal(title)
-  }
-  LogConnector <|.. KotlinLogConnector
-  LogConnector <|.. FdLogConnector
-  LogConnector <|.. RunHostLogConnector
-  LogConnector --> LogConnectorEnd
-  LogHub --> LogDocumentFormatter : sole row encoder
-  LogHub --> LogSinkBinding : one run-owned list
-  LogHub --> LogRowsSnapshot : publishes UI prefix
-  RunSessionCoordinator --> AndroidLogSinkFactory : create unopened storage sinks through LogSinkProvider
-  RunSessionCoordinator --> AndroidRunHostDispatchAdapter : prepared single-owner dispatch lease
-  RunSessionCoordinator --> LogHub : log session token and read-only projection
-  AndroidRunHostDispatchAdapter --> RunHostLogConnector : one per App or Shizuku request
-  AndroidRunHostDispatchAdapter --> LogHub : emit accepted drafts
-  RunSessionCoordinator --> RunDispatchLease : job, cancellation and close-once finalizer
-  AndroidRunPresentationAdapter --> LogHub : copy exact private-file prefix
-  AndroidLogSinkFactory --> LogSinkBinding : private and optional MediaStore
-  LogSinkBinding --> LogSink
-~~~
+Share/prefix and sink lifecycle:
 
 ~~~mermaid
 sequenceDiagram
-  participant UI as Run UI
-  participant A as RunSessionCoordinator
-  participant C as AndroidLogSinkFactory
-  participant H as LogHub
-  participant DA as AndroidRunHostDispatchAdapter
-  participant S as AndroidRunPresentationAdapter
-  participant RC as RunHostLogConnector
-  participant CL as App or Shizuku client
-  participant RH as RunHost
-  participant KC as RunHost source collector
-  participant P as raw processor
-  participant D as processed dispatcher
-  participant F as private-file worker
-  participant M as optional MediaStore worker
-  participant V as UI sink
-  UI->>A: start selected backend after immutable target and input cutoffs
-  A->>A: reserve one execution slot before async preparation
-  A->>DA: prepare typed request lease
-  DA-->>A: lease with fixed App or Shizuku target
-  A->>C: create frozen request's unopened storage sinks
-  C-->>A: private-file and optional MediaStore bindings
-  A->>H: open log session with frozen context, request and sinks
-  H-->>A: log token (not execution admission)
-  A->>A: launch job; retain lease finalizer and cancel handle
-  H->>P: raw Start then initial Info
-  A->>DA: dispatch lease with token-scoped LogDraft ingress
-  DA->>RC: create for exact run identity
-  DA->>DA: collect connector into LogDraft ingress
-  DA->>CL: run(request, RC)
-  CL->>RH: setCallback + prepare + start
-  RH->>KC: create source before Flow
-  RH->>RH: start source collector before producer
-  loop each accepted RunHost source record
-    KC-->>RH: source draft FIFO
-    RH-->>CL: onLog with source-private sequence
-    CL->>RC: receive(record), validate identity/sequence/line
-    RC-->>DA: validated LogDraft
-    DA-->>H: token-scoped append
-    H->>P: raw Record in acceptance order
-    P->>P: threshold, commitId, elapsed, encode once
-    P->>D: processed Entry
-    D-->>V: role-list tryEmit same event
-    D-->>F: role-list tryEmit same event
-    D-->>M: role-list tryEmit same event if enabled
-  end
-  RH->>KC: Flow stopped, send terminal sequence marker
-  RH-->>DA: drain then Drained/Incomplete
-  DA->>RC: close after collect
-  RH-->>CL: immutable terminal snapshot plus callback marker
-  CL->>RC: receiveTerminal(final sequence, dropped count)
-  CL->>CL: one completion deadline waits snapshot + marker + connector end
-  alt contiguous marker and no drops
-    DA-->>A: source drained after accepted FIFO
-  else gap, duplicate, peer death, timeout, or source failure
-    DA-->>H: ordinary Warn draft for incomplete accepted prefix
-    DA-->>A: source incomplete; typed result unchanged
-  end
-  CL-->>DA: typed RunReport outcome
-  DA-->>A: normalized execution result after source close
-  A->>H: finish with typed projection and ordinary report drafts
-  H->>P: report rows under same threshold, then End
-  P->>D: ordered processed rows and End
-  D-->>V: nonblocking enqueue
-  D-->>F: nonblocking enqueue
-  D-->>M: nonblocking enqueue
-  H-->>UI: read-only phase/report projection
-  A->>A: close lease once and release execution slot without sink wait
-  opt active manual share or diagnostic
-    S->>H: filePrefix()
-    H->>P: raw FileBarrier
-    P->>D: processed FileBarrier
-    D-->>F: enqueue barrier
-    F->>F: flush preceding rows once
-    F-->>S: stable path and exact byte length
-    S->>S: copy only that prefix
-  end
+  participant R as RunSessionCoordinator
+  participant H as RunLoggingSessionHandle
+  participant L as Log4j2 Context
+  participant P as Run-private worker
+  participant M as MediaStore worker
+  participant S as Share/diagnostic caller
+  R->>H: open accepted run with frozen output policy
+  H->>L: Start marker with run identity
+  R->>L: execution and accepted RunHost events under ThreadContext
+  L-->>P: same run-filtered events
+  L-->>M: same run-filtered events
+  R->>H: close after typed terminal / lease finalizer
+  H->>L: ordered End marker
+  P->>P: flush, close, publish stable length
+  M->>M: independently close and finalize URI
+  S->>H: request private prefix barrier
+  H->>L: ordered prefix barrier
+  L-->>P: barrier after preceding events
+  P-->>S: file and fixed completed byte length
+  S->>S: copy exactly that prefix outside execution ownership
 ~~~
 
-Connector lifecycle：
+RunHost source ordering remains source-owned:
 
 ~~~mermaid
 stateDiagram-v2
-  [*] --> Attached: transport adapter creates source connector
-  Attached --> Collecting: source owner starts collection
-  Collecting --> WaitingForEnd: source FIFO temporarily empty
-  WaitingForEnd --> Collecting: producer accepts another draft
-  Collecting --> Draining: producer stopped and write side closed or marker queued
-  WaitingForEnd --> Draining: EOF or marker becomes observable
-  Draining --> Drained: complete FIFO plus valid terminal evidence
-  Draining --> Incomplete: gap, malformed tail, peer death, read error, or missing marker
-  Collecting --> Incomplete: run abort closes reader then cancels collector
-  Drained --> Closed: source owner closes reader or transport resource
-  Incomplete --> Closed: accepted prefix retained; ordinary Warn only
+  [*] --> Collecting: callback or FD source starts
+  Collecting --> Draining: final marker or transport termination
+  Draining --> Drained: accepted prefix complete
+  Draining --> Incomplete: gap, malformed record, or peer death
+  Drained --> Closed: source owner closes reader/transport
+  Incomplete --> Closed: preserve accepted prefix and report ordinary Warn
   Closed --> [*]
 ~~~
-
-Sink worker lifecycle：
-
-~~~mermaid
-stateDiagram-v2
-  [*] --> Created: accepted run creates handles
-  Created --> Opening: worker starts
-  Opening --> Writing: private file or MediaStore output opened
-  Opening --> Failed: open failure
-  Writing --> Writing: buffered Entry
-  Writing --> Writing: FileBarrier flush and prefix completion
-  Writing --> Closing: End writes session/end and flushes
-  Writing --> Failed: write or flush failure
-  Closing --> Closed: close success
-  Closing --> Failed: close failure
-  Failed --> Closed: fail pending barriers and release owned stream
-  Closed --> [*]
-~~~
-
-`RunSessionCoordinator`仍是typed terminal、`RunReport`与产品成功的唯一执行authority；其九条展示摘要只是Kotlin/Info raw records，Warn或Error阈值会在UI、private-file、MediaStore和manual/diagnostic日志中共同过滤它们。LogHub只接收执行owner给出的phase/report投影与摘要，不判断结果，不等待source或sink。transport source不完整只产生一条普通Warn，不改变typed结果。UI sink维护完整本次run的append-only数组，发布固定prefix的`LogRowsSnapshot`；ViewModel不对历史全量`map`，两个renderer只按可见index读取，更不会按`sourceElapsedMs`排序。`UiClear`只替换UI backing list，不删除private-file或MediaStore内容。private-file始终启用，活动期barrier完成精确已flush前缀，terminal后由发起分享/诊断的协程等待file worker结束；processor、dispatcher和执行owner都不等待sink I/O。`GLLOG2`只有header、meta、entry、session、end物理行，没有隐藏typed report trailer。
-
-<a id="run-view-r5"></a>
 
 ### 11.15 2026-11-05：R5-S1 common product host closure（common spine retained；generic carrier declaration retired）
 

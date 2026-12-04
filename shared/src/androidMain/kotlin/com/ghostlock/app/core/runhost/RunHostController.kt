@@ -6,7 +6,6 @@ import com.ghostlock.app.core.flow.FlowReportContext
 import com.ghostlock.app.core.flow.FlowTerminalClaim
 import com.ghostlock.app.core.flow.PublishedFlowArtifact
 import com.ghostlock.app.core.flow.completeFailure
-import com.ghostlock.app.core.log.KotlinLogConnector
 import com.ghostlock.app.core.rootscript.RootScriptArtifact
 import com.ghostlock.app.domain.backend.AbortPolicy
 import com.ghostlock.app.domain.run.DiagnosticOutcome
@@ -344,7 +343,7 @@ internal class RunHostController(
     /** Runs one Flow, drains its source, commits terminal facts, then notifies outside the mutex. */
     private suspend fun runPrepared(current: RunHostPreparedCandidate) {
         var report: RunReport? = null
-        val source = KotlinLogConnector()
+        val source = RunHostLogSource()
         val terminalClaimed = AtomicBoolean(false)
         val terminalCancelled = AtomicBoolean(false)
         try {

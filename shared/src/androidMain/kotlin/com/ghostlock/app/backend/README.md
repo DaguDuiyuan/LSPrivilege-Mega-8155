@@ -55,7 +55,7 @@ main process不加载插件DEX、JNA或native DSO。RunHost不读取catalog、AP
 
 `RunReport`是结果authority。产品成功只允许`runCapability=PRODUCT_ROOT`且`terminal=SUCCESS`；Diagnose即使得到`diagnosticOutcome=PASS`与`DIAGNOSTIC_COMPLETE`，`isProductSuccess`仍为false。raw uid 0、process exit 0、stdout、callback、单项primitive或日志都不能升级产品成功。
 
-插件只通过窄`DiagnosticRunContext`发送Kotlin日志；Native/Shell pipe由Diagnose package消费并转换为shared API facts。Host的`KotlinLogConnector`、callback connector与application `LogHub`仍负责全局日志提交和sink fan-out。日志是diagnostic sink，不是result authority。
+Diagnose 的 Native/Shell pipe仍由 package 自身消费并转换为 shared API facts；Host 控制的 RunHost 日志通过原生 Log4j2 Logger进入 App 配置的 Context，再由独立产品输出展示或保存。日志是 diagnostic sink，不是 result authority。
 
 ## 5. 资源与终结
 

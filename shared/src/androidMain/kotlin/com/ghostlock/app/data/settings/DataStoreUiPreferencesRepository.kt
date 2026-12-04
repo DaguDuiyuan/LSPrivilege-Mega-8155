@@ -1,7 +1,7 @@
 package com.ghostlock.app.data.settings
 
 import android.content.Context
-import android.util.Log
+import com.ghostlock.logging.runtime.Log4jRuntime
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -52,7 +52,8 @@ class DataStoreUiPreferencesRepository constructor(
                 dataStore = DataStoreFactory.create(
                     serializer = serializer,
                     corruptionHandler = ReplaceFileCorruptionHandler { problem ->
-                        Log.e(TAG, "ui preferences were corrupt; replacing with defaults", problem)
+                        Log4jRuntime.getLogger("ghostlock.settings.ui-preferences")
+                            .error("ui preferences were corrupt; replacing with defaults", problem)
                         defaultValue
                     },
                     scope = scope,

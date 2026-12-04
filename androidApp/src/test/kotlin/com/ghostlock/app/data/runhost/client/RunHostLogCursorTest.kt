@@ -1,9 +1,6 @@
 package com.ghostlock.app.data.runhost.client
 
 import com.ghostlock.app.core.runhost.RunHostIdentity
-import com.ghostlock.app.core.runhost.isValidRunHostLogDraft
-import com.ghostlock.app.core.runhost.isValidRunHostLogMessage
-import com.ghostlock.app.core.runhost.reserveRunHostLogSequence
 import com.ghostlock.app.domain.run.LogDraft
 import com.ghostlock.app.domain.run.LogLevel
 import com.ghostlock.app.domain.run.LogOrigin
@@ -17,46 +14,6 @@ import org.junit.Test
 
 /** Source-local log validation and sequence cases for the RunHost callback adapter. */
 class RunHostLogCursorTest {
-    /** Log drafts accept printable ASCII and approved foreground/reset SGR only. */
-    @Test
-    fun logDraftGrammarIsStrict() {
-        assertTrue(
-            LogDraft(
-                origin = LogOrigin.Kotlin,
-                level = LogLevel.Info,
-                message = "probe:\u001B[32mPASS\u001B[0m",
-            ).isValidRunHostLogDraft(),
-        )
-        assertFalse(
-            LogDraft(
-                origin = LogOrigin.Native,
-                level = LogLevel.Warn,
-                message = "line-one\nline-two",
-            ).isValidRunHostLogDraft(),
-        )
-        assertFalse(
-            LogDraft(
-                origin = LogOrigin.Shell,
-                level = LogLevel.Error,
-                message = "unsupported:\u001B[1mstyle",
-            ).isValidRunHostLogDraft(),
-        )
-        assertFalse(isValidRunHostLogMessage("诊断"))
-    }
-
-    /** Source sequence has no cumulative count cap and fails only at Long exhaustion. */
-    @Test
-    fun logSequenceSupportsVolumeAndRejectsOverflow() {
-        val counter = AtomicLong(0L)
-        repeat(16_384) { index ->
-            assertEquals(index.toLong() + 1L, reserveRunHostLogSequence(counter))
-        }
-        assertEquals(16_385L, reserveRunHostLogSequence(counter))
-        counter.set(Long.MAX_VALUE - 1L)
-        assertEquals(Long.MAX_VALUE, reserveRunHostLogSequence(counter))
-        assertNull(reserveRunHostLogSequence(counter))
-    }
-
     /** Callback sequence validates one RunHost source and leaves source time as unordered metadata. */
     @Test
     fun cursorKeepsSourceSequencePrivateToDeliveryValidation() {

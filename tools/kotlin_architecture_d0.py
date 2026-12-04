@@ -665,7 +665,7 @@ RUNHOST_OWNER_FILE_MOVES = {
     "app/src/androidTest/kotlin/com/ghostlock/app/backend/transport/RunHostCancellationTest.kt":
         "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostCancellationTest.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/backend/transport/RunHostHostDeathTest.kt":
-        "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt",
+        "app/src/test/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/backend/transport/RunHostLifecycleTest.kt":
         "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostLifecycleTest.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/backend/transport/RunHostTestFixtures.kt":
@@ -852,7 +852,7 @@ BXP3_B1_BATCH = "P-BACKEND-X-002/BXP3-B1"
 
 BXP3_B1_FILE_MOVES = {
     "app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt":
-        "plugin/packages/diagnose/src/test/kotlin/com/ghostlock/plugin/diagnose/DiagnoseRunTest.kt",
+        "bundled-plugins/diagnose/src/test/kotlin/com/ghostlock/plugin/diagnose/DiagnoseRunTest.kt",
     "app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendDefinitionTest.kt":
         "app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt",
 }
@@ -952,7 +952,7 @@ BXP3_B1_MODIFY_TARGETS = {
     "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostTestFixtures.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/AppRunHostSmokeTest.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/ShizukuRunHostSmokeTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt",
+    "app/src/test/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/ui/backend/BackendUiTest.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt",
 }
@@ -1370,7 +1370,7 @@ def component_rows(repo: Path) -> list[dict[str, object]]:
     files = sorted(set(files))
     rows: list[dict[str, object]] = []
     for path in files:
-        rel = relative(path, repo)
+        rel = architecture_logical_path(path, repo)
         text = path.read_text(encoding="utf-8")
         package_match = re.search(r"(?m)^\s*package\s+([\w.]+)", text)
         package = package_match.group(1) if package_match else ""
@@ -1572,30 +1572,46 @@ def kotlin_source_paths(repo: Path) -> list[Path]:
 def architecture_logical_path(path: Path, repo: Path) -> str:
     """Map physical Android sources into the stable logical namespace used by boundary rules."""
     rel = relative(path, repo)
-    for root in ("shared/src/androidMain/kotlin/", "androidApp/src/main/kotlin/"):
-        if rel.startswith(root):
-            return "app/src/main/kotlin/" + rel.removeprefix(root)
+    for physical_root, logical_root in (
+        ("shared/src/androidMain/kotlin/", "app/src/main/kotlin/"),
+        ("androidApp/src/main/kotlin/", "app/src/main/kotlin/"),
+        ("shared/src/androidHostTest/kotlin/", "app/src/test/kotlin/"),
+        ("androidApp/src/test/", "app/src/test/"),
+        ("shared/src/androidDeviceTest/kotlin/", "app/src/androidTest/kotlin/"),
+        ("androidApp/src/androidTest/", "app/src/androidTest/"),
+    ):
+        if rel.startswith(physical_root):
+            return logical_root + rel.removeprefix(physical_root)
     return rel
 
 
 def android_source_path(repo: Path, logical_path: str) -> Path:
-    """Resolve one Android Kotlin guard key to its current physical module owner."""
-    prefix = "app/src/main/kotlin/"
-    if logical_path.startswith(prefix):
-        suffix = logical_path.removeprefix(prefix)
-        for root in ("shared/src/androidMain/kotlin", "androidApp/src/main/kotlin"):
-            candidate = repo / root / suffix
-            if candidate.is_file():
-                return candidate
-    for old_root, current_root in (
-        ("app/src/test/", "androidApp/src/test/"),
-        ("app/src/androidTest/", "androidApp/src/androidTest/"),
-        ("app/src/test/resources/", "androidApp/src/test/resources/"),
+    """Resolve one stable Android ledger path to its current physical owner."""
+    for logical_root, physical_roots in (
+        ("app/src/main/kotlin/", ("shared/src/androidMain/kotlin", "androidApp/src/main/kotlin")),
+        ("app/src/main/res/", ("shared/src/androidMain/res", "androidApp/src/main/res")),
+        ("app/src/main/aidl/", ("androidApp/src/main/aidl",)),
+    ):
+        if logical_path.startswith(logical_root):
+            suffix = logical_path.removeprefix(logical_root)
+            for root in physical_roots:
+                candidate = repo / root / suffix
+                if candidate.is_file():
+                    return candidate
+    if logical_path == "app/src/main/AndroidManifest.xml":
+        candidate = repo / "androidApp/src/main/AndroidManifest.xml"
+        if candidate.is_file():
+            return candidate
+    for old_root, current_roots in (
+        ("app/src/test/", ("shared/src/androidHostTest", "androidApp/src/test")),
+        ("app/src/androidTest/", ("shared/src/androidDeviceTest", "androidApp/src/androidTest")),
+        ("app/src/test/resources/", ("androidApp/src/test/resources",)),
     ):
         if logical_path.startswith(old_root):
-            candidate = repo / current_root / logical_path.removeprefix(old_root)
-            if candidate.is_file():
-                return candidate
+            for current_root in current_roots if isinstance(current_roots, tuple) else (current_roots,):
+                candidate = repo / current_root / logical_path.removeprefix(old_root)
+                if candidate.is_file():
+                    return candidate
     return repo / logical_path
 
 
@@ -1645,6 +1661,7 @@ def architecture_violations(repo: Path) -> list[str]:
 
     for path in kotlin_source_paths(repo):
         rel = architecture_logical_path(path, repo)
+        physical_rel = relative(path, repo)
         if not rel.startswith(source_prefix):
             continue
         layer = rel.removeprefix(source_prefix).split("/", 1)[0]
@@ -2198,6 +2215,7 @@ def architecture_violations(repo: Path) -> list[str]:
     runhost_paths = {
         "controller": "shared/src/androidMain/kotlin/com/ghostlock/app/core/runhost/RunHostController.kt",
         "preparation": "shared/src/androidMain/kotlin/com/ghostlock/app/data/runhost/host/AndroidRunHostPreparationAdapter.kt",
+        "session": "shared/src/androidMain/kotlin/com/ghostlock/app/data/runhost/RunHostSession.kt",
         "endpoint": "androidApp/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpoint.kt",
         "app_entry": "androidApp/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt",
         "shizuku_entry": "androidApp/src/main/kotlin/com/ghostlock/app/runhost/shizukushell/ShizukuShellRunHostService.kt",
@@ -2275,6 +2293,13 @@ def architecture_violations(repo: Path) -> list[str]:
                 f"runhost-owner-boundary|{runhost_paths['preparation']}:{line}|{token}"
             )
 
+    session_text = runhost_texts.get("session", "")
+    require_exact("session", r"RunHostController\s*\(\s*\)", 1, "session-controller-owner")
+    require_exact("session", r"AndroidRunHostPreparationAdapter\s*\(", 1, "session-preparation-owner")
+    require_exact("session", r"contextProvider\s*\(\s*\)\s*\?\.let", 1, "live-context-provider")
+    require_exact("session", r"fun\s+forApp\s*\(", 1, "app-role-factory")
+    require_exact("session", r"fun\s+forShizukuShell\s*\(", 1, "shell-role-factory")
+
     endpoint_text = runhost_texts.get("endpoint", "")
     for required, pattern in (
         ("request-parcel-budget", r"\brequest\.parcelDataSize\s*\(\s*\)"),
@@ -2303,13 +2328,8 @@ def architecture_violations(repo: Path) -> list[str]:
     for owner in ("app_entry", "shizuku_entry"):
         entry_text = runhost_texts.get(owner, "")
         require_exact(owner, r"\bBackendRegistry\b", 0, "retired-static-registry")
-        require_exact(owner, r"\bRunHostController\s*\(\s*\)", 1, "controller-composition")
-        require_exact(
-            owner,
-            r"\bAndroidRunHostPreparationAdapter\s*\(",
-            1,
-            "preparation-composition",
-        )
+        factory = "forApp" if owner == "app_entry" else "forShizukuShell"
+        require_exact(owner, rf"\bRunHostSession\.{factory}\s*\{{", 1, "session-composition")
         require_exact(owner, r"\bRunHostBinderEndpoint\s*\(", 1, "endpoint-composition")
         for method in business_methods:
             require_exact(owner, rf"\bendpoint\s*\.\s*{method}\s*\(", 1, f"delegate-{method}")
@@ -2325,7 +2345,7 @@ def architecture_violations(repo: Path) -> list[str]:
             )
         require_exact(
             owner,
-            r"\bcontroller\s*\.\s*frameworkDestroyAuthorized\s*\(\s*\)",
+            r"\bsession\s*\.\s*frameworkDestroyAuthorized\s*\(\s*\)",
             1,
             "entry-local-destroy-gate",
         )
@@ -2340,7 +2360,7 @@ def architecture_violations(repo: Path) -> list[str]:
     require_exact("app_entry", r"\bIBinder\s*\.\s*DeathRecipient\s*\(", 1, "app-callback-death")
     require_exact("shizuku_entry", r"\bSystem\s*\.\s*exit\s*\(\s*0\s*\)", 1, "shizuku-exit")
     require_exact("shizuku_entry", r"@Volatile", 1, "live-context-volatility")
-    if "context?.let" not in runhost_texts.get("shizuku_entry", ""):
+    if "context }" not in runhost_texts.get("shizuku_entry", ""):
         violations.append(
             f"runhost-owner-boundary|{runhost_paths['shizuku_entry']}:1|missing-live-context-read"
         )
@@ -2425,6 +2445,8 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
     paths = kotlin_source_paths(repo)
     paths += sorted((repo / "androidApp/src/test/kotlin").rglob("*.kt"))
     paths += sorted((repo / "androidApp/src/androidTest/kotlin").rglob("*.kt"))
+    paths += sorted((repo / "shared/src/androidHostTest/kotlin").rglob("*.kt"))
+    paths += sorted((repo / "shared/src/androidDeviceTest/kotlin").rglob("*.kt"))
     paths += sorted((repo / "androidApp/src/test/resources/architecture").glob("*"))
     paths += [
         android_source_path(repo, rel)
@@ -2652,7 +2674,7 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             batch = "D3"
             evidence = "ksu-symbol-ledger"
         rows.append({
-            "path": physical_rel,
+            "path": rel,
             "symbol_resource": "file",
             "current_owner": owner_for(path, text),
             "action": action,
@@ -3150,7 +3172,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
         keys = [row["path"] for row in rows]
         if len(keys) != len(set(keys)):
             raise ValueError("duplicate file-action path")
-        current = {relative(path, repo) for path in kotlin_source_paths(repo)}
+        current = {architecture_logical_path(path, repo) for path in kotlin_source_paths(repo)}
         covered = {row["path"] for row in rows if row["source_state"] == "PRESENT" and row["path"].endswith(".kt")}
         unclassified = current - covered
         if unclassified:
@@ -3159,9 +3181,9 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
         for source, target in BXP3_B1_FILE_MOVES.items():
             source_row = by_path.get(source)
             target_row = by_path.get(target)
-            if (repo / source).exists():
+            if android_source_path(repo, source).exists():
                 raise ValueError("stale BXP3-B1 move source: " + source)
-            if not (repo / target).is_file():
+            if not android_source_path(repo, target).is_file():
                 raise ValueError("missing BXP3-B1 move target: " + target)
             if (
                 source_row is None
@@ -3180,7 +3202,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 raise ValueError("invalid BXP3-B1 move target row: " + target)
         for deleted in BXP3_B1_FILE_DELETES:
             deleted_row = by_path.get(deleted)
-            if (repo / deleted).exists():
+            if android_source_path(repo, deleted).exists():
                 raise ValueError("stale BXP3-B1 static backend owner: " + deleted)
             if (
                 deleted_row is None
@@ -3192,7 +3214,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 raise ValueError("invalid BXP3-B1 delete row: " + deleted)
         for added in BXP3_B1_ADD_TARGETS:
             added_row = by_path.get(added)
-            if not (repo / added).is_file():
+            if not android_source_path(repo, added).is_file():
                 raise ValueError("missing BXP3-B1 added target: " + added)
             if (
                 added_row is None
@@ -3203,7 +3225,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 raise ValueError("invalid BXP3-B1 added row: " + added)
         for modified in BXP3_B1_MODIFY_TARGETS:
             modified_row = by_path.get(modified)
-            if not (repo / modified).is_file():
+            if not android_source_path(repo, modified).is_file():
                 raise ValueError("missing BXP3-B1 modified target: " + modified)
             if (
                 modified_row is None
@@ -3215,7 +3237,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
         for source, target in RUN_CORE_FILE_MOVES.items():
             source_row = by_path.get(source)
             target_row = by_path.get(target)
-            if (repo / source).exists():
+            if android_source_path(repo, source).exists():
                 raise ValueError("stale run core move source: " + source)
             if (
                 source_row is None
@@ -3234,7 +3256,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 raise ValueError("invalid run core move target row: " + target)
         for deleted in RUN_CORE_FILE_DELETES - BXP3_B1_SUPERSEDED_PATHS:
             deleted_row = by_path.get(deleted)
-            if (repo / deleted).exists():
+            if android_source_path(repo, deleted).exists():
                 raise ValueError("stale run core deleted owner: " + deleted)
             if (
                 deleted_row is None

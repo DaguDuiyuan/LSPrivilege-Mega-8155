@@ -24,7 +24,7 @@ app/src/androidTest/kotlin/com/ghostlock/app/data/run/RunCoordinatorMediaStoreIn
 app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/AppRunHostSmokeTest.kt	file	com.ghostlock.app.data.runhost	modify-in-place	app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/AppRunHostSmokeTest.kt	P-BACKEND-X-002/BXP3-B1	builtin-plugin-integration-boundary	PRESENT
 app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/PluginRunHostProcessLifecycleTest.kt	file	com.ghostlock.app.data.runhost	added-approved	app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/PluginRunHostProcessLifecycleTest.kt	P-BACKEND-X-002/BXP3-B1	builtin-plugin-target	PRESENT
 app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostCancellationTest.kt	file	com.ghostlock.app.data.runhost	move-target-1to1	app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostCancellationTest.kt	P-RUN-X-001/批次02	runhost-owner-target	PRESENT
-app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt	file	com.ghostlock.app.data.runhost	modify-in-place	app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt	P-BACKEND-X-002/BXP3-B1	builtin-plugin-integration-boundary	PRESENT
+app/src/test/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt	file	com.ghostlock.app.data.runhost	modify-in-place	app/src/test/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt	P-BACKEND-X-002/BXP3-B1	builtin-plugin-integration-boundary	PRESENT
 app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostLifecycleTest.kt	file	com.ghostlock.app.data.runhost	move-target-1to1	app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostLifecycleTest.kt	P-RUN-X-001/批次02	runhost-owner-target	PRESENT
 app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostTestFixtures.kt	file	com.ghostlock.app.data.runhost	modify-in-place	app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostTestFixtures.kt	P-BACKEND-X-002/BXP3-B1	builtin-plugin-integration-boundary	PRESENT
 app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/ShizukuRunHostSmokeTest.kt	file	com.ghostlock.app.data.runhost	modify-in-place	app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/ShizukuRunHostSmokeTest.kt	P-BACKEND-X-002/BXP3-B1	builtin-plugin-integration-boundary	PRESENT
@@ -53,6 +53,7 @@ app/src/main/aidl/com/ghostlock/app/ui/IKsuInterface.aidl	file	ABSENT	delete	ABS
 app/src/main/kotlin/com/ghostlock/app/AppContainer.kt	file	com.ghostlock.app	modify-in-place	app/src/main/kotlin/com/ghostlock/app/AppContainer.kt	P-BACKEND-X-002/BXP3-B1	builtin-plugin-integration-boundary	PRESENT
 app/src/main/kotlin/com/ghostlock/app/AppViewModelFactory.kt	file	com.ghostlock.app	modify-in-place	app/src/main/kotlin/com/ghostlock/app/AppViewModelFactory.kt	P-BACKEND-CORE-001/批次01	approved-backend-core-boundary	PRESENT
 app/src/main/kotlin/com/ghostlock/app/GhostLockApp.kt	file	com.ghostlock.app	modify-in-place	app/src/main/kotlin/com/ghostlock/app/GhostLockApp.kt	P-SETTINGS-IO-001/批次01	typed-datastore-integration	PRESENT
+app/src/main/kotlin/com/ghostlock/app/UiCompositionOwner.kt	file	com.ghostlock.app	freeze	app/src/main/kotlin/com/ghostlock/app/UiCompositionOwner.kt	FROZEN	existing-unlisted-path	PRESENT
 app/src/main/kotlin/com/ghostlock/app/backend/backends/cve43284glued/AndroidIpSecRuntime.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT
 app/src/main/kotlin/com/ghostlock/app/backend/backends/cve43284glued/BackendCve43284Glued.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT
 app/src/main/kotlin/com/ghostlock/app/backend/backends/cve43284glued/Flow43284GluedEntry.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT
@@ -305,7 +306,9 @@ app/src/main/kotlin/com/ghostlock/app/shizuku/host/ShizukuBackendHost.kt	file	AB
 app/src/main/kotlin/com/ghostlock/app/ui/BuildConfig.kt	file	ABSENT	delete	ABSENT	D1e	deleted-manager-closure	ABSENT
 app/src/main/kotlin/com/ghostlock/app/ui/KsuApp.kt	file	ABSENT	delete	ABSENT	D3b	deleted-manager-closure	ABSENT
 app/src/main/kotlin/com/ghostlock/app/ui/KsuService.kt	file	ABSENT	delete	ABSENT	D3b	deleted-manager-closure	ABSENT
+app/src/main/kotlin/com/ghostlock/app/ui/LocalAppBuildInfo.kt	file	com.ghostlock.app.ui	freeze	app/src/main/kotlin/com/ghostlock/app/ui/LocalAppBuildInfo.kt	FROZEN	existing-unlisted-path	PRESENT
 app/src/main/kotlin/com/ghostlock/app/ui/MainActivity.kt	file	com.ghostlock.app.ui	modify-in-place	app/src/main/kotlin/com/ghostlock/app/ui/MainActivity.kt	P-SETTINGS-IO-001/批次01	typed-datastore-integration	PRESENT
+app/src/main/kotlin/com/ghostlock/app/ui/MainScreen.kt	file	com.ghostlock.app.ui	freeze	app/src/main/kotlin/com/ghostlock/app/ui/MainScreen.kt	FROZEN	existing-unlisted-path	PRESENT
 app/src/main/kotlin/com/ghostlock/app/ui/Natives.kt	file	ABSENT	delete	ABSENT	D3b	deleted-manager-closure	ABSENT
 app/src/main/kotlin/com/ghostlock/app/ui/UiMode.kt	file	com.ghostlock.app.ui	freeze	app/src/main/kotlin/com/ghostlock/app/ui/UiMode.kt	FROZEN	existing-unlisted-path	PRESENT
 app/src/main/kotlin/com/ghostlock/app/ui/backend/Backend43284ConfigCard.kt	file	ABSENT	move-source-1to1	app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendToggleConfigCard.kt	D7.2	retired-d7-source	ABSENT
@@ -503,6 +506,8 @@ app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/FinishSettingsViewModel.kt	fi
 app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/HomeViewModel.kt	file	com.ghostlock.app.ui.viewmodel	modify-in-place	app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/HomeViewModel.kt	P-BACKEND-X-002/BXP3-B1	builtin-plugin-integration-boundary	PRESENT
 app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/MainActivityUiState.kt	file	com.ghostlock.app.ui.viewmodel	freeze	app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/MainActivityUiState.kt	FROZEN	existing-unlisted-path	PRESENT
 app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/MainActivityViewModel.kt	file	com.ghostlock.app.ui.viewmodel	modify-in-place	app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/MainActivityViewModel.kt	P-SETTINGS-IO-001/批次01	typed-datastore-integration	PRESENT
+app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/MainScreenUiState.kt	file	com.ghostlock.app.ui.viewmodel	freeze	app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/MainScreenUiState.kt	FROZEN	existing-unlisted-path	PRESENT
+app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/MainScreenViewModel.kt	file	com.ghostlock.app.ui.viewmodel	freeze	app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/MainScreenViewModel.kt	FROZEN	existing-unlisted-path	PRESENT
 app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/ModuleViewModel.kt	file	ABSENT	delete	ABSENT	D3b	deleted-manager-closure	ABSENT
 app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/PathViewModel.kt	file	com.ghostlock.app.ui.viewmodel	modify-in-place	app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/PathViewModel.kt	P-BACKEND-X-002/BXP3-B1	builtin-plugin-integration-boundary	PRESENT
 app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/PayloadViewModel.kt	file	com.ghostlock.app.ui.viewmodel	modify-in-place	app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/PayloadViewModel.kt	P-SETTINGS-IO-001/批次01	typed-datastore-integration	PRESENT
@@ -513,6 +518,7 @@ app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/SettingsViewModel.kt	file	com
 app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/SulogViewModel.kt	file	ABSENT	delete	ABSENT	D3b	deleted-manager-closure	ABSENT
 app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/SuperUserViewModel.kt	file	ABSENT	delete	ABSENT	D3b	deleted-manager-closure	ABSENT
 app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/TemplateViewModel.kt	file	ABSENT	delete	ABSENT	D3b	deleted-manager-closure	ABSENT
+app/src/main/kotlin/com/ghostlock/plugin/host/v2/AndroidModuleClassLoaderFactory.kt	file	com.ghostlock.plugin.host.v2	freeze	app/src/main/kotlin/com/ghostlock/plugin/host/v2/AndroidModuleClassLoaderFactory.kt	FROZEN	existing-unlisted-path	PRESENT
 app/src/main/res/animator/anim_outline_horizontal.xml	file	/Users/nickji/Documents/Program/Analysis/ghostlock-app/app/src/main/res/animator	freeze	app/src/main/res/animator/anim_outline_horizontal.xml	FROZEN	existing-unlisted-path	PRESENT
 app/src/main/res/animator/anim_outline_vertical.xml	file	/Users/nickji/Documents/Program/Analysis/ghostlock-app/app/src/main/res/animator	freeze	app/src/main/res/animator/anim_outline_vertical.xml	FROZEN	existing-unlisted-path	PRESENT
 app/src/main/res/animator/anim_square_path.xml	file	/Users/nickji/Documents/Program/Analysis/ghostlock-app/app/src/main/res/animator	freeze	app/src/main/res/animator/anim_square_path.xml	FROZEN	existing-unlisted-path	PRESENT
@@ -542,7 +548,7 @@ app/src/test/kotlin/com/ghostlock/app/backend/backends/BackendConfigurationCommi
 app/src/test/kotlin/com/ghostlock/app/backend/backends/cve43284glued/IpSecCliArgumentsTest.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT
 app/src/test/kotlin/com/ghostlock/app/backend/backends/cve43499glued/Glued43499ExecParamsTest.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT
 app/src/test/kotlin/com/ghostlock/app/backend/backends/cve43499glued/Glued43499ProfileCodecMergeTest.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT
-app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt	file	ABSENT	move-source-1to1	plugin/packages/diagnose/src/test/kotlin/com/ghostlock/plugin/diagnose/DiagnoseRunTest.kt	P-BACKEND-X-002/BXP3-B1	retired-builtin-backend-owner	ABSENT
+app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt	file	ABSENT	move-source-1to1	bundled-plugins/diagnose/src/test/kotlin/com/ghostlock/plugin/diagnose/DiagnoseRunTest.kt	P-BACKEND-X-002/BXP3-B1	retired-builtin-backend-owner	ABSENT
 app/src/test/kotlin/com/ghostlock/app/backend/core/FlowEntryParamsTest.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT
 app/src/test/kotlin/com/ghostlock/app/backend/declarations/BackendRegistryInvariantsTest.kt	file	ABSENT	move-source-1to1	app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendDefinitionTest.kt	P-BACKEND-CORE-001/批次01	retired-backend-core-source	ABSENT
 app/src/test/kotlin/com/ghostlock/app/backend/declarations/FlowEntryRegistryAssemblyTest.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT
@@ -623,3 +629,5 @@ app/src/test/kotlin/com/ghostlock/app/ui/screen/run/AnsiRunLogTextTest.kt	file	c
 app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/HomeViewModelTest.kt	file	com.ghostlock.app.ui.viewmodel	added-approved	app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/HomeViewModelTest.kt	P-BACKEND-X-002/BXP3-B1	builtin-plugin-target	PRESENT
 app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/PathViewModelTest.kt	file	com.ghostlock.app.ui.viewmodel	added-approved	app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/PathViewModelTest.kt	P-BACKEND-X-002/BXP3-B1	builtin-plugin-target	PRESENT
 app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/PayloadViewModelPersistenceTest.kt	file	com.ghostlock.app.ui.viewmodel	added-approved	app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/PayloadViewModelPersistenceTest.kt	P-SETTINGS-IO-001/批次01	typed-datastore-target	PRESENT
+app/src/main/kotlin/com/ghostlock/app/data/runhost/OwnedRunHostRequestDescriptors.kt	file	com.ghostlock.app.data.runhost	added-approved	app/src/main/kotlin/com/ghostlock/app/data/runhost/OwnedRunHostRequestDescriptors.kt	gl-at4	shared-runhost-public-boundary	PRESENT
+app/src/main/kotlin/com/ghostlock/app/data/runhost/RunHostSession.kt	file	com.ghostlock.app.data.runhost	added-approved	app/src/main/kotlin/com/ghostlock/app/data/runhost/RunHostSession.kt	gl-at4	shared-runhost-public-boundary	PRESENT

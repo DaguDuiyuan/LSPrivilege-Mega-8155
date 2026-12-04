@@ -49,6 +49,7 @@ fun SendLogDialog(
     val scope = rememberCoroutineScope()
     val logSavedText = stringResource(R.string.log_saved)
     val sendLogText = stringResource(R.string.send_log)
+    val fileProviderAuthority = LocalAppBuildInfo.current.fileProviderAuthority
     val exportBugreportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/gzip")
     ) { uri: Uri? ->
@@ -121,7 +122,7 @@ fun SendLogDialog(
                         val uri: Uri =
                             FileProvider.getUriForFile(
                                 context,
-                                LocalAppBuildInfo.current.fileProviderAuthority,
+                                fileProviderAuthority,
                                 bugreport
                             )
 

@@ -17,7 +17,7 @@ import com.ghostlock.app.data.run.OpenedRunInputArtifact
 import com.ghostlock.app.data.runhost.plugin.LoadedPluginBackend
 import com.ghostlock.app.data.runhost.plugin.PluginLoadResult
 import com.ghostlock.app.data.runhost.plugin.PluginRunResourceOwner
-import com.ghostlock.app.data.runhost.wire.OwnedRunHostRequestDescriptors
+import com.ghostlock.app.data.runhost.OwnedRunHostRequestDescriptors
 import com.ghostlock.app.domain.backend.AbortPolicy
 import com.ghostlock.app.domain.backend.BackendDescriptor
 import com.ghostlock.app.domain.backend.BackendSelectionPolicy

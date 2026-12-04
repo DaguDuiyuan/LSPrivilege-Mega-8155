@@ -44,7 +44,7 @@ class ShizukuRunHostSmokeTest {
         } ?: false
         assumeTrue(shizukuReadinessDescription(), ready)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        RunHostTestFixture.create(context).use { fixture ->
+        RunHostRequestFixture.create(context).use { fixture ->
             val mapsEvidence = AtomicReference<RunHostMapsEvidence?>()
             val mapsFailure = AtomicReference<Throwable?>()
             val logs = mutableListOf<LogDraft>()

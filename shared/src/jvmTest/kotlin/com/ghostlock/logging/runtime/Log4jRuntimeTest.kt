@@ -263,8 +263,8 @@ class Log4jRuntimeTest {
 
     @Test
     fun `plugin SDK exposes only log4j API as its public logging dependency`() {
-        val apiSource = java.io.File("../plugin/api/src/main/kotlin/com/ghostlock/plugin/api/v2/PluginRuntimeContracts.kt")
-        val apiBuild = java.io.File("../plugin/api/build.gradle.kts").readText()
+        val apiSource = java.io.File("../plugin-devel/api/src/main/kotlin/com/ghostlock/plugin/api/v2/PluginRuntimeContracts.kt")
+        val apiBuild = java.io.File("../plugin-devel/api/build.gradle.kts").readText()
         assertTrue(apiSource.readText().contains("fun logger(name: String): Logger"))
         assertTrue(apiBuild.contains("api(\"org.apache.logging.log4j:log4j-api:2.26.1\")"))
         assertFalse(apiBuild.contains("log4j-core"))

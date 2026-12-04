@@ -7,7 +7,7 @@ import com.ghostlock.app.data.runhost.client.AppRunHostClient
 import com.ghostlock.app.core.runhost.RunHostIdentity
 import com.ghostlock.app.data.runhost.client.RunHostLogConnector
 import com.ghostlock.app.data.runhost.client.RunHostClientOutcome
-import com.ghostlock.app.data.runhost.RunHostTestFixture
+import com.ghostlock.app.data.runhost.RunHostRequestFixture
 import com.ghostlock.app.data.runhost.client.ShizukuRunHostClient
 import com.ghostlock.app.domain.run.DiagnosticOutcome
 import com.ghostlock.app.domain.run.LogConnectorEnd
@@ -35,7 +35,7 @@ class DiagnoseJnaSmokeTest {
     @Test
     fun appFlowHostRoundTrip() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        RunHostTestFixture.create(context).use { fixture ->
+        RunHostRequestFixture.create(context).use { fixture ->
             val logs = mutableListOf<LogDraft>()
             val connector = RunHostLogConnector(
                 RunHostIdentity(fixture.request.runId, fixture.request.generation),
@@ -52,7 +52,7 @@ class DiagnoseJnaSmokeTest {
     fun shizukuRoundTrip() = runBlocking {
         assumeTrue(shizukuReadinessDescription(), awaitShizukuReady())
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        RunHostTestFixture.create(context).use { fixture ->
+        RunHostRequestFixture.create(context).use { fixture ->
             val logs = mutableListOf<LogDraft>()
             val connector = RunHostLogConnector(
                 RunHostIdentity(fixture.request.runId, fixture.request.generation),

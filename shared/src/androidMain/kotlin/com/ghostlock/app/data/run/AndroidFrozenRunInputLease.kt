@@ -7,7 +7,7 @@ import android.system.OsConstants
 import com.ghostlock.app.domain.run.FrozenRunInput
 import com.ghostlock.app.domain.run.RunInputArtifact
 import com.ghostlock.app.domain.run.RunInputArtifactKind
-import com.ghostlock.app.data.plugin.PluginObjectPfdLease
+import com.ghostlock.app.data.plugin.PluginObjectArchiveLease
 import java.io.File
 import java.io.FileInputStream
 import java.nio.file.Files
@@ -110,7 +110,7 @@ data class OpenedRunInputSource(
 class AndroidFrozenRunInputLease constructor(
     val input: FrozenRunInput,
     sources: List<OpenedRunInputSource>,
-    private val pluginObject: PluginObjectPfdLease,
+    private val pluginObject: PluginObjectArchiveLease,
     private val pluginSourceToken: String,
 ) : AutoCloseable {
     private val lock = Any()

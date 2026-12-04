@@ -51,7 +51,7 @@ class PluginRunHostProcessLifecycleTest {
         )
         repeat(2) {
             val expectedPidIndex = pids.size
-            RunHostTestFixture.create(context).use { fixture ->
+            RunHostRequestFixture.create(context).use { fixture ->
                 val (outcome, logEnd) = withTimeout(30_000L) {
                     runApp(client, fixture.request)
                 }
@@ -75,7 +75,7 @@ class PluginRunHostProcessLifecycleTest {
                 afterBindBeforeCallback = { pids += appHostPid(context) },
             ),
         )
-        RunHostTestFixture.create(context).use { rejected ->
+        RunHostRequestFixture.create(context).use { rejected ->
             rejected.request.pluginContentSha256 = "0".repeat(64)
             val (outcome, logEnd) = withTimeout(30_000L) {
                 runApp(client, rejected.request)
@@ -85,7 +85,7 @@ class PluginRunHostProcessLifecycleTest {
         }
         assertEquals(1, pids.size)
         assertTrue(RunHostProcessMapsProbe.awaitAppProcessGone(pids.single()))
-        RunHostTestFixture.create(context).use { valid ->
+        RunHostRequestFixture.create(context).use { valid ->
             val (outcome, logEnd) = withTimeout(30_000L) {
                 runApp(client, valid.request)
             }
@@ -113,7 +113,7 @@ class PluginRunHostProcessLifecycleTest {
         )
         repeat(2) {
             val expectedPidIndex = pids.size
-            RunHostTestFixture.create(context).use { fixture ->
+            RunHostRequestFixture.create(context).use { fixture ->
                 val (outcome, logEnd) = withTimeout(30_000L) {
                     runShizuku(client, fixture.request)
                 }
@@ -140,7 +140,7 @@ class PluginRunHostProcessLifecycleTest {
                 },
             ),
         )
-        RunHostTestFixture.create(context).use { rejected ->
+        RunHostRequestFixture.create(context).use { rejected ->
             rejected.request.pluginContentSha256 = "0".repeat(64)
             val (outcome, logEnd) = withTimeout(30_000L) {
                 runShizuku(client, rejected.request)
@@ -150,7 +150,7 @@ class PluginRunHostProcessLifecycleTest {
         }
         assertEquals(1, pids.size)
         assertTrue(RunHostProcessMapsProbe.awaitShizukuProcessGone(pids.single()))
-        RunHostTestFixture.create(context).use { valid ->
+        RunHostRequestFixture.create(context).use { valid ->
             val (outcome, logEnd) = withTimeout(30_000L) {
                 runShizuku(client, valid.request)
             }
@@ -179,7 +179,7 @@ class PluginRunHostProcessLifecycleTest {
                 override fun close(host: IRunHost) = Unit
             },
         )
-        RunHostTestFixture.create(context).use { fixture ->
+        RunHostRequestFixture.create(context).use { fixture ->
             val (timedOut, firstEnd) = withTimeout(8_000L) {
                 runShizuku(client, fixture.request)
             }
@@ -220,7 +220,7 @@ class PluginRunHostProcessLifecycleTest {
             InstrumentationRegistry.getArguments().getString(KILL_MAIN_AFTER_BIND_ARGUMENT) == "true",
         )
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        RunHostTestFixture.create(context).use { fixture ->
+        RunHostRequestFixture.create(context).use { fixture ->
             val client = AppRunHostClient(
                 context,
                 RunHostClientTestLatches(
@@ -247,7 +247,7 @@ class PluginRunHostProcessLifecycleTest {
             shizukuReady(),
         )
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        RunHostTestFixture.create(context).use { fixture ->
+        RunHostRequestFixture.create(context).use { fixture ->
             val client = ShizukuRunHostClient(
                 context,
                 RunHostClientTestLatches(

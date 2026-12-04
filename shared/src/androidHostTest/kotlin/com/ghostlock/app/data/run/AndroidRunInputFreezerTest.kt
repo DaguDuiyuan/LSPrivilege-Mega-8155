@@ -3,7 +3,7 @@ package com.ghostlock.app.data.run
 import android.os.ParcelFileDescriptor
 import com.ghostlock.app.composition.backend.PluginObjectRef
 import com.ghostlock.app.core.run.RunInputCutoff
-import com.ghostlock.app.data.plugin.PluginObjectPfdLease
+import com.ghostlock.app.data.plugin.PluginObjectArchiveLease
 import com.ghostlock.app.domain.backend.AbortPolicy
 import com.ghostlock.app.domain.backend.BackendDescriptor
 import com.ghostlock.app.domain.backend.BackendSelectionPolicy
@@ -101,7 +101,7 @@ class AndroidRunInputFreezerTest {
     private fun freezer(context: android.content.Context): AndroidRunInputFreezer =
         AndroidRunInputFreezer(context, RootManagerArtifactResolver(context)) { ref ->
             val file = Files.writeString(Files.createTempFile("freezer-plugin", ".zip"), "plugin")
-            PluginObjectPfdLease(
+            InputFreezerTestPluginArchive(
                 ref.pluginContentSha256,
                 ParcelFileDescriptor.open(file.toFile(), ParcelFileDescriptor.MODE_READ_ONLY),
             )
@@ -136,4 +136,14 @@ class AndroidRunInputFreezerTest {
             pluginContentSha256 = PluginContentSha256("a".repeat(64)),
         )
     }
+}
+
+private class InputFreezerTestPluginArchive(
+    override val pluginContentSha256: PluginContentSha256,
+    private val master: ParcelFileDescriptor,
+) : PluginObjectArchiveLease {
+    override fun duplicate(): ParcelFileDescriptor =
+        ParcelFileDescriptor.dup(master.fileDescriptor)
+
+    override fun close() = master.close()
 }

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.ghostlock.app.ui.component.material
 
 import com.ghostlock.app.ui.icon.Icons as ProjectIcons
@@ -68,6 +70,7 @@ fun SendLogBottomSheet(
     val sendLog = stringResource(R.string.send_log)
     val loadingDialog = rememberLoadingDialog()
     val haptic = LocalHapticFeedback.current
+    val fileProviderAuthority = LocalAppBuildInfo.current.fileProviderAuthority
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val scope = rememberCoroutineScope()
     val dismiss = {
@@ -148,7 +151,7 @@ fun SendLogBottomSheet(
                                 }
 
                                 val uri: Uri = FileProvider.getUriForFile(
-                                    context, LocalAppBuildInfo.current.fileProviderAuthority, bugreport
+                                    context, fileProviderAuthority, bugreport
                                 )
 
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {

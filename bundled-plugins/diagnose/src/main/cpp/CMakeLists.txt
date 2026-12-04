@@ -6,7 +6,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-set(GL_COMMON_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../../native-source/common")
+set(GL_COMMON_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../../plugin-devel/native-source/common")
 include(${GL_COMMON_ROOT}/CMakeLists.txt)
 
 set(GL_DIAGNOSE_VERSION_SCRIPT

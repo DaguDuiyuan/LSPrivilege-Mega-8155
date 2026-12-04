@@ -1,14 +1,14 @@
 package com.ghostlock.app.ui.backend
 
 import android.content.res.Configuration
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.ghostlock.app.R
+import com.ghostlock.shared.R
+import com.ghostlock.app.testing.SharedComposeTestActivity
 import com.ghostlock.app.architecture.D0SurfaceCase
 import com.ghostlock.app.architecture.UiBaselineFixtures
 import com.ghostlock.app.composition.backend.BackendCatalogView
@@ -35,7 +35,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BackendUiTest {
     @get:Rule
-    val composeRule = createAndroidComposeRule<ComponentActivity>()
+    val composeRule = createAndroidComposeRule<SharedComposeTestActivity>()
 
     /** Host presentation maps the installed Diagnose member and cannot restore Custom membership. */
     @Test

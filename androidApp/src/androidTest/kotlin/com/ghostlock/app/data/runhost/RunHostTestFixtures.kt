@@ -8,13 +8,8 @@ import android.os.Process
 import android.os.SystemClock
 import android.system.Os
 import com.ghostlock.app.core.runhost.RunHostArtifactKind
-import com.ghostlock.app.composition.backend.BackendCatalogProjection
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunInputArtifactParcel
-import com.ghostlock.app.data.plugin.AndroidBuiltinPluginAssets
-import com.ghostlock.app.data.plugin.AndroidPluginCatalogStore
-import com.ghostlock.app.data.plugin.BuiltinPluginSeeder
-import com.ghostlock.app.data.plugin.PluginObjectSource
 import java.io.Closeable
 import java.io.File
 import java.security.MessageDigest
@@ -23,47 +18,30 @@ import java.util.concurrent.TimeUnit
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuRemoteProcess
 
-/** Owned Diagnose request fixture for typed RunHost instrumentation cases. */
-internal class RunHostTestFixture private constructor(
+/** Public-AIDL fixture built from the packaged immutable Diagnose asset and one read-only profile file. */
+internal class RunHostRequestFixture private constructor(
     val request: RunHostRequest,
     private val profile: File,
-    private val catalogRoot: File,
+    private val archive: File,
 ) : Closeable {
-    /** Closes application-owned descriptors and deletes the private source file. */
     override fun close() {
         runCatching { request.pluginArchiveFd.close() }
         request.artifacts.forEach { artifact -> runCatching { artifact.fd.close() } }
-        runCatching { profile.delete() }
-        runCatching {
-            catalogRoot.walkTopDown().filter(File::isDirectory).forEach { directory ->
-                directory.setReadable(true, true)
-                directory.setWritable(true, true)
-                directory.setExecutable(true, true)
-            }
-            catalogRoot.deleteRecursively()
-        }
+        profile.delete()
+        archive.delete()
     }
 
     companion object {
-        /** Creates one profile-only diagnostic request in the target app cache. */
-        fun create(context: Context): RunHostTestFixture {
+        fun create(context: Context): RunHostRequestFixture {
             val runId = UUID.randomUUID().toString().replace("-", "")
-            val catalogRoot = File(context.cacheDir, "$runId-plugin-catalog")
-            val store = AndroidPluginCatalogStore(catalogRoot)
-            val seed = BuiltinPluginSeeder(
-                assets = AndroidBuiltinPluginAssets(context.assets),
-                store = store,
-                apkVersionCode = 1,
-            ).reconcile()
-            val pluginRef = requireNotNull(
-                BackendCatalogProjection.project(
-                    seed.snapshot,
-                    Build.VERSION.SDK_INT,
-                    Process.is64Bit(),
-                    Os.uname().machine,
-                ).resolve("DIAGNOSE"),
-            ).objectRef
-            val pluginArchive = PluginObjectSource(store).open(pluginRef)
+            val objectDirectory = "ghostlock-plugins/objects"
+            val assetName = context.assets.list(objectDirectory).orEmpty()
+                .single { name -> name.endsWith(".glplugin.zip") }
+            val archiveRoot = assetName.removeSuffix(".glplugin.zip")
+            val archive = File(context.cacheDir, "$runId.glplugin.zip")
+            context.assets.open("$objectDirectory/$assetName").use { input ->
+                archive.outputStream().use(input::copyTo)
+            }
             val profile = File(context.cacheDir, "$runId-profile-v3.json")
             val bytes = "{\"backend_key\":\"DIAGNOSE\",\"schema_version\":3}\n"
                 .toByteArray(Charsets.UTF_8)
@@ -79,22 +57,18 @@ internal class RunHostTestFixture private constructor(
                 parcel.sha256 = digest
                 parcel.fd = ParcelFileDescriptor.open(profile, ParcelFileDescriptor.MODE_READ_ONLY)
             }
-            val request = try {
-                RunHostRequest().also { parcel ->
-                    parcel.runId = runId
-                    parcel.generation = 1L
-                    parcel.backendKey = "DIAGNOSE"
-                    parcel.pluginArchiveFd = pluginArchive.duplicate()
-                    parcel.pluginContentSha256 = pluginRef.pluginContentSha256.value
-                    parcel.profileArtifactId = "profile"
-                    parcel.payloadItems = emptyList()
-                    parcel.finishItems = emptyList()
-                    parcel.artifacts = listOf(artifact)
-                }
-            } finally {
-                pluginArchive.close()
+            val request = RunHostRequest().also { parcel ->
+                parcel.runId = runId
+                parcel.generation = 1L
+                parcel.backendKey = "DIAGNOSE"
+                parcel.pluginArchiveFd = ParcelFileDescriptor.open(archive, ParcelFileDescriptor.MODE_READ_ONLY)
+                parcel.pluginContentSha256 = archiveRoot
+                parcel.profileArtifactId = "profile"
+                parcel.payloadItems = emptyList()
+                parcel.finishItems = emptyList()
+                parcel.artifacts = listOf(artifact)
             }
-            return RunHostTestFixture(request, profile, catalogRoot)
+            return RunHostRequestFixture(request, profile, archive)
         }
     }
 }

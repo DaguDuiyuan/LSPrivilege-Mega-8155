@@ -1,7 +1,7 @@
 package com.ghostlock.app.data.run
 
 import android.os.ParcelFileDescriptor
-import com.ghostlock.app.data.plugin.PluginObjectPfdLease
+import com.ghostlock.app.data.plugin.PluginObjectArchiveLease
 import com.ghostlock.app.domain.finish.FinishDefinition
 import com.ghostlock.app.domain.payload.PayloadDefinition
 import com.ghostlock.app.domain.run.FrozenRunInput
@@ -73,11 +73,21 @@ class AndroidFrozenRunInputLeaseTest {
             inputArtifacts = listOf(source.artifact),
             ),
             sources = listOf(source),
-            pluginObject = PluginObjectPfdLease(
+            pluginObject = FrozenLeaseTestPluginArchive(
                 pluginRoot,
                 ParcelFileDescriptor.open(pluginFile.toFile(), ParcelFileDescriptor.MODE_READ_ONLY),
             ),
             pluginSourceToken = pluginToken,
         )
     }
+}
+
+private class FrozenLeaseTestPluginArchive(
+    override val pluginContentSha256: PluginContentSha256,
+    private val master: ParcelFileDescriptor,
+) : PluginObjectArchiveLease {
+    override fun duplicate(): ParcelFileDescriptor =
+        ParcelFileDescriptor.dup(master.fileDescriptor)
+
+    override fun close() = master.close()
 }

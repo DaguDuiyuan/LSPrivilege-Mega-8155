@@ -3,6 +3,7 @@ plugins {
     id("com.android.kotlin.multiplatform.library")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("kotlin-parcelize")
 }
 
 val pluginV2SchemaSource = rootProject.file(
@@ -27,6 +28,17 @@ kotlin {
 
     android {
         namespace = "com.ghostlock.shared"
+        packaging {
+            resources {
+                excludes += "META-INF/DEPENDENCIES"
+            }
+        }
+        withHostTest {
+            isIncludeAndroidResources = true
+        }
+        withDeviceTest {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
         androidResources {
             enable = true
         }
@@ -68,12 +80,17 @@ kotlin {
         getByName("androidHostTest") {
             dependencies {
                 implementation(kotlin("test"))
+                implementation("junit:junit:4.13.2")
+                implementation("org.robolectric:robolectric:4.17")
+                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+                implementation("androidx.compose.ui:ui-test-junit4:1.12.1")
             }
         }
         getByName("androidDeviceTest") {
             dependencies {
                 implementation("androidx.test:runner:1.7.0")
                 implementation("androidx.test.ext:junit:1.3.0")
+                implementation("androidx.compose.ui:ui-test-junit4:1.12.1")
                 implementation("org.apache.logging.log4j:log4j-core:2.26.1")
             }
         }
@@ -124,6 +141,28 @@ kotlin {
 
 tasks.named<Test>("jvmTest") {
     systemProperty("ghostlock.plugin.v2.schema.source", pluginV2SchemaSource.absolutePath)
+}
+
+tasks.withType<Test>().configureEach {
+    if (name == "testAndroidHostTest") {
+        val builtinPluginAssets = project(":androidApp").layout.buildDirectory
+            .dir("generated/builtinPlugins/assets")
+        dependsOn(":androidApp:generateBuiltinPluginAssets")
+        inputs.dir(builtinPluginAssets)
+        systemProperty("ghostlock.builtinPluginAssets", builtinPluginAssets.get().asFile.absolutePath)
+        jvmArgs(
+            "--add-opens=java.base/java.lang=ALL-UNNAMED",
+            "--add-opens=java.base/java.util=ALL-UNNAMED",
+            "--add-opens=java.base/java.io=ALL-UNNAMED",
+            "--add-opens=java.base/java.net=ALL-UNNAMED",
+            "--add-opens=java.base/java.security=ALL-UNNAMED",
+            "--add-opens=java.base/java.text=ALL-UNNAMED",
+            "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
+            "--add-opens=java.desktop/java.awt.font=ALL-UNNAMED",
+            "--add-opens=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+            "--add-opens=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED",
+        )
+    }
 }
 
 evaluationDependsOn(":tools:tests:host-fixture")

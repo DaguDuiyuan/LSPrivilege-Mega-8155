@@ -3,8 +3,8 @@ package com.ghostlock.app.data.runhost
 import android.os.Binder
 import android.os.DeadObjectException
 import android.os.IBinder
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
+import android.os.ParcelFileDescriptor
+import com.ghostlock.app.core.runhost.RunHostArtifactKind
 import com.ghostlock.app.core.runhost.RunHostCode
 import com.ghostlock.app.core.runhost.RunHostIdentity
 import com.ghostlock.app.core.runhost.RunHostSnapshotModel
@@ -20,6 +20,8 @@ import com.ghostlock.app.run.IRunHost
 import com.ghostlock.app.run.IRunHostCallback
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshotReply
+import com.ghostlock.app.run.RunInputArtifactParcel
+import java.io.File
 import com.ghostlock.app.domain.run.LogConnectorEnd
 import com.ghostlock.app.domain.run.RunCapability
 import com.ghostlock.app.domain.run.RunTerminal
@@ -36,15 +38,41 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 /** Host-death mapping remains an explicit transport failure, never a product report. */
-@RunWith(AndroidJUnit4::class)
+@RunWith(RobolectricTestRunner::class)
 class RunHostHostDeathTest {
+    private fun requestFixture(): TestRequestFixture {
+        val directory = File(RuntimeEnvironment.getApplication().cacheDir, "host-death-test-${System.nanoTime()}")
+            .apply { mkdir() }
+        val archive = File(directory, "plugin.zip").apply { writeText("fake transport only") }
+        val profile = File(directory, "profile.json").apply { writeText("{}") }
+        val request = RunHostRequest().also { parcel ->
+            parcel.runId = "0123456789abcdef0123456789abcdef"
+            parcel.generation = 1L
+            parcel.backendKey = "DIAGNOSE"
+            parcel.pluginArchiveFd = ParcelFileDescriptor.open(archive, ParcelFileDescriptor.MODE_READ_ONLY)
+            parcel.pluginContentSha256 = "a".repeat(64)
+            parcel.profileArtifactId = "profile"
+            parcel.payloadItems = emptyList()
+            parcel.finishItems = emptyList()
+            parcel.artifacts = listOf(RunInputArtifactParcel().also { artifact ->
+                artifact.logicalId = "profile"
+                artifact.kind = RunHostArtifactKind.PROFILE.wireValue
+                artifact.byteCount = profile.length()
+                artifact.sha256 = "b".repeat(64)
+                artifact.fd = ParcelFileDescriptor.open(profile, ParcelFileDescriptor.MODE_READ_ONLY)
+            })
+        }
+        return TestRequestFixture(request, directory)
+    }
+
     /** Binder death during callback registration maps to HOST_DIED. */
     @Test
     fun deadBinderCannotProduceTerminalReport() = runBlocking {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        RunHostTestFixture.create(context).use { fixture ->
+        requestFixture().use { fixture ->
             val host = object : IRunHost.Stub() {
                 override fun setCallback(runId: String, generation: Long, callback: IRunHostCallback): Int =
                     throw DeadObjectException()
@@ -85,8 +113,7 @@ class RunHostHostDeathTest {
     /** A valid terminal is returned only after close/destroy and the expected physical binder death. */
     @Test
     fun terminalWaitsForExpectedBinderDeath() = runBlocking {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        RunHostTestFixture.create(context).use { fixture ->
+        requestFixture().use { fixture ->
             val events = CopyOnWriteArrayList<String>()
             val bindingClosed = CountDownLatch(1)
             val binder = ControllableBinder { events += "binder-death" }
@@ -143,8 +170,7 @@ class RunHostHostDeathTest {
     /** Binding release cannot masquerade as death; timeout quarantines until a late death arrives. */
     @Test
     fun bindingCloseWithoutDeathTimesOutAndQuarantines() = runBlocking {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        RunHostTestFixture.create(context).use { fixture ->
+        requestFixture().use { fixture ->
             val firstBinder = ControllableBinder()
             var host: IRunHost = TerminalHost(firstBinder, terminalSnapshot(fixture.request))
             var bindCount = 0
@@ -330,4 +356,15 @@ class RunHostHostDeathTest {
         logSequence = 0L,
         droppedLogs = 0L,
     )
+
+    private class TestRequestFixture(
+        val request: RunHostRequest,
+        private val directory: File,
+    ) : AutoCloseable {
+        override fun close() {
+            runCatching { request.pluginArchiveFd.close() }
+            request.artifacts.forEach { artifact -> runCatching { artifact.fd.close() } }
+            directory.deleteRecursively()
+        }
+    }
 }

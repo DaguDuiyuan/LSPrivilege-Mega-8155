@@ -7,11 +7,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Process
 import com.ghostlock.app.core.runhost.RunHostCode
-import com.ghostlock.app.core.runhost.RunHostController
-import com.ghostlock.app.data.run.AndroidRunWorkspace
-import com.ghostlock.app.data.runhost.host.AndroidRunHostEnvironment
-import com.ghostlock.app.data.runhost.host.AndroidRunHostPreparationAdapter
-import com.ghostlock.app.data.runhost.host.RunHostRole
+import com.ghostlock.app.data.runhost.RunHostSession
 import com.ghostlock.app.data.runhost.wire.RunHostBinderEndpoint
 import com.ghostlock.app.run.IRunHost
 import com.ghostlock.app.run.IRunHostCallback
@@ -25,19 +21,8 @@ class AppUidRunHostService : Service() {
     private val callbackLock = Any()
     private var callbackBinder: IBinder? = null
     private var callbackDeathRecipient: IBinder.DeathRecipient? = null
-    private val controller = RunHostController()
-    private val preparation = AndroidRunHostPreparationAdapter(
-        role = RunHostRole.APP,
-        hostEnvironment = {
-            AndroidRunHostEnvironment(
-                applicationUid = applicationInfo.uid,
-                createWorkspace = { identity, backendKey ->
-                    AndroidRunWorkspace.createApp(this, identity, backendKey)
-                },
-            )
-        },
-    )
-    private val endpoint = RunHostBinderEndpoint(controller, preparation)
+    private val session = RunHostSession.forApp { this }
+    private val endpoint = RunHostBinderEndpoint(session)
 
     /** Typed binder exported only through the non-exported service binding. */
     private val binder = object : IRunHost.Stub() {
@@ -67,7 +52,7 @@ class AppUidRunHostService : Service() {
             businessCode { endpoint.requestClose(runId, generation) }
 
         override fun destroy() {
-            if (controller.frameworkDestroyAuthorized()) commitExit()
+            if (session.frameworkDestroyAuthorized()) commitExit()
         }
     }
 

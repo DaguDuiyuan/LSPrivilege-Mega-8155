@@ -19,44 +19,11 @@ import com.ghostlock.app.domain.payload.PayloadAcceptance
 import com.ghostlock.app.domain.payload.PayloadKind
 import com.ghostlock.app.domain.run.FrozenRunInput
 import com.ghostlock.app.data.run.OpenedRunInputArtifact
+import com.ghostlock.app.data.runhost.OwnedRunHostRequestDescriptors
 import com.ghostlock.app.run.FinishItemParcel
 import com.ghostlock.app.run.PayloadItemParcel
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunInputArtifactParcel
-
-/** RunHost-owned descriptor batch whose untransferred remainder closes in reverse acquisition order. */
-internal class OwnedRunHostRequestDescriptors(
-    pluginArchive: ParcelFileDescriptor,
-    artifacts: List<OpenedRunInputArtifact>,
-) : AutoCloseable {
-    private var pluginArchive: ParcelFileDescriptor? = pluginArchive
-    private var artifacts: List<OpenedRunInputArtifact>? = artifacts.toList()
-
-    /** Transfers the archive descriptor exactly once to the plugin loader. */
-    @Synchronized
-    fun takePluginArchive(): ParcelFileDescriptor =
-        checkNotNull(pluginArchive) { "plugin archive descriptor was already transferred or closed" }
-            .also { pluginArchive = null }
-
-    /** Transfers the ordinary descriptors exactly once to the staging adapter. */
-    @Synchronized
-    fun takeArtifacts(): List<OpenedRunInputArtifact> =
-        checkNotNull(artifacts) { "artifact descriptors were already transferred or closed" }
-            .also { artifacts = null }
-
-    /** Closes only descriptors that have not already moved to their single consumer. */
-    @Synchronized
-    override fun close() {
-        val remainingArtifacts = artifacts
-        artifacts = null
-        remainingArtifacts.orEmpty().asReversed().forEach { artifact ->
-            runCatching { artifact.descriptor.close() }
-        }
-        val remainingPlugin = pluginArchive
-        pluginArchive = null
-        runCatching { remainingPlugin?.close() }
-    }
-}
 
 /**
  * Builds the generated typed request from one neutral frozen input.

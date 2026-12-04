@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.ghostlock.app.ui.component.dialog
 
 import androidx.compose.foundation.layout.Box

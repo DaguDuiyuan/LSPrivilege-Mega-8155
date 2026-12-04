@@ -21,7 +21,7 @@ import com.ghostlock.app.domain.run.ProfileSnapshot
 import com.ghostlock.app.domain.run.RunCapability
 import com.ghostlock.app.data.runhost.plugin.PluginLoadResult
 import com.ghostlock.app.data.runhost.plugin.RunHostPluginLoader
-import com.ghostlock.app.data.runhost.wire.OwnedRunHostRequestDescriptors
+import com.ghostlock.app.data.runhost.OwnedRunHostRequestDescriptors
 import java.io.IOException
 
 /** Live platform facts and the role-specific physical workspace constructor. */

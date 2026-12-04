@@ -1,6 +1,5 @@
 package com.ghostlock.app.ui.screen.run
 
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -15,6 +14,7 @@ import com.ghostlock.app.domain.run.LogRecord
 import com.ghostlock.app.domain.run.LogRowsSnapshot
 import com.ghostlock.app.ui.UiMode
 import com.ghostlock.app.ui.theme.GhostLockAppTheme
+import com.ghostlock.app.testing.SharedComposeTestActivity
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 /** Both renderers follow appended snapshots and retain earlier rows in committed order. */
 @RunWith(AndroidJUnit4::class)
 class RunPageLogStreamTest {
-    @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val composeRule = createAndroidComposeRule<SharedComposeTestActivity>()
 
     @Test
     fun materialRendersTailInfoFromFullHistory() {

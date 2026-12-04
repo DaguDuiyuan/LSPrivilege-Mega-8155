@@ -2259,15 +2259,14 @@ TYPE com.ghostlock.plugin.api.v2.PluginIdentity class public final
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
 
-TYPE com.ghostlock.plugin.api.v2.PluginMessageRef record public final
-  RECORD_COMPONENTS java.lang.String namespace,java.lang.String key,java.util.Map<java.lang.String, com.ghostlock.plugin.api.v2.PluginValue> arguments
+TYPE com.ghostlock.plugin.api.v2.PluginMessageRef class public final
   CTOR public PluginMessageRef(java.lang.String,java.lang.String,java.util.Map<java.lang.String, com.ghostlock.plugin.api.v2.PluginValue>)
   METHOD public java.util.Map<java.lang.String, com.ghostlock.plugin.api.v2.PluginValue> arguments()
-  METHOD public final boolean equals(java.lang.Object)
-  METHOD public final int hashCode()
+  METHOD public boolean equals(java.lang.Object)
+  METHOD public int hashCode()
   METHOD public java.lang.String key()
   METHOD public java.lang.String namespace()
-  METHOD public final java.lang.String toString()
+  METHOD public java.lang.String toString()
 
 TYPE com.ghostlock.plugin.api.v2.PluginMessages interface public abstract
   METHOD public abstract kotlinx.coroutines.flow.StateFlow<java.lang.String> getLocale()

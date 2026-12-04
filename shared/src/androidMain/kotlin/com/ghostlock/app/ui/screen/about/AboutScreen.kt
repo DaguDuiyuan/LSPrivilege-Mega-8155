@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.ghostlock.app.AppBuildInfo
 import com.ghostlock.shared.R
+import com.ghostlock.app.ui.LocalAppBuildInfo
 import com.ghostlock.app.ui.LocalUiMode
 import com.ghostlock.app.ui.UiMode
 import com.ghostlock.app.ui.navigation3.LocalNavigator

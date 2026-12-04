@@ -16,7 +16,7 @@ internal fun LogDraft.isValidRunHostLogDraft(): Boolean = isValidRunHostLogMessa
  * @param message Producer message without a rendered origin/level prefix.
  * @return True when every byte is printable ASCII or part of one approved SGR sequence.
  */
-internal fun isValidRunHostLogMessage(message: String): Boolean {
+fun isValidRunHostLogMessage(message: String): Boolean {
     if (message.toByteArray(Charsets.US_ASCII).size > RunHostProtocol.MAX_LOG_MESSAGE_BYTES) return false
     var index = 0
     while (index < message.length) {

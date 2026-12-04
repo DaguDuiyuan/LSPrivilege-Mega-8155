@@ -11,7 +11,7 @@ import com.ghostlock.app.domain.run.FrozenRunInput
 import com.ghostlock.app.domain.run.ProfileSnapshot
 import com.ghostlock.app.domain.run.RunCapability
 import com.ghostlock.app.domain.run.RunInputArtifactKind
-import com.ghostlock.app.data.plugin.PluginObjectPfdLease
+import com.ghostlock.app.data.plugin.PluginObjectArchiveLease
 import java.io.File
 import java.util.UUID
 
@@ -25,7 +25,7 @@ import java.util.UUID
 class AndroidRunInputFreezer constructor(
     context: Context,
     private val rootManagerResolver: RootManagerArtifactResolver,
-    private val openPluginObject: (PluginObjectRef) -> PluginObjectPfdLease,
+    private val openPluginObject: (PluginObjectRef) -> PluginObjectArchiveLease,
 ) {
     private val lock = Any()
     private val sourceDirectory = File(context.applicationContext.noBackupFilesDir, "run-input")

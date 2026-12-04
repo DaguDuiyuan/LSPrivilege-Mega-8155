@@ -5,7 +5,7 @@ import android.system.OsConstants
 import com.ghostlock.app.core.runhost.RunHostArtifactKind
 import com.ghostlock.app.core.runhost.RunHostArtifactRequest
 import com.ghostlock.app.core.runhost.RunHostRequestModel
-import com.ghostlock.app.data.runhost.host.RegularFileFstatShadow
+import com.ghostlock.app.data.runhost.OwnedRunHostRequestDescriptors
 import com.ghostlock.app.domain.finish.FinishDefinition
 import com.ghostlock.app.domain.finish.FinishItemDefinition
 import com.ghostlock.app.domain.finish.FinishKind
@@ -105,34 +105,6 @@ class RunHostRequestWireCodecTest {
         assertEquals(2, calls)
         assertFalse(requireNotNull(plugin).fileDescriptor.valid())
         assertFalse(requireNotNull(first).fileDescriptor.valid())
-    }
-
-    /** Validated duplicates move once to staging/loader and are not reclosed by the emptied holder. */
-    @Test
-    fun validatedDescriptorBatchTransfersEachOwnerExactlyOnce() {
-        val source = Files.writeString(Files.createTempFile("wire-owner", ".bin"), "source")
-        val plugin = ParcelFileDescriptor.open(source.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
-        val artifact = ParcelFileDescriptor.open(source.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
-        val model = descriptorModel(1)
-        val request = descriptorRequest(plugin, listOf(artifact))
-
-        val holder = request.duplicateDescriptors(model)
-        val transferredArtifacts = holder.takeArtifacts()
-        val transferredPlugin = holder.takePluginArchive()
-        holder.close()
-
-        assertTrue(plugin.fileDescriptor.valid())
-        assertTrue(artifact.fileDescriptor.valid())
-        assertTrue(transferredPlugin.fileDescriptor.valid())
-        assertTrue(transferredArtifacts.single().descriptor.fileDescriptor.valid())
-        assertThrows(IllegalStateException::class.java) { holder.takeArtifacts() }
-        assertThrows(IllegalStateException::class.java) { holder.takePluginArchive() }
-
-        transferredArtifacts.single().descriptor.close()
-        transferredPlugin.close()
-        request.closeDecodedDescriptors()
-        assertFalse(plugin.fileDescriptor.valid())
-        assertFalse(artifact.fileDescriptor.valid())
     }
 
     /** Null and already-closed archive descriptors fail before any RunHost duplicate is retained. */

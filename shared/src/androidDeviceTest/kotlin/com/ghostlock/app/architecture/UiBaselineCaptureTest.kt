@@ -2,7 +2,6 @@ package com.ghostlock.app.architecture
 
 import android.graphics.Bitmap
 import android.view.Surface
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -10,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ghostlock.app.testing.SharedComposeTestActivity
 import java.io.File
 import java.io.FileOutputStream
 import org.json.JSONArray
@@ -28,7 +28,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class UiBaselineCaptureTest {
     @get:Rule
-    val composeRule = createAndroidComposeRule<ComponentActivity>()
+    val composeRule = createAndroidComposeRule<SharedComposeTestActivity>()
 
     private val currentCase = mutableStateOf<D0SurfaceCase?>(null)
 

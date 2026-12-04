@@ -9,15 +9,23 @@ import com.ghostlock.plugin.core.PluginContentSha256
 import java.nio.file.Files
 import java.nio.file.LinkOption
 
+/** Opaque owner of a verified plugin archive descriptor used by the app run-input boundary. */
+interface PluginObjectArchiveLease : AutoCloseable {
+    val pluginContentSha256: PluginContentSha256
+
+    /** Returns a caller-owned descriptor for the same verified archive object. */
+    fun duplicate(): ParcelFileDescriptor
+}
+
 /** Main-process PFD lease for one exact immutable catalog object. */
 internal class PluginObjectPfdLease(
-    val pluginContentSha256: PluginContentSha256,
+    override val pluginContentSha256: PluginContentSha256,
     internal val master: ParcelFileDescriptor,
-) : AutoCloseable {
+) : PluginObjectArchiveLease {
     private val lock = Any()
     private var closed = false
 
-    fun duplicate(): ParcelFileDescriptor = synchronized(lock) {
+    override fun duplicate(): ParcelFileDescriptor = synchronized(lock) {
         check(!closed) { "plugin object lease is closed" }
         ParcelFileDescriptor.dup(master.fileDescriptor)
     }

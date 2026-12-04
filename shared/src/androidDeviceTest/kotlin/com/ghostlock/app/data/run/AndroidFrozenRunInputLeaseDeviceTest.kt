@@ -5,7 +5,7 @@ import android.system.Os
 import android.system.OsConstants
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.ghostlock.app.data.plugin.PluginObjectPfdLease
+import com.ghostlock.app.data.plugin.PluginObjectArchiveLease
 import com.ghostlock.app.domain.finish.FinishDefinition
 import com.ghostlock.app.domain.payload.PayloadDefinition
 import com.ghostlock.app.domain.run.FrozenRunInput
@@ -47,7 +47,6 @@ class AndroidFrozenRunInputLeaseDeviceTest {
         val pluginBuffer = ByteArray(6)
         assertEquals(6, Os.pread(pluginDuplicate.fileDescriptor, pluginBuffer, 0, 6, 0))
         assertEquals("plugin", pluginBuffer.toString(Charsets.UTF_8))
-        assertEquals(0L, Os.lseek(plugin.master.fileDescriptor, 0L, OsConstants.SEEK_CUR))
         Files.move(sourceFile.toPath(), directory.toPath().resolve("opened-profile.json"))
         sourceFile.writeText("replacement")
 
@@ -103,7 +102,7 @@ class AndroidFrozenRunInputLeaseDeviceTest {
     )
 
     /** Opens a read-only regular package object for the same input identity. */
-    private fun pluginLease(file: File): PluginObjectPfdLease = PluginObjectPfdLease(
+    private fun pluginLease(file: File): PluginObjectArchiveLease = TestPluginObjectArchiveLease(
         pluginContentSha256 = PluginContentSha256(PLUGIN_CONTENT_ROOT),
         master = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY),
     )
@@ -113,4 +112,14 @@ class AndroidFrozenRunInputLeaseDeviceTest {
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         const val PLUGIN_SOURCE_TOKEN = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     }
+}
+
+private class TestPluginObjectArchiveLease(
+    override val pluginContentSha256: PluginContentSha256,
+    private val master: ParcelFileDescriptor,
+) : PluginObjectArchiveLease {
+    override fun duplicate(): ParcelFileDescriptor =
+        ParcelFileDescriptor.dup(master.fileDescriptor)
+
+    override fun close() = master.close()
 }

@@ -1,261 +1,112 @@
 package com.ghostlock.app.data.runhost.wire
 
 import android.os.ParcelFileDescriptor
-import com.ghostlock.app.core.flow.BackendFlowInput
-import com.ghostlock.app.core.flow.BackendRunFacts
-import com.ghostlock.app.core.flow.Flow
-import com.ghostlock.app.core.flow.FlowReportContext
-import com.ghostlock.app.core.flow.complete
-import com.ghostlock.app.core.rootscript.PublishedArtifactIdentity
-import com.ghostlock.app.core.rootscript.RootScriptArtifact
-import com.ghostlock.app.core.runhost.RunHostArtifactKind
-import com.ghostlock.app.core.runhost.RunHostArtifactRequest
-import com.ghostlock.app.core.runhost.RunHostCandidateResult
 import com.ghostlock.app.core.runhost.RunHostCode
-import com.ghostlock.app.core.runhost.RunHostController
+import com.ghostlock.app.data.runhost.RunHostEvents
 import com.ghostlock.app.core.runhost.RunHostIdentity
-import com.ghostlock.app.core.runhost.RunHostPreparedCandidate
 import com.ghostlock.app.core.runhost.RunHostRequestModel
-import com.ghostlock.app.core.runhost.RunHostState
-import com.ghostlock.app.core.runhost.RunHostWorkspaceLease
-import com.ghostlock.app.data.runhost.host.AndroidRunHostPreparationAdapter
-import com.ghostlock.app.data.runhost.host.RunHostRole
-import com.ghostlock.app.domain.backend.AbortPolicy
-import com.ghostlock.app.domain.run.BackendTerminalHint
-import com.ghostlock.app.domain.run.DiagnosticOutcome
-import com.ghostlock.app.domain.run.ExitKind
-import com.ghostlock.app.domain.run.ItemState
+import com.ghostlock.app.data.runhost.RunHostSession
+import com.ghostlock.app.data.runhost.RunHostSessionSnapshotReply
+import com.ghostlock.app.core.runhost.RunHostSnapshotModel
+import com.ghostlock.app.data.runhost.OwnedRunHostRequestDescriptors
 import com.ghostlock.app.domain.run.LogDraft
-import com.ghostlock.app.domain.run.LogLevel
-import com.ghostlock.app.domain.run.LogOrigin
-import com.ghostlock.app.domain.run.PayloadItemResult
-import com.ghostlock.app.domain.run.ProfileSnapshot
-import com.ghostlock.app.domain.run.ResultReason
-import com.ghostlock.app.domain.run.RunCapability
-import com.ghostlock.app.domain.run.RunReport
-import com.ghostlock.app.domain.run.RunTerminal
-import com.ghostlock.app.domain.run.StageResult
 import com.ghostlock.app.run.IRunHostCallback
 import com.ghostlock.app.run.RunHostLogRecord
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshot
 import com.ghostlock.app.run.RunInputArtifactParcel
 import java.nio.file.Files
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
-/** Binder endpoint identity, Parcel budget, callback failure, and bounded reply cases. */
+/** AIDL endpoint validation and wire conversion over the public shared-session boundary. */
 @RunWith(RobolectricTestRunner::class)
+@Config(shadows = [RegularFileFstatShadow::class])
 class RunHostBinderEndpointTest {
     private val identity = RunHostIdentity("2".repeat(32), 3L)
 
     @Test
-    fun invalidIdentityAndPrePrepareStartMapToStableCodes() {
-        val endpoint = endpoint(RunHostController())
-        assertEquals(
-            RunHostCode.INVALID_REQUEST.wireValue,
-            endpoint.setCallback("bad", 0L, callback()),
-        )
-        assertEquals(
-            RunHostCode.INVALID_REQUEST.wireValue,
-            endpoint.getSnapshot("bad", 0L).code,
-        )
-        assertEquals(
-            RunHostCode.BAD_STATE.wireValue,
-            endpoint.start(identity.runId, identity.generation),
-        )
+    fun invalidIdentityAndBusinessActionsMapThroughSessionPort() {
+        val session = FakeRunHostSession().apply { startResult = RunHostCode.BAD_STATE }
+        val endpoint = RunHostBinderEndpoint(session)
+        assertEquals(RunHostCode.INVALID_REQUEST.wireValue, endpoint.setCallback("bad", 0L, callback()))
+        assertEquals(RunHostCode.INVALID_REQUEST.wireValue, endpoint.getSnapshot("bad", 0L).code)
+        assertEquals(RunHostCode.BAD_STATE.wireValue, endpoint.start(identity.runId, identity.generation))
+        assertEquals(identity, session.lastIdentity)
     }
 
     @Test
-    fun actualRequestParcelBudgetRejectsBeforeModelOrPreparation() {
+    fun actualRequestParcelBudgetRejectsBeforeSharedPreparationAndClosesDecodedDescriptors() {
         val fixture = wireRequest()
-        val request = fixture.request.also { wire -> wire.backendKey = "x".repeat(300_000) }
-        assertTrue(request.parcelDataSize() > com.ghostlock.app.core.runhost.RunHostProtocol.MAX_REQUEST_PARCEL_BYTES)
-        assertEquals(RunHostCode.LIMIT_EXCEEDED.wireValue, endpoint(RunHostController()).prepare(request))
+        fixture.request.backendKey = "x".repeat(300_000)
+        val session = FakeRunHostSession()
+
+        assertTrue(fixture.request.parcelDataSize() > com.ghostlock.app.core.runhost.RunHostProtocol.MAX_REQUEST_PARCEL_BYTES)
+        assertEquals(RunHostCode.LIMIT_EXCEEDED.wireValue, RunHostBinderEndpoint(session).prepare(fixture.request))
+        assertEquals(0, session.prepareCalls.get())
         assertDecodedDescriptorsClosed(fixture)
     }
 
     @Test
-    fun malformedGeneratedModelMapsInvalidRequestWithoutDuplicatingDescriptors() {
+    fun malformedGeneratedModelRejectsBeforeCallingSharedPort() {
         val fixture = wireRequest()
         fixture.request.artifacts.single().kind = Int.MAX_VALUE
+        val session = FakeRunHostSession()
 
-        assertEquals(
-            RunHostCode.INVALID_REQUEST.wireValue,
-            endpoint(RunHostController()).prepare(fixture.request),
-        )
+        assertEquals(RunHostCode.INVALID_REQUEST.wireValue, RunHostBinderEndpoint(session).prepare(fixture.request))
+        assertEquals(0, session.prepareCalls.get())
         assertDecodedDescriptorsClosed(fixture)
     }
 
     @Test
-    fun structuralRejectionClosesEveryDecodedDescriptor() {
+    fun validRequestDuplicatesOwnedDescriptorsAndAlwaysClosesBinderDescriptors() {
         val fixture = wireRequest()
-        fixture.request.pluginContentSha256 = "not-a-content-root"
+        val session = FakeRunHostSession().apply { prepareResult = RunHostCode.NOT_READY }
 
-        assertEquals(
-            RunHostCode.INVALID_REQUEST.wireValue,
-            endpoint(RunHostController()).prepare(fixture.request),
-        )
+        assertEquals(RunHostCode.NOT_READY.wireValue, RunHostBinderEndpoint(session).prepare(fixture.request))
+        assertEquals(1, session.prepareCalls.get())
+        assertEquals(identity.runId, session.preparedModel?.runId)
         assertDecodedDescriptorsClosed(fixture)
     }
 
     @Test
-    fun materializeRejectionStillClosesEveryDecodedDescriptor() {
-        val fixture = wireRequest()
+    fun callbackAdapterConvertsLogAndContainsBinderFailure() {
+        val session = FakeRunHostSession()
+        val endpoint = RunHostBinderEndpoint(session)
+        val calls = AtomicInteger(0)
+        val callback = callback(onLog = { calls.incrementAndGet(); error("binder failure") })
+        assertEquals(RunHostCode.OK.wireValue, endpoint.setCallback(identity.runId, identity.generation, callback))
 
-        assertEquals(
-            RunHostCode.NOT_READY.wireValue,
-            endpoint(RunHostController()).prepare(fixture.request),
+        val accepted = requireNotNull(session.events).onLog(
+            identity,
+            9L,
+            LogDraft(com.ghostlock.app.domain.run.LogOrigin.Kotlin, com.ghostlock.app.domain.run.LogLevel.Info, "endpoint"),
         )
-        assertDecodedDescriptorsClosed(fixture)
+
+        assertFalse(accepted)
+        assertEquals(1, calls.get())
     }
 
     @Test
-    fun callbackFailureDropsLogButTerminalSnapshotRemainsBoundedAndAuthoritative() {
-        val controller = RunHostController()
-        val endpoint = endpoint(controller)
-        assertEquals(RunHostCode.OK.wireValue, endpoint.setCallback(identity.runId, identity.generation, callback(
-            onLog = { throw IllegalStateException("binder callback failed") },
-        )))
-        assertEquals(
-            RunHostCode.OK,
-            controller.prepare(requestModel()) { _, _ -> preparedCandidate() },
-        )
-        assertEquals(RunHostCode.OK.wireValue, endpoint.start(identity.runId, identity.generation))
-        waitUntil {
-            endpoint.getSnapshot(identity.runId, identity.generation).snapshot?.state == RunHostState.TERMINAL.wireValue
-        }
-
-        val reply = endpoint.getSnapshot(identity.runId, identity.generation)
-        assertEquals(RunHostCode.OK.wireValue, reply.code)
-        val snapshot = requireNotNull(reply.snapshot)
-        assertEquals(1L, snapshot.droppedLogs)
-        assertTrue(snapshot.parcelDataSize() <= com.ghostlock.app.core.runhost.RunHostProtocol.MAX_SNAPSHOT_PARCEL_BYTES)
+    fun snapshotReplyPreservesPortFailureCode() {
+        val session = FakeRunHostSession().apply { snapshotReply = RunHostSessionSnapshotReply(RunHostCode.NOT_READY, null) }
+        val reply = RunHostBinderEndpoint(session).getSnapshot(identity.runId, identity.generation)
+        assertEquals(RunHostCode.NOT_READY.wireValue, reply.code)
+        assertNull(reply.snapshot)
     }
 
-    @Test
-    fun oversizedActualLogParcelIsDroppedBeforeBinderDelivery() {
-        val controller = RunHostController()
-        val endpoint = endpoint(controller)
-        val delivered = AtomicInteger(0)
-        val message = "a".repeat(com.ghostlock.app.core.runhost.RunHostProtocol.MAX_LOG_MESSAGE_BYTES)
-        assertEquals(
-            RunHostCode.OK.wireValue,
-            endpoint.setCallback(
-                identity.runId,
-                identity.generation,
-                callback(onLog = { delivered.incrementAndGet() }),
-            ),
-        )
-        assertEquals(
-            RunHostCode.OK,
-            controller.prepare(requestModel()) { _, _ ->
-                preparedCandidate(message)
-            },
-        )
-        assertEquals(RunHostCode.OK.wireValue, endpoint.start(identity.runId, identity.generation))
-        waitUntil {
-            endpoint.getSnapshot(identity.runId, identity.generation).snapshot?.state == RunHostState.TERMINAL.wireValue
+    private fun callback(onLog: (RunHostLogRecord) -> Unit = {}): IRunHostCallback =
+        object : IRunHostCallback.Stub() {
+            override fun onLog(record: RunHostLogRecord) = onLog.invoke(record)
+            override fun onTerminal(snapshot: RunHostSnapshot) = Unit
         }
-
-        val snapshot = requireNotNull(endpoint.getSnapshot(identity.runId, identity.generation).snapshot)
-        assertEquals(0, delivered.get())
-        assertEquals(1L, snapshot.droppedLogs)
-    }
-
-    @Test
-    fun boundedSnapshotFallbackContainsTypedUnknownFacts() {
-        val controller = RunHostController()
-        val endpoint = endpoint(controller)
-        val mutablePayload = mutableListOf<PayloadItemResult>()
-        assertEquals(
-            RunHostCode.OK,
-            controller.prepare(requestModel()) { _, _ ->
-                preparedCandidate(
-                    logMessage = null,
-                    reportTransform = { report -> report.copy(payloadItems = mutablePayload) },
-                )
-            },
-        )
-        assertEquals(RunHostCode.OK.wireValue, endpoint.start(identity.runId, identity.generation))
-        waitUntil {
-            controller.snapshot(identity).snapshot?.state == RunHostState.TERMINAL
-        }
-        repeat(12_000) {
-            mutablePayload += PayloadItemResult(
-                itemId = "mutated-payload",
-                state = ItemState.SUCCESS,
-                reason = ResultReason.NONE,
-                exitKind = ExitKind.NONE,
-                exitValue = 0,
-            )
-        }
-
-        val reply = endpoint.getSnapshot(identity.runId, identity.generation)
-        val snapshot = requireNotNull(reply.snapshot)
-        assertEquals(RunHostCode.OK.wireValue, reply.code)
-        assertEquals(RunHostCode.INTERNAL_CONTRACT_FAILURE.wireValue, snapshot.lastCode)
-        assertEquals(RunTerminal.UNKNOWN.wireValue, snapshot.terminal)
-        assertTrue(snapshot.payloadItems.isEmpty())
-        assertTrue(snapshot.parcelDataSize() <= com.ghostlock.app.core.runhost.RunHostProtocol.MAX_SNAPSHOT_PARCEL_BYTES)
-    }
-
-    @Test
-    fun terminalCallbackFailureDoesNotChangeDurableSnapshot() {
-        val controller = RunHostController()
-        val endpoint = endpoint(controller)
-        val terminalCalls = AtomicInteger(0)
-        assertEquals(
-            RunHostCode.OK.wireValue,
-            endpoint.setCallback(
-                identity.runId,
-                identity.generation,
-                callback(onTerminal = {
-                    terminalCalls.incrementAndGet()
-                    throw IllegalStateException("terminal callback failed")
-                }),
-            ),
-        )
-        assertEquals(
-            RunHostCode.OK,
-            controller.prepare(requestModel()) { _, _ -> preparedCandidate(logMessage = null) },
-        )
-        assertEquals(RunHostCode.OK.wireValue, endpoint.start(identity.runId, identity.generation))
-        waitUntil {
-            terminalCalls.get() == 1
-        }
-
-        val reply = endpoint.getSnapshot(identity.runId, identity.generation)
-        assertEquals(1, terminalCalls.get())
-        assertEquals(RunHostCode.OK.wireValue, reply.code)
-        assertEquals(RunTerminal.DIAGNOSTIC_COMPLETE.wireValue, requireNotNull(reply.snapshot).terminal)
-    }
-
-    private fun endpoint(controller: RunHostController): RunHostBinderEndpoint = RunHostBinderEndpoint(
-        controller = controller,
-        preparation = AndroidRunHostPreparationAdapter(
-            role = RunHostRole.APP,
-            hostEnvironment = { null },
-            processMatches = { _, _, _ -> true },
-        ),
-    )
-
-    private fun callback(
-        onLog: (RunHostLogRecord) -> Unit = {},
-        onTerminal: (RunHostSnapshot) -> Unit = {},
-    ): IRunHostCallback = object : IRunHostCallback.Stub() {
-        override fun onLog(record: RunHostLogRecord) = onLog.invoke(record)
-
-        override fun onTerminal(snapshot: RunHostSnapshot) = onTerminal.invoke(snapshot)
-    }
 
     private fun wireRequest(): WireRequestFixture {
         val pluginPath = Files.writeString(Files.createTempFile("endpoint-plugin", ".zip"), "plugin")
@@ -269,15 +120,13 @@ class RunHostBinderEndpointTest {
             wire.pluginArchiveFd = plugin
             wire.pluginContentSha256 = "a".repeat(64)
             wire.profileArtifactId = "profile"
-            wire.artifacts = listOf(
-                RunInputArtifactParcel().also { item ->
-                    item.logicalId = "profile"
-                    item.kind = RunHostArtifactKind.PROFILE.wireValue
-                    item.byteCount = 2L
-                    item.sha256 = "0".repeat(64)
-                    item.fd = artifact
-                },
-            )
+            wire.artifacts = listOf(RunInputArtifactParcel().also { item ->
+                item.logicalId = "profile"
+                item.kind = com.ghostlock.app.core.runhost.RunHostArtifactKind.PROFILE.wireValue
+                item.byteCount = 2L
+                item.sha256 = "0".repeat(64)
+                item.fd = artifact
+            })
             wire.payloadItems = emptyList()
             wire.finishItems = emptyList()
         }
@@ -297,79 +146,42 @@ class RunHostBinderEndpointTest {
         val artifact: ParcelFileDescriptor,
     )
 
-    private fun preparedCandidate(
-        logMessage: String? = "endpoint-log",
-        reportTransform: (RunReport) -> RunReport = { report -> report },
-    ): RunHostCandidateResult =
-        RunHostCandidateResult.Prepared(
-            RunHostPreparedCandidate(
-                identity = identity,
-                abortPolicy = AbortPolicy.SAFE_DURING_RUN,
-                flow = object : Flow {
-                    override suspend fun run(input: BackendFlowInput): RunReport {
-                        if (logMessage != null) {
-                            input.logs.emit(LogDraft(LogOrigin.Kotlin, LogLevel.Info, logMessage))
-                        }
-                        return reportTransform(
-                            input.complete(
-                                BackendRunFacts(
-                                    primitive = StageResult.SUCCESS,
-                                    scriptDispatch = StageResult.SUCCESS,
-                                    cleanup = StageResult.SUCCESS,
-                                    terminalHint = BackendTerminalHint.NONE,
-                                    diagnosticOutcome = DiagnosticOutcome.PASS,
-                                ),
-                            ),
-                        )
-                    }
+    private class FakeRunHostSession : RunHostSession {
+        val prepareCalls = AtomicInteger(0)
+        var lastIdentity: RunHostIdentity? = null
+        var preparedModel: RunHostRequestModel? = null
+        var prepareResult = RunHostCode.OK
+        var startResult = RunHostCode.OK
+        var snapshotReply = RunHostSessionSnapshotReply(RunHostCode.BAD_STATE, null)
+        var events: RunHostEvents? = null
 
-                    override fun stop() = Unit
-                },
-                executionLease = com.ghostlock.app.core.runhost.RunHostExecutionLease {},
-                workspace = object : RunHostWorkspaceLease {
-                    override fun activateExecutionEnvironment() = Unit
-
-                    override fun deleteAfterTerminal(): Boolean = true
-                },
-                rootScript = rootScript(),
-                profile = ProfileSnapshot("profile", ProfileSnapshot.CURRENT_SCHEMA_VERSION, "0".repeat(64)),
-                artifacts = emptyMap(),
-                persistentStateDirectory = "/state",
-                reportContext = FlowReportContext(RunCapability.DIAGNOSTIC_ONLY, null, null),
-            ),
-        )
-
-    private fun requestModel(): RunHostRequestModel = RunHostRequestModel(
-        runId = identity.runId,
-        generation = identity.generation,
-        backendKey = "diagnose",
-        pluginContentSha256 = "a".repeat(64),
-        profileArtifactId = "profile",
-        payloadItems = emptyList(),
-        finishItems = emptyList(),
-        artifacts = listOf(
-            RunHostArtifactRequest("profile", RunHostArtifactKind.PROFILE, 2L, "0".repeat(64)),
-        ),
-    )
-
-    private fun rootScript(): RootScriptArtifact {
-        val published = PublishedArtifactIdentity(1uL, 1uL, 0L, "0".repeat(64), 0u)
-        return RootScriptArtifact(
-            runId = identity.runId,
-            generation = identity.generation,
-            scriptPath = "/run/root-script.sh",
-            resultPath = "/run/result",
-            scriptIdentity = published,
-            resultIdentity = published,
-            retainedArtifacts = emptyList(),
-        )
-    }
-
-    private fun waitUntil(predicate: () -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L)
-        while (!predicate()) {
-            check(System.nanoTime() < deadline) { "endpoint result did not become terminal" }
-            Thread.sleep(10L)
+        override fun setCallback(identity: RunHostIdentity, events: RunHostEvents): RunHostCode {
+            lastIdentity = identity
+            this.events = events
+            return RunHostCode.OK
         }
+
+        override fun prepare(
+            model: RunHostRequestModel,
+            duplicateDescriptors: () -> OwnedRunHostRequestDescriptors,
+        ): RunHostCode {
+            prepareCalls.incrementAndGet()
+            preparedModel = model
+            duplicateDescriptors().close()
+            return prepareResult
+        }
+
+        override fun start(identity: RunHostIdentity): RunHostCode {
+            lastIdentity = identity
+            return startResult
+        }
+
+        override fun snapshot(identity: RunHostIdentity): RunHostSessionSnapshotReply = snapshotReply
+
+        override fun cancel(identity: RunHostIdentity): RunHostCode = RunHostCode.OK
+
+        override fun requestClose(identity: RunHostIdentity): RunHostCode = RunHostCode.OK
+
+        override fun frameworkDestroyAuthorized(): Boolean = true
     }
 }

@@ -3,7 +3,7 @@ package com.ghostlock.app.data.run
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import com.ghostlock.app.R
+import com.ghostlock.shared.R
 import com.ghostlock.app.core.log.LogHub
 import com.ghostlock.app.domain.run.DiagnosticOutcome
 import com.ghostlock.app.domain.run.LogDocumentFormatter

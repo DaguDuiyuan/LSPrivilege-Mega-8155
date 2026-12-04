@@ -2,12 +2,10 @@ package com.ghostlock.app.data.runhost.wire
 
 import android.os.SystemClock
 import com.ghostlock.app.core.runhost.RunHostCode
-import com.ghostlock.app.core.runhost.RunHostController
-import com.ghostlock.app.core.runhost.RunHostEventSink
 import com.ghostlock.app.core.runhost.RunHostIdentity
 import com.ghostlock.app.core.runhost.RunHostProtocol
-import com.ghostlock.app.core.runhost.RunHostSnapshotModel
-import com.ghostlock.app.data.runhost.host.AndroidRunHostPreparationAdapter
+import com.ghostlock.app.data.runhost.RunHostEvents
+import com.ghostlock.app.data.runhost.RunHostSession
 import com.ghostlock.app.domain.run.LogDraft
 import com.ghostlock.app.run.IRunHostCallback
 import com.ghostlock.app.run.RunHostLogRecord
@@ -16,8 +14,7 @@ import com.ghostlock.app.run.RunHostSnapshotReply
 
 /** Shared AIDL/Parcel endpoint that delegates all business state to one controller. */
 internal class RunHostBinderEndpoint(
-    private val controller: RunHostController,
-    private val preparation: AndroidRunHostPreparationAdapter,
+    private val session: RunHostSession,
 ) {
     fun setCallback(
         runId: String,
@@ -25,7 +22,7 @@ internal class RunHostBinderEndpoint(
         callback: IRunHostCallback,
     ): Int {
         val identity = identityOrNull(runId, generation) ?: return RunHostCode.INVALID_REQUEST.wireValue
-        return controller.setCallback(identity, BinderEventSink(callback)).wireValue
+        return session.setCallback(identity, BinderEventSink(callback)).wireValue
     }
 
     fun prepare(request: RunHostRequest): Int {
@@ -37,11 +34,7 @@ internal class RunHostBinderEndpoint(
             }
             val model = runCatching { request.toModel() }
                 .getOrElse { return RunHostCode.INVALID_REQUEST.wireValue }
-            controller.prepare(model) { normalized, identity ->
-                preparation.materialize(normalized, identity) {
-                    request.duplicateDescriptors(normalized)
-                }
-            }.wireValue
+            session.prepare(model) { request.duplicateDescriptors(model) }.wireValue
         } finally {
             request.closeDecodedDescriptors()
         }
@@ -49,13 +42,13 @@ internal class RunHostBinderEndpoint(
 
     fun start(runId: String, generation: Long): Int {
         val identity = identityOrNull(runId, generation) ?: return RunHostCode.INVALID_REQUEST.wireValue
-        return controller.start(identity).wireValue
+        return session.start(identity).wireValue
     }
 
     fun getSnapshot(runId: String, generation: Long): RunHostSnapshotReply {
         val identity = identityOrNull(runId, generation)
             ?: return reply(RunHostCode.INVALID_REQUEST, null)
-        val result = controller.snapshot(identity)
+        val result = session.snapshot(identity)
         if (result.code != RunHostCode.OK) return reply(result.code, null)
         val bounded = runCatching { checkNotNull(result.snapshot).toBoundedWire() }
             .getOrElse { return reply(RunHostCode.INTERNAL_CONTRACT_FAILURE, null) }
@@ -67,12 +60,12 @@ internal class RunHostBinderEndpoint(
 
     fun cancel(runId: String, generation: Long): Int {
         val identity = identityOrNull(runId, generation) ?: return RunHostCode.INVALID_REQUEST.wireValue
-        return controller.cancel(identity).wireValue
+        return session.cancel(identity).wireValue
     }
 
     fun requestClose(runId: String, generation: Long): Int {
         val identity = identityOrNull(runId, generation) ?: return RunHostCode.INVALID_REQUEST.wireValue
-        return controller.requestClose(identity).wireValue
+        return session.requestClose(identity).wireValue
     }
 
     /** Parses a compound identity without throwing through Binder. */
@@ -80,7 +73,7 @@ internal class RunHostBinderEndpoint(
         runCatching { RunHostIdentity(runId, generation) }.getOrNull()
 
     /** Returns one generated reply with the stable OK/non-null invariant. */
-    private fun reply(code: RunHostCode, model: RunHostSnapshotModel?): RunHostSnapshotReply =
+    private fun reply(code: RunHostCode, model: com.ghostlock.app.core.runhost.RunHostSnapshotModel?): RunHostSnapshotReply =
         RunHostSnapshotReply().also { wire ->
             wire.code = code.wireValue
             wire.snapshot = model?.toBoundedWire()
@@ -89,8 +82,17 @@ internal class RunHostBinderEndpoint(
     /** Adapts one generated Binder callback to the transport-neutral event sink. */
     private class BinderEventSink(
         private val callback: IRunHostCallback,
-    ) : RunHostEventSink {
-        override fun publishLog(
+    ) : RunHostEvents {
+        override fun onLog(
+            identity: RunHostIdentity,
+            sequence: Long,
+            draft: LogDraft,
+        ): Boolean = publishLog(identity, sequence, draft)
+
+        override fun onTerminal(snapshot: com.ghostlock.app.core.runhost.RunHostSnapshotModel): Boolean =
+            publishTerminal(snapshot)
+
+        private fun publishLog(
             identity: RunHostIdentity,
             sequence: Long,
             draft: LogDraft,
@@ -109,7 +111,7 @@ internal class RunHostBinderEndpoint(
             true
         }.getOrDefault(false)
 
-        override fun publishTerminal(snapshot: RunHostSnapshotModel): Boolean = runCatching {
+        private fun publishTerminal(snapshot: com.ghostlock.app.core.runhost.RunHostSnapshotModel): Boolean = runCatching {
             callback.onTerminal(snapshot.toBoundedWire())
             true
         }.getOrDefault(false)

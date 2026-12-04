@@ -234,22 +234,22 @@ class ArchitectureInputTests(unittest.TestCase):
         self.assertEqual(
             ("added-approved", d0.BXP3_B1_BATCH),
             (
-                rows["shared/src/androidMain/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifier.kt"]["action"],
-                rows["shared/src/androidMain/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifier.kt"]["batch"],
+                rows["app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifier.kt"]["action"],
+                rows["app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifier.kt"]["batch"],
             ),
         )
         self.assertEqual(
             ("modify-in-place", d0.BXP3_B1_BATCH),
             (
-                rows["androidApp/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt"]["action"],
-                rows["androidApp/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt"]["batch"],
+                rows["app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt"]["action"],
+                rows["app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt"]["batch"],
             ),
         )
         self.assertEqual(
             ("move-target-1to1", d0.BXP3_B1_BATCH),
             (
-                rows["androidApp/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt"]["action"],
-                rows["androidApp/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt"]["batch"],
+                rows["app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt"]["action"],
+                rows["app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt"]["batch"],
             ),
         )
         self.assertEqual(

@@ -14,7 +14,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.ghostlock.app.R
+import com.ghostlock.app.AppBuildInfo
+import com.ghostlock.shared.R
 import com.ghostlock.app.ui.LocalMainPagerState
 import com.ghostlock.app.ui.LocalUiMode
 import com.ghostlock.app.ui.UiMode
@@ -347,9 +348,9 @@ internal object UiBaselineFixtures {
             }
 
             "about" -> if (miuix) {
-                AboutScreenMiuix(defaultAboutUiState(), aboutActions())
+                AboutScreenMiuix(defaultAboutUiState(testBuildInfo()), aboutActions())
             } else {
-                AboutScreenMaterial(defaultAboutUiState(), aboutActions())
+                AboutScreenMaterial(defaultAboutUiState(testBuildInfo()), aboutActions())
             }
             "color_palette" -> if (miuix) {
                 ColorPaletteScreenMiuix(colorPaletteState(fixture), colorPaletteActions())
@@ -447,6 +448,15 @@ internal object UiBaselineFixtures {
             entry.ui.Content(backendUiCatalog.availabilityFor(entry.descriptor.key))
         }
     }
+
+    /** Supplies stable APK metadata to the shared About renderer without relying on app BuildConfig. */
+    private fun testBuildInfo() = AppBuildInfo(
+        applicationId = "com.ghostlock.test",
+        versionName = "2.0.12",
+        versionCode = 1L,
+        isPrBuild = false,
+        fileProviderAuthority = "com.ghostlock.test.fileprovider",
+    )
 
     /** @return Deterministic blocked-idle state rendered without obtaining a real session adapter. */
     private fun runIdleState(): RunUiState = RunUiState(

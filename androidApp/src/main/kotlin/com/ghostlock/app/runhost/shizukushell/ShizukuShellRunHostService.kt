@@ -5,11 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.annotation.Keep
 import com.ghostlock.app.core.runhost.RunHostCode
-import com.ghostlock.app.core.runhost.RunHostController
-import com.ghostlock.app.data.run.AndroidRunWorkspace
-import com.ghostlock.app.data.runhost.host.AndroidRunHostEnvironment
-import com.ghostlock.app.data.runhost.host.AndroidRunHostPreparationAdapter
-import com.ghostlock.app.data.runhost.host.RunHostRole
+import com.ghostlock.app.data.runhost.RunHostSession
 import com.ghostlock.app.data.runhost.wire.RunHostBinderEndpoint
 import com.ghostlock.app.run.IRunHost
 import com.ghostlock.app.run.IRunHostCallback
@@ -23,25 +19,8 @@ class ShizukuShellRunHostService() : IRunHost.Stub() {
     private var context: Context? = null
     private val exitCommitted = AtomicBoolean(false)
 
-    private val controller = RunHostController()
-    private val preparation = AndroidRunHostPreparationAdapter(
-        role = RunHostRole.SHIZUKU_SHELL,
-        hostEnvironment = {
-            context?.let { liveContext ->
-                AndroidRunHostEnvironment(
-                    applicationUid = liveContext.applicationInfo.uid,
-                    createWorkspace = { identity, backendKey ->
-                        AndroidRunWorkspace.createShizukuShell(
-                            liveContext.packageName,
-                            identity,
-                            backendKey,
-                        )
-                    },
-                )
-            }
-        },
-    )
-    private val endpoint = RunHostBinderEndpoint(controller, preparation)
+    private val session = RunHostSession.forShizukuShell { context }
+    private val endpoint = RunHostBinderEndpoint(session)
 
     @Keep
     constructor(context: Context) : this() {
@@ -71,7 +50,7 @@ class ShizukuShellRunHostService() : IRunHost.Stub() {
         businessCode { endpoint.requestClose(runId, generation) }
 
     override fun destroy() {
-        if (!controller.frameworkDestroyAuthorized() || !exitCommitted.compareAndSet(false, true)) return
+        if (!session.frameworkDestroyAuthorized() || !exitCommitted.compareAndSet(false, true)) return
         val exit = Runnable { System.exit(0) }
         val looper = Looper.getMainLooper()
         if (looper != null) Handler(looper).post(exit) else Thread(exit, "ghostlock-runhost-exit").start()

@@ -12,19 +12,64 @@
 
 ## P-LOG-X-001/后继设计：Log4j2 应用日志系统
 
-**2026-12-02 已认可目标；本段实施前细化已完成非作者差异审查。LOG-C-01 与 LOG-C-02 按复审条件均已关闭，未发现同范围新阻断。** 本设计细化组件独立 logger、App 唯一 Log4j2 产品链、无固定容量积压、最终删除 LogHub。用户已把本批收窄到 Host 与 SDK：Host 配置并持有产品链及自身各组件 Logger；SDK 只让调用者取得真正连接此配置的原生 `org.apache.logging.log4j.Logger`。插件内部日志路径、native callback/FD/helper、插件代码迁移及插件合规均不在本批设计和验收范围，不为 callback 分配或保留待裁定批次。下方 `Decisions` 是现行 v3 的批准与实现沿革，不把旧机制投射为新目标。基线 `8a7f81bd`；`gl-f47` 真机欠账、Beads 状态与 H6 暂置仍按原入口。
+**2026-12-02 Log4j2 目标及 2026-12-04 通用 Transport / reusable barrier 接口均已获用户认可。** 本设计细化组件独立 logger、App 唯一 Log4j2 产品链、无固定容量积压、最终删除 LogHub。Host 配置并持有产品链及自身各组件 Logger；`PluginContext` 继续返回原生 `org.apache.logging.log4j.Logger`。2026-12-04 新合同取代本节旧的“RunHost 日志专用 wire、保留 sequence/cursor/marker、不改 AIDL”边界，并取代 shutdown-only `DrainToken`；下文 v3/旧wire内容仅为历史沿革。插件内部日志路径、native callback/FD/helper、插件代码迁移及插件合规仍不在本批设计和验收范围。`gl-f47` 真机欠账及 Beads 状态保持原判。
 
 ### 产品结果与系统边界
 
 用户在运行页能按本次 run 看日志，在应用级日志中也能看到 run 以外的 UI、提取和其它组件事件；活动中与结束后均可分享可读的完整记录前缀。保存、已启用的自动 MediaStore 导出和 Logcat 输出各自前进；清屏只影响当前 UI 视图。日志不充当执行事实来源：取消、typed terminal、`RunReport` 与产品成功由执行系统独立决定。日志来源缺失、sink 失败或进程死亡可使日志不完整，不能把部分文件或输出成功误称为完整，也不能改变攻击结果。级别、来源与保密继续遵守[工程规范 §6.7](../../../../../docs/development/engineering-standards.md#engineering-logging)。
 
-进入 Host 产品链的**不可变日志事件**保留级别、来源类别、组件/logger 身份、消息、可选 runId/generation；只有属于已接受 run 的 Host 事件带 run 身份。当前 RunHost wire/FD 只映射实际已有字段，不伪造 v2 `stableCode/technicalDetail`、插件或模块身份。源时间可作诊断元数据；App 唯一接收点按**接受进入中央链的顺序**确定分发次序，不按不同线程或进程的时钟回溯重排，也不保证各独立 sink 同时完成。过滤不得先于统一阈值丢掉应保留记录；typed report 的普通 Info 摘要仍按日志阈值过滤，typed report 本身不被过滤。
+进入 Host 产品链的**不可变日志事件**保留级别、来源类别、组件/logger 身份、消息、可选 runId/generation；只有属于已接受 run 的 Host 事件带 run 身份。Transport 中立 Event codec 映射实际字段，不伪造 `stableCode/technicalDetail`、插件或模块身份。源时间可作诊断元数据；App 唯一接收点按**接受进入中央链的顺序**确定分发次序，不按不同线程或进程的时钟回溯重排，也不保证各独立 sink 同时完成。过滤不得先于统一阈值丢掉应保留记录；typed report 的普通 Info 摘要仍按日志阈值过滤，typed report 本身不被过滤。
 
-App Host 配置并持有**唯一 GhostLock 产品 Log4j2 链**，以 Log4j2 统一过滤并分发到 UI、private file、可选 MediaStore 和 Logcat 的独立输出。run private file appender 与 MediaStore appender 消费同一产品链中相同的 run-filtered 事件，并使用相同编码规则；二者是独立异步输出，互不读取对方，也分别报告失败。MediaStore 不读取 private 文件。活动/结束分享及诊断包只读取 private run 文件已完成的稳定前缀。Host 各组件取得各自命名的 Log4j2 Logger，不另造通用消息 facade。SDK 在已有 `PluginContext` 上提供一个最小 Logger 获取方法，返回原生 `org.apache.logging.log4j.Logger`；Host 为该方法提供与所在进程已配置 Context 相连的 Logger。SDK 公开 API 依赖 `log4j-api`；隔离 ClassLoader 必须从 Host/platform loader 共享同一 `org.apache.logging.log4j` API 类身份，插件包不得携带第二份该命名空间类。JVM 与 Android 隔离加载 fixture 均通过真实 `PluginContext` 取得原生 Logger，并证明事件恰好一次到达 Host 配置 Context。批次 C 包括 plugin/host-fixture 中所有 `PluginLogSink` 调用的必要机械适配、相关 Host 集成测试及 `plugin-api-v2` dump 更新；不迁移真实插件。SDK 不承诺跨进程共享 Context，也不承诺未部署的插件日志已进入 App 产品链；不新增 facade、callback、FD helper 或插件内部要求。
+App Host 配置并持有**唯一 GhostLock 产品 Log4j2 链**，以 Log4j2 统一过滤并分发到 UI、private file、可选 MediaStore 和 Logcat 的独立输出。run private file appender 与 MediaStore appender 消费同一产品链中相同的 run-filtered 事件，并使用相同编码规则；二者是独立异步输出，互不读取对方，也分别报告失败。MediaStore 不读取 private 文件。活动/结束分享及诊断包只读取 private run 文件已完成的稳定前缀。Host 各组件取得各自命名的 Log4j2 Logger，不另造通用消息 facade。SDK 在已有 `PluginContext` 上返回原生 `org.apache.logging.log4j.Logger`；Host 为该方法提供与所在进程已配置 Context 相连的 Logger。用户另已认可 SDK Kotlin extension `Logger.awaitFlushed()`，只在 Host 提供的配置 Context 中有效。SDK 公开 API 依赖 `log4j-api`；隔离 ClassLoader 必须从 Host/platform loader 共享同一 `org.apache.logging.log4j` API 类身份，插件包不得携带第二份该命名空间类。JVM 与 Android 隔离加载 fixture 均通过真实 `PluginContext` 取得原生 Logger，并证明事件恰好一次到达 Host 配置 Context。批次 C 包括所有 `PluginLogSink` 调用的机械适配及 Host 集成测试/API dump；不迁移真实插件。SDK 不承诺跨进程共享 Context，也不承诺未部署的插件日志已进入 App 产品链；不新增 facade、callback、FD helper 或插件内部日志要求。
 
 `:logging-runtime` 当前手工创建 `LoggerContext("GhostLock")`，`Log4jRuntime.log(snapshot)` 通过该对象取 Logger；这**不能证明** SDK 若调用 `LogManager.getLogger` 会进入同一 Context。本批只设一个配置和 Logger 获取 authority：Host 先配置所在进程的 Log4j2 Context，再由该 authority 返回 Logger 给 Host/SDK；具体使用 Log4j2 ContextSelector 或显式从配置 Context 获取，应以 Android/JVM 真实 Logger→Appender 测试选定，不把库外 facade 当第二发声入口。停止时关闭接收、排空已接受前缀，再终结该 Context；未成功排空要返回明确失败，不能把 typed 执行结果改为失败。
 
-**Host 控制的 RunHost transport** 仍接收 App UID/Shizuku 的 typed callback、source sequence 与现有 FD 经 RunHost 收集的日志。来源 owner 保留序号、完成标记、incomplete、drain 与 reader/transport 资源终结；App Host 侧只将已接受的 transport 事件按真实字段映射，用自己的 RunHost Logger 写入 App Log4j2 链一次。缺口、重复、失序或 peer death 只影响日志完整性，不触碰 typed 结果。当前生产仍使用 LogHub/LogDraft/FD；本批不修改 Diagnose、JNA ABI、native 源码或插件内部代码。
+**2026-12-04 通用双向 Transport 与 reusable log barrier（用户已认可合同）**
+
+App main、App UID `:flowhost` 与 Shizuku RunHost 使用同一类 typed Transport endpoint/codec；Android 的实际 Binder/Shizuku 交换复用同一 Endpoint。Transport envelope 为 `EVENT / REQUEST / RESPONSE`，具有 route、logical stream、correlation；每个 logical stream 内 FIFO，独立 stream 之间无全局时钟排序承诺。RunHost 只允许一个 active run/owner。普通日志沿 LOG route 作为 `EVENT`；屏障沿同一 LOG route 作为 `REQUEST`，以通用 `RESPONSE` 完成。控制、decision、terminal 等也复用该 Transport 与相关 route；本设计不另造日志 callback、sequence/cursor、pending-barrier 表或第二套状态权威。大资源仍只经 PFD/ref 传递。
+
+SDK 的 `PluginContext.logger(name)` 继续只返回原生 Logger。跨模块的最小 barrier 能力合同、结果类型和 Kotlin extension 属于 `plugin-devel/api` 的 public SDK surface；该合同只暴露创建屏障及等待结果，不暴露 participant IDs、ack/fail、completion primitive 或 Host 内部消息类。Host 在 `:shared` 内部实现 participant snapshot、消息、completion、ack/fail。Host 从配置 Context 取得 delegate Logger 时使用实现 SDK `BarrierCapableMessageFactory` 的 Host factory（例如 `LoggerContext.getLogger(name, factory)`）；factory 保存该 pipeline 固定的 leaf sink IDs，不另建 Logger binding 或调用 pending 表。`HostContextualLogger` 包装 delegate 时必须把同一个 `delegate.messageFactory` 传给 `ExtendedLoggerWrapper`，不得改用 `ParameterizedMessageFactory` 覆盖 Host barrier 能力。普通参数化消息仍由该 factory 的正常 `MessageFactory` 行为处理。
+
+SDK extension `logger.awaitFlushed()` 检查**该 Logger 自己的** `this.messageFactory` 是否实现 public `BarrierCapableMessageFactory`；不匹配即返回 `Unavailable`，匹配则取得公共只读/等待 handle，发出其中的 `Message` 并等待结果。Host-managed Logger 的有效 logger level 必须允许该固定屏障事件到达链路；统一普通日志阈值只在后端 filter 应用，固定 Marker/Message 在普通阈值之前被识别和放行，不能假设 `INFO` 对任意 logger level 都必然可达。sink threshold 不将该控制事件作为普通记录输出，leaf wrapper 先识别屏障并 ack/fail。公共 SDK handle 不提供 ack/complete 能力；Host participant tracker、completion primitive 和具体消息保持 `:shared` internal，不进入跨进程 codec。
+
+```kotlin
+// plugin-devel/api — public SDK contract
+public enum class BarrierResult { COMPLETED, INCOMPLETE, UNAVAILABLE }
+
+public interface BarrierWaitHandle {
+    val message: Message                 // read-only carrier; no ack/complete methods
+    suspend fun await(): BarrierResult
+}
+
+public interface BarrierCapableMessageFactory : MessageFactory {
+    fun createBarrier(): BarrierWaitHandle
+}
+
+public suspend fun Logger.awaitFlushed(): BarrierResult {
+    val factory = this.messageFactory as? BarrierCapableMessageFactory
+        ?: return BarrierResult.UNAVAILABLE
+    val waitHandle = factory.createBarrier()
+    log(Level.INFO, LogBarrier.MARKER, waitHandle.message) // Host logger level is ALL; product threshold is downstream
+    return waitHandle.await()            // caller cancellation; no independent timeout
+}
+
+// shared — Host internal implementation; participant/completion state is not public
+internal class HostBarrierMessageFactory(/* fixed sink IDs, active Log4j Context */) : BarrierCapableMessageFactory
+internal class HostBarrierWaitHandle(/* internal message + private completion tracker */) : BarrierWaitHandle
+internal class HostLogBarrierMessage(/* participant snapshot + private ack/fail state */) : Message
+```
+
+`BarrierResult`、`BarrierWaitHandle`、`BarrierCapableMessageFactory` 与 `Logger.awaitFlushed()` 由 `plugin-devel/api` 发布；公共调用者只能取得承载 `Message` 的只读 handle 并等待 `BarrierResult`，不能构造 participant set、ack、fail 或 complete 屏障。`shared` 内部 `HostBarrierMessageFactory` 为每次调用创建 `HostBarrierWaitHandle` 和 `HostLogBarrierMessage`，后者只保存 immutable participant snapshot 与私有 completion tracker；`BarrierAwareAppender` 识别该内部消息并更新 ack/fail。Host logger provider通过配置 Context 的 `getLogger(name, hostFactory)`取得delegate，contextual wrapper透传**同一 delegate.messageFactory**，因此SDK extension依据被包装 Logger 自身的 `messageFactory` 判断能力；默认或独立 LoggerContext 不具备该factory时返回 `Unavailable`。这不另建 Logger binding 表。
+
+Transport 的通用 correlation registry 只服务 `REQUEST / RESPONSE`，不再叠日志专用待决状态。EVENT/REQUEST/RESPONSE 使用 typed route 与 codec，LOG payload 只序列化中立日志字段；本地 Message/Marker/completion 对象绝不序列化。
+
+各 `BarrierAwareAppender` 在自己的 AsyncAppender FIFO 队列中识别固定 Marker/Message；普通事件交给本地 delegate，屏障在该 sink 已处理其前序事件后 ack，sink 已锁存失败则 fail。Central queue 的“已入队”不构成 sink ack。pipeline 固定的 participant 集合全部完成后才完成本次 barrier；快 sink 可以继续，慢 sink 只占住自己的队列，不阻塞中央收件或其它 sink。持久文件仅在屏障之前的完整记录写入并 `FileChannel.force(true)`（或等效 fsync）成功后 ack。sink failure 返回不完整/失败，不影响 typed terminal。
+
+当 RunHost transport appender 遇到本地 barrier，它按逻辑stream顺序非阻塞 enqueue 同 LOG route 的 `REQUEST`；通用 sender 保证 request frame 在后续同stream EVENT 前写入，但不等待其 response，因此该 sink queue 与后续日志可继续。Correlation future 是该 barrier message 的完成依据，不另建日志pending表。App endpoint reader 按 stream FIFO 将此前 LOG `EVENT` 映射为本地不可变 LogEvent 并交给中央链；读到 barrier `REQUEST` 时，再按序 enqueue App-local `HostLogBarrierMessage`，注册 completion callback 后继续消费后续 EVENT，不阻塞 reader。各 sink 自己按 FIFO 处理；快 sink越过barrier后可继续处理后续记录，慢sink只占自己的队列。全部App sink participant ack/fail后，callback才以原 correlation 非阻塞发出 `RESPONSE`；RunHost Transport correlation future随后完成原本地 message。由此，barrier覆盖其前被App接受的混合来源前缀；App本地日志与远端日志的混合总序只由进入App central queue的接收次序定义。
+
+`awaitFlushed()` 不设独立 timeout，等待受调用 coroutine 的取消及所属 run 已有 deadline/cancellation 控制；若屏障 REQUEST 已跨进程发出，取消沿同一 Transport 的现有 control/correlation 取消路径通知对端并结束该次 waiter，不撤销已发送或已被 App 接收的事件。已被 App 接受的 barrier marker仍按队列完成，且不会阻塞其它输入；取消不等待 sink。peer death使未完成的 Transport participant fail，sink失败使该sink participant fail，均产生明确 incomplete/failed 状态并继续释放相应资源，不重试、不改变 typed 执行结果。该 API 只对 Host 管理且已配置 factory 的 Logger 可用；Host 管理的 App/active RunHost Context 均各自初始化对应 factory，任意独立 LoggerContext 无 factory 时返回 `Unavailable`。
+
+分享/诊断仍使用 `PrefixBarrier`：其结果保留 `{stablePath, exactByteLength}`，只复制该稳定文件路径指定长度的完整行前缀；可复用日志屏障来保证有序写完，但不得把文件 path/length 语义塞进 Log4j Message completion 或 Transport 大对象。旧 `FileBarrier` 实现仅作为沿革，不改变此产品合同。
 
 现有 FD/pipe 只是 Host 已接收来源的实现事实；保留它的 reader/close 和不完整判据，不由此建立 SDK FD API。插件内部 callback、FD、stdout、Logcat、文件及其它输出由插件开发者自行决定，不进入本批图、任务或验收。
 
@@ -33,8 +78,8 @@ App Host 配置并持有**唯一 GhostLock 产品 Log4j2 链**，以 Log4j2 统�
 | 职责角色 | 独占的决定和终结 | 建议实现边界 |
 | --- | --- | --- |
 | 执行会话 | 准入、唯一运行槽、lease/job、取消、typed terminal/report 与释放；日志故障不参与成功判定 | 执行域，不属于 Log4j2 appender |
-| SDK 获取 | 给调用者返回真正连接 Host 已配置 Context 的原生 Log4j2 Logger；不接收逐条日志 | `PluginContext` 最小方法与 Host 的 Context 接线；插件内部使用不在本批 |
-| RunHost 来源与传输 | Host 控制的 transport 事件身份、跨进程序列、完成标记、drain、缺失及资源关闭 | RunHost 边界 adapter；App Host 以自己的 RunHost logger 接入，不复制执行状态机 |
+| SDK 获取 | 给调用者返回真正连接 Host 已配置 Context 的原生 Logger；公共 `awaitFlushed()` 只暴露等待结果，不暴露 ack | `plugin-devel/api` public capability + `:shared` internal factory/message/tracker；Host contextual wrapper 原样保留 delegate `messageFactory` |
+| RunHost 来源与通用传输 | Host 控制的唯一 active run、typed route/codec、同 logical stream FIFO、EVENT/REQUEST/RESPONSE correlation 与 endpoint 资源关闭 | 复用同一 Transport Endpoint；普通日志 Event 及 reusable barrier Request 都进入 App Log4j2 中央链 |
 | 日志处理 | 组件 logger、阈值、App 接收顺序与向独立 sink 的一次分发 | Log4j2 API/Core；不另建 GhostLock 通用 dispatcher |
 | 产品输出 | UI 只读投影、Android private/MediaStore I/O、Logcat、稳定已写入前缀与分享 | GhostLock 只实现库没有的产品/平台适配；每个 sink 自己终结与报错 |
 
@@ -53,8 +98,8 @@ Log4j2 的[架构](https://logging.apache.org/log4j/2.x/manual/architecture.html
 
 #### C 的 owner、生命周期与失败语义
 
-- **Host 配置与 SDK**：App 主进程的配置 owner 在 `AppContainer`/`:logging-runtime`；Host 的各组件和 SDK 所得 Logger 均从该进程同一配置 Context 取得。SDK 方法返回 `Logger` 本身，不缓存另一套事件或截取日志调用；`PluginRuntimeContextFactory` 仅转交已配置 Context 的 Logger 获取能力。`plugin:api` 将 `log4j-api` 作为公开类型依赖；隔离 ClassLoader 从 Host/platform loader 共享唯一 `org.apache.logging.log4j` API 类身份，插件包不含第二份该 API。批次 C 机械适配所有 plugin/host-fixture 内旧 `PluginLogSink` 调用、相关 Host 集成测试和 API dump；不迁移真实插件，也不新增 facade/callback/FD helper 或插件内部要求。Logger 获取前配置未就绪应明确失败，不能默落到另一默认 Context；停止后不得复活旧配置。
-- **执行与来源**：`RunSessionCoordinator` 继续独占 run slot、job、取消、typed terminal/report 与 lease；它向 Host Logger 写普通摘要，不把日志失败映射为执行失败。`AndroidRunHostDispatchAdapter`/`RunHostLogConnector` 继续拥有 source sequence、completion marker、deadline、accepted-prefix drain 和 close；FD reader 的 close 仍由现有边界 owner 负责。App 端接受每个 RunHost 事件后只写一次自己的 RunHost Logger。incomplete 只产生一条日志警告并保留已接受前缀，不推断 typed 事实。
+- **Host 配置与 SDK**：App 主进程的配置 owner 在 `AppContainer`/`:shared`；Host 的各组件和 SDK 所得 Logger 均从该进程同一配置 Context 取得。SDK 的 `plugin-devel/api` public surface 返回 `Logger` 并定义 `BarrierResult`、只读 `BarrierWaitHandle`、`BarrierCapableMessageFactory` 与 `awaitFlushed()`；`PluginContext` 不增加第二个 Logger wrapper 或接收逐条日志。`:shared` 提供 Host internal factory/message/participant/completion 实现。`HostContextualLogger` 必须把 delegate 相同的 `messageFactory` 传给 wrapper superclass，不替换为 `ParameterizedMessageFactory`；LoggerContext 通过 Host factory 创建 delegate Logger。隔离 ClassLoader 从 Host/platform loader 共享唯一 `org.apache.logging.log4j` API 类身份，插件包不含第二份 API。批次 C 机械适配旧 `PluginLogSink` caller、相关 Host 集成测试及 SDK API dump；不迁移真实插件。Logger 获取前配置未就绪应明确失败，不能默落到另一默认 Context；任意独立 Context 不具备 Host factory 时 `awaitFlushed()` 返回 `Unavailable`。
+- **执行与来源**：`RunSessionCoordinator` 继续独占唯一 run slot、job、取消、typed terminal/report 与 lease；它向 Host Logger 写普通摘要，不把日志失败映射为执行失败。`AndroidRunHostDispatchAdapter`/RunHost adapter 负责现有 carrier endpoint、typed request/response 与 PFD/ref 资源终结；RunHost LOG logical stream 内 EVENT/REQUEST FIFO。旧 logging-only source sequence/cursor/final marker 是被取代接口，不保留第二份顺序或 drain authority。`awaitFlushed()` 复用既有 run cancellation/deadline，不创建独立 timeout/deadline。App 收到普通 RunHost LOG EVENT 后只映射并写入一次自己的 Log4j2 链。
 - **处理与输出**：Log4j2 Logger/Filter/Layout/AsyncAppender 承担记录接收、统一阈值、编码及中央到各 sink 的独立排队，不建 GhostLock 通用 dispatcher。Host 只写 Android UI 投影、应用/private run 文件、MediaStore、Logcat 的平台 Appender/adapter，以及按 private run 文件稳定完整前缀执行 share/diagnostic 的消费者。private run file 与 MediaStore appender 消费同一组 run-filtered 产品事件并按相同编码规则独立输出；MediaStore 不读 private file。各输出文件/sink 故障只锁存自身失败并完成自身等待者为失败；其它输出和 typed 执行继续。private file 失败不阻止 MediaStore；MediaStore 失败不阻止 private file 或依赖 private file 的分享；慢 MediaStore 不阻塞中央、private、UI、Logcat 或 slot release。中央停止先关闭准入并等待已接受记录的 drain，再终结 Context；超时/故障明确返回未完成，不伪造所有 sink 完整。run 文件的活动分享必须在其队列中的有序完成点后冻结已 flush 的完整行字节长度；结束分享等待该文件实际 close 结果。等待只在请求方发生，不能占用中央/执行锁；失败后分享/诊断显式失败或注明 partial，不能无限等待。
 
 #### C 的逐文件/模块边界
@@ -64,10 +109,10 @@ Log4j2 的[架构](https://logging.apache.org/log4j/2.x/manual/architecture.html
 | 职责 | 当前路径与 C 动作 |
 | --- | --- |
 | Context/装配 | `logging-runtime/src/jvmSharedMain/kotlin/com/ghostlock/logging/runtime/Log4jRuntime.kt`、`logging-runtime/build.gradle.kts`、`app/src/main/kotlin/com/ghostlock/app/AppContainer.kt`、`app/build.gradle.kts`：把手工 Context 的配置与 Logger 获取定为一处，装配 Android 输出；不加第二产品链。 |
-| SDK 原生 Logger | `plugin/api/src/main/kotlin/com/ghostlock/plugin/api/v2/PluginRuntimeContracts.kt`、`plugin/api/src/main/java/com/ghostlock/plugin/api/v2/PluginLogSink.java`、`plugin/api/build.gradle.kts`、`plugin/api/api/plugin-api-v2.txt`、`plugin/host/src/jvmSharedMain/kotlin/com/ghostlock/plugin/host/v2/PluginRuntimeContext.kt`、`plugin/host/build.gradle.kts` 及所有 plugin/host-fixture 中 `PluginLogSink` 调用：以最小原生 Logger 获取方法替换旧 facade，公开依赖 `log4j-api`，接线 Host Context，更新 API dump 与相关 Host 集成测试；隔离 ClassLoader fixture 验证共享 API 类身份与真实 `PluginContext` Logger 恰好一次到达 Host Context；不迁移真实插件。 |
+| SDK 原生 Logger 与屏障能力 | `plugin-devel/api/src/main/kotlin/com/ghostlock/plugin/api/v2/PluginRuntimeContracts.kt` 与 public barrier contracts/API dump：`PluginContext.logger(name)` 仍返回原生 Logger；新增最小 `BarrierResult`、只读 `BarrierWaitHandle`、`BarrierCapableMessageFactory`、`Logger.awaitFlushed()` surface，依赖 `log4j-api`。`:shared` 的 `HostContextualLogger.kt` 透传 delegate 同一 `messageFactory`；`:shared` Log4j runtime 持有 internal factory/message/participant/completion/ack 实现，调用者看不到 Host 完成能力。更新相关 Host 集成测试和 API dump；隔离 ClassLoader fixture 验证共享 API 类身份与真实 `PluginContext` Logger 恰好一次到达 Host Context；不迁移真实插件。 |
 | 执行与 UI 投影 | `app/src/main/kotlin/com/ghostlock/app/core/run/RunSessionCoordinator.kt`、`app/src/main/kotlin/com/ghostlock/app/domain/run/{RunSessionState,RunSessionPort,RunBackendUseCase}.kt`、`app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/RunViewModel.kt`、`app/src/main/kotlin/com/ghostlock/app/ui/screen/run/{RunUiState,RunPage}.kt`：执行状态仍由 coordinator 产生；日志投影保留固定前缀、稳定行 key、清屏只清 UI 的可见行为，不再借 LogHub 存状态。花括号按每个文件名展开。 |
 | 旧处理删除 | `app/src/main/kotlin/com/ghostlock/app/core/log/{LogHub,KotlinLogConnector}.kt`、`app/src/main/kotlin/com/ghostlock/app/domain/run/{LogRecord,LogSink,LogDocumentFormatter,LogConnector}.kt`、`app/src/main/kotlin/com/ghostlock/app/core/run/LogSinkProvider.kt`：删除 LogHub、双流和无消费者的旧日志专属 API；保留 RunHost 完整性所需的 source 合同/映射，不因名字相近一并删除。花括号按每个文件名展开。 |
-| RunHost/FD | `app/src/main/kotlin/com/ghostlock/app/core/run/RunDispatchPort.kt`、`app/src/main/kotlin/com/ghostlock/app/core/runhost/{RunHostController,RunHostProtocol}.kt`、`app/src/main/kotlin/com/ghostlock/app/data/log/FdLogConnector.kt`、`app/src/main/kotlin/com/ghostlock/app/data/runhost/client/{AndroidRunHostDispatchAdapter,RunHostLogConnector,RunHostLogCursor,AppRunHostClient,ShizukuRunHostClient}.kt`、`app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpoint.kt`：仅迁移 Host 端发声/接受位置，保留现有 wire、sequence、marker、drain、FD reader/close；不改 AIDL/JNA/native ABI。花括号按每个文件名展开。 |
+| RunHost / AIDL / PFD | `app/src/main/kotlin/com/ghostlock/app/core/run/RunDispatchPort.kt`、`app/src/main/kotlin/com/ghostlock/app/core/runhost/{RunHostController,RunHostProtocol}.kt`、`app/src/main/kotlin/com/ghostlock/app/data/log/FdLogConnector.kt`、`app/src/main/kotlin/com/ghostlock/app/data/runhost/client/{AndroidRunHostDispatchAdapter,RunHostLogConnector,RunHostLogCursor,AppRunHostClient,ShizukuRunHostClient}.kt`、`app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpoint.kt`：caller replacement 到通用 typed Transport endpoint/codec；LOG 事件与屏障复用同 route，PFD/ref 继续承载大资源；替换旧日志专用 batches/sequences/cursors/terminal marker，并同步实际 AIDL endpoint 接线。JNA/native ABI不变。花括号按每个文件名展开。 |
 | Android 输出/消费者 | `app/src/main/kotlin/com/ghostlock/app/data/run/{AndroidLogSinkFactory,AndroidRunPresentationAdapter}.kt`、`app/src/main/kotlin/com/ghostlock/app/data/diagnostics/AndroidDiagnosticReportBuilder.kt`：将 UI/private/MediaStore/Logcat 输出和 share/diagnostic 前缀接到 Log4j2；保留导出目录、URI 清理、故障可见语义。花括号按每个文件名展开。 |
 | Host 其它来源 | `app/src/main/kotlin/com/ghostlock/app/ui/MainActivity.kt`、`app/src/main/kotlin/com/ghostlock/app/ui/util/AppIconCache.kt`、`app/src/main/kotlin/com/ghostlock/app/ui/component/dialog/Dialog.kt`、`app/src/main/kotlin/com/ghostlock/app/ui/component/markdown/GithubMarkdown.kt`、`app/src/main/kotlin/com/ghostlock/app/data/settings/{DataStoreAppSelectionRepository,DataStoreOperationalPreferencesRepository,DataStoreUiPreferencesRepository}.kt`：把现有 `android.util.Log` 生产调用接到各组件 Logger，覆盖非 run 来源；花括号按每个文件名展开。 |
 | 验证与图 | `logging-runtime/src/jvmTest/kotlin/com/ghostlock/logging/runtime/Log4jRuntimeTest.kt`、`plugin/host/src/jvmTest/kotlin/com/ghostlock/plugin/host/v2/SdkHostPackageIntegrationTest.kt`、现有 `app/src/test` 的 LogHub/connector/coordinator/RunHost 测试、`app/src/androidTest` 的 MediaStore/RunPage/App-Shizuku 测试、`tools/kotlin_architecture_d0.py`、`docs/development/full-process-uml.md`：改为新链的行为断言及删除边界；当前 UML 只在源码落地同批更新。 |
@@ -79,8 +124,8 @@ Log4j2 的[架构](https://logging.apache.org/log4j/2.x/manual/architecture.html
 | 层 | 要证明的可观察结果 |
 | --- | --- |
 | JVM/SDK | 同一 Host 配置下，从 Host 组件及 JVM 隔离 ClassLoader fixture 的真实 `PluginContext` 取得不同命名的原生 Logger，各发一条，均只到已配置测试 Appender 一次；`log4j-api` 由 Host/platform loader 提供单一类身份，插件包不含第二份 `org.apache.logging.log4j` API；机械适配 plugin/host-fixture 所有 `PluginLogSink` 调用，更新 SDK ABI dump 和 Host 集成测试。停止/重启后不落入旁路默认 Context。验证 level/filter、字段冻结、中央与 sink 无固定容量队列、drain/timeout、慢/失败 sink 隔离和等待者终结。 |
-| App unit/architecture/build | 真实 RunSessionPort→coordinator→RunHost adapter 的 accepted/reject/cancel/typed terminal，source gap/duplicate/marker 缺失时只影响日志；Warn 阈值过滤 Info 摘要而不改 typed report；无 LogHub 产品 caller、Log4j2→LogHub 边及无消费者旧接口。按工程规范 §8.1 执行适用 host、Kotlin/API、architecture 和 Android debug/release build；仅涉及 native/构建的实际改动才跑对应门。 |
-| API 35 ARM64 AVD | 同一 APK 的 App/Shizuku RunHost 来源、真实 Android Logger→各输出；Android 隔离 ClassLoader fixture 经真实 `PluginContext` 取得原生 Logger，事件恰好一次进入 Host 配置 Context，且共享 Host/platform 的单一 `log4j-api` 类身份、无插件包重复 API 类；应用文件有 run 与非 run，run private file 与 MediaStore 从同一 run-filtered 事件按相同编码规则生成字节一致结果，但分别异步、不互读；MediaStore 慢/失败不阻塞 private/其它输出，private 失败不阻止 MediaStore，MediaStore 失败不阻止 private 与依赖 private 的分享；insert/open/write/flush/close、拒绝启动零该 run 文件及 MediaStore I/O、活动与结束分享、诊断包读取 private 文件完整前缀、>10 MiB 大日志、两套 RunPage、清屏与进程死亡 partial。记录 APK 与设备条件，不把 UI 或文件存在当端到端成功。 |
+| App unit/architecture/build | 真实 RunSessionPort→coordinator→RunHost adapter 的 accepted/reject/cancel/typed terminal；generic Transport 的 typed route/codec、EVENT/REQUEST/RESPONSE correlation、同stream FIFO；普通远端日志 EVENT 后发 barrier REQUEST 时 App 必须在此前远端事件之后插入 local barrier，按所有 sink 结果 RESPONSE；peer death/cancel/sink failure仅影响日志完整性。Warn 阈值过滤 Info 摘要而不改 typed report；无 LogHub产品caller、专用日志cursor/pending状态及无消费者旧接口。按工程规范 §8.1 执行适用host、Kotlin/API、architecture和Android debug/release build；仅涉及native/构建的实际改动才跑对应门。 |
+| API 35 ARM64 AVD | 同一 APK 的唯一active App/Shizuku RunHost、实际共用Android Transport endpoint：同stream FIFO、EVENT/REQUEST/RESPONSE correlation；SDK Host Logger及隔离ClassLoader fixture；普通远端日志先于barrier REQUEST被App接受，App所有sink ack/fail后response；barrier message保留同一Log4j AsyncAppender path并到所有leaf，快sink继续、慢sink只堵自己，file force/fsync后才ack，cancel/death失败不变更typed结果。其余既有覆盖：应用文件有run/非run，run private file与MediaStore从同一run-filtered事件按同编码规则生成字节一致结果但独立异步、不互读；各sink慢/失败隔离；拒绝启动零I/O；PrefixBarrier活动/结束分享和诊断只复制稳定path/exact byte length完整行前缀；>10 MiB、UI清屏和进程死亡partial。记录APK与设备条件，不把UI/文件存在当端到端成功。 |
 | 真机 | `gl-f47` 的 automatic export/最终产品验收及任何设备依赖行为仍须在指定真机取得原判据证据；AVD/JVM/设计审查不替代。未运行保持 `NOT_RUN`，不宣称真攻击 backend 或 root 成功。 |
 
 **作者自检反例**：非 run UI 事件与两条 RunHost run 事件并发进入 App，慢 MediaStore 排队，用户随即分享该 run。若中央链在执行接收前预过滤一条、把跨进程 terminal 当成所有 Appender 已写完、或分享扫描未固定 private 文件长度，消费者会看到缺行、半行或非 run 混入；若 MediaStore 从 private file 复制，则其延迟/失败会错误耦合分享与私有保存。批次 A/C 必须分别证明事件字段在交接前冻结、源终结前 drain、App 单一接收序、run private 与 MediaStore 同源同编码且独立异步/失败、慢 MediaStore 隔离及 private 完整前缀；不足时停止 C 的删除门，不将 typed terminal 改成等待最慢 sink。当前尚无这些产品实验 PASS。

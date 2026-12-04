@@ -6,7 +6,7 @@
 >
 > **导航**：本图是唯一的活跃计划目标全局 UML；现行开发入口见[开发环境与规划工具](development-environment.md#planning-tools)，当前工作树事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> **状态边界（2026-12-04）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及已获用户认可的跨批修订。H6 replacement exact design 已起草，原 H6-CRITIC-01/02 已关闭；H6-CRITIC-03..06 修订待用户认可。用户已认可[Log4j2应用日志系统目标](../../tools/engineering/openspec/changes/logging-runtime/design.md#logging-library-migration-draft)并授权开始实施，最终完全删除LogHub；H6细化为 App 主进程、App UID `:flowhost` 与 Shizuku RunHost 三个独立 Log4j2 Context；两个 RunHost 的 transport appender 均经 IPC 重投 App LoggerContext；native callback/FD 桥接到 caller 传入 Logger。Host contextual loggerProvider 为每条事件注入 reserved plugin/module 与可选 run identity。插件 Logger 不跨进程，日志 sequence/terminal/dropped 只属于私有 logging transport，不进 RunTransport。此图仅表达目标，不宣称产品链或设备验证已通过。v2 不修改 format-2 manifest 或新增 module 字段。H1–H5进程内runtime已实现，但部分业务目标仅作迁移基线；`diagnostic-v1`仍是唯一production runtime；replacement source、Android `IRunHost`/PFD、App UID/Shizuku进程、AVD或真机均未通过。
+> **状态边界（2026-12-04）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及已获用户认可的跨批修订。用户已认可[Log4j2产品链与通用Transport/barrier目标](../../tools/engineering/openspec/changes/logging-runtime/design.md#logging-library-migration-draft)，并认可H6 replacement exact接口；图中只表示目标合同，不表示生产接线、AIDL验证、AVD或真机通过。App主进程与唯一active RunHost（App UID `:flowhost`或Shizuku）各有本地Log4j2 Context；二者复用通用typed Transport Endpoint/codec，日志普通事件和屏障与控制、decision、terminal共用实际carrier。H1–H5进程内runtime已实现，但部分业务目标仅作迁移基线；`diagnostic-v1`仍是唯一production runtime；replacement source、Android `IRunHost`/PFD、App UID/Shizuku进程、AVD或真机均未通过。v2不修改format-2 manifest或新增module字段。
 
 **构建边界（目标，不是当前接线）**：`:androidApp` 唯一出产品 APK，依赖 KMP 库 `:shared`；`plugin-devel/` 只提供插件作者直接使用的入口。具体构件、源码集和测试隔离只在[目录归位目标树](../../tools/engineering/openspec/changes/repository-layout-consolidation/design.md#layout-target)维护；下图的产品职责与原批准边界不变。
 
@@ -42,29 +42,26 @@ flowchart LR
 ```mermaid
 flowchart LR
   APPBOOT[App main process: App LoggerContext / product appenders] --> CENTER[App Log4j2 product chain]
-  FLOW[App UID :flowhost: independent LoggerContext] --> FLOWAPP[Log4j2 transport appender]
-  SHIZ[Shizuku RunHost: independent LoggerContext] --> SHIZAPP[Log4j2 transport appender]
-  SDK[SDK returns native org.apache.logging.log4j.Logger from local Context]
-  SDK --> CALLER[SDK caller holds native Logger]
+  RUNHOST[Single active RunHost: App UID or Shizuku] --> RUNCTX[Local LoggerContext]
+  RUNCTX --> RUNAPP[Log4j2 TransportAppender]
+  SDK[PluginContext returns native org.apache.logging.log4j.Logger]
+  SDK --> CALLER[Caller holds local native Logger]
   APP[Host UI / extractor / attack component loggers] --> CENTER
   CALLER -->|App process local Logger| CENTER
-  CALLER -->|:flowhost local Logger| FLOWAPP
-  CALLER -->|Shizuku local Logger| SHIZAPP
-  FLOWAPP -->|Binder IPC| RECEIVER[App main receiver: reconstruct event and re-log]
-  SHIZAPP -->|Shizuku Binder IPC| RECEIVER
-  RECEIVER --> CENTER
+  CALLER -->|RunHost local Logger| RUNAPP
+  RUNAPP -->|same typed Transport Endpoint: LOG EVENT| RECEIVER[App main Transport receiver]
+  RUNAPP -->|same LOG route: barrier REQUEST| RECEIVER
+  RECEIVER -->|ordered nonblocking enqueue EVENT or local barrier| CENTER
+  RECEIVER -->|async RESPONSE after all sink acks/fails| RUNAPP
   CENTER --> UI[UI view]
   CENTER --> APPFILE[Private app file: run and non-run]
   CENTER -->|same run-filtered events and encoding; independent async sink| RUNFILE[Private per-run file: stable completed share / diagnostic prefix]
   CENTER -->|same run-filtered events and encoding; independent async sink| MEDIA[Optional MediaStore]
   CENTER --> LOGCAT[Logcat]
-  RUN[Typed execution session: admission / cancel / report] -. optional run identity .-> APP
-  RUN -. optional run identity .-> FLOW
-  RUN -. optional run identity .-> SHIZ
-  NATIVE[SDK native tools: callback / FD bridge] --> CALLER[Caller-supplied local Logger]
+  SESSION[Typed execution session: admission / cancel / report] -. optional run identity .-> APP
 ```
 
-App主进程、App UID `:flowhost` 与 Shizuku RunHost 各自启动 LoggerContext。两个 RunHost appenders 分别经 Binder/Shizuku IPC 送往 App main receiver，再重投 App LoggerContext；未ack事件留在无固定容量积压队列，断连重连后按streamId/sequence续传并去重。SDK `PluginContext.logger(name)` 仍返回本进程原生 Logger；Host contextual loggerProvider 在事件发出时注入保留的 `ghostlock.plugin.id`、`ghostlock.module.id`，RUN_SESSION 另注入 `ghostlock.run.id`、`ghostlock.run.generation`；无 run 的 UI event 不含后两字段。native SDK callback/FD helper只接收 caller Logger。日志 sequence/terminal/dropped只属于各私有logging transport，不进入 RunTransport。RunHost退出时先停新事件并排空已接受前缀；重连后恢复同一 App 产品链。当前图是目标，不表示生产接线或设备验收通过。
+App main与单一active RunHost各自在本地LoggerContext取得原生Logger，RunHost的Appender通过同一typed Transport Endpoint与App交换`EVENT / REQUEST / RESPONSE`。同一logical stream FIFO；普通LOG事件是`EVENT`，固定Marker barrier是同route的`REQUEST`。RunHost按序非阻塞enqueue barrier request，generic sender继续发送其后的EVENT；App reader在此前事件后非阻塞插入App-local barrier并继续收件，所有sink在各自队列ack/fail后异步response；correlation response才完成原RunHost barrier message。快sink可越过barrier继续处理后续记录，慢sink只占住自己的队列。App把远端事件映射成不可变事件，并按中央队列接收顺序与本地来源混合。private file仅在写入并force/fsync后ack。`PluginContext.logger(name)`仍返回原生Logger；`plugin-devel/api`公开只读`BarrierCapableMessageFactory : MessageFactory`、wait handle、result和`Logger.awaitFlushed()`，不暴露ack/completion能力；`:shared`持有participant tracker、completion、具体Message及factory实现。Host按配置factory取得delegate Logger，`HostContextualLogger`保留同一`delegate.messageFactory`而不替换；extension检查`this.messageFactory`，无Host能力的独立Context返回`Unavailable`。Host-managed Logger保证屏障不被logger-level/普通阈值预先丢弃；调用无独立timeout，受已有run cancellation/deadline控制；cancel或peer death不撤回已接受前缀、不改变typed结果。大资源继续走PFD/ref。分享/诊断的`PrefixBarrier`仍返回稳定文件path和exact byte length，只复制该完整行前缀。无日志专用cursor、sequence、exactly-once或重试；当前图是目标，不表示生产接线或设备验收通过。
 
 ## 2. 43499输入到运行
 
@@ -138,31 +135,29 @@ sequenceDiagram
   actor User
   participant Host as Host container and Consumer UI
   participant Freeze as Host run coordinator
-  participant Binder as Existing IRunHost lifecycle carrier
+  participant Transport as Single typed IRunHost endpoint
   participant Worker as App UID or Shizuku RunHost
-  participant Event as Oneway worker-to-Host event binder
-  participant Control as Oneway Host-to-worker control binder
   participant Snapshot as Immutable worker terminal snapshot
   User->>Host: press unified Run
   Host->>Freeze: generated root Q and collected refs
   Freeze->>Freeze: validate/freeze files, Payload/Finish, exact closure
   Freeze->>Freeze: take independent generation/run lease
-  Freeze->>Binder: prepare / start with metadata and read-only PFDs
-  Binder->>Worker: materialized workspace and Q
+  Freeze->>Transport: REQUEST prepare/start with metadata and PFD refs
+  Transport->>Worker: materialized workspace and Q
   Worker->>Worker: hydrate typed Document; method(request)
-  Worker-->>Event: phase/progress/decision/StartedRequest
-  Event-->>Host: ordered event; callback never carries terminal facts
-  Host-->>Control: StartedAck/Reject or DecisionResponse
-  Control-->>Worker: enqueue on serial session executor
+  Worker->>Transport: EVENT phase/progress/log or REQUEST decision/Started
+  Transport-->>Host: same typed endpoint and route codec
+  Host->>Transport: RESPONSE StartedAck/Reject or DecisionResponse
+  Transport-->>Worker: correlate response on logical stream
   Worker->>Worker: root, Payload/Finish, cleanup
   Worker->>Snapshot: write + flush + atomic commit
-  Worker-->>Event: SnapshotAvailable(identity, snapshotRef)
-  Event-->>Host: ref/revision notification only
-  Host->>Binder: getTerminalSnapshot(identity, snapshotRef)
-  Binder-->>Host: immutable snapshot bytes + digest
+  Worker->>Transport: EVENT SnapshotAvailable(identity, snapshotRef)
+  Transport-->>Host: ref/revision notification only
+  Host->>Transport: REQUEST getTerminalSnapshot(identity, snapshotRef)
+  Transport-->>Host: RESPONSE immutable snapshot bytes + digest
   Host->>Host: verify identity/digest; CAS RunAttempt terminal
-  Binder-->>Freeze: close / destroy / death
+  Transport-->>Freeze: close / destroy / peer death
   Freeze-->>Host: terminal or abrupt UNKNOWN disposition
 ```
 
-worker-to-Host callback 只传 correlated control events 与 terminal snapshot ref；Host-to-worker control binder 传 StartedAck/Reject、DecisionResponse、Cancel。worker 先 durable commit identity-bound terminal snapshot，再发可重复的 ref notification；App 永远 pull/read snapshot、核验并提交 RunAttempt terminal，绝不信任 callback 携带的结果事实。日志 receiver 是独立 IPC；App、`:flowhost`、Shizuku 三个 process 各有 Log4j Context，两个 RunHost logger transport 到 App receiver。配置文件仍经PFD，日志不进RunTransport。SDK Logger API不变，由 Host contextual provider 在 emission 时写 reserved ThreadContext，异步 Appender 和 IPC codec保留 event context。该图是目标，不代表设计批准、实现或设备验收通过。
+worker与Host通过同一typed Transport Endpoint/codec传EVENT、REQUEST和correlated RESPONSE；取消复用其现有控制/correlation取消路径。worker先durable commit identity-bound terminal snapshot，再发可重复的snapshot-ref EVENT；App仍pull/read snapshot、核验并提交RunAttempt terminal，不信任callback携带的结果事实。普通LOG事件为LOG route EVENT，logger barrier为同route REQUEST并由App-local barrier等待全部sink ack/fail后response；日志不再走独立IPC或sequence/cursor协议。App与唯一active RunHost各有本地Log4j Context。大配置/资源继续经PFD/ref，不将大资源字节复制进Transport帧。SDK Logger API仍返回原生Logger；`plugin-devel/api`公开`BarrierResult`、只读`BarrierWaitHandle`、`BarrierCapableMessageFactory`和`awaitFlushed()`，不暴露Host ack/completion；`:shared`持有内部barrier message/participant tracker/completion/factory。Host以该factory取得delegate Logger，`HostContextualLogger`保留同一`delegate.messageFactory`；extension检查`this.messageFactory`，无Host能力的独立Context返回`Unavailable`。Host-managed Logger保证屏障不被logger-level/普通阈值预先丢弃；调用无独立timeout，受已有run cancellation/deadline控制；cancel或peer death不撤回已接受前缀、不改变typed结果。当前图是目标，不代表生产接线或设备验收通过。

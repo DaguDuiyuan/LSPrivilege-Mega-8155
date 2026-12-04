@@ -12,7 +12,7 @@
 
 ## P-LOG-X-001/后继设计：Log4j2 应用日志系统
 
-**2026-12-02 Log4j2 目标已认可。2026-12-04 用户进一步要求以日志作为 Host 内 kotlinx-rpc 的首个真实消费者，并明确本节的单 RPC 日志合同。** Host 配置并持有 App 唯一 Log4j2 产品链及各组件 Logger；`PluginContext` 继续返回原生 `org.apache.logging.log4j.Logger`。此修订取代 2a02e8dc 中自研通用 TransportEndpoint/EVENT-REQUEST-RESPONSE 与 route/correlation 的目标，也取代 RunHost 日志专用 sequence/cursor、重放/重试和 terminal marker 目标。`kotlinx-rpc` 不进入插件 ABI；日志 service 是同一 kRPC 连接上的独立、长期服务，不并入单次 run control RPC。SDK 将来需要 Host 托管的插件 UI↔worker 通信工具，但自定义程度 OPEN，本设计不创建占位 API。下文 v3及更早旧wire内容仅作历史沿革。`gl-f47` 真机欠账及 Beads 状态保持原判。
+**2026-12-02 Log4j2 目标已认可。2026-12-04 用户授权面向日志需求实施 Host 内 kotlinx-rpc；本轮只记录该日志RPC范围，不扩展到未来插件UI↔worker SDK工具。** Host 配置并持有 App 唯一 Log4j2 产品链及各组件 Logger；`PluginContext` 继续返回原生 `org.apache.logging.log4j.Logger`。此修订取代 2a02e8dc 中自研通用 TransportEndpoint/EVENT-REQUEST-RESPONSE 与 route/correlation 的目标，也取代 RunHost 日志专用 sequence/cursor、重放/重试和 terminal marker 目标。`kotlinx-rpc` 不进入插件 ABI；日志 service 是每run/session独立的调用，与每run execute独立但共用该worker session的KrpcTransport连接。SDK 将来需要 Host 托管的插件 UI↔worker 通信工具，但自定义程度 OPEN，本设计不创建占位 API。下文 v3及更早旧wire内容仅作历史沿革。`gl-f47` 真机欠账及 Beads 状态保持原判。
 
 ### 产品结果与系统边界
 
@@ -34,7 +34,11 @@ App client调用唯一业务方法：
 
 ```kotlin
 interface RunHostLoggingRpc {
-    fun connect(hostReplies: Flow<HostLogReply>): Flow<WorkerLogItem>
+    fun connect(
+        runId: String,
+        generation: Long,
+        hostReplies: Flow<HostLogReply>,
+    ): Flow<WorkerLogItem>
 }
 
 sealed interface WorkerLogItem {
@@ -51,14 +55,20 @@ sealed interface HostLogReply {
 
 三层取消/断开语义：①单个`awaitFlushed()` waiter coroutine取消，只终结并移除该worker等待者，不取消logging call、不撤回已发送的`BarrierRequest`；App仍完成已插入的barrier，迟到的`BarrierResult`在无等待者时忽略。②run cancel先取消`execute`，允许worker cleanup继续写日志；logging call由同一个`RunSessionOwner`保持，直到producer停止、本地队列及适用barrier收口后按owner关闭。现有run deadline到期可以强制关闭logging call，并将未决barrier标为`INCOMPLETE`。③peer death/worker process close终结该session logging call，所有pending barrier均为`INCOMPLETE`。正常关闭顺序固定为：停止新Logger获取/停止producer → cleanup并排队日志 → 终结appender输入 → 等待已要求的barrier或现有deadline → 关闭logging Flow/call → 关闭worker LoggerContext/KrpcTransport/file lease。无独立BarrierCancel消息、通用timeout、retry/reconnect/replay；日志失败不修改typed Operation、RunAttempt或产品terminal。平台能读取的durable attack snapshot仍按其独立合同核对，不能由日志service合成。
 
-Android `KrpcTransport` actual用Binder/Shizuku提供跨进程调用与peer-death观察；Desktop `KrpcTransport` actual利用其worker carrier。Desktop攻击Consumer默认位于child worker；Host托管文件访问由Desktop actual实现。两平台的平台文件托管均先完成可访问文件/逻辑引用bootstrap，再由RPC传Host逻辑引用或日志记录，绝不把PFD/文件字节塞入RPC item。具体Android binder介质、Desktop child carrier和kotlinx-rpc版本/compiler-plugin配对仍为OPEN；尚未在当前Gradle/KMP source sets上验证。
+**Android carrier（AUTHOR-SELECTED，待实现验证）**：Android `KrpcTransport` actual使用对称AIDL endpoint。每个endpoint仅搬运kRPC官方`KrpcTransportMessage`的两种编码：带tag的`String`或`ByteArray` parcel；不含业务字段、call ID、route、sequence或文件对象。AIDL endpoint为oneway；每方向一个sender coroutine从无固定容量发送Channel串行调用同一remote endpoint，receive endpoint快速校验tag并`trySend`到无固定容量接收Channel，`KrpcTransport.receive()`从中取消息。Binder官方保证同一IBinder对象上的oneway调用按发送顺序逐一分派；两侧各自串行sender避免同端并发发起。App UID与Shizuku共用同一endpoint/AIDL contract。现有`IRunHost`仅保留service bootstrap、同步交换两侧endpoint、独立平台文件托管和worker生命周期/权限owner；不再承载业务日志callback。endpoint两侧均`linkToDeath`；peer death、transport scope/call close关闭Channel并取消transport。每个parcel严格校验：普通`LogRecord`继续遵守现有单条8 KiB合同；编码后整个Binder transaction必须不超过`IBinder.getSuggestedMaxIpcSizeBytes()`所建议的单次IPC上限（当前Android minSdk=31，覆盖该API）。不另造固定容量数字、批量/分片或PFD旁路；过限拒绝发送并按transport断连/incomplete语义结束。
+
+**Desktop carrier（AUTHOR-SELECTED）**：Desktop攻击Consumer默认仍在child worker。使用kotlinx-rpc官方Ktor WebSocket integration及其`KtorTransport`，不自造Desktop frame或第二套transport protocol。由于worker实现`RunHostLoggingRpc`且Host以client调用它，child worker启动官方Ktor RPC server并绑定`127.0.0.1`随机端口，Host作为client连接。Host owns child process与Ktor RPC client，为每child生成一次性token并经启动环境传给child。worker必须先bind成功，再加载任何插件或启动插件日志；随后通过专用bootstrap pipe/stdout首行回传固定前缀`GHOSTLOCK_KRPC_PORT=<port>`，Host只接受固定前缀与有效非零端口。Host验证首行后，余下stdout仍转交现有native/platform diagnostic collector。认证凭据由Ktor官方HTTP/WebSocket handshake authentication hook校验，连接一旦认证成功，worker原子消费token并拒绝后续连接；token/header API名称由实现依官方Ktor request/auth hook确定，不把token塞进KRPC frame。worker child death或Host关闭child/client时结束该session。Ktor官方client `HttpClient.rpc(urlString, block: HttpRequestBuilder.() -> Unit)`、server `rpc(path) { registerService }`和Ktor HTTP route authentication可组合；实现若不能在KRPC WebSocket upgrade/route前强制校验一次性token，必须停止该Desktop carrier，不得接受无认证连接或降级为自定义frame。
+
+**文件边界与依赖依据**：Android/Desktop文件actual分别授权、准备并托管平台文件；RPC只出现opaque `HostedFileRef`，不传PFD、路径或文件内容。仓库Kotlin Gradle plugin为2.4.20；按用户已核实的官方兼容结果，kotlinx-rpc 0.10.4与该Kotlin版本配对。官方KrpcTransport仅收发String或ByteArray并要求每client/server独占实例；官方Ktor integration基于WebSocket。引用：[kRPC transport](https://kotlin.github.io/kotlinx-rpc/transport.html)、[kRPC Ktor integration](https://kotlin.github.io/kotlinx-rpc/krpc-ktor.html)、[Kotlinx RPC 0.10.4 client transport](https://kotlin.github.io/kotlinx-rpc/krpc-client.html)、[Android IBinder](https://developer.android.com/reference/android/os/IBinder.html)。依赖接入、Android/Desktop carrier实现和运行验证尚未执行。
 
 | 状态 | 当前判断 |
 |---|---|
 | USER-STATED | Host内用kotlinx-rpc；插件SDK/ABI不依赖它；Android与Desktop均支持；无固定容量日志积压；断线无旧call恢复。 |
+| USER-STATED IMPLEMENTATION AUTHORIZATION | 面向日志需求的Host内部KRPC service/carrier可进入实施；不授权或预造未来插件UI↔worker SDK API。 |
 | AUTHOR-SELECTED | `RunSessionOwner`拥有每run/session独立、绑定`runId + generation`的`RunHostLoggingRpc.connect`调用；它在execute前建立，与run control分开但共用KrpcTransport连接。三层取消与正常关闭顺序见本节。 |
-| OPEN | Android Binder/Shizuku与Desktop `KrpcTransport`的具体carrier；KRPC与Kotlin compiler plugin版本的仓库集成；将来SDK托管UI↔worker通信工具的自定义程度。最后一项不是本批实现。 |
-| NOT_RUN | kRPC依赖/编译器plugin配置、KMP构建、双向Flow运行、Appender/sink barrier集成、Android Binder/Shizuku、Desktop child worker及设备验证均未执行。 |
+| AUTHOR-SELECTED | Android对称AIDL one-way transport、String/Binary tagged parcel、single sender+unlimited receive channel、endpoint bootstrap/death-close；Desktop child为Ktor WebSocket server绑定loopback随机端口，Host owns child+client，固定格式stdout bootstrap先于插件加载/日志启动、一次性token在upgrade前认证且首个认证连接后拒绝其它连接；文件actual仅传`HostedFileRef`。 |
+| OPEN | 未来SDK UI↔worker通信工具的自定义程度仍OPEN且不属授权范围。 |
+| NOT_RUN | kRPC依赖/编译器plugin接入、KMP构建、Binder AIDL/oneway顺序与大小门、Desktop Ktor server bootstrap/Host client/强制握手认证/单连接、双向Flow、Appender/sink barrier集成及设备验证均未执行。若官方Ktor route/auth hook无法在WebSocket upgrade前强制认证，Desktop carrier停止，不得无认证降级。 |
 
 该日志RPC在完整run RPC存在后仍作为同一KrpcTransport连接上的独立调用，不合入`execute` stream；但每次调用严格限于一个run/session，并由`RunSessionOwner`在execute前建立、统一终结。这样既让日志与run业务Flow保持独立，也确保Logger/appender、cleanup、barrier和lease按同一session生命周期有序关闭；不引入跨run日志call或通用多路复用框架。
 

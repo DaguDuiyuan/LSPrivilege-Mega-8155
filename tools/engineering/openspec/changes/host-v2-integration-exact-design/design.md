@@ -4,7 +4,7 @@
 
 本设计依赖[P-BACKEND-X-002/决策06](../plugin-architecture/design.md#p-backend-x-002-decision-06)。原Decision06 Host输入及H1–H5历史批次曾获批准并已产生实现；该批准只证明历史基线，不授权2026-11-28 replacement合同、caller migration或任何新的production source。
 
-用户在H6批准前取代了旧`Backend + PreparationTool + Host typed JSON + primary Operation terminal + no RunTransport`目标。旧H3–H6 exact正文从现行authority移除，由Git历史和[跨计划取代矩阵](../plugin-architecture/design.md#cross-plan-supersession-audit)保留沿革。2026-12-04用户明确要求“先把v2插件系统和sdk接入生产”，恢复gl-sbg/H6 exact design工作；随后又要求Host内部kotlinx-rpc以日志为首个真实消费者，并明确每run execute RPC与session-scoped日志RPC边界。本次对该delta的设计尚待定点非作者critic及用户认可；先前对其他H6合同的批准不自动覆盖此差异。`diagnostic-v1`仍是唯一production truth；production source、AIDL cutover、AVD及真机均NOT_RUN。
+用户在H6批准前取代了旧`Backend + PreparationTool + Host typed JSON + primary Operation terminal + no RunTransport`目标。旧H3–H6 exact正文从现行authority移除，由Git历史和[跨计划取代矩阵](../plugin-architecture/design.md#cross-plan-supersession-audit)保留沿革。2026-12-04用户明确要求“先把v2插件系统和sdk接入生产”，恢复gl-sbg/H6 exact design工作；随后又要求Host内部kotlinx-rpc以日志为首个真实消费者，并明确每run execute RPC与session-scoped日志RPC边界。最终定点critic已PASS、两项finding CLOSED；用户另行授权面向日志需求的Host内RPC实施，但不扩展未来插件UI↔worker SDK工具，也不等于授权完整H6插件replacement切换。`diagnostic-v1`仍是唯一production truth；除该日志RPC范围外的production source、AIDL cutover、AVD及真机均NOT_RUN。
 
 ## 1. 已实现且可复用的Host资产
 
@@ -71,7 +71,7 @@ Host对每个run只发起一次双向KRPC业务调用：`execute(request, hostCo
 
 ## 7. 平台carrier与文件托管
 
-Android保留App UID/Shizuku service启动、Binder绑定、权限/执行域核验、Binder death观察、PFD交接和授权close/destroy等物理生命周期。Binder/Shizuku adapter实现`KrpcTransport`；每run execute与每session logging各为明确KRPC调用，不再由多组业务AIDL RPC、callback/control binder或日志AIDL承载。平台文件actual在logging/execute调用前授权/准备受管输入与worker workspace，并为RPC提供opaque Host逻辑引用；PFD/路径/文件内容不进入kRPC消息。
+Android保留App UID/Shizuku service启动、Binder绑定、权限/执行域核验、Binder death观察、PFD交接和授权close/destroy等物理生命周期。Binder/Shizuku adapter实现自定义`KrpcTransport` actual；每run execute与每session logging各为明确KRPC调用，不再由多组业务AIDL RPC、callback/control binder或日志AIDL承载。AIDL以对称oneway endpoint传输tagged `KrpcTransportMessage` parcel（只含String或ByteArray）；双端endpoint由`IRunHost` bootstrap同步交换。`IRunHost`只保留bootstrap、平台文件托管及worker生命周期/权限owner。单sender coroutine按顺序调用同一remote endpoint；receive callback写入无固定容量Channel。每条普通日志record保留现有8 KiB上限；整个parcel不得超过`IBinder.getSuggestedMaxIpcSizeBytes()`建议值，不定义自造固定字节数或分片。`linkToDeath`/call close终结transport。平台文件actual在logging/execute前授权/准备受管输入与worker workspace，只向RPC提供`HostedFileRef`；PFD/路径/文件内容不进入kRPC消息。
 
 Desktop也通过平台`KrpcTransport` actual与child worker通信；攻击Consumer默认必须在child worker执行，不能在UI进程运行。同进程只可用于安全Host工具与测试。Desktop文件actual独立负责Host逻辑引用到worker可访问资源的映射；不引入Desktop执行域枚举或将Desktop拓扑写进Android wire。
 
@@ -95,7 +95,7 @@ Diagnose最终是普通trusted builtin attack Consumer，走同一安装目录�
 
 **已关闭 H6-U2（首 caller 为 format-2 Diagnose）**：首版 Diagnose 不发起用户 decision；它的运行不得等待决策，也不为此新增 UI。H6 wire 保留最小 typed decision 合同供后续真实 Consumer：每个 run 最多一个未决 request；最多 8 个稳定 `choiceId`，request schema 加 choices 总编码预算 4 KiB；deadline 是 App 进程 `elapsedRealtime` 域的绝对毫秒值，允许窗口 1–120 秒。未知/迟到/重复响应忽略；用户关闭 UI、Host/Transport 失联或 deadline 到期一律选冻结的保守 fallback `STOP_AND_CLEANUP`，cancel 优先。Diagnose v2 首版不产生这些字段或请求。以后增加请求并发数、选项数、编码预算、deadline 上限或可继续危险动作的 fallback 均需基于具体 caller 重新设计，不可静默扩大。
 
-**旧H6-U3值模型取代状态**：上一版Android v2 parcel/event enum、预算和多方法AIDL表只作历史草案，不再约束kRPC业务调用。当前Host合同以typed `request`作为`execute`调用请求，以平台文件托管在调用前准备worker可访问资源；run identity仍含`runId + generation`并进入请求、WorkerEvent和terminal snapshot。文件内容通过平台文件服务及Host逻辑引用，不进入RPC帧。精确kotlinx-rpc序列化形式、Android Binder/Shizuku承载和Desktop carrier仍OPEN；terminal snapshot仍由worker durable commit后发`SnapshotAvailable`通知，App按既有identity核验后提交RunAttempt。decision约束保留前段已定的单pending/choice/deadline/fallback合同；format-2 manifest不变且不新增module字段。
+**旧H6-U3值模型取代状态**：上一版Android v2 parcel/event enum、预算和多方法AIDL表只作历史草案，不再约束kRPC业务调用。当前Host合同以typed `request`作为`execute`调用请求，以平台文件托管在调用前准备worker可访问资源；run identity仍含`runId + generation`并进入请求、WorkerEvent和terminal snapshot。文件内容通过平台文件actual及`HostedFileRef`引用，不进入RPC帧。Android Binder/Shizuku AIDL KrpcTransport合同已选定；Desktop worker server绑定loopback随机端口，Host client拥有child/client；child先bind并回报bootstrap端口、Host验证后携token认证连接、首连成功后拒绝其它连接。认证必须在WebSocket upgrade前通过官方Ktor auth hook执行，否则停止carrier实现；kotlinx-rpc序列化与插件版本集成尚未在KMP构建中执行。terminal snapshot仍由worker durable commit后发`SnapshotAvailable`通知，App按既有identity核验后提交RunAttempt。decision约束保留前段已定的单pending/choice/deadline/fallback合同；format-2 manifest不变且不新增module字段。
 
 ### 9.2 真实调用者与冻结事务
 
@@ -165,17 +165,21 @@ Diagnose首版不请求decision，但通用typed decision wire必须完整实现
 
 日志RPC是同一kRPC连接上的每run/session独立调用，在`execute`前建立。`RunSessionOwner`统一持有execute、logging call、producer停止、cleanup、barrier收口与关闭；插件SDK只返回原生Log4j Logger，kotlinx-rpc及barrier ack能力不进入插件ABI。
 
-Android App UID/Shizuku与Desktop carrier都由平台`KrpcTransport` actual提供；平台文件托管不属于日志RPC。worker的Logger/appender把LogRecord快速放入无固定容量队列/Flow。App reader将LogRecord快速转投App Log4j2，永不等待sink。worker→App Flow内BarrierRequest严格位于该worker此前日志之后；App插入本地barrier marker后继续收后续LogRecord，所有参加的App sink各自处理到barrier并ack/fail，private file须在此前完整行写入且force/fsync后ack，再向hostReplies回同ID结果。peer death或call cancel使未决barrier为incomplete，不重连、不重放、不用日志结果改写typed attack result。
+**Android KrpcTransport actual（AUTHOR-SELECTED）**：`IRunHost`在worker service bootstrap时同步交换App与worker各自的Binder endpoint，随后不承载业务日志callback。两端endpoint是同一AIDL contract，唯一数据参数是tagged parcel：tag区分`KrpcTransportMessage.StringMessage`与`BinaryMessage`，payload只为String或ByteArray。每个KrpcTransport有一个无固定容量send Channel和唯一sender coroutine，顺序调用一个oneway remote endpoint；endpoint回调只做tag/size校验及无固定容量receive Channel的`trySend`，`receive()`消费该队列。两endpoint `linkToDeath`；peer death或KRPC/call owner关闭取消transport scope并结束双方Channel。App UID与Shizuku使用相同合同。平台文件host独立持有/交接PFD；任何PFD、文件bytes、路径不进入parcel或RPC，request仅带`HostedFileRef`。单条LogRecord遵守现有8 KiB上限；每个编码parcel按`IBinder.getSuggestedMaxIpcSizeBytes()`建议上限校验，超限不分片而使transport send失败、当前call按incomplete终结。该建议值是运行时依据，不在设计中虚构固定字节预算。
+
+**Desktop KrpcTransport actual（AUTHOR-SELECTED）**：使用官方kotlinx-rpc Ktor WebSocket integration及其KtorTransport，不实现自定义frame。worker实现`RunHostLoggingRpc`，故每个Desktop child启动Ktor RPC server并绑定`127.0.0.1`随机端口，Host作为client连接。Host owns child process与client；Host生成一次性token，通过child启动环境传入。child先bind，再加载插件或启动插件日志；通过专用bootstrap pipe/stdout首行回传固定前缀`GHOSTLOCK_KRPC_PORT=<port>`。Host验证固定前缀及有效非零端口，消费首行后将后续stdout送现有native/platform diagnostics。Ktor官方HTTP/WebSocket handshake authentication hook在RPC route前校验token，成功连接原子消费token并拒绝其它连接。token/header API名留给实现使用官方Ktor request/auth hook确定；若无法在WebSocket upgrade前强制认证，必须停止Desktop carrier，不接受无认证或自制frame降级。child death或Host关闭client/child终结session。
+
+Android App UID/Shizuku与Desktop carrier都由平台`KrpcTransport` actual提供；平台文件托管不属于日志RPC，只传`HostedFileRef`。worker的Logger/appender把LogRecord快速放入无固定容量队列/Flow。App reader将LogRecord快速转投App Log4j2，永不等待sink。worker→App Flow内BarrierRequest严格位于该worker此前日志之后；App插入本地barrier marker后继续收后续LogRecord，所有参加的App sink各自处理到barrier并ack/fail，private file须在此前完整行写入且force/fsync后ack，再向hostReplies回同ID结果。peer death或call cancel使未决barrier为incomplete，不重连、不重放、不用日志结果改写typed attack result。
 
 取消与关闭分三层：单个`awaitFlushed()` waiter取消只移除等待者，不取消logging call或撤回已发BarrierRequest；App继续完成已插入barrier，迟到BarrierResult无waiter则忽略。run cancel先取消execute并允许worker cleanup继续产生日志，logging call维持到producer停止、本地队列/适用barrier收口，再由RunSessionOwner关闭；既有run deadline到期可强制关call并使pending barrier incomplete。peer death/worker process close终结logging call及全部pending barrier为incomplete。正常顺序是停止新Logger获取/停止producer→cleanup并排队日志→终结appender输入→等待已要求barrier或既有deadline→关闭logging Flow/call→关闭worker LoggerContext/KrpcTransport/file lease。不新增BarrierCancel、通用timeout或retry/reconnect。
 
 #### 9.6验收边界
 
-验证必须分别覆盖 App UID、Shizuku与Desktop child worker的实际KrpcTransport actual、worker Logger→App产品链、execute前建call且runId/generation绑定、三层取消及正常关闭次序、单次barrier前缀、App reader不等sink继续接收、所有启用sink ack/fail、private file force/fsync后ack、慢sink彼此隔离，以及peer death时全部pending barrier incomplete且typed run结果不变。KRPC compiler-plugin配对、Android binder承载细节、Desktop carrier及上述运行行为目前均`NOT_RUN`；Host设计与宿主单测不得冒充跨进程/设备证据。
+验证必须分别覆盖 App UID、Shizuku与Desktop child worker的实际KrpcTransport actual、Android同一remote Binder endpoint上的oneway顺序、`IBinder`建议大小限制及8 KiB LogRecord边界、Desktop child先bind再加载插件/启动日志、Host验证bootstrap前缀与port、Ktor upgrade前一次性token认证/成功后拒绝第二连接、stdout首行后诊断转交、child death/Host close关闭session、worker Logger→App产品链、execute前建call且runId/generation绑定、三层取消及正常关闭次序、单次barrier前缀、App reader不等sink继续接收、所有启用sink ack/fail、private file force/fsync后ack、慢sink彼此隔离，以及peer death时全部pending barrier incomplete且typed run结果不变。Kotlin2.4.20与kotlinx-rpc0.10.4官方兼容配对已核实；依赖/compiler-plugin实际接入、Desktop Ktor认证/Bootstrap实现、Android Binder AIDL/KrpcTransport实现和上述运行行为仍为`NOT_RUN`；Host设计与宿主单测不得冒充跨进程/设备证据。
 
 ### 9.7 每run execute RPC（H6业务边界）
 
-Android `IRunHost`/Shizuku service仍可作为KrpcTransport和平台文件托管的bootstrap owner，但run业务只走每run `execute(request, hostCommands): Flow<WorkerEvent>`。平台文件托管在调用前校验、打开/复制冻结文件，向worker登记run-scoped逻辑引用；RPC request冻结`runId + generation`、Consumer/root operation、Q、closure、locale、Payload/Finish、execution domain和这些引用，不包含PFD或文件字节。具体序列化由kotlinx-rpc配置生成，不重造通用wire/codec。
+Android `IRunHost`/Shizuku service仍可作为KrpcTransport和平台文件托管的bootstrap owner，但run业务只走每run `execute(request, hostCommands): Flow<WorkerEvent>`。平台文件托管在调用前校验、打开/复制冻结文件，向worker登记run-scoped `HostedFileRef`；RPC request冻结`runId + generation`、Consumer/root operation、Q、closure、locale、Payload/Finish、execution domain和这些引用，不包含PFD、路径或文件字节。具体序列化由kotlinx-rpc配置生成，不重造通用wire/codec。
 
 `HostCommand`反向业务消息为`Cancel`与`DecisionResponse`；取消语义同时遵守worker安全点与kRPC call cancellation，不能强杀仍持有攻击资源的线程。`WorkerEvent`只含`Started`、bounded `Progress`、`DecisionRequest`、`SnapshotAvailable`。只有decision有稳定`decisionId`，Cancel不另造request/event ID；run identity通过请求与该调用的现有上下文绑定。kRPC负责call correlation，不在消息内重复。
 

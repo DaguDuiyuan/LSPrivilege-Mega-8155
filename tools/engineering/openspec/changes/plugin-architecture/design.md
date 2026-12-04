@@ -11,7 +11,7 @@
 
 2026-11-28用户在H6批准前连续纠正配置、UI、日志和运行控制。以下修订保留决策06的IntelliJ式Plugin/Module/Dependency/Extension/Service基础，但取代本文原`Backend + PreparationTool + Extractor + Custom`业务分类、Host直接保存typed JSON configuration、Tool UI、primary Operation即产品终态以及“不需要RunTransport”的目标。H1–H5已经落地的源码仍是当前状态事实，不因目标修订被改写成未实现；其处置见§12的跨批影响。同日，本修订经作者自检、非作者design-critic关闭全部finding后获用户明确回复“认可”；该认可开放后继replacement exact design，不批准production source、AIDL cutover、AVD或真机。接口命名和精确签名仍待后继exact design。
 
-**2026-12-04 后继接口与取代关系**：用户要求Host内部使用kotlinx-rpc，日志作为首个真实消费者。当前设计选用每run/session独立的`RunHostLoggingRpc.connect(runId, generation, hostReplies): Flow<WorkerLogItem>`双向调用，由`RunSessionOwner`持有并在execute前建立；它与execute共用KrpcTransport连接但不跨run复用。普通日志和barrier共用同一worker→App Flow，Host replies只返回barrier结果。worker run外没有App产品logging RPC接收合同；bootstrap或未归属日志由平台诊断路径处理，不承诺进入App产品链。该合同取代本节旧目标中“通用TransportEndpoint/EVENT-REQUEST-RESPONSE、route/router/correlation、RunHost日志专用wire/sequence/cursor”以及将日志接入RunTransport的说法。Android Binder/Shizuku与Desktop承载平台提供`KrpcTransport` actual；文件托管分离。kotlinx-rpc不进入SDK/ABI；插件仍通过原生Logger和Operation工作。此为当前design delta；实现、Android Binder/Shizuku、Desktop和设备验证均NOT_RUN。
+**2026-12-04 后继接口与取代关系**：用户要求Host内部使用kotlinx-rpc，日志作为首个真实消费者，并已授权面向日志需求实施该Host内部RPC（不扩展未来插件UI↔worker SDK工具）。当前设计选用每run/session独立的`RunHostLoggingRpc.connect(runId, generation, hostReplies): Flow<WorkerLogItem>`双向调用，由`RunSessionOwner`持有并在execute前建立；它与execute共用KrpcTransport连接但不跨run复用。普通日志和barrier共用同一worker→App Flow，Host replies只返回barrier结果。worker run外没有App产品logging RPC接收合同；bootstrap或未归属日志由平台诊断路径处理，不承诺进入App产品链。该合同取代本节旧目标中“通用TransportEndpoint/EVENT-REQUEST-RESPONSE、route/router/correlation、RunHost日志专用wire/sequence/cursor”以及将日志接入RunTransport的说法。Android采用对称AIDL one-way `KrpcTransport`。Desktop child worker作为官方Ktor WebSocket RPC server绑定loopback随机端口；Host作为client并owns child/client，一次性token在Ktor HTTP/WebSocket upgrade认证，bootstrap端口先于插件加载/日志启动回报，首个认证成功连接后拒绝其它连接；官方Ktor route/auth hook若无法在upgrade前强制认证则停止carrier，不降级无认证。文件actual分离，仅以`HostedFileRef`进入RPC。kotlinx-rpc不进入SDK/ABI；插件仍通过原生Logger和Operation工作。上述日志RPC范围可实施；更广H6 replacement source、Android/Desktop实际carrier和设备验证均NOT_RUN。
 
 <a id="current-requirements-ledger"></a>
 
@@ -39,7 +39,8 @@
 | USER-STATED（2026-12-04） | Host完全接管RPC/IPC；kotlinx-rpc仅Host内部；Android与Desktop均需实际carrier | 不将kotlinx-rpc放入插件SDK/ABI。Android Binder/Shizuku与Desktop worker carrier分别由平台`KrpcTransport` actual承接；文件托管由平台actual分开管理，RPC只传Host逻辑引用。 |
 | USER-STATED（2026-12-04） | SDK将来需要Host托管的插件UI↔worker通信工具 | 具体自定义程度OPEN；本轮不定义消息模型、不造占位API。kotlinx-rpc内部实现不等于插件可见合同。 |
 | USER-STATED（2026-12-04） | 无固定容量日志积压；peer death/cancel使待决barrier不完整 | 不重连旧call、不重放、不引入日志sequence/cursor/retry；日志结果不参与typed attack terminal。 |
-| AUTHOR-SELECTED（2026-12-04） | 日志作为Host内部kotlinx-rpc首个真实消费者 | 每run/session一个绑定`runId + generation`的`RunHostLoggingRpc.connect`，由`RunSessionOwner`在execute前建立并统一结束；不跨run复用。worker run外无产品logging RPC接收合同，平台bootstrap/未归属日志走平台诊断路径。细节唯一 authority 在`logging-runtime/design.md#logging-library-migration-draft`。 |
+| USER-STATED IMPLEMENTATION AUTHORIZATION（2026-12-04） | 面向日志需求的Host内部KRPC service | 仅本日志RPC范围可实施；不包括未来插件UI↔worker SDK API或整体H6 replacement切换。 |
+| AUTHOR-SELECTED（2026-12-04） | 日志作为Host内部kotlinx-rpc首个真实消费者 | 每run/session一个绑定`runId + generation`的`RunHostLoggingRpc.connect`，由`RunSessionOwner`在execute前建立并统一结束；不跨run复用。worker run外无产品logging RPC接收合同，平台bootstrap/未归属日志走平台诊断路径。Android Binder/Shizuku采用对称AIDL one-way端点传KRPC官方String/Binary消息并按IBinder建议大小限额；Desktop child作为Ktor server绑定loopback随机端口、Host拥有child/client，固定格式bootstrap先于插件加载/日志输出，一次性token在WebSocket upgrade前认证，首个认证连接后拒绝其它连接。若官方Ktor auth hook不能前置认证则停止carrier实现、不接受无认证连接。细节唯一 authority 在`logging-runtime/design.md#logging-library-migration-draft`。 |
 | USER-STATED | 攻击Compose可请求用户决定继续重试或清理停止 | 决策请求必须有typed关联和失去UI时的有界保守终结，不能靠日志文本驱动。 |
 | USER-STATED | panic可能让terminal和末尾日志全部丢失 | entry前持久化RunAttempt；遗留未终结attempt只能是`ABRUPT_END_UNKNOWN`，不得判坏配置。 |
 | USER-STATED | 日志直接采用成熟库 | 现有LogHub保留为当前源码事实；未来目标是库评估后的adapter迁移，不继续自研通用框架。 |
@@ -47,7 +48,7 @@
 | USER-STATED，范围由2026-11-28 SDK exact design进一步限定 | 43499的AUTO先查找精确target fingerprint下已验证/偏好的记录 | 无匹配时由Host提供兼容source Provider；其它backend可直接使用其所需运行输入，不被要求实现AUTO、prepare或Provider流程。完整静态有效结果保存、选择并继续；完整但有warning的结果先确认；可恢复partial只保存为不可攻击的draft；完全失败不创建正常配置。 |
 | USER-STATED | PINNED只接受固定精确ref | ref缺失或不可用时阻断，不静默替换。 |
 | USER-STATED | 攻击结果不能理想化反推配置有效性 | 仅当持久化的合法terminal在崩溃/重启后仍存在，才可为同一精确target记录last-known-success/preferred；panic或无terminal只能记`ABRUPT_END_UNKNOWN`，不得判坏或判永久有效。 |
-| OPEN | AUTO同target候选排序/平局规则、交互超时值、repository精确接口；SDK UI↔worker通信工具的自定义程度；kRPC平台carrier/version配对 | UI↔worker是后续SDK需要，不在本轮造API；Android Binder/Shizuku及Desktop carrier、Kotlin compiler plugin与kotlinx-rpc版本集成需各自验证。Log4j2为已选框架；新日志RPC合同是本轮design delta，不代表实现通过。 |
+| OPEN | AUTO同target候选排序/平局规则、交互超时值、repository精确接口；SDK UI↔worker通信工具的自定义程度 | UI↔worker是后续SDK需要，不在本轮造API。Desktop endpoint角色已选择：worker是Ktor RPC server，Host是client并拥有child/client；loopback随机端口、bootstrap先于插件加载/日志启动、一次性token及单连接约束均已定。实施必须用官方Ktor auth hook在WebSocket upgrade前强制认证；若不能满足则停止carrier，不接受无认证连接。Kotlin 2.4.20与kotlinx-rpc 0.10.4官方兼容已确认；各carrier实际实现仍须在实施中验证。Log4j2及Android AIDL/Ktor server-client topology为design choice，不等于实现通过。 |
 
 决策06原版及H1–H5各自已经过的批准只证明其历史基线，不能代替本次认可。2026-11-28跨批修订现已完成独立critic关闭并获用户认可，成为后继exact design的需求/架构authority；它仍不授权任何replacement production source，也不代表AIDL、AVD或真机证据。
 

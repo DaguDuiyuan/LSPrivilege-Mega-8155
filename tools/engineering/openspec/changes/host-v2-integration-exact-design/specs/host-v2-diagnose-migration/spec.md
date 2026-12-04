@@ -40,3 +40,21 @@ After all replacement contracts and gates pass, one production cutover SHALL ato
 
 - **WHEN** Diagnose v2 becomes selectable in the App production task list
 - **THEN** the same build has no reachable v1 catalog/UI/execution authority, diagnostic-v1 production registration, Flow/DTO route or second result authority
+
+### Requirement: Worker terminal snapshot is the result authority
+
+Android RunHost event callbacks SHALL notify terminal snapshot availability by identity and reference only. The App SHALL read and verify the immutable durable worker snapshot before committing the product terminal; a callback body, event ordering, or Log4j event SHALL NOT substitute for that read.
+
+#### Scenario: Diagnose terminal notification arrives more than once or out of order
+
+- **WHEN** the App receives duplicate, stale, early, or replayed snapshot-reference notifications
+- **THEN** it pulls by exact run identity and snapshot reference, deduplicates identical revision/digest, and never commits terminal facts from the notification body
+
+### Requirement: RunHost logs preserve authenticated plugin context
+
+App main, App UID `:flowhost`, and Shizuku RunHost SHALL use separate process-local Log4j contexts. Host-created plugin Logger events SHALL carry reserved plugin/module identity and, for RUN_SESSION, the exact run identity; UI-session events SHALL omit run fields. RunHost events SHALL reach the App product LoggerContext through a separate logging IPC channel.
+
+#### Scenario: Two plugins use the same logger name during concurrent runs
+
+- **WHEN** both plugins emit asynchronously through their injected PluginContext Logger
+- **THEN** the Host contextual loggerProvider binds each event to its authenticated plugin/module/run ThreadContext and neither the Logger name nor a callback ThreadContext value can override that binding

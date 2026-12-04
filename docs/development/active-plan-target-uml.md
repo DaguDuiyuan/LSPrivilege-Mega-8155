@@ -6,7 +6,7 @@
 >
 > **导航**：本图是唯一的活跃计划目标全局 UML；现行开发入口见[开发环境与规划工具](development-environment.md#planning-tools)，当前工作树事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> **状态边界（2026-12-04）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及已获用户认可的跨批修订。用户已认可[Log4j2产品链与通用Transport/barrier目标](../../tools/engineering/openspec/changes/logging-runtime/design.md#logging-library-migration-draft)，并认可H6 replacement exact接口；图中只表示目标合同，不表示生产接线、AIDL验证、AVD或真机通过。App主进程与唯一active RunHost（App UID `:flowhost`或Shizuku）各有本地Log4j2 Context；二者复用通用typed Transport Endpoint/codec，日志普通事件和屏障与控制、decision、terminal共用实际carrier。H1–H5进程内runtime已实现，但部分业务目标仅作迁移基线；`diagnostic-v1`仍是唯一production runtime；replacement source、Android `IRunHost`/PFD、App UID/Shizuku进程、AVD或真机均未通过。v2不修改format-2 manifest或新增module字段。
+> **状态边界（2026-12-04）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及最新设计修订。用户要求Host内部kotlinx-rpc、日志为首个实际消费者、插件SDK/ABI不依赖kRPC；日志RPC与每run execute RPC是同一kRPC连接上的独立调用。此设计delta尚待定点critic及用户认可，不表示生产接线、KrpcTransport、AVD或真机通过。App与App UID/Shizuku/Desktop child worker各有本地Log4j2 Context；Android Binder/Shizuku及Desktop carrier由平台KrpcTransport actual承载，文件托管由平台actual独立负责。H1–H5进程内runtime已实现但部分业务目标仅作迁移基线；`diagnostic-v1`仍是唯一production runtime；replacement source、Android/Desktop carrier与设备验证均NOT_RUN。SDK未来Host托管UI↔worker通信工具的定制程度OPEN，本轮不造占位API。v2不修改format-2 manifest或新增module字段。
 
 **构建边界（目标，不是当前接线）**：`:androidApp` 唯一出产品 APK，依赖 KMP 库 `:shared`；`plugin-devel/` 只提供插件作者直接使用的入口。具体构件、源码集和测试隔离只在[目录归位目标树](../../tools/engineering/openspec/changes/repository-layout-consolidation/design.md#layout-target)维护；下图的产品职责与原批准边界不变。
 
@@ -29,30 +29,33 @@ flowchart LR
   Q --> FREEZE[Frozen files, Payload/Finish, exact closure]
   FREEZE --> WORKER[Worker binder hydrates Q, then method(request)]
   WORKER --> NATIVE[Plugin Kotlin/JNA/native]
-  WORKER --> TRANSPORT[RunTransport control + typed decision + snapshot ref notification]
-  WORKER --> SNAPSHOT[Identity-bound immutable terminal snapshot]
-  SNAPSHOT --> SNAPREAD[Host reads and verifies terminal snapshot]
-  TRANSPORT --> SNAPREAD
+  WORKER --> EXECUTE[Per-run KRPC execute(request, hostCommands): Flow<WorkerEvent>]
+  EXECUTE --> SNAPSHOT[Identity-bound immutable terminal snapshot]
+  SNAPSHOT --> SNAPREAD[Host verifies durable snapshot or records UNKNOWN]
+  EXECUTE --> SNAPREAD
+  WORKER --> LOGCTX[Worker Log4j Context / appender]
+  LOGCTX --> LOGRPC[Session RunHostLoggingRpc.connect(runId, generation, hostReplies)]
+  LOGRPC -->|LogRecord / BarrierRequest Flow| APPLOG[App Log4j reader]
+  APPLOG -->|BarrierResult only| LOGRPC
 ```
 
-目标不变量：Host拥有任务入口、catalog/source flow与modal容器；Consumer拥有完整Compose运行页，可通过Host组合Provider/Middleware UI，不自行枚举Provider。用户可选择的外部Provider由单个factory创建同一session，在Load Configuration显示其Compose UI并由Host触发produce；Host existing/import是直接入口；所有package source都提供交互UI，未来Host/KSP实际生成的内部入口才可省UI，package不自报来源类别。Provider对Document或受管Artifact输出负责；Tool无UI。SDK/Host-owned source point发现Provider；KSP从单个Q中带slot标记的ref字段生成含精确type/kind、required/optional和domain的source-slot descriptors，Host只匹配兼容source。Load Configuration按generated source-slot identity分别完成选择/产出，临时映射交Consumer assembler，组装后的唯一run输入root `Q`仍是ref/options权威，refs由KSP collector提取，Host不复制列表。Provider生产、提取、下载与发布在Run之前完成；source UI只得到Host持有的child Tool OperationExecutor，不能直接dispatch或启动Consumer root Operation；Run只组装、校验、冻结已完成refs和options，不调用Provider。worker在单参数调用前由生成binder预解码并注入Document。需要耐久结构化配置的type owner贡献repository，可显式选择SDK简单默认实现；Host以一次stage发布不可变bytes、common envelope、opaque repository metadata；preferred仍由独立的selection CAS维护，失败零发布。Provider Artifact经Host ArtifactManager流式ingest后才取得ref。43284当前build-time `.incbin` KO仍嵌在native，Host不冻结为外部ArtifactRef；仅未来单独批准外部KO选择迁移使用ArtifactRef/file ref，均不强制ByteArray/Document。UI插件代码在主进程，攻击/native在worker；UI session与已接受run的lease独立。`IRunHost.prepare`保留物理意义；H6细化见Host exact design §9，具名未知、独立审查、批准与真机判据仍保持原门。
+目标不变量：Host拥有任务入口、catalog/source flow与modal容器；Consumer拥有完整Compose运行页，可通过Host组合Provider/Middleware UI，不自行枚举Provider。用户可选择的外部Provider由单个factory创建同一session，在Load Configuration显示其Compose UI并由Host触发produce；Host existing/import是直接入口；所有package source都提供交互UI，未来Host/KSP实际生成的内部入口才可省UI，package不自报来源类别。Provider对Document或受管Artifact输出负责；Tool无UI。SDK/Host-owned source point发现Provider；KSP从单个Q中带slot标记的ref字段生成含精确type/kind、required/optional和domain的source-slot descriptors，Host只匹配兼容source。Load Configuration按generated source-slot identity分别完成选择/产出，临时映射交Consumer assembler，组装后的唯一run输入root `Q`仍是ref/options权威，refs由KSP collector提取，Host不复制列表。Provider生产、提取、下载与发布在Run之前完成；source UI只得到Host持有的child Tool OperationExecutor，不能直接dispatch或启动Consumer root Operation；Run只组装、校验、冻结已完成refs和options，不调用Provider。worker在单参数调用前由生成binder预解码并注入Document。需要耐久结构化配置的type owner贡献repository，可显式选择SDK简单默认实现；Host以一次stage发布不可变bytes、common envelope、opaque repository metadata；preferred仍由独立的selection CAS维护，失败零发布。Provider Artifact经Host ArtifactManager流式ingest后才取得ref。43284当前build-time `.incbin` KO仍嵌在native，Host不冻结为外部ArtifactRef；仅未来单独批准外部KO选择迁移使用ArtifactRef/file ref，均不强制ByteArray/Document。UI插件代码在主进程，Android和Desktop攻击/native均在worker；UI session与已接受run的lease独立。Android Binder仅承担KrpcTransport bootstrap与平台文件托管，run由每run execute调用启动；H6细化见Host exact design §9，具名未知、独立审查、批准与真机判据仍保持原门。
 
 ### 应用日志目标结构
 
 ```mermaid
 flowchart LR
   APPBOOT[App main process: App LoggerContext / product appenders] --> CENTER[App Log4j2 product chain]
-  RUNHOST[Single active RunHost: App UID or Shizuku] --> RUNCTX[Local LoggerContext]
-  RUNCTX --> RUNAPP[Log4j2 TransportAppender]
+  RUNHOST[App UID, Shizuku, or Desktop child worker] --> RUNCTX[Local LoggerContext]
+  RUNCTX --> RUNAPP[Host-owned worker appender / unlimited Flow queue]
   SDK[PluginContext returns native org.apache.logging.log4j.Logger]
   SDK --> CALLER[Caller holds local native Logger]
   APP[Host UI / extractor / attack component loggers] --> CENTER
   CALLER -->|App process local Logger| CENTER
   CALLER -->|RunHost local Logger| RUNAPP
-  RUNAPP -->|same typed Transport Endpoint: LOG EVENT| RECEIVER[App main Transport receiver]
-  RUNAPP -->|same LOG route: barrier REQUEST| RECEIVER
-  RECEIVER -->|ordered nonblocking enqueue EVENT or local barrier| CENTER
-  RECEIVER -->|async RESPONSE after all sink acks/fails| RUNAPP
+  RUNAPP -->|RunHostLoggingRpc LogRecord / BarrierRequest Flow| RECEIVER[App logging RPC reader]
+  RECEIVER -->|quick LogRecord handoff / ordered local barrier| CENTER
+  RECEIVER -->|BarrierResult after all App sinks ack/fail| RUNAPP
   CENTER --> UI[UI view]
   CENTER --> APPFILE[Private app file: run and non-run]
   CENTER -->|same run-filtered events and encoding; independent async sink| RUNFILE[Private per-run file: stable completed share / diagnostic prefix]
@@ -61,7 +64,7 @@ flowchart LR
   SESSION[Typed execution session: admission / cancel / report] -. optional run identity .-> APP
 ```
 
-App main与单一active RunHost各自在本地LoggerContext取得原生Logger，RunHost的Appender通过同一typed Transport Endpoint与App交换`EVENT / REQUEST / RESPONSE`。同一logical stream FIFO；普通LOG事件是`EVENT`，固定Marker barrier是同route的`REQUEST`。RunHost按序非阻塞enqueue barrier request，generic sender继续发送其后的EVENT；App reader在此前事件后非阻塞插入App-local barrier并继续收件，所有sink在各自队列ack/fail后异步response；correlation response才完成原RunHost barrier message。快sink可越过barrier继续处理后续记录，慢sink只占住自己的队列。App把远端事件映射成不可变事件，并按中央队列接收顺序与本地来源混合。private file仅在写入并force/fsync后ack。`PluginContext.logger(name)`仍返回原生Logger；`plugin-devel/api`公开只读`BarrierCapableMessageFactory : MessageFactory`、wait handle、result和`Logger.awaitFlushed()`，不暴露ack/completion能力；`:shared`持有participant tracker、completion、具体Message及factory实现。Host按配置factory取得delegate Logger，`HostContextualLogger`保留同一`delegate.messageFactory`而不替换；extension检查`this.messageFactory`，无Host能力的独立Context返回`Unavailable`。Host-managed Logger保证屏障不被logger-level/普通阈值预先丢弃；调用无独立timeout，受已有run cancellation/deadline控制；cancel或peer death不撤回已接受前缀、不改变typed结果。大资源继续走PFD/ref。分享/诊断的`PrefixBarrier`仍返回稳定文件path和exact byte length，只复制该完整行前缀。无日志专用cursor、sequence、exactly-once或重试；当前图是目标，不表示生产接线或设备验收通过。
+App主进程与每个worker各自在本地LoggerContext取得原生Logger。每个run/session由`RunSessionOwner`统一拥有一个绑定`runId + generation`的logging call；Host先建立`RunHostLoggingRpc.connect(runId, generation, hostReplies)`，再调用`execute`。二者是同一KrpcTransport连接上的独立调用，logging call不跨run复用。worker Log4j appender发送`LogRecord`与`BarrierRequest`；App reader快速交付日志到本地Log4j2，遇barrier则按序插入App-local barrier并继续接收后续日志。所有参与sink各自ack/fail后，以同一barrier ID回`BarrierResult`；private file须force/fsync后ack。快sink可越过barrier继续，慢sink只占自己队列。单个`awaitFlushed()` waiter取消只移除worker等待者，App仍完成已插入barrier，迟到结果无waiter则忽略。run cancel先取消execute但允许cleanup继续产生日志，logging call保持到producer停止、队列/barrier收口或既有deadline；deadline可强制关闭并令pending barrier incomplete。peer death/worker关闭终结call及所有pending barrier。正常顺序为停止Logger获取/producer→cleanup并排队日志→结束appender输入→等待barrier或deadline→关闭Flow/call→关闭LoggerContext/KrpcTransport/file lease。无BarrierCancel、通用timeout、retry、重连或重放，不改变typed结果。`PluginContext.logger(name)`仍返回原生Logger；`:shared`持有participant/completion，KRPC类型仅Host internal。Android Binder/Shizuku与Desktop carrier是各自KrpcTransport actual，文件托管独立。SDK未来提供Host托管UI↔worker通信工具，但自定义程度OPEN且本轮不造占位API。大资源由平台文件服务传递Host逻辑引用；当前图是目标，不表示实现/设备通过。
 
 ## 2. 43499输入到运行
 
@@ -135,29 +138,34 @@ sequenceDiagram
   actor User
   participant Host as Host container and Consumer UI
   participant Freeze as Host run coordinator
-  participant Transport as Single typed IRunHost endpoint
-  participant Worker as App UID or Shizuku RunHost
+  participant Transport as Platform KrpcTransport actual
+  participant Worker as Android or Desktop child worker
+  participant LogRpc as Session RunHostLoggingRpc
   participant Snapshot as Immutable worker terminal snapshot
   User->>Host: press unified Run
   Host->>Freeze: generated root Q and collected refs
   Freeze->>Freeze: validate/freeze files, Payload/Finish, exact closure
   Freeze->>Freeze: take independent generation/run lease
-  Freeze->>Transport: REQUEST prepare/start with metadata and PFD refs
-  Transport->>Worker: materialized workspace and Q
-  Worker->>Worker: hydrate typed Document; method(request)
-  Worker->>Transport: EVENT phase/progress/log or REQUEST decision/Started
-  Transport-->>Host: same typed endpoint and route codec
-  Host->>Transport: RESPONSE StartedAck/Reject or DecisionResponse
-  Transport-->>Worker: correlate response on logical stream
+  Freeze->>Transport: platform file hosting bootstrap (PFD/local file + logical refs)
+  Freeze->>LogRpc: connect(runId, generation) [before execute]
+  Freeze->>Transport: execute(request, hostCommands) [request is START]
+  Transport->>Worker: execute call + frozen Q/logical refs
+  Worker->>Worker: hydrate typed Document; invoke method(request)
+  Worker->>Transport: WorkerEvent Started/Progress/DecisionRequest/SnapshotAvailable
+  Transport-->>Host: typed WorkerEvent Flow
+  Host->>Transport: HostCommand StartedAck/Cancel/DecisionResponse
+  Transport-->>Worker: typed hostCommands Flow
+  Worker->>LogRpc: WorkerLogItem LogRecord/BarrierRequest Flow
+  LogRpc-->>Host: quick LogRecord; ordered BarrierRequest
+  Host->>LogRpc: BarrierResult after all sink ack/fail
   Worker->>Worker: root, Payload/Finish, cleanup
   Worker->>Snapshot: write + flush + atomic commit
-  Worker->>Transport: EVENT SnapshotAvailable(identity, snapshotRef)
-  Transport-->>Host: ref/revision notification only
-  Host->>Transport: REQUEST getTerminalSnapshot(identity, snapshotRef)
-  Transport-->>Host: RESPONSE immutable snapshot bytes + digest
+  Worker->>Transport: WorkerEvent SnapshotAvailable(snapshotRef)
+  Transport-->>Host: identity-bound ref/revision only
+  Host->>Host: verify via reachable durable/platform file source or mark UNKNOWN
   Host->>Host: verify identity/digest; CAS RunAttempt terminal
   Transport-->>Freeze: close / destroy / peer death
   Freeze-->>Host: terminal or abrupt UNKNOWN disposition
 ```
 
-worker与Host通过同一typed Transport Endpoint/codec传EVENT、REQUEST和correlated RESPONSE；取消复用其现有控制/correlation取消路径。worker先durable commit identity-bound terminal snapshot，再发可重复的snapshot-ref EVENT；App仍pull/read snapshot、核验并提交RunAttempt terminal，不信任callback携带的结果事实。普通LOG事件为LOG route EVENT，logger barrier为同route REQUEST并由App-local barrier等待全部sink ack/fail后response；日志不再走独立IPC或sequence/cursor协议。App与唯一active RunHost各有本地Log4j Context。大配置/资源继续经PFD/ref，不将大资源字节复制进Transport帧。SDK Logger API仍返回原生Logger；`plugin-devel/api`公开`BarrierResult`、只读`BarrierWaitHandle`、`BarrierCapableMessageFactory`和`awaitFlushed()`，不暴露Host ack/completion；`:shared`持有内部barrier message/participant tracker/completion/factory。Host以该factory取得delegate Logger，`HostContextualLogger`保留同一`delegate.messageFactory`；extension检查`this.messageFactory`，无Host能力的独立Context返回`Unavailable`。Host-managed Logger保证屏障不被logger-level/普通阈值预先丢弃；调用无独立timeout，受已有run cancellation/deadline控制；cancel或peer death不撤回已接受前缀、不改变typed结果。当前图是目标，不代表生产接线或设备验收通过。
+每run只调用`execute(request, hostCommands): Flow<WorkerEvent>`；request是START，kRPC负责call关联与取消。平台文件托管先行并只向RPC提供Host逻辑引用。`RunSessionOwner`在execute前建立并拥有同连接上的独立session logging call `RunHostLoggingRpc.connect(runId, generation, hostReplies): Flow<WorkerLogItem>`；WorkerLogItem只为LogRecord/BarrierRequest，HostLogReply只为BarrierResult，barrier ID是唯一日志业务ID。worker appender发日志进入无固定容量Flow；App reader快速交付LogRecord，BarrierRequest按序插入App-local barrier后继续读，所有参与sink ack/fail后回结果，private file force/fsync后才ack。单waiter取消不取消call；run cancel先取消execute并允许cleanup继续写日志，call持续到producer停止与队列/barrier收口或既有deadline；deadline强制关闭时pending barrier incomplete。peer death/worker关闭终结call及pending barrier。正常关闭次序：停止Logger获取/producer→cleanup并排队日志→终结appender输入→等barrier或deadline→关Flow/call→关LoggerContext/KrpcTransport/file lease。无BarrierCancel、通用timeout、retry、重连或重放。RunAttempt从durable snapshot核验或记UNKNOWN，日志绝不改变typed run结果。SDK仍返回原生Logger，kRPC只属Host，不进SDK/ABI。SDK未来需有Host托管UI↔worker通信工具，但定制程度OPEN，本轮无占位API。当前图是目标，不代表生产接线或设备通过。

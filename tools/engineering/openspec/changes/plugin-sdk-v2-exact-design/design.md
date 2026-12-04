@@ -66,7 +66,7 @@ Custom是消费Lua、JavaScript或WebUI输入的Consumer，只使用当前RunHos
 
 攻击Consumer的root Operation可被Custom直接调用，但不单独等于GhostLock产品成功。Host冻结root Operation的单一typed request `Q`、其中引用的configuration/artifact文件snapshot、Payload/Finish和精确plugin/module closure；攻击协调器到达root execution point后执行Payload，并按公共合同执行Finish。
 
-`RunTransport`只承载取消/终止、correlated typed decision request/response、必要phase/progress和唯一terminal。配置/Artifact大字节走workspace/PFD，日志走日志adapter，不在Transport复制。
+本SDK exact design只要求Host拥有worker边界，不定义跨进程通信库/API。后继Host实现以每run `execute(request, hostCommands): Flow<WorkerEvent>`承载运行控制与typed结果；日志使用`logging-runtime/design.md#logging-library-migration-draft`定义的进程级专用kotlinx-rpc service，二者共用Host连接但保留各自生命周期。配置/Artifact大字节由平台文件托管，RPC只传Host逻辑引用；Compose对象不跨进程。
 
 Host在危险entry前持久化`RunAttempt STARTED`。合法terminal必须在必要产品事实和cleanup后持久化；无terminal的设备/worker消失在恢复时只能成为`ABRUPT_END_UNKNOWN`。任何已进入native的未知结果均不自动重试。
 
@@ -79,16 +79,17 @@ Host在危险entry前持久化`RunAttempt STARTED`。合法terminal必须在必�
 | Host `ConfigurationManager`统一typed JSON、generated serializer与通用CRUD | 由plugin-injected repository和file authority取代 |
 | Preparation直接把Document交给Host持久化 | Provider产出typed Document或Artifact；Host交给type repository或ArtifactManager持久化并取得ref |
 | primary Operation outcome等于产品终态 | 由root Operation + Host Payload/Finish + cleanup共同终结取代 |
-| 无RunTransport、用结果/callback兼任控制 | 由轻量RunTransport控制面取代 |
+| 无worker通信合同、用结果/callback兼任控制 | 由Host-owned每run execute RPC与typed worker events取代；具体carrier由H6定义 |
+| 插件UI直接持有worker transport或自建IPC | 未来由Host托管SDK通信工具提供；精细程度OPEN，本设计不造占位API |
 | Custom专用runtime/binding或反射后门 | 由普通Consumer + formal OperationRegistry取代 |
 
 <a id="replacement-exact-contracts"></a>
 
 ## 8. Replacement exact contracts：设计边界
 
-本批只冻结SDK业务合同及H3–H5迁移闭包。它不冻结H6的AIDL值模型、Transport超时、Payload/Finish编排或RunAttempt数据库形状；这些仍由后继H6 exact design回答。这里仅保留Host从统一Run动作提交root typed request `Q`的边界，不在当前SDK预造H6 controller或第二套运行器。
+本批只冻结SDK业务合同及H3–H5迁移闭包。它不冻结Host transport carrier、Payload/Finish编排或RunAttempt数据库形状；这些由后继H6 exact design回答。这里仅保留Host从统一Run动作提交root typed request `Q`的边界，不在当前SDK预造H6 controller、插件UI↔worker占位API或第二套运行器。
 
-本次按CDA **EVOLUTION**处理。已核实当前App production没有v2 caller，只有Android ClassLoader instrumentation test；production仍走`diagnostic-v1`。因此最小安全迁移是一次破坏式替换未发布v2业务API，同时保留已工作的Plugin/Module/Extension/Service/Operation底座；双API、临时adapter或重写整个插件loader都没有真实消费者依据。跨进程Transport能力仍未知于本批实现，保持后继可逆决策而不提前冻结。
+本次按CDA **EVOLUTION**处理。已核实当前App production没有v2 caller，只有Android ClassLoader instrumentation test；production仍走`diagnostic-v1`。因此最小安全迁移是一次破坏式替换未发布v2业务API，同时保留已工作的Plugin/Module/Extension/Service/Operation底座；双API、临时adapter或重写整个插件loader都没有真实消费者依据。kotlinx-rpc属于Host内部实现；未来SDK UI↔worker通信工具的精确自定义程度继续OPEN，不在本SDK批次预留占位签名。
 
 角色采用IntelliJ式“descriptor + extension point + contribution”，不再给每个业务名词建立Host分派器：
 
@@ -114,7 +115,7 @@ IntelliJ类比只用于检验职责：[Action](https://plugins.jetbrains.com/doc
 | `ghostlock.configurationResource` / `ghostlock.artifactResource` | package resource | Host builtin与data-only只读投影 |
 | `ghostlock.operationSurface` | KSP生成descriptor/dispatcher/client/binder | 单一typed `Q`与运行ref collector |
 
-删除旧Backend/Preparation/Extractor/Custom及Host typed JSON双authority。`ghostlock.configurationSource`是SDK/Host-owned point，Provider在自己的module contribution中注册source；Consumer bean不含source ids、Provider class或Provider调度方法，也不拥有source point。Provider依赖共享type contract，Host source point按精确输出type/artifact kind与domain过滤，并在exact PluginSet generation中构造source session；缺少type owner依赖、输出不匹配或domain不兼容的source拒绝准入。UI插件代码运行于主进程；攻击Operation及native在隔离worker装载，Host跨边界只传冻结编码值、ref和文件，不把Compose对象或主进程插件实例传入worker。受信插件可能误用进程内能力，此合同以准入、scope和运行隔离防止误接线，不宣称细粒度恶意代码沙箱。
+删除旧Backend/Preparation/Extractor/Custom及Host typed JSON双authority。`ghostlock.configurationSource`是SDK/Host-owned point，Provider在自己的module contribution中注册source；Consumer bean不含source ids、Provider class或Provider调度方法，也不拥有source point。Provider依赖共享type contract，Host source point按精确输出type/artifact kind与domain过滤，并在exact PluginSet generation中构造source session；缺少type owner依赖、输出不匹配或domain不兼容的source拒绝准入。UI插件代码运行于主进程；攻击Operation及native在隔离worker装载，Desktop攻击Consumer同样默认位于child worker。Host跨边界只传冻结编码值、ref和文件，不把Compose对象或主进程插件实例传入worker。SDK将来需要Host托管的插件UI↔worker通信工具；消息自定义程度OPEN，本设计不定义占位API、泛型message bus或插件自建IPC。日志作为Host内部kotlinx-rpc的首个真实消费者，不构成插件UI通信API，也不把kotlinx-rpc引入SDK/插件ABI。受信插件可能误用进程内能力，此合同以准入、scope和运行隔离防止误接线，不宣称细粒度恶意代码沙箱。
 
 ### 9.2 运行与source精确形状
 
@@ -421,6 +422,6 @@ source实施必须在一个可构建批次内完成下列闭包，不保留adapt
 
 ### 后继H6批
 
-H6另行精确定义Frozen run、Payload/Finish、RunAttempt、RunTransport的值模型、single-terminal、UI decision timeout/fallback、Android PFD/AIDL carrier和Desktop HOST实现；随后才允许AVD和真机门禁。SDK设计批准不等于这些后继合同或production source获批。
+H6另行精确定义Frozen run、Payload/Finish、RunAttempt、每run execute RPC、UI decision timeout/fallback、Android Binder/Shizuku与Desktop `KrpcTransport` actual及平台文件托管；日志service合同由logging-runtime唯一维护。随后才允许AVD和真机门禁。SDK设计批准不等于这些后继合同或production source获批。
 
 原SDK-R1设计已有用户认可；本次source factory/session、source manifest及storage/ingest合同修订须先经非作者critic及用户认可，才恢复受影响的SDK-R1 source实施。H6 source、AIDL cutover、Diagnose v2、AVD和真机继续`NOT_RUN`。

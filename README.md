@@ -12,6 +12,13 @@
 - [Profile schema](docs/profile/PROFILE_SCHEMA.md) - full profile structure and data flow.
 - [Adding a component](docs/development/adding-a-component.md) - developer guide for a new native backend / terminal / route (Chinese).
 
+## Development navigation
+
+- [Current state UML](docs/development/full-process-uml.md#global-current-view) — the authoritative view of structures and behavior present in this checkout.
+- [Active plan target UML](docs/development/active-plan-target-uml.md#global-active-plan-target-view) — the merged target from current active plans; it does not describe implemented state.
+- [Development environment and planning tools](docs/development/development-environment.md#planning-tools) — setup plus the day-to-day Beads and OpenSpec commands. The [planning tool responsibilities](docs/development/documentation-standards.md#planning-tool-authority) page identifies which source owns plans and execution evidence.
+- Engineering scripts and skills live in [`tools/engineering/`](tools/engineering/); their task-specific entry points are listed in the planning-tools guide.
+
 For the complete device-porting workflow, kernel-family template links, and tuning rationale, see the [Kernel Profile Porting Guide](docs/profile/README.md).
 
 ## Repository modules
@@ -80,6 +87,6 @@ is redistributed here and reusing it upstream requires their permission:
 - [polygraphene/DFReroot](https://github.com/polygraphene/DFReroot) (`9edc769`) — minimal SELinux LKM
 - [combeng6th/DirtyInit](https://github.com/combeng6th/DirtyInit) (`3409c35`) — unprivileged XFRM/IpSec approach
 
-### Vendored libraries
+### Third-party attribution
 
-- [ludocode/mpack](https://github.com/ludocode/mpack) — MessagePack reader/writer, MIT; vendored at [`core/lib/mpack/`](core/lib/mpack) with its LICENSE kept alongside.
+- [ludocode/mpack](https://github.com/ludocode/mpack) — MessagePack reader/writer, MIT, upstream commit `c9d1820`. MPack was previously vendored at `core/lib/mpack/` and removed from the current tree in commit `2933b838`; it is not a current source or build dependency. Its historical `LICENSE` and attribution are preserved in Git history (`16709005`).

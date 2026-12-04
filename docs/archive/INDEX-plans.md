@@ -156,11 +156,11 @@
 - 存档时间取「最后修改提交」（两者同为 `0ed4e6d6`，2026-10-19 23:09:19 -0400）。
 - 同批不归档但改动头部指针的：`43284-b8-b9-b10-plan-v3.md`、`43284-kotlin-dynamic-hook-plan.md`、`43284-production-engine-plan.md`、`43284-reset-batch.md`。
 
-## 八、UML 归档（**1 件**，2026-10-08）
+## 八、UML 归档（**1 件**，2026-10-08；2026-12-03 归位）
 
 | 原路径 | 归档路径 | 原因 | 日期 |
 |---|---|---|---|
-| `docs/development/full-process-uml.md` | `docs/development/old-full-process-uml.md` | **旧实现内容未随 A0–A6 更新** | 2026-10-08 |
+| `docs/development/old-full-process-uml.md` | `docs/archive/20261203-1934-old-full-process-uml.md` | **仅历史对照的旧 UML 归档；原快照于 2026-10-08 从 `docs/development/full-process-uml.md` 留存，避免与当前/目标 UML 并列** | 2026-12-03 |
 
 ## 2026-10-29 计划压缩归档
 

@@ -4,6 +4,8 @@
 
 > **时间视点**：当前工作树；只描述源码中已经存在的结构与行为。活跃计划完成后的目标见[活跃计划最终目标全局 UML](active-plan-target-uml.md#global-active-plan-target-view)。两份图回答不同问题，不互相替代。
 >
+> **导航**：开发环境、Beads / OpenSpec 日常用法与工程工具职责见[开发环境与规划工具](development-environment.md#planning-tools)和[规划工具职责分工](documentation-standards.md#planning-tool-authority)。历史旧图只在[归档快照](../archive/20261203-1934-old-full-process-uml.md)保留。
+>
 > **当前截面（2026-12-03）**：Host H1–H5 runtime、Log4j runtime 实现、资源与测试已按 source set 并入 `:shared`；本次只调整模块归属与构建边界，不表示产品日志链、Host Android 接线或设备门通过。`:plugin-devel:api` 提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:shared` commonMain 保留 manifest/catalog model，jvmSharedMain 承载静态 admission、Host、Compose UI API 消费及 Log4j runtime，Android/JVM loader 分别在 androidMain/jvmMain。H3 管理 Consumer/source UI session 和 existing/import/fork，H4 管理 type-owner repository admission、staged configuration storage/catalog 与 ArtifactManager，H5 从 Consumer Q 校验、冻结精确 refs 和文件闭包，在独立 RunSession 中由 type-owner decoder 预解码后执行 Operation。新测试覆盖生成链与合同 seam，但 Host package UI→RunCoordinator 的完整真实运行仍未作为本次门禁。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。Log4j `Log4jRuntime` 配置 Context 后提供原生 Logger，静态 Host 输出经 CENTRAL_ASYNC→HOST_CONSOLE_QUEUE→HOST_CONSOLE；AsyncAppender 使用无界 LinkedBlockingQueue，stop 发送输出 drain marker 并观察 context/appender shutdown。`:plugin-devel:api` 将原生 Log4j Logger 作为 PluginContext API；`:shared` 的 Host runtime 注入 Host loggerProvider，隔离 module classloader 复用平台 Log4j API 类身份。App production 仍使用旧 `LogHub` 链，未接入 Log4j runtime。所有构建、产品测试、审查、Android runtime/真机仍 `NOT_RUN`。H6 Android `IRunHost`/AIDL/PFD 切换、Diagnose v2 迁移、真实攻击 backend、AVD 与真机门仍未实现或未运行。
 >
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-03 当前截面。
@@ -14,7 +16,7 @@
 
 > 2026-10-23 JNI v4 已获用户“按照计划”批准：§11 取代旧的 route/JNI handle/Flow/Finish 局部图。
 
-> **本文件是当前时间视点的唯一全局权威 UML**；目标时间视点另见[活跃计划最终目标全局 UML](active-plan-target-uml.md#global-active-plan-target-view)。旧实现 UML 已归档为 [old-full-process-uml.md](old-full-process-uml.md)（**仅历史对照**，结构与本件不同）。
+> **本文件是当前时间视点的唯一全局权威 UML**；目标时间视点另见[活跃计划最终目标全局 UML](active-plan-target-uml.md#global-active-plan-target-view)。旧实现 UML 已归档为[历史快照](../archive/20261203-1934-old-full-process-uml.md)（**仅历史对照**，结构与本件不同）。
 > 依据：`rewrite-plan-v2`（A0–A6）· `lua-surface-design`（暴露面 7 条）· `lua-surface-annex-document/-target/-route-switch` · ADR-0008/0009/0010 · `A6-baseline-approval`。日期 2026-10-08。
 
 ## 0. 2026-12-02 当前工作树全局视图
@@ -862,7 +864,7 @@ classDiagram
 - **沿革（2026-10-08 · 层族 10 → 9）**：**`race` 不再是层** —— `core/src/race/**`（5 文件）整体移入 **`backend/cve_2026_43499/race/`**，命名空间 `ghostlock::race` → `ghostlock::backend::cve_2026_43499::race`；`contract/layer_scope.hpp` 删 `race` 行（断言 10→**9**、7 保持），`settle` 的 `implements_layer` 由 `race` → **`backend`**。**理由 = 纠错**：PI-futex 是 **43499 专属**机制（43284 为 pagecache/UMH，不含 PI-futex），**旧树本就把 futex 机制放在 `backend/cve_2026_43499/leak/futex_hash.h`**；重写时错误地提为公共层，本次与 AGENTS「backend 按 CVE 分子命名空间」对齐。**守卫实证**：删层行而不改断言 ⇒ **四条 static_assert 同时失败**（`kLayerCount == 10` 与 surface 行指向不存在的层）⇒ 修正后才绿。
 - **沿革（2026-10-14 · J1-J7）**：旧形状为四个 extern + GLKJ v1 帧；Round 13 已明确取代，历史实现仍在树中，删除归后续独立批次。
 - **沿革（2026-10-14 · typed JNI / D1）**：4.5 改为每 backend 一个 JNI 库与具名函数；`attack_contract_fields.def` 单表投影 C++ 读取器、Kotlin DTO、TSV manifest，宿主逐字段哨兵与字段交换负例锁定顺序。D1 不宣称真实 landing 已接线。
-- **历史**：旧实现 UML = [old-full-process-uml.md](old-full-process-uml.md)（归档头含理由与恢复来源；登记见 `docs/archive/INDEX-plans.md` §七）。
+- **历史**：旧实现 UML = [20261203-1934-old-full-process-uml.md](../archive/20261203-1934-old-full-process-uml.md)（仅作历史对照；登记见 [`INDEX-plans.md`](../archive/INDEX-plans.md) §八）。
 
 ## 7. Access capability wrapper（历史；批准后由 §11 与 ADR-0022 决策4取代）
 

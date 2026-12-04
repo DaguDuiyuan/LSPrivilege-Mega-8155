@@ -12,6 +12,13 @@
 - [Profile 结构文档](docs/profile/PROFILE_SCHEMA_ZH.md) —— profile 的完整结构、字段语义与数据流。
 - [新增组件指南](docs/development/adding-a-component.md) —— 为 native 添加新 backend / terminal / route 的开发者指南。
 
+## 开发导航
+
+- [当前状态 UML](docs/development/full-process-uml.md#global-current-view) —— 本工作树已存在结构与行为的唯一权威视图。
+- [活跃计划目标 UML](docs/development/active-plan-target-uml.md#global-active-plan-target-view) —— 汇总当前活跃计划的最终目标，不代表已经实现的状态。
+- [开发环境与规划工具](docs/development/development-environment.md#planning-tools) —— 环境设置及日常 Beads / OpenSpec 命令；[规划工具职责分工](docs/development/documentation-standards.md#planning-tool-authority)说明计划与执行证据分别由哪里维护。
+- 工程脚本与 skills 位于 [`tools/engineering/`](tools/engineering/)；按任务选择入口见规划工具指南。
+
 新增设备的完整流程、内核版本模板跳转和公共参数理由见[Kernel Profile 适配指南](docs/profile/README_ZH.md)。
 
 ## 仓库模块
@@ -79,6 +86,6 @@ APK 当前携带一份内置 Diagnose package 和 index。首次启动时，应�
 - [polygraphene/DFReroot](https://github.com/polygraphene/DFReroot)（`9edc769`）—— 最小 SELinux LKM
 - [combeng6th/DirtyInit](https://github.com/combeng6th/DirtyInit)（`3409c35`）—— 无特权 XFRM/IpSec 思路
 
-### Vendored 库
+### 第三方来源与署名
 
-- [ludocode/mpack](https://github.com/ludocode/mpack) —— MessagePack 读/写库，MIT；vendored 于 [`core/lib/mpack/`](core/lib/mpack/)，LICENSE 随代码保留。
+- [ludocode/mpack](https://github.com/ludocode/mpack) —— MessagePack 读/写库，MIT，上游版本 commit `c9d1820`。MPack 曾 vendored 于 `core/lib/mpack/`，并在 commit `2933b838` 从当前树删除；它不是当前源码或构建依赖。历史 `LICENSE` 与署名可从 Git 历史追溯（引入提交 `16709005`）。

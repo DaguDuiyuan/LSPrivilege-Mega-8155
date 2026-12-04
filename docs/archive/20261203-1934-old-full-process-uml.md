@@ -1,8 +1,8 @@
-> 归档说明（2026-10-08）：原始路径 **docs/development/full-process-uml.md**；
-> **归档理由**：内容仍为**旧版本 UML**、未随 A0–A6 重写更新（实测：`kCombinationCatalog` ×4 · `glkv3` ×3 · `plugin/host` ×1 仍在；`AttackWindow` / `OpRegistry` / `script_surface` = **0**）；
-> 归档时**内容未改动**（**66401 B / 852 行**）；恢复来源 = `git show HEAD:docs/development/full-process-uml.md`（归档前与 HEAD 逐字节相同）；
-> **新版权威 = 同路径的 `docs/development/full-process-uml.md`**（2026-10-08 重写；结构与本件**不同**，本件仅作历史对照）；
-> 登记：`docs/archive/INDEX-plans.md`（计划类索引）。
+> 归档说明（2026-12-03）：本次原始路径 **docs/development/old-full-process-uml.md**；本次归档前正文与该路径文件一致。
+> **归档理由**：此旧 UML 仅供历史对照，移入 `docs/archive/`，避免与当前状态 UML、活跃计划目标 UML 并列成为第三份全局权威图。
+> **原始快照来源**：原快照为 HEAD（`0e9bc50`）；2026-10-08 首次归档自 `docs/development/full-process-uml.md`，当时记录内容为 66401 B / 852 行，来源为归档前 HEAD 的同一路径。
+> **现行视点**：当前事实见 [`docs/development/full-process-uml.md`](../development/full-process-uml.md#global-current-view)，活跃计划目标见 [`docs/development/active-plan-target-uml.md`](../development/active-plan-target-uml.md#global-active-plan-target-view)。
+> 登记：[`docs/archive/INDEX-plans.md`](INDEX-plans.md) §八。归档日期：2026-12-03。
 
 # 全流程 UML：IPO · 状态机 · Class · Sequence（C++ · Kotlin · Rust）
 

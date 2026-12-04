@@ -4,7 +4,7 @@
 
 本设计依赖[P-BACKEND-X-002/决策06](../plugin-architecture/design.md#p-backend-x-002-decision-06)。原Decision06 Host输入及H1–H5历史批次曾获批准并已产生实现；该批准只证明历史基线，不授权2026-11-28 replacement合同、caller migration或任何新的production source。
 
-用户在H6批准前取代了旧`Backend + PreparationTool + Host typed JSON + primary Operation terminal + no RunTransport`目标。旧H3–H6 exact正文从现行authority移除，由Git历史和[跨计划取代矩阵](../plugin-architecture/design.md#cross-plan-supersession-audit)保留沿革。当前`diagnostic-v1`仍是唯一production truth；replacement exact design、source、AIDL cutover、AVD与真机均未获授权或执行。
+用户在H6批准前取代了旧`Backend + PreparationTool + Host typed JSON + primary Operation terminal + no RunTransport`目标。旧H3–H6 exact正文从现行authority移除，由Git历史和[跨计划取代矩阵](../plugin-architecture/design.md#cross-plan-supersession-audit)保留沿革。2026-12-04用户明确要求“先把v2插件系统和sdk接入生产”，恢复gl-sbg/H6 exact design工作；该指令不等于批准现行H6替代设计或production source。`diagnostic-v1`仍是唯一production truth；本轮U1/U2/U3设计delta仍待非作者critic与用户认可，source/AIDL cutover/AVD/真机未获授权或执行。
 
 ## 1. 已实现且可复用的Host资产
 
@@ -100,7 +100,11 @@ Diagnose最终是普通trusted builtin attack Consumer，走同一安装目录�
 
 **暂定假设**：同一run只接受一个攻击Consumer root Operation；Host一次只持有该UI session的一个活跃攻击run；consumer声明的decision类型及fallback能在manifest/admission时验证。若真实caller需要同run多root并发，须先重审单terminal与资源owner，不在实现中临时扩展。
 
-**具名未知 H6-U1**：成熟logging library及其Android、KMP/JVM、Shizuku shell进程、plugin ClassLoader、Compose sink的官方支持和版本兼容性尚未核实。实现前完成依赖/官方文档验证，并冻结library API与最薄adapter；本设计不指定库、不自建LogHub替身。**H6-U2**：typed decision的上限、绝对deadline编码与每种请求的保守fallback须与首个真实Diagnose caller及Host生命周期测试共同冻结；不得无界等待。**H6-U3**：v2 AIDL parcel字段、枚举整数和预算须由对称codec/Parcel边界测试冻结；下述语义为唯一设计权威，不沿用v1整数作为v2承诺。U1–U3在production source gate前阻断对应实现，设计审查可先核准其边界及关闭条件。
+**已关闭 H6-U1（以已选 Log4j2 为上层决定细化）**：沿用现有 Log4j2 2.26.1 依赖、`Log4jRuntime` 与 `PluginRuntimeEnvironment.loggerProvider`。`PluginContext.logger(name): org.apache.logging.log4j.Logger` 是 SDK 唯一插件日志入口；Host 不增加 logger facade。App 与 Shizuku RunHost 各自 bootstrap 独立 `Log4jRuntime`/`LoggerContext`：App 安装产品 appenders；RunHost 安装一个 Log4j2 transport appender。Logger 实例和 Context 不跨进程。transport appender 仅序列化 LogEvent 的 loggerName、level、message、Marker、ThreadContext 与 throwable 的可传输表示并送往 App receiver；receiver 在 App LoggerContext 重新投递，由 App 产品 appenders 分发。sequence、terminal、dropped 仅是私有 transport 的交付/排空证据，不能进入插件 SDK 或 RunTransport。复用 93cb4a5f 的 Log4j2 运行时、Host 组件 Logger 与 App 产品 appender 配置；原生 SDK loggerProvider 接线复用既有 Host 注入点。v1 LogDraft connector、onLog callback 路径在原子 cutover 删除，不兼容并存。native SDK helper 每次由插件 caller 传入自己的 Log4j `Logger`，把 native callback 事件和 caller 指定 FD 的有界行逐条转换为该 Logger 的事件；返回/关闭后不保留 Logger 或 FD。`native-source/common` 的 C ABI 提供每次调用显式传入的 sink callback/context `(context, level, file, line, message)`，不再隐式写 Logcat、stderr 或全局 export FD；FD 读取/所有权仍由调用者按已有 native resource contract 管理。转成 Log4j event 后自动走当前进程 appenders。插件可选择使用，Host 不监管插件 debug。manifest 不区分 UI/攻击日志，进程本地 runtime 决定 Logger 行为。
+
+**已关闭 H6-U2（首 caller 为 format-2 Diagnose）**：首版 Diagnose 不发起用户 decision；它的运行不得等待决策，也不为此新增 UI。H6 wire 保留最小 typed decision 合同供后续真实 Consumer：每个 run 最多一个未决 request；最多 8 个稳定 `choiceId`，request schema 加 choices 总编码预算 4 KiB；deadline 是 App 进程 `elapsedRealtime` 域的绝对毫秒值，允许窗口 1–120 秒。未知/迟到/重复响应忽略；用户关闭 UI、Host/Transport 失联或 deadline 到期一律选冻结的保守 fallback `STOP_AND_CLEANUP`，cancel 优先。Diagnose v2 首版不产生这些字段或请求。以后增加请求并发数、选项数、编码预算、deadline 上限或可继续危险动作的 fallback 均需基于具体 caller 重新设计，不可静默扩大。
+
+**已关闭 H6-U3（v2 Android wire）**：同一 AIDL facade 仅承载生命周期调用 `setCallback/prepare/start/getSnapshot/cancel/requestClose/destroy`；生命周期入口和物理语义沿用，不沿用 v1 业务字段。v2 `prepare` request 字段按顺序为 `runId:String`、`generation:long`、`consumerId:String`、`rootOperationId:String`、`executionDomain:int`、`canonicalLocale:String`、`encodedQ:byte[]`、`closureManifest:byte[]`、`inputFiles:List<RunInputFile>`（每项 `logicalId:String, kind:int, byteCount:long, sha256:String, readOnlyFd:ParcelFileDescriptor`）、`payloadPlan:byte[]`、`finishPlan:byte[]`、`decisionFallback:int`；文件内容只经 PFD，不进 Parcel。v2 独立固定枚举：`RunDomain HOST=1, SHIZUKU_SHELL=2`；`InputFileKind CONFIGURATION=1, ARTIFACT=2`；`DecisionFallback STOP_AND_CLEANUP=1`；`RunState NEW=0, PREPARED=1, RUNNING=2, TERMINAL=3, DESTROYED=4`；`RunCode OK=0, ALREADY_APPLIED=1, BAD_STATE=10, STALE_GENERATION=11, RUN_MISMATCH=12, BUSY=13, INVALID_REQUEST=14, LIMIT_EXCEEDED=15, NOT_READY=17, IO_FAILURE=19, UNSAFE_TO_CANCEL=20, UNSAFE_TO_DESTROY=21, HOST_DIED=22, INTERNAL_CONTRACT_FAILURE=23, EXECUTION_DOMAIN_MISMATCH=24`；`Terminal NONE=0, SUCCESS=1, DEGRADED=2, FAILED=3, CANCELLED=4, UNKNOWN=5, NEEDS_ATTENTION=6, REBOOT_REQUIRED=7, REBOOT_REQUESTED=8, DIAGNOSTIC_COMPLETE=9`；`CleanupDisposition SUCCESS=1, FAILED=2, CANCELLED=3, UNKNOWN=4`。Transport callback event envelope 固定为 `runId,generation,eventId,kind,payload`，`kind` 为 `STARTED_REQUEST=1, PHASE=2, PROGRESS=3, DECISION_REQUEST=4, TERMINAL=5`；`Phase ADMISSION=1, PREPARATION=2, EXECUTION=3, PAYLOAD=4, FINISH=5, CLEANUP=6`。`payload` 按 kind 解码为 StartedRequest(identity,preparedIdentity,startRequestId)、Phase(phase)、Progress(phase,completed,total)、DecisionRequest(id,schema,choices,absoluteDeadlineElapsedRealtimeMs,fallback)、Terminal(terminal,factsDigest,factsSummary,cleanupDisposition)。回包为 `StartedAck(startRequestId,durableState=STARTED)`或带稳定 `RunCode` 的 Reject、`DecisionResponse(id,choiceId)`及 `Cancel/Terminate` 控制请求。Snapshot 字段固定为 `runId,generation,state,lastCode,terminal,factsDigest,factsSummary,cleanupDisposition`；不含日志、sequence、dropped、逐 fact callback、v1 Flow/RunReport 或 v1 backend/profile 字段。v2 对称 codec 门：request Parcel ≤256 KiB，单事件 ≤16 KiB，snapshot ≤256 KiB；`encodedQ` ≤64 KiB、closure manifest ≤64 KiB、各 Payload/Finish plan ≤32 KiB；input files ≤32、单文件 ≤512 MiB、总计 ≤1 GiB，decision choices ≤8/4 KiB。编码与解码对每个字段拒绝缺失、未知枚举、超限、尾随数据与FD数量不符；两域使用同一 codec。具体实现仍须按该合同通过 Parcel 边界测试后才可过 AIDL gate。
 
 ### 9.2 真实调用者与冻结事务
 
@@ -172,22 +176,17 @@ Android v2 request以一个bounded typed parcel传run identity、Consumer/root o
 
 ### 9.5 UI、日志与Diagnose单线cutover
 
-Host提供runtime modal容器、可嵌入的progress和按plugin/logger/session过滤的Compose日志视图及decision挂载点；Consumer拥有其运行布局、文案与typed dialog，并可嵌入Middleware/Provider UI。UI关闭不关闭run，decision fallback仍可执行。logging library负责logger、session和sink语义；GhostLock仅注入plugin/run/session上下文，提供跨进程appender、native/shell输入转换、Logcat/诊断输出和Compose只读视图。日志不进入RunTransport，不更新RunAttempt，不参与产品terminal；旧LogHub仅作为v1迁移源，不能并行成为v2日志权威。具体库按H6-U1在实现前核定。
+Host提供runtime modal容器、可嵌入的progress和按plugin/logger/session过滤的Compose日志视图及decision挂载点；Consumer拥有其运行布局、文案与typed dialog，并可嵌入Middleware/Provider UI。UI关闭不关闭run，decision fallback仍可执行。App 与 RunHost 进程分别配置 Log4j2；RunHost transport appender 把可传输 LogEvent 发给 App receiver，再投递到 App LoggerContext。SDK 不暴露跨进程 Logger，native callback/FD 桥接接收调用者自己的 Logger。日志不进入RunTransport，不更新RunAttempt，不参与产品terminal；旧LogHub/LogDraft connector仅作为v1迁移源，在单线 cutover 删除，不能并行成为v2日志权威。format-2 manifest 不区分 UI/攻击日志。
 
 Diagnose以format-2 trusted builtin攻击Consumer和声明的repository/Operation/native module进入同一安装目录、descriptor、依赖、UI、RUN_SESSION及Android carrier。诊断行为仍可区分自己事实，不能把`DIAGNOSTIC_ONLY`结果伪装产品Payload成功；若作为攻击Consumer承诺产品run，则它必须经过真实Payload/Finish及产品判据。最终cutover batch同时改App选择/运行/显示caller、builtin seed和service入口，删除v1 `diagnostic-v1` production注册/Flow/DTO路径，且同一构建只有一条可达production authority。任何替换门失败时v1仍唯一production，v2 fixture只用于host/AVD验证，不提供隐蔽第二入口。
 
 ## 10. 串行批次
 
-1. 跨批需求账本、取代矩阵、作者自检、独立critic、用户认可；
-2. SDK business contracts原子替换，更新schema/KSP/API dump/testkit；
-3. H3 Consumer/Middleware UI caller迁移，Consumer拥有完整Compose运行页；
-4. H4 repository/file authority caller迁移；
-5. 选择logging library并实现薄adapter；
-6. H5 frozen run加入configuration files、Payload/Finish、RunAttempt和RunTransport；
-7. H6 Android App UID/Shizuku wire与PFD workspace exact implementation；
-8. Diagnose v2 builtin Consumer和App单线cutover，同批删除`diagnostic-v1`；
-9. AVD验证后按攻击关键路径执行批准真机门；
-10. 43499纵向完成后，再扩展43284、98260与Custom Consumer。
+1. 当前exact design完成作者自检、非作者critic和用户认可；production source/AIDL保持未获批。
+2. SDK/Host 内部适配批：保持 `PluginContext.logger(name)` 公共合同及 `loggerProvider` owner；实现 App/RunHost 双进程 Log4j2 bootstrap、transport appender/receiver，以及 callback/FD→caller Logger 的 native SDK 工具和 native-source/common C 配套。此批无用户可达 v2 入口。
+3. H5 run caller 批：在现有 IRunHost 生命周期下实现 frozen Q/files、Payload/Finish、RunAttempt、RunTransport 与 v2 对称 codec；App UID/Shizuku 共用业务 controller 和 PFD materializer，按 U3 字段取代 v1 业务 DTO。
+4. 唯一 production cutover 批：App v2 bootstrap、format-2 builtin seed/runtime/UI、Android App UID/Shizuku v2 IRunHost request/event/terminal、Diagnose v2 caller 一起上线；同批删除 v1 catalog/UI/execution authority、`diagnostic-v1`注册/Flow/DTO、旧 connector/onLog。任何一侧未就绪就不开放用户可达 v2，不能留下半套或双权威。
+5. cutover 后依次通过 Android AVD/进程死亡门，再按批准的攻击关键路径执行目标真机门；43499纵向完成后，再扩展43284、98260与Custom Consumer。
 
 每批只在上一批适用门通过后进入下一批。本文不把任何未来批次标成已批准、已实现或设备通过。
 

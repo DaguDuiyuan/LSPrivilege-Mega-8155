@@ -6,7 +6,7 @@
 >
 > **导航**：本图是唯一的活跃计划目标全局 UML；现行开发入口见[开发环境与规划工具](development-environment.md#planning-tools)，当前工作树事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> **状态边界（2026-12-03）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及已获用户认可的跨批修订。H6 replacement exact design已起草，H6-CRITIC-01/02已关闭，用户批准仍PENDING；用户已认可[Log4j2应用日志系统目标](../../tools/engineering/openspec/changes/logging-runtime/design.md#logging-library-migration-draft)并授权开始实施，最终完全删除LogHub；具体机制和产品验证仍待门禁。最终树将 Host 与 Log4j runtime 源码归入 `:shared` 的对应 source sets；这只是模块布局，不宣称产品链或设备验证通过。本批只覆盖Host唯一产品链、Host组件Logger、既有RunHost/FD输入与SDK原生Logger获取，不处理插件内部或新增native callback；v2实际部署与必要IPC后续细化。用户已将H6暂置并要求先做日志：下图保留H6为长期目标，不表示H6仍在当前执行范围；日志完成后，须由用户明确要求才恢复H6。production source/AIDL/AVD/真机仍NOT_RUN。H1–H5进程内runtime已实现，但部分业务目标仅作迁移基线；`diagnostic-v1`仍是唯一production runtime；本图不代表replacement source、Android `IRunHost`/PFD、App UID/Shizuku进程、AVD或真机通过。
+> **状态边界（2026-12-04）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及已获用户认可的跨批修订。H6 replacement exact design 已起草，原 H6-CRITIC-01/02 已关闭；本轮 U1/U2/U3 delta 待非作者 critic 与用户认可。用户已认可[Log4j2应用日志系统目标](../../tools/engineering/openspec/changes/logging-runtime/design.md#logging-library-migration-draft)并授权开始实施，最终完全删除LogHub；H6细化为 App 与 Shizuku RunHost 各自独立 Log4j2 Context，RunHost transport appender → App receiver → App LoggerContext；native callback/FD 桥接到调用者传入的本地 Logger，再走进程本地 appender。插件 Logger 不跨进程，日志交付 sequence/terminal/dropped 只属于私有 logging transport，不进 RunTransport。此图仅表达目标，不宣称该产品链或设备验证已通过。v2 不修改 format-2 manifest 或新增 module 字段。H1–H5进程内runtime已实现，但部分业务目标仅作迁移基线；`diagnostic-v1`仍是唯一production runtime；replacement source、Android `IRunHost`/PFD、App UID/Shizuku进程、AVD或真机均未通过。
 
 **构建边界（目标，不是当前接线）**：`:androidApp` 唯一出产品 APK，依赖 KMP 库 `:shared`；`plugin-devel/` 只提供插件作者直接使用的入口。具体构件、源码集和测试隔离只在[目录归位目标树](../../tools/engineering/openspec/changes/repository-layout-consolidation/design.md#layout-target)维护；下图的产品职责与原批准边界不变。
 
@@ -39,24 +39,27 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  HOST[Host configures one Log4j2 Context] --> CENTER[App Log4j2: one product receipt and fan-out]
-  HOST --> SDK[SDK returns native org.apache.logging.log4j.Logger from configured Context]
+  APPBOOT[App bootstrap: App Log4jRuntime / LoggerContext] --> CENTER[App Log4j2: product appenders]
+  RHBOOT[RunHost bootstrap: independent Log4jRuntime / LoggerContext] --> RHC[RunHost component loggers]
+  SDK[SDK returns native org.apache.logging.log4j.Logger from local Context]
   SDK --> CALLER[SDK caller holds native Logger]
   APP[Host UI / extractor / attack component loggers] --> CENTER
   CALLER -->|same configured Context when called| CENTER
-  RUNHOST[Host-controlled App/Shizuku RunHost source] --> WIRE[Host transport: sequence / final marker / drain / incomplete]
-  WIRE --> HOSTLOG[App Host-owned RunHost Logger]
-  HOSTLOG --> CENTER
+  RHC --> WIRE[Log4j2 transport appender: LogEvent fields]
+  WIRE --> RECEIVER[App receiver: reconstruct event and re-log]
+  RECEIVER --> CENTER
   CENTER --> UI[UI view]
   CENTER --> APPFILE[Private app file: run and non-run]
   CENTER -->|same run-filtered events and encoding; independent async sink| RUNFILE[Private per-run file: stable completed share / diagnostic prefix]
   CENTER -->|same run-filtered events and encoding; independent async sink| MEDIA[Optional MediaStore]
   CENTER --> LOGCAT[Logcat]
   RUN[Typed execution session: admission / cancel / report] -. optional run identity .-> APP
-  RUN -. optional run identity .-> HOSTLOG
+  RUN -. optional run identity .-> RHC
+  NATIVE[SDK native tools: callback / FD bridge] --> CALLER[Caller-supplied local Logger]
+  CALLER --> CENTER
 ```
 
-App中央、UI、应用文件、run private file、可选MediaStore与Logcat各自无固定容量积压；App接受事件的顺序决定分发顺序，各输出完成时刻可不同。run private file appender 与 MediaStore appender 消费同一 run-filtered 事件并使用相同编码规则，但独立异步输出、互不读取；MediaStore不读取private file，private失败时MediaStore仍可成功，MediaStore失败时private及其分享仍可成功，分享/诊断只读取private run file已完成稳定前缀，慢MediaStore不阻塞其它输出。执行会话单独拥有run准入、lease、取消和typed结果。Host配置唯一Context，SDK只返回与其相连的原生Logger；插件公共 API 公开依赖`log4j-api`，隔离ClassLoader共享Host/platform提供的唯一`org.apache.logging.log4j`类身份。批次C包含宿主测试 fixture 内全部`PluginLogSink`机械适配、相关Host集成测试及`plugin-api-v2` dump；不迁移真实插件，不新增facade、callback、FD helper或插件内部要求。Host的序号与完成校验只用于其RunHost transport。当前图是目标，不表示生产接线或设备验收通过。
+App中央、UI、应用文件、run private file、可选MediaStore与Logcat各自无固定容量积压；App接受事件的顺序决定分发次序，各输出完成时刻可不同。run private file appender 与 MediaStore appender 消费同一 run-filtered 事件并使用相同编码规则，但独立异步输出、互不读取；MediaStore不读取private file，private失败时MediaStore仍可成功，MediaStore失败时private及其分享仍可成功，分享/诊断只读取private run file已完成稳定前缀。App 与 RunHost 各自初始化 LoggerContext；SDK `PluginContext.logger(name)` 返回本进程原生 Logger。native SDK callback/FD helper 只接收 caller Logger 并转成 Log4j event，插件自行选择是否使用。跨进程 LogEvent transport 不共享 Logger 对象；sequence/terminal/dropped 只证明私有 transport 的交付和排空，不进入 RunTransport。App receiver 将事件重投 App LoggerContext；该链是唯一产品输出 authority。当前图是目标，不表示生产接线或设备验收通过。
 
 ## 2. 43499输入到运行
 
@@ -113,14 +116,15 @@ flowchart LR
   SDK[Replace SDK business contracts]
   STORE[Replace configuration semantics]
   LOG[Log4j2 app log center; remove LogHub]
-  H6[Redesign H6 control and product terminal]
+  H6BOOT[Dual-process Log4j2 and SDK logger bridges]
+  H6RUN[RunTransport, RunAttempt and Android v2 wire]
   CUT[Android Diagnose production cutover]
   REAL[43499 / 43284 / 98260 / Custom]
-  BASE --> AUDIT --> SDK --> STORE --> H6 --> CUT --> REAL
-  LOG --> H6
+  BASE --> AUDIT --> SDK --> STORE --> H6BOOT --> H6RUN --> CUT --> REAL
+  LOG --> H6BOOT
 ```
 
-后继节点不因本图自动获批。当前先处理日志；H6按用户指示暂置，日志完成且用户明确要求恢复后才继续。SDK和新H6都属于实质L级差异，必须完成作者自检、非作者design-critic和用户明确认可后才能修改production；真实攻击成功仍须目标真机。
+后继节点不因本图自动获批。H6 已由用户明确恢复；当前 U1/U2/U3 修订待非作者 critic 与用户认可。SDK和新H6都属于实质L级差异，必须完成作者自检、非作者design-critic和用户明确认可后才能修改production；真实攻击成功仍须目标真机。`H6BOOT`、`H6RUN`均无用户可达v2入口。`CUT`将App v2 bootstrap、format-2 builtin seed/runtime/UI与Android App UID/Shizuku IRunHost同批替换，并同批删除v1 catalog/UI/execution authority及`diagnostic-v1`，不得提供半套或双production authority。
 
 ## 4. 新H6边界
 

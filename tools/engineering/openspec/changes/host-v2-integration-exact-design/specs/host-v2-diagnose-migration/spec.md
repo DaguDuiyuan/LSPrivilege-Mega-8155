@@ -24,12 +24,12 @@ Diagnose SHALL use the same frozen configuration/artifact inputs, Host-managed P
 
 #### Scenario: Diagnose requests additional retries
 
-- **WHEN** its worker reaches a declared decision point
-- **THEN** the Host runtime modal answers through the common correlated RunTransport decision mechanism
+- **WHEN** the first format-2 Diagnose production caller runs
+- **THEN** it issues no user decision request and has no decision UI; the common wire still defines the bounded typed decision contract for a later real Consumer caller
 
 ### Requirement: Production cutover is atomic
 
-After all replacement contracts and gates pass, one production cutover SHALL route Diagnose through the common v2 path and remove the v1 production owner. Until then, compatibility shims SHALL not create dual production authorities.
+After all replacement contracts and gates pass, one production cutover SHALL atomically route App bootstrap, format-2 builtin seed/runtime/UI, and Android App UID/Shizuku IRunHost through v2, route Diagnose through the common v2 path, and remove the v1 catalog/UI/execution production owner. Until then, compatibility shims SHALL not create dual production authorities or a user-reachable partial v2 path.
 
 #### Scenario: Any replacement gate remains NOT_RUN
 
@@ -39,4 +39,4 @@ After all replacement contracts and gates pass, one production cutover SHALL rou
 #### Scenario: Cutover build is inspected
 
 - **WHEN** Diagnose v2 becomes selectable in the App production task list
-- **THEN** the same build has no reachable diagnostic-v1 production registration, Flow/DTO route or second result authority
+- **THEN** the same build has no reachable v1 catalog/UI/execution authority, diagnostic-v1 production registration, Flow/DTO route or second result authority

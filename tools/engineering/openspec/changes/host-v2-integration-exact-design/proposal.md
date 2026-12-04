@@ -17,6 +17,6 @@
 
 ## Impact
 
-本change随Decision06于2026-11-26获用户明确认可；H1、H2、H2.5、H3、H4与H5进程内runtime已实施。2026-11-28用户在H6批准前纠正了跨批合同，旧H6作者自检/critic结论只绑定被撤回输入，不批准新目标。Android source、AVD与真机仍未实施或运行，当前`diagnostic-v1` production truth与设备状态不因设计改变。
+本change随Decision06于2026-11-26获用户明确认可；H1、H2、H2.5、H3、H4与H5进程内runtime已实施。2026-11-28用户在H6批准前纠正了跨批合同，旧H6作者自检/critic结论只绑定被撤回输入，不批准新目标。2026-12-04用户明确要求“先把v2插件系统和sdk接入生产”，恢复gl-sbg/H6设计工作；该恢复仅授权精确设计修复，不表示本轮设计已获critic/用户批准或production source获批。当前 `diagnostic-v1` 仍是唯一production truth；Android source/AIDL cutover、AVD与真机仍未实施或运行。
 
-未来获批H6实现后，才可取代`runtime-foundations`、`runhost-foundations`、`diagnose-handoff-foundations`与`builtin-diagnose-plugin`中旧production Flow/RunReport和format-1 Diagnose实现；`runtime-foundations`的Host Payload/Finish与产品成功语义明确保留并进入新run。H6完成前不提前改写当前事实。
+本轮exact delta已将H6-U1/U2/U3改为有证据的Log4j2双进程链、首caller无需decision时的有限decision合同、及v2 request/event/terminal与codec预算；生产 cutover 定为 App v2 bootstrap/format-2 builtin seed-runtime-UI 与 Android App UID/Shizuku IRunHost 同批原子迁移，并删除所有v1 catalog/UI/execution authority。manifest 保持 format-2，不新增 `APP_UI`/`RUN_HOST` module 字段。该delta待非作者critic与用户明确认可；获批实现后，才可取代`runtime-foundations`、`runhost-foundations`、`diagnose-handoff-foundations`与`builtin-diagnose-plugin`中旧production Flow/RunReport和format-1 Diagnose实现；`runtime-foundations`的Host Payload/Finish与产品成功语义明确保留并进入新run。H6完成前不提前改写当前事实。

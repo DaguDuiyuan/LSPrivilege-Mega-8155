@@ -12,11 +12,23 @@ import com.ghostlock.app.data.runhost.host.AndroidRunHostEnvironment
 import com.ghostlock.app.data.runhost.host.AndroidRunHostPreparationAdapter
 import com.ghostlock.app.data.runhost.host.RunHostRole
 import com.ghostlock.app.domain.run.LogDraft
+import com.ghostlock.logging.rpc.AndroidKrpcPeer
+import com.ghostlock.logging.rpc.awaitFinalLogBarrier
+import com.ghostlock.logging.rpc.RunHostLoggingSession
+import com.ghostlock.logging.rpc.RunLoggingIdentity
+import com.ghostlock.logging.rpc.RunLoggingKrpcServer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import android.os.IBinder
+import com.ghostlock.logging.rpc.AndroidKrpcTransport
+import org.apache.logging.log4j.ThreadContext
 
 /** Narrow callback contract for one host session. */
 interface RunHostEvents {
-    fun onLog(identity: RunHostIdentity, sequence: Long, draft: LogDraft): Boolean
-
     fun onTerminal(snapshot: RunHostSnapshotModel): Boolean
 }
 
@@ -35,6 +47,9 @@ data class RunHostSessionSnapshotReply(
 /** Public host-process boundary; controller, materializer and role-specific details remain internal. */
 interface RunHostSession {
     fun setCallback(identity: RunHostIdentity, events: RunHostEvents): RunHostCode
+
+    /** Installs the per-run logging service on its exclusive platform transport. */
+    fun openLogging(identity: RunHostIdentity, peer: AndroidKrpcPeer): RunHostCode = RunHostCode.NOT_READY
 
     fun prepare(
         model: RunHostRequestModel,
@@ -68,6 +83,7 @@ private class AndroidRunHostSession(
     contextProvider: () -> Context?,
 ) : RunHostSession {
     private val controller = RunHostController()
+    private var loggingOwner: WorkerLoggingOwner? = null
     private val preparation = AndroidRunHostPreparationAdapter(
         role = role,
         hostEnvironment = {
@@ -93,13 +109,21 @@ private class AndroidRunHostSession(
         controller.setCallback(identity, object : RunHostEventSink {
             override fun publishLog(
                 identity: RunHostIdentity,
-                sequence: Long,
                 draft: LogDraft,
-            ): Boolean = events.onLog(identity, sequence, draft)
+            ): Boolean = synchronized(this@AndroidRunHostSession) {
+                loggingOwner?.takeIf { it.identity == identity }?.log(draft) == true
+            }
 
             override fun publishTerminal(snapshot: RunHostSnapshotModel): Boolean =
                 events.onTerminal(snapshot)
         })
+
+    @Synchronized
+    override fun openLogging(identity: RunHostIdentity, peer: AndroidKrpcPeer): RunHostCode {
+        if (loggingOwner != null) return RunHostCode.BAD_STATE
+        loggingOwner = WorkerLoggingOwner(identity, peer)
+        return RunHostCode.OK
+    }
 
     override fun prepare(
         model: RunHostRequestModel,
@@ -115,7 +139,79 @@ private class AndroidRunHostSession(
 
     override fun cancel(identity: RunHostIdentity): RunHostCode = controller.cancel(identity)
 
-    override fun requestClose(identity: RunHostIdentity): RunHostCode = controller.requestClose(identity)
+    override fun requestClose(identity: RunHostIdentity): RunHostCode {
+        val code = controller.requestClose(identity)
+        if (code == RunHostCode.OK || code == RunHostCode.ALREADY_APPLIED) {
+            synchronized(this) {
+                loggingOwner?.takeIf { it.identity == identity }?.close()
+                loggingOwner = null
+            }
+        }
+        return code
+    }
 
     override fun frameworkDestroyAuthorized(): Boolean = controller.frameworkDestroyAuthorized()
+
+    private class WorkerLoggingOwner(
+        val identity: RunHostIdentity,
+        peer: AndroidKrpcPeer,
+    ) : AutoCloseable {
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val transport = AndroidKrpcTransport(
+            peer = peer,
+            parentContext = scope.coroutineContext,
+            maximumParcelBytes = IBinder.getSuggestedMaxIpcSizeBytes(),
+        )
+        private val logs = RunHostLoggingSession(RunLoggingIdentity(identity.runId, identity.generation))
+        private val server = RunLoggingKrpcServer(transport, logs.service)
+
+        fun log(draft: LogDraft): Boolean = runCatching {
+            val level = when (draft.level) {
+                com.ghostlock.app.domain.run.LogLevel.Verbose -> org.apache.logging.log4j.Level.TRACE
+                com.ghostlock.app.domain.run.LogLevel.Debug -> org.apache.logging.log4j.Level.DEBUG
+                com.ghostlock.app.domain.run.LogLevel.Info -> org.apache.logging.log4j.Level.INFO
+                com.ghostlock.app.domain.run.LogLevel.Warn -> org.apache.logging.log4j.Level.WARN
+                com.ghostlock.app.domain.run.LogLevel.Error -> org.apache.logging.log4j.Level.ERROR
+            }
+            val previous = ThreadContext.getImmutableContext()
+            try {
+                ThreadContext.put("ghostlock.run.origin", draft.origin.wireValue.toString())
+                if (draft.sourceElapsedMs == null) ThreadContext.remove("ghostlock.run.source-elapsed-ms")
+                else ThreadContext.put("ghostlock.run.source-elapsed-ms", draft.sourceElapsedMs.toString())
+                logs.logger("ghostlock.runhost.${draft.origin.name.lowercase()}").log(level, draft.message)
+            } finally {
+                ThreadContext.clearMap()
+                ThreadContext.putAll(previous)
+            }
+            true
+        }.getOrDefault(false)
+
+        override fun close() {
+            val failureNoticeDelivered = runBlocking {
+                awaitFinalLogBarrier(
+                    timeoutMillis = 5_000L,
+                    awaitBarrier = logs::awaitFlushed,
+                    markIncomplete = logs::recordLocalLoss,
+                )
+            }
+            if (!failureNoticeDelivered) {
+                transport.abort(IllegalStateException("Worker final log barrier was not acknowledged"))
+            }
+            logs.close()
+            transport.close()
+            server.close()
+            val carrierDrained = runCatching {
+                runBlocking {
+                    withTimeoutOrNull(5_000L) {
+                        server.awaitCompletion()
+                        transport.awaitCarrierClosed()
+                    } != null
+                }
+            }.getOrDefault(false)
+            if (!carrierDrained) {
+                transport.abort(IllegalStateException("RunHost kRPC carrier close did not drain"))
+            }
+            scope.cancel()
+        }
+    }
 }

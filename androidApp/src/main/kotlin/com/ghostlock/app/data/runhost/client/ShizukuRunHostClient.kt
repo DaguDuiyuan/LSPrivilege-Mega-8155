@@ -11,7 +11,6 @@ import com.ghostlock.app.core.runhost.RunHostState
 import com.ghostlock.app.data.runhost.wire.toModel
 import com.ghostlock.app.run.IRunHost
 import com.ghostlock.app.run.IRunHostCallback
-import com.ghostlock.app.run.RunHostLogRecord
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshot
 import java.util.concurrent.atomic.AtomicBoolean
@@ -80,6 +79,7 @@ class ShizukuRunHostClient internal constructor(
             val deathObserved = CompletableDeferred<Unit>()
             val completionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             var snapshotJob: Job? = null
+            var loggingOwner: RunHostLoggingOwner? = null
             val binder = host.asBinder()
 
             fun releaseBinding() {
@@ -92,18 +92,15 @@ class ShizukuRunHostClient internal constructor(
                 completionScope.launch {
                     var outcome = initial
                     if (initial is RunHostClientOutcome.Terminal) {
-                        val drained = withTimeoutOrNull(RUNHOST_LOG_DELIVERY_TIMEOUT_MS) {
+                        val markerArrived = withTimeoutOrNull(RUNHOST_LOG_DELIVERY_TIMEOUT_MS) {
                             logs.terminalMarker.await()
-                            logs.end.await()
                             true
                         } == true
-                        if (!drained) {
+                        if (!markerArrived) {
                             logs.finishIncomplete("shizuku-runhost-terminal-marker-timeout")
-                            logs.end.await()
                         }
                     } else {
                         logs.finishIncomplete("shizuku-runhost-" + initial.shizukuLogFailureName())
-                        logs.end.await()
                     }
 
                     val hostAlreadyDied = initial is RunHostClientOutcome.TransportFailure &&
@@ -123,6 +120,17 @@ class ShizukuRunHostClient internal constructor(
                                 RunHostCode.INTERNAL_CONTRACT_FAILURE,
                             )
                         }
+                        val loggingFinished = withTimeoutOrNull(RUNHOST_LOG_DELIVERY_TIMEOUT_MS) {
+                            loggingOwner?.awaitLoggingCallClosed()
+                            true
+                        } == true
+                        if (!loggingFinished) {
+                            loggingOwner?.close()
+                            logs.finishIncomplete("shizuku-runhost-logging-rpc-incomplete")
+                        } else if (initial is RunHostClientOutcome.Terminal) {
+                            logs.finishDrained()
+                        }
+                        logs.end.await()
                         expectedClosing.set(true)
                         if (runCatching { host.destroy() }.isFailure) {
                             outcome = RunHostClientOutcome.TransportFailure(
@@ -141,6 +149,9 @@ class ShizukuRunHostClient internal constructor(
                             )
                         }
                     } else {
+                        loggingOwner?.close()
+                        logs.finishIncomplete("shizuku-runhost-peer-closed")
+                        logs.end.await()
                         releaseBinding()
                     }
                     completed.set(true)
@@ -164,11 +175,13 @@ class ShizukuRunHostClient internal constructor(
                 return@suspendCancellableCoroutine
             }
             if (finishing.get()) return@suspendCancellableCoroutine
+            loggingOwner = runCatching {
+                testLatches.loggingOwnerFactory(host, identity, completionScope, logs::finishIncomplete)
+            }.getOrElse {
+                finish(RunHostClientOutcome.TransportFailure(RunHostCode.HOST_DIED))
+                return@suspendCancellableCoroutine
+            }
             val callback = object : IRunHostCallback.Stub() {
-                override fun onLog(record: RunHostLogRecord) {
-                    if (!completed.get()) logs.receive(record)
-                }
-
                 override fun onTerminal(snapshot: RunHostSnapshot) {
                     finish(
                         runCatching {

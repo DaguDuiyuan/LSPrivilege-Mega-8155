@@ -3,6 +3,7 @@ plugins {
     id("com.android.kotlin.multiplatform.library")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlinx.rpc.plugin")
     id("kotlin-parcelize")
 }
 
@@ -65,6 +66,10 @@ kotlin {
                 implementation("androidx.compose.runtime:runtime:1.12.1")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
                 implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
+                implementation("org.jetbrains.kotlinx:kotlinx-rpc-krpc-core:0.10.4")
+                implementation("org.jetbrains.kotlinx:kotlinx-rpc-krpc-client:0.10.4")
+                implementation("org.jetbrains.kotlinx:kotlinx-rpc-krpc-server:0.10.4")
+                implementation("org.jetbrains.kotlinx:kotlinx-rpc-krpc-serialization-json:0.10.4")
                 implementation(kotlin("reflect"))
             }
         }

@@ -11,7 +11,6 @@ import com.ghostlock.app.core.runhost.RunHostState
 import com.ghostlock.app.data.runhost.wire.toModel
 import com.ghostlock.app.run.IRunHost
 import com.ghostlock.app.run.IRunHostCallback
-import com.ghostlock.app.run.RunHostLogRecord
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshot
 import com.ghostlock.app.runhost.appuid.AppUidRunHostService
@@ -62,6 +61,7 @@ class AppRunHostClient internal constructor(
             val deathObserved = CompletableDeferred<Unit>()
             val completionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             var snapshotJob: Job? = null
+            var loggingOwner: RunHostLoggingOwner? = null
             var linkedBinder: IBinder? = null
             lateinit var connection: ServiceConnection
 
@@ -86,18 +86,15 @@ class AppRunHostClient internal constructor(
                 completionScope.launch {
                     var outcome = initial
                     if (initial is RunHostClientOutcome.Terminal) {
-                        val drained = withTimeoutOrNull(RUNHOST_LOG_DELIVERY_TIMEOUT_MS) {
+                        val markerArrived = withTimeoutOrNull(RUNHOST_LOG_DELIVERY_TIMEOUT_MS) {
                             logs.terminalMarker.await()
-                            logs.end.await()
                             true
                         } == true
-                        if (!drained) {
+                        if (!markerArrived) {
                             logs.finishIncomplete("app-runhost-terminal-marker-timeout")
-                            logs.end.await()
                         }
                     } else {
                         logs.finishIncomplete("app-runhost-" + initial.logFailureName())
-                        logs.end.await()
                     }
 
                     val hostAlreadyDied = initial is RunHostClientOutcome.TransportFailure &&
@@ -117,6 +114,17 @@ class AppRunHostClient internal constructor(
                                 RunHostCode.INTERNAL_CONTRACT_FAILURE,
                             )
                         }
+                        val loggingFinished = withTimeoutOrNull(RUNHOST_LOG_DELIVERY_TIMEOUT_MS) {
+                            loggingOwner?.awaitLoggingCallClosed()
+                            true
+                        } == true
+                        if (!loggingFinished) {
+                            loggingOwner?.close()
+                            logs.finishIncomplete("app-runhost-logging-rpc-incomplete")
+                        } else if (initial is RunHostClientOutcome.Terminal) {
+                            logs.finishDrained()
+                        }
+                        logs.end.await()
                         expectedClosing.set(true)
                         if (runCatching { host.destroy() }.isFailure) {
                             outcome = RunHostClientOutcome.TransportFailure(
@@ -135,6 +143,9 @@ class AppRunHostClient internal constructor(
                             )
                         }
                     } else {
+                        loggingOwner?.close()
+                        logs.finishIncomplete("app-runhost-peer-closed")
+                        logs.end.await()
                         unbindOnce()
                     }
 
@@ -180,11 +191,13 @@ class AppRunHostClient internal constructor(
                         return
                     }
                     if (finishing.get()) return
+                    loggingOwner = runCatching {
+                        testLatches.loggingOwnerFactory(host, identity, completionScope, logs::finishIncomplete)
+                    }.getOrElse {
+                        finish(RunHostClientOutcome.TransportFailure(RunHostCode.HOST_DIED), host)
+                        return
+                    }
                     val callback = object : IRunHostCallback.Stub() {
-                        override fun onLog(record: RunHostLogRecord) {
-                            if (!completed.get()) logs.receive(record)
-                        }
-
                         override fun onTerminal(snapshot: RunHostSnapshot) {
                             val outcome = runCatching {
                                 val decoded = snapshot.toModel()

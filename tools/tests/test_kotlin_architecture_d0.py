@@ -222,6 +222,10 @@ class ArchitectureInputTests(unittest.TestCase):
                 "package com.ghostlock.app.data.plugin\nclass AndroidPluginArchiveVerifier\n",
             "androidApp/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt":
                 "package com.ghostlock.app.runhost.appuid\nclass AppUidRunHostService\n",
+            "androidApp/src/main/kotlin/com/ghostlock/app/data/runhost/client/AppRunHostClient.kt":
+                "package com.ghostlock.app.data.runhost.client\nclass AppRunHostClient\n",
+            "androidApp/src/main/kotlin/com/ghostlock/app/data/runhost/client/ShizukuRunHostClient.kt":
+                "package com.ghostlock.app.data.runhost.client\nclass ShizukuRunHostClient\n",
             "androidApp/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt":
                 "package com.ghostlock.app.composition.backend\nclass BackendCatalogProjectionTest\n",
         }
@@ -239,11 +243,22 @@ class ArchitectureInputTests(unittest.TestCase):
             ),
         )
         self.assertEqual(
-            ("modify-in-place", d0.BXP3_B1_BATCH),
+            ("modify-in-place", d0.H6_LOGGING_RPC_BATCH),
             (
                 rows["app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt"]["action"],
                 rows["app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt"]["batch"],
             ),
+        )
+        for relative in (
+            "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AppRunHostClient.kt",
+            "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/ShizukuRunHostClient.kt",
+        ):
+            with self.subTest(path=relative):
+                self.assertEqual("modify-in-place", rows[relative]["action"])
+                self.assertEqual(d0.H6_LOGGING_RPC_BATCH, rows[relative]["batch"])
+        self.assertNotIn(
+            "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/ShizukuRunHostClient.kt",
+            d0.BXP3_B1_MODIFY_TARGETS - d0.H6_LOGGING_RPC_MODIFY_TARGETS,
         )
         self.assertEqual(
             ("move-target-1to1", d0.BXP3_B1_BATCH),
@@ -260,6 +275,102 @@ class ArchitectureInputTests(unittest.TestCase):
                 rows["app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendDefinition.kt"]["batch"],
             ),
         )
+
+    def test_file_actions_collect_shared_android_device_test_via_resolved_path(self):
+        logical_path = "app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt"
+        physical_path = self.repo / "shared/src/androidDeviceTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt"
+        manifest = self.repo / "androidApp/src/main/AndroidManifest.xml"
+        physical_path.parent.mkdir(parents=True)
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text("<manifest />\n", encoding="utf-8")
+        physical_path.write_text(
+            "package com.ghostlock.app.architecture\ninternal object UiBaselineFixtures\n",
+            encoding="utf-8",
+        )
+
+        rows = {row["path"]: row for row in d0.file_action_rows(self.repo)}
+
+        self.assertIn(logical_path, rows)
+        self.assertEqual("modify-in-place", rows[logical_path]["action"])
+
+    def test_architecture_logical_path_maps_android_app_non_kotlin_sources(self):
+        cases = (
+            (
+                "androidApp/src/main/AndroidManifest.xml",
+                "app/src/main/AndroidManifest.xml",
+            ),
+            (
+                "androidApp/src/main/aidl/com/ghostlock/app/run/RunHostRequest.aidl",
+                "app/src/main/aidl/com/ghostlock/app/run/RunHostRequest.aidl",
+            ),
+            (
+                "androidApp/src/main/res/values-zh-rCN/strings.xml",
+                "app/src/main/res/values-zh-rCN/strings.xml",
+            ),
+            (
+                "shared/src/androidMain/res/values/strings.xml",
+                "app/src/main/res/values/strings.xml",
+            ),
+            (
+                "shared/src/androidMain/res/values-zh-rCN/strings.xml",
+                "app/src/main/res/values-zh-rCN/strings.xml",
+            ),
+        )
+        for physical, logical in cases:
+            with self.subTest(physical=physical):
+                self.assertEqual(
+                    logical,
+                    d0.architecture_logical_path(self.repo / physical, self.repo),
+                )
+
+    def test_superseded_log_completion_rejects_legacy_but_allows_krpc_server(self):
+        source = self.repo / "shared/src/androidMain/kotlin/com/ghostlock/app/data/runhost/RunHostSession.kt"
+        source.parent.mkdir(parents=True)
+        cases = (
+            (
+                "private val completion = RunLogSinkCompletion()\ncompletion.awaitCompletion()\n",
+                True,
+            ),
+            (
+                "private val server = RunLoggingKrpcServer(transport, service)\n"
+                "server.awaitCompletion()\n",
+                False,
+            ),
+            (
+                "private val server = KrpcServer(config, transport)\nserver.awaitCompletion()\n",
+                False,
+            ),
+        )
+        for body, rejected in cases:
+            with self.subTest(body=body):
+                source.write_text(body, encoding="utf-8")
+                violations = [
+                    item for item in d0.architecture_violations(self.repo)
+                    if "superseded-run-log-topology|" in item
+                    and "|awaitCompletion" in item
+                ]
+                self.assertEqual(rejected, bool(violations), violations)
+
+    def test_ksu_remove_scan_respects_shared_keep_and_still_finds_non_keep_residue(self):
+        manifest = self.repo / "androidApp/src/main/AndroidManifest.xml"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text("<manifest />\n", encoding="utf-8")
+        keep = self.repo / "shared/src/androidMain/kotlin/com/ghostlock/app/domain/payload/PayloadDefinition.kt"
+        keep.parent.mkdir(parents=True)
+        keep.write_text(
+            "package com.ghostlock.app.domain.payload\n"
+            "// KernelSU safe-mode late-load\n",
+            encoding="utf-8",
+        )
+        residue = self.repo / "androidApp/src/main/kotlin/com/ghostlock/app/Probe.kt"
+        residue.parent.mkdir(parents=True)
+        residue.write_text("package com.ghostlock.app\n// KernelSU residue\n", encoding="utf-8")
+
+        rows = d0.ksu_remove_rows(self.repo)
+        actions = {(row["path"], row["action"]) for row in rows}
+
+        self.assertFalse(any(path == str(keep.relative_to(self.repo)) for path, _ in actions))
+        self.assertIn((str(residue.relative_to(self.repo)), "REMOVE_OR_RENAME"), actions)
 
 
 if __name__ == "__main__":

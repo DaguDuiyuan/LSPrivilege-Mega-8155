@@ -12,12 +12,14 @@ import com.ghostlock.app.core.runhost.RunHostState
 import com.ghostlock.app.data.runhost.client.RunHostClientOutcome
 import com.ghostlock.app.data.runhost.client.RunHostClientTestLatches
 import com.ghostlock.app.data.runhost.client.RunHostLogConnector
+import com.ghostlock.app.data.runhost.client.RunHostLoggingOwner
 import com.ghostlock.app.data.runhost.client.ShizukuRunHostBinding
 import com.ghostlock.app.data.runhost.client.ShizukuRunHostClient
 import com.ghostlock.app.data.runhost.wire.toWire
 import com.ghostlock.app.domain.run.DiagnosticOutcome
 import com.ghostlock.app.run.IRunHost
 import com.ghostlock.app.run.IRunHostCallback
+import com.ghostlock.app.run.IRunHostKrpcEndpoint
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshotReply
 import com.ghostlock.app.run.RunInputArtifactParcel
@@ -74,6 +76,12 @@ class RunHostHostDeathTest {
     fun deadBinderCannotProduceTerminalReport() = runBlocking {
         requestFixture().use { fixture ->
             val host = object : IRunHost.Stub() {
+                override fun openKrpcEndpoint(
+                    runId: String,
+                    generation: Long,
+                    appEndpoint: IRunHostKrpcEndpoint,
+                ): IRunHostKrpcEndpoint? = null
+
                 override fun setCallback(runId: String, generation: Long, callback: IRunHostCallback): Int =
                     throw DeadObjectException()
 
@@ -94,6 +102,7 @@ class RunHostHostDeathTest {
                         closed = true
                     }
                 },
+                testLoggingLatches(),
             )
             val connector = RunHostLogConnector(
                 RunHostIdentity(fixture.request.runId, fixture.request.generation),
@@ -143,6 +152,7 @@ class RunHostHostDeathTest {
                 },
                 RunHostClientTestLatches(
                     afterTerminalDrainBeforeClose = { events += "terminal-drained" },
+                    loggingOwnerFactory = testLoggingLatches().loggingOwnerFactory,
                 ),
             )
 
@@ -186,6 +196,7 @@ class RunHostHostDeathTest {
                         closeCount += 1
                     }
                 },
+                testLoggingLatches(),
             )
 
             val (timedOut, firstEnd) = withTimeout(8_000L) {
@@ -243,6 +254,12 @@ class RunHostHostDeathTest {
     ) : IRunHost {
         private lateinit var callback: IRunHostCallback
 
+        override fun openKrpcEndpoint(
+            runId: String,
+            generation: Long,
+            appEndpoint: IRunHostKrpcEndpoint,
+        ): IRunHostKrpcEndpoint? = null
+
         override fun asBinder(): IBinder = binder
 
         override fun setCallback(
@@ -285,6 +302,12 @@ class RunHostHostDeathTest {
     ) : IRunHost {
         override fun asBinder(): IBinder = binder
 
+        override fun openKrpcEndpoint(
+            runId: String,
+            generation: Long,
+            appEndpoint: IRunHostKrpcEndpoint,
+        ): IRunHostKrpcEndpoint? = null
+
         override fun setCallback(
             runId: String,
             generation: Long,
@@ -306,6 +329,15 @@ class RunHostHostDeathTest {
             if (dieOnDestroy) binder.die()
         }
     }
+
+    private fun testLoggingLatches() = RunHostClientTestLatches(
+        loggingOwnerFactory = { _, _, _, _ ->
+            object : RunHostLoggingOwner {
+                override suspend fun awaitLoggingCallClosed() = Unit
+                override fun close() = Unit
+            }
+        },
+    )
 
     /** Binder test double with explicit liveness and late-death delivery. */
     private class ControllableBinder(
@@ -353,8 +385,6 @@ class RunHostHostDeathTest {
         finishOverall = StageResult.SKIPPED,
         backendCleanup = StageResult.SUCCESS,
         terminal = RunTerminal.DIAGNOSTIC_COMPLETE,
-        logSequence = 0L,
-        droppedLogs = 0L,
     )
 
     private class TestRequestFixture(

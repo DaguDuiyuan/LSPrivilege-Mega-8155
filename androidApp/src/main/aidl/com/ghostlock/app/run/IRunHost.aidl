@@ -1,6 +1,7 @@
 package com.ghostlock.app.run;
 
 import com.ghostlock.app.run.IRunHostCallback;
+import com.ghostlock.app.run.IRunHostKrpcEndpoint;
 import com.ghostlock.app.run.RunHostRequest;
 import com.ghostlock.app.run.RunHostSnapshotReply;
 
@@ -12,5 +13,6 @@ interface IRunHost {
     RunHostSnapshotReply getSnapshot(String runId, long generation) = 4;
     int cancel(String runId, long generation) = 5;
     int requestClose(String runId, long generation) = 6;
+    IRunHostKrpcEndpoint openKrpcEndpoint(String runId, long generation, IRunHostKrpcEndpoint appEndpoint) = 7;
     void destroy() = 16777114;
 }

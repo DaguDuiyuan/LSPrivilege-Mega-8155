@@ -11,6 +11,7 @@ import com.ghostlock.app.data.runhost.RunHostSession
 import com.ghostlock.app.data.runhost.wire.RunHostBinderEndpoint
 import com.ghostlock.app.run.IRunHost
 import com.ghostlock.app.run.IRunHostCallback
+import com.ghostlock.app.run.IRunHostKrpcEndpoint
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshotReply
 import java.util.concurrent.atomic.AtomicBoolean
@@ -26,6 +27,13 @@ class AppUidRunHostService : Service() {
 
     /** Typed binder exported only through the non-exported service binding. */
     private val binder = object : IRunHost.Stub() {
+        override fun openKrpcEndpoint(
+            runId: String,
+            generation: Long,
+            appEndpoint: IRunHostKrpcEndpoint,
+        ): IRunHostKrpcEndpoint? =
+            if (exitCommitted.get()) null else endpoint.openKrpcEndpoint(runId, generation, appEndpoint)
+
         override fun setCallback(
             runId: String,
             generation: Long,

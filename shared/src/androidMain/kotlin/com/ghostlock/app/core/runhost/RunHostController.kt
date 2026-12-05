@@ -22,7 +22,6 @@ import com.ghostlock.app.domain.run.StageResult
 import com.ghostlock.app.domain.run.StageState
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,7 +33,6 @@ import kotlinx.coroutines.launch
 internal interface RunHostEventSink {
     fun publishLog(
         identity: RunHostIdentity,
-        sequence: Long,
         draft: LogDraft,
     ): Boolean
 
@@ -102,8 +100,6 @@ internal class RunHostController(
     private val lock = Any()
     private val lifecycle = RunHostStateMachine()
     private val cancellation = AtomicBoolean(false)
-    private val logSequence = AtomicLong(0L)
-    private val droppedLogs = AtomicLong(0L)
     private var eventSink: RunHostEventSink? = null
     private var prepared: RunHostPreparedCandidate? = null
     private var snapshot: RunHostSnapshotModel? = null
@@ -384,7 +380,7 @@ internal class RunHostController(
                     completeWorkerFailure(input, current, terminalClaimed, terminalCancelled)
                 }
                 source.finishInput()
-                if (collector.await() is LogConnectorEnd.Incomplete) droppedLogs.incrementAndGet()
+                collector.await()
             }
         } catch (problem: Throwable) {
             if (report == null) {
@@ -457,26 +453,11 @@ internal class RunHostController(
         if (terminal != null && sink != null) publishTerminal(sink, checkNotNull(terminal))
     }
 
-    /** Validates, sequences, and forwards one log draft through the captured sink. */
+    /** Validates and forwards one log draft through the captured sink. */
     private fun publishLog(identity: RunHostIdentity, draft: LogDraft) {
-        if (!draft.isValidRunHostLogDraft()) {
-            droppedLogs.incrementAndGet()
-            return
-        }
-        val sequence = reserveRunHostLogSequence(logSequence)
-        if (sequence == null) {
-            droppedLogs.incrementAndGet()
-            return
-        }
+        if (!draft.isValidRunHostLogDraft()) return
         val sink = synchronized(lock) { eventSink }
-        if (sink == null) {
-            droppedLogs.incrementAndGet()
-            return
-        }
-        if (!runCatching { sink.publishLog(identity, sequence, draft) }.getOrDefault(false)) {
-            droppedLogs.incrementAndGet()
-            synchronized(lock) { if (eventSink === sink) eventSink = null }
-        }
+        if (sink != null) runCatching { sink.publishLog(identity, draft) }
     }
 
     /** Delivers a terminal callback without changing already committed terminal facts. */
@@ -570,8 +551,6 @@ internal class RunHostController(
             finishOverall = StageResult.SKIPPED,
             backendCleanup = StageResult.NOT_RUN,
             terminal = RunTerminal.NONE,
-            logSequence = 0L,
-            droppedLogs = 0L,
         )
     }
 
@@ -590,8 +569,6 @@ internal class RunHostController(
         finishOverall = StageResult.NOT_RUN,
         backendCleanup = StageResult.NOT_RUN,
         terminal = RunTerminal.NONE,
-        logSequence = logSequence.get(),
-        droppedLogs = droppedLogs.get(),
     )
 
     /** Returns terminal cancellation facts for a not-yet-running transaction. */
@@ -624,8 +601,6 @@ internal class RunHostController(
             finishOverall = StageResult.SKIPPED,
             backendCleanup = StageResult.NOT_RUN,
             terminal = RunTerminal.CANCELLED,
-            logSequence = logSequence.get(),
-            droppedLogs = droppedLogs.get(),
         )
     }
 
@@ -645,8 +620,6 @@ internal class RunHostController(
             finishOverall = report.finishOverall,
             backendCleanup = report.backendCleanup,
             terminal = report.terminal,
-            logSequence = logSequence.get(),
-            droppedLogs = droppedLogs.get(),
         )
 
     /** Produces a valid typed failure report when coroutine launch itself cannot start the worker. */

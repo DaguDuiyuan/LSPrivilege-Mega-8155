@@ -77,8 +77,6 @@ internal fun RunHostSnapshot.toModel(): RunHostSnapshotModel {
         finishOverall = finishOverall.toModel(),
         backendCleanup = backendCleanup.toModel(),
         terminal = requireNotNull(RunTerminal.fromWireValue(terminal)) { "unknown terminal" },
-        logSequence = logSequence,
-        droppedLogs = droppedLogs,
     )
 }
 
@@ -98,8 +96,6 @@ internal fun RunHostSnapshotModel.toWire(): RunHostSnapshot = RunHostSnapshot().
     parcel.finishOverall = finishOverall.toWire()
     parcel.backendCleanup = backendCleanup.toWire()
     parcel.terminal = terminal.wireValue
-    parcel.logSequence = logSequence
-    parcel.droppedLogs = droppedLogs
 }
 
 /** Decodes one stable stage result. */

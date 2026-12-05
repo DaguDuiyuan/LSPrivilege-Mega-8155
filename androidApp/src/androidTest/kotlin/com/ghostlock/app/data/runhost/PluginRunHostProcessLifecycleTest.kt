@@ -12,18 +12,29 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ghostlock.app.core.runhost.RunHostCode
 import com.ghostlock.app.core.runhost.RunHostIdentity
+import com.ghostlock.app.core.log.RunIdentity
+import com.ghostlock.app.core.log.RunLoggingRequest
+import com.ghostlock.app.data.logging.AndroidLogProducts
 import com.ghostlock.app.data.runhost.client.AppRunHostClient
 import com.ghostlock.app.data.runhost.client.RunHostClientOutcome
 import com.ghostlock.app.data.runhost.client.RunHostClientTestLatches
 import com.ghostlock.app.data.runhost.client.RunHostLogConnector
+import com.ghostlock.app.data.runhost.client.RunHostLoggingOwner
+import com.ghostlock.app.data.runhost.client.RunHostLoggingClientOwner
 import com.ghostlock.app.data.runhost.client.ShizukuRunHostBinding
 import com.ghostlock.app.data.runhost.client.ShizukuRunHostClient
 import com.ghostlock.app.domain.run.LogConnectorEnd
+import com.ghostlock.app.domain.run.LogOrigin
+import com.ghostlock.app.domain.run.RunSessionState
+import com.ghostlock.app.domain.settings.TerminalLogLevel
+import com.ghostlock.logging.runtime.Log4jRuntime
 import com.ghostlock.app.run.IRunHost
 import com.ghostlock.app.run.IRunHostCallback
+import com.ghostlock.app.run.IRunHostKrpcEndpoint
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshotReply
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
@@ -38,6 +49,87 @@ import rikka.shizuku.Shizuku
 /** Device lifecycle coverage for one-shot plugin hosts, rejection cleanup, and quarantine. */
 @RunWith(AndroidJUnit4::class)
 class PluginRunHostProcessLifecycleTest {
+    /** A real App UID worker record reaches the App product file and UI once before its barrier reply. */
+    @Test
+    fun appUidLoggingRpcDrainsWorkerRecordIntoAppProducts() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val products = AndroidLogProducts.forApplication(context)
+        Log4jRuntime.start(products.appenders())
+        val loggingOwner = AtomicReference<RunHostLoggingClientOwner?>()
+        RunHostRequestFixture.create(context).use { fixture ->
+            val identity = RunIdentity(fixture.request.runId, fixture.request.generation)
+            val productSession = products.openRun(
+                RunLoggingRequest(
+                    identity = identity,
+                    backendKey = fixture.request.backendKey,
+                    minimumLevel = TerminalLogLevel.Info,
+                    showTimestamp = false,
+                    automaticExport = false,
+                    exportLocation = "Downloads/GhostLock",
+                ),
+                RunSessionState(
+                    backendKey = fixture.request.backendKey,
+                    backendLabel = fixture.request.backendKey,
+                    startAllowed = true,
+                ),
+            )
+            try {
+                val client = AppRunHostClient(
+                    context,
+                    RunHostClientTestLatches(
+                        loggingOwnerFactory = { host, ownerIdentity, scope, onIncomplete ->
+                            RunHostLoggingClientOwner(host, ownerIdentity, scope, onIncomplete)
+                                .also(loggingOwner::set)
+                        },
+                    ),
+                )
+                val (outcome, logEnd) = withTimeout(30_000L) { runApp(client, fixture.request) }
+                assertTrue(outcome is RunHostClientOutcome.Terminal)
+                val failure = loggingOwner.get()?.failureCause
+                if (failure != null) {
+                    throw AssertionError("logging owner failure:\n${failure.stackTraceToString()}", failure)
+                }
+                assertEquals(LogConnectorEnd.Drained, logEnd)
+
+                val prefix = requireNotNull(products.privatePrefix(productSession))
+                val bytes = prefix.file.readBytes().copyOf(prefix.byteLength.toInt())
+                val contents = bytes.decodeToString()
+                assertTrue("worker record missing from App private run log", "diagnose:start" in contents)
+                val projectedRows = products.projection.state.value.entries.toList()
+                    .filter { it.message == "diagnose:start" }
+                assertEquals(1, projectedRows.size)
+                assertEquals(LogOrigin.Kotlin, projectedRows.single().origin)
+            } finally {
+                products.closeRun(productSession)
+            }
+        }
+    }
+
+    /** Killing the actual App UID service after logging bootstrap fails the owner session as incomplete. */
+    @Test
+    fun appUidServiceDeathAfterLoggingBootstrapMarksSessionIncomplete() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val hostPid = CopyOnWriteArrayList<Int>()
+        val client = AppRunHostClient(
+            context,
+            RunHostClientTestLatches(
+                afterBindBeforeCallback = { hostPid += appHostPid(context) },
+                loggingOwnerFactory = { host, identity, scope, onIncomplete ->
+                    val owner = RunHostLoggingClientOwner(host, identity, scope, onIncomplete)
+                    Process.killProcess(hostPid.single())
+                    owner
+                },
+            ),
+        )
+        RunHostRequestFixture.create(context).use { fixture ->
+            val (outcome, logEnd) = withTimeout(30_000L) { runApp(client, fixture.request) }
+            assertEquals(RunHostCode.HOST_DIED, (outcome as RunHostClientOutcome.TransportFailure).code)
+            assertTrue(logEnd is LogConnectorEnd.Incomplete)
+        }
+        assertEquals(1, hostPid.size)
+        assertTrue(RunHostProcessMapsProbe.awaitAppProcessGone(hostPid.single()))
+    }
+
     /** Two accepted App runs each complete only after their one-shot binder has physically died. */
     @Test
     fun consecutiveAppRunsUseFreshOneShotHosts() = runBlocking {
@@ -178,6 +270,15 @@ class PluginRunHostProcessLifecycleTest {
 
                 override fun close(host: IRunHost) = Unit
             },
+            RunHostClientTestLatches(
+                loggingOwnerFactory = { _, _, _, _ ->
+                    object : RunHostLoggingOwner {
+                        override suspend fun awaitLoggingCallClosed() = Unit
+
+                        override fun close() = Unit
+                    }
+                },
+            ),
         )
         RunHostRequestFixture.create(context).use { fixture ->
             val (timedOut, firstEnd) = withTimeout(8_000L) {
@@ -314,6 +415,12 @@ class PluginRunHostProcessLifecycleTest {
         private val dieOnDestroy: Boolean,
     ) : IRunHost {
         override fun asBinder(): IBinder = binder
+
+        override fun openKrpcEndpoint(
+            runId: String,
+            generation: Long,
+            appEndpoint: IRunHostKrpcEndpoint,
+        ): IRunHostKrpcEndpoint? = null
 
         override fun setCallback(
             runId: String,

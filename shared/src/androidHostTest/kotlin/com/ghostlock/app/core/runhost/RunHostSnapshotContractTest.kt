@@ -44,15 +44,6 @@ class RunHostSnapshotContractTest {
         }
     }
 
-    /** A positive source sequence above the old fixed count remains valid. */
-    @Test
-    fun snapshotAcceptsLargePositiveSequence() {
-        diagnosticSnapshot().copy(logSequence = 16_384L)
-        assertThrows(IllegalArgumentException::class.java) {
-            diagnosticSnapshot().copy(logSequence = -1L)
-        }
-    }
-
     /** Workspace retention is limited to the exact four recovery or evidence terminals. */
     @Test
     fun workspaceRetentionMatchesExactTerminalSet() {
@@ -86,7 +77,5 @@ class RunHostSnapshotContractTest {
         finishOverall = StageResult.SKIPPED,
         backendCleanup = StageResult.SUCCESS,
         terminal = RunTerminal.DIAGNOSTIC_COMPLETE,
-        logSequence = 0L,
-        droppedLogs = 0L,
     )
 }

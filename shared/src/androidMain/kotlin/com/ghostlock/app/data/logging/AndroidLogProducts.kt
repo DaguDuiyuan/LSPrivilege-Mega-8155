@@ -13,6 +13,8 @@ import com.ghostlock.app.core.log.RunLoggingSessionHandle
 import com.ghostlock.app.core.log.RunLoggingContext
 import com.ghostlock.app.core.log.RunSessionProjection
 import com.ghostlock.app.domain.settings.TerminalLogLevel
+import com.ghostlock.logging.runtime.DrainToken
+import com.ghostlock.logging.runtime.DrainBarrierAwareAppender
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -319,6 +321,7 @@ private class RunUiProjectionAppender(
     private val registry: RunLogOutputRegistry,
 ) : AbstractAppender("RUN_UI", null, null, true, emptyArray()) {
     override fun append(event: LogEvent) {
+        if (event.message is DrainToken) return
         when (event.message) {
             RunLogLifecycle.ClearUi -> projection.clear()
             RunLogLifecycle.End -> registry.outputEnded(registry.identity(event) ?: return)
@@ -358,12 +361,13 @@ private class ApplicationPrivateFileAppender(
 private class PrivateRunFileAppender(
     context: Context,
     private val registry: RunLogOutputRegistry,
-) : AbstractAppender("RUN_PRIVATE_FILE", null, null, true, emptyArray()) {
+) : AbstractAppender("RUN_PRIVATE_FILE", null, null, true, emptyArray()), DrainBarrierAwareAppender {
     private val root = File(context.filesDir, "logs/runs")
     private val opened = ConcurrentHashMap<RunIdentity, RunFile>()
     @Volatile private var completed: Pair<RunIdentity, RunPrivatePrefix>? = null
 
     override fun append(event: LogEvent) {
+        if (event.message is DrainToken) return
         val identity = registry.identity(event) ?: return
         when (val message = event.message) {
             RunLogLifecycle.Start -> open(identity)
@@ -379,13 +383,18 @@ private class PrivateRunFileAppender(
         }
     }
 
+    override fun onDrainBarrier(event: LogEvent) {
+        val identity = registry.identity(event) ?: return
+        opened[identity]?.force()
+    }
+
     private fun open(identity: RunIdentity) {
         val config = registry.configFor(identity) ?: return
         runCatching {
             completed = null
             check(root.isDirectory || root.mkdirs())
             val file = File(root, "g${identity.generation}-${safeName(identity.runId)}.log")
-            opened[identity] = RunFile(file, BufferedOutputStream(FileOutputStream(file, false)))
+            opened[identity] = RunFile(file, FileOutputStream(file, false))
         }.onFailure { error -> reportOutputFailure("run private log open failed", error) }
     }
 
@@ -412,10 +421,11 @@ private class PrivateRunFileAppender(
 private class AutomaticMediaStoreAppender(
     private val gateway: MediaStoreGateway,
     private val registry: RunLogOutputRegistry,
-) : AbstractAppender("RUN_MEDIA_STORE", null, null, true, emptyArray()) {
+) : AbstractAppender("RUN_MEDIA_STORE", null, null, true, emptyArray()), DrainBarrierAwareAppender {
     private val outputs = ConcurrentHashMap<RunIdentity, MediaOutput>()
 
     override fun append(event: LogEvent) {
+        if (event.message is DrainToken) return
         val identity = registry.identity(event) ?: return
         when (val message = event.message) {
             RunLogLifecycle.Start -> open(identity)
@@ -431,6 +441,11 @@ private class AutomaticMediaStoreAppender(
                     .onFailure { error -> fail(identity, error, "MediaStore log write failed") }
             }
         }
+    }
+
+    override fun onDrainBarrier(event: LogEvent) {
+        val identity = registry.identity(event) ?: return
+        outputs[identity]?.flush()
     }
 
     private fun open(identity: RunIdentity) {
@@ -483,6 +498,7 @@ private class AutomaticMediaStoreAppender(
 private class AndroidLogcatAppender(private val registry: RunLogOutputRegistry) :
     AbstractAppender("ANDROID_LOGCAT", null, null, true, emptyArray()) {
     override fun append(event: LogEvent) {
+        if (event.message is DrainToken) return
         if (event.message is RunLogLifecycle || !event.isEnabled(registry.config(event)?.minimumLevel)) return
         val priority = when (event.level) {
             Level.TRACE -> Log.VERBOSE
@@ -495,10 +511,15 @@ private class AndroidLogcatAppender(private val registry: RunLogOutputRegistry) 
     }
 }
 
-private class RunFile(val file: File, private val output: OutputStream) : AutoCloseable {
+private class RunFile(val file: File, private val fileOutput: FileOutputStream) : AutoCloseable {
+    private val output = BufferedOutputStream(fileOutput)
     fun write(bytes: ByteArray) = output.write(bytes)
     fun flush() = output.flush()
-    override fun close() { output.flush(); output.close() }
+    fun force() {
+        output.flush()
+        fileOutput.fd.sync()
+    }
+    override fun close() { force(); output.close() }
 }
 
 private class MediaOutput(val uri: android.net.Uri, private val output: OutputStream) : AutoCloseable {
@@ -509,6 +530,7 @@ private class MediaOutput(val uri: android.net.Uri, private val output: OutputSt
         output.write(bytes)
         byteLength += bytes.size
     }
+    fun flush() = output.flush()
     override fun close() { output.flush(); output.close() }
 }
 

@@ -3,9 +3,7 @@ package com.ghostlock.app.data.runhost.wire
 import com.ghostlock.app.core.runhost.RunHostArtifactKind
 import com.ghostlock.app.core.runhost.RunHostArtifactRequest
 import com.ghostlock.app.core.runhost.RunHostRequestModel
-import com.ghostlock.app.core.runhost.reserveRunHostLogSequence
 import com.ghostlock.app.core.runhost.semanticFingerprint
-import java.util.concurrent.atomic.AtomicLong
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -26,18 +24,6 @@ class RunHostSharedWireTest {
         val first = request()
         val second = first.copy(generation = 2L)
         assertNotEquals(first.semanticFingerprint(), second.semanticFingerprint())
-    }
-
-    /** Both host producers share the same unbounded positive Long reservation contract. */
-    @Test
-    fun sharedLogSequenceSupports16384Records() {
-        val app = AtomicLong(0L)
-        val shizuku = AtomicLong(0L)
-        repeat(16_384) { index ->
-            val expected = index.toLong() + 1L
-            assertEquals(expected, reserveRunHostLogSequence(app))
-            assertEquals(expected, reserveRunHostLogSequence(shizuku))
-        }
     }
 
     private fun request(): RunHostRequestModel = RunHostRequestModel(

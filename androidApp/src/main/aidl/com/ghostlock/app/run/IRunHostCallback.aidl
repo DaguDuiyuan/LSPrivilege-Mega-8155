@@ -1,10 +1,8 @@
 package com.ghostlock.app.run;
 
-import com.ghostlock.app.run.RunHostLogRecord;
 import com.ghostlock.app.run.RunHostSnapshot;
 
-/** Serialized oneway log and terminal callback. */
+/** Typed terminal notification; run logs use the dedicated KRPC call. */
 oneway interface IRunHostCallback {
-    void onLog(in RunHostLogRecord record) = 1;
-    void onTerminal(in RunHostSnapshot snapshot) = 2;
+    void onTerminal(in RunHostSnapshot snapshot) = 1;
 }

@@ -3,6 +3,11 @@ package com.ghostlock.logging.runtime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withContext
 import org.apache.logging.log4j.Level
 import org.apache.logging.log4j.Logger
 import org.apache.logging.log4j.core.LoggerContext
@@ -15,6 +20,7 @@ import org.apache.logging.log4j.core.config.AppenderRef
 import org.apache.logging.log4j.core.config.Configuration
 import org.apache.logging.log4j.core.layout.PatternLayout
 import org.apache.logging.log4j.message.Message
+import org.apache.logging.log4j.ThreadContext
 
 /** Process-local Log4j2 entry point with finite admission and drain semantics. */
 public object Log4jRuntime {
@@ -48,6 +54,39 @@ public object Log4jRuntime {
             check(accepting && context?.isStarted == true) { "logging runtime has not been configured by Host" }
             requireNotNull(context) { "logging runtime context is unavailable" }.getLogger(name)
         }
+    }
+
+    /** Inserts a FIFO marker through every configured output and waits for its acknowledgement. */
+    internal suspend fun awaitOutputBarrier(timeout: Long, unit: TimeUnit): Pair<Boolean, List<String>> {
+        require(timeout > 0)
+        return withContext(Dispatchers.IO) {
+            val pending = requestOutputBarrier()
+            withTimeoutOrNull(unit.toMillis(timeout).coerceAtLeast(1)) { pending.await() }
+                ?: (false to emptyList())
+        }
+    }
+
+    public fun requestOutputBarrier(contextData: Map<String, String> = emptyMap()): Deferred<Pair<Boolean, List<String>>> {
+        val active = synchronized(lock) {
+            check(accepting) { "logging runtime is not accepting output barriers" }
+            requireNotNull(context)
+        }
+        val expected = active.configuration.appenders.values
+            .filterIsInstance<DrainAwareAppender>()
+            .map { it.name }
+            .toSet()
+        val token = DrainToken(expected)
+        val logger = active.getLogger("ghostlock.logging.remote-barrier") as org.apache.logging.log4j.core.Logger
+        val previous = ThreadContext.getImmutableContext()
+        try {
+            ThreadContext.clearMap()
+            ThreadContext.putAll(contextData)
+            logger.logMessage("com.ghostlock.logging.runtime.Log4jRuntime", Level.INFO, null, token, null)
+        } finally {
+            ThreadContext.clearMap()
+            ThreadContext.putAll(previous)
+        }
+        return token.result
     }
 
     private fun startPipeline(testSinks: List<Appender>?) {
@@ -225,25 +264,36 @@ private fun <T : org.apache.logging.log4j.core.Appender> T.startIfNeeded(): T {
 internal class DrainToken(private val expected: Set<String>) : Message {
     private val completed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val failed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-    private val completion = CountDownLatch(expected.size)
+    private val remaining = CountDownLatch(expected.size)
+    val result = CompletableDeferred<Pair<Boolean, List<String>>>()
 
     fun acknowledge(appenderName: String) {
-        if (appenderName in expected && completed.add(appenderName)) completion.countDown()
+        if (appenderName in expected && completed.add(appenderName)) {
+            remaining.countDown()
+            completeIfReady()
+        }
     }
 
     fun fail(appenderName: String) {
         if (appenderName in expected && completed.add(appenderName)) {
             failed.add(appenderName)
-            completion.countDown()
+            remaining.countDown()
+            completeIfReady()
         }
     }
 
     val succeeded: Boolean get() = failed.isEmpty() && completed.containsAll(expected)
 
+    fun failedSinks(): List<String> = failed.toList().sorted()
+
+    private fun completeIfReady() {
+        if (completed.containsAll(expected)) result.complete(succeeded to failedSinks())
+    }
+
     fun await(timeoutNanos: Long): Boolean {
         if (timeoutNanos <= 0L) return false
         return try {
-            completion.await(timeoutNanos, TimeUnit.NANOSECONDS)
+            remaining.await(timeoutNanos, TimeUnit.NANOSECONDS)
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
             false
@@ -265,7 +315,17 @@ internal class DrainAwareAppender(
     override fun append(event: LogEvent) {
         val token = event.message as? DrainToken
         if (token != null) {
-            if (failed.get()) token.fail(name) else token.acknowledge(name)
+            if (failed.get()) {
+                token.fail(name)
+            } else {
+                try {
+                    (delegate as? DrainBarrierAwareAppender)?.onDrainBarrier(event)
+                    token.acknowledge(name)
+                } catch (_: Throwable) {
+                    failed.set(true)
+                    token.fail(name)
+                }
+            }
             return
         }
         if (failed.get()) return
@@ -280,6 +340,11 @@ internal class DrainAwareAppender(
         super.start()
     }
 
+}
+
+/** Optional sink-specific flush action performed after its ordered queue reaches a barrier. */
+internal fun interface DrainBarrierAwareAppender {
+    fun onDrainBarrier(event: LogEvent)
 }
 
 /** An unbounded non-transfer queue avoids AsyncAppender's caller-runs fallback on busy consumers. */

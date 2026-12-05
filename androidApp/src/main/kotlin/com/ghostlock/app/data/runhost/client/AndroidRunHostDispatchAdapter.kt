@@ -89,7 +89,7 @@ internal class AndroidRunHostDispatchAdapter(
         override val identity: RunHostIdentity = RunHostIdentity(request.runId, request.generation)
         override val backendKey: String = request.backendKey
 
-        /** Runs only the executor captured during admission and drains its callback connector. */
+        /** Runs only the admitted executor and waits for its logging RPC completion owner. */
         override suspend fun dispatch(
             emit: suspend (LogDraft) -> Unit,
         ): RunExecutionResult = coroutineScope {

@@ -1,7 +1,6 @@
 package com.ghostlock.app.core.runhost
 
 import com.ghostlock.app.domain.run.LogDraft
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Validates one producer log draft before RunHost sequencing.
@@ -30,21 +29,6 @@ fun isValidRunHostLogMessage(message: String): Boolean {
         index = next
     }
     return true
-}
-
-/**
- * Reserves the next positive Long source sequence without a cumulative record-count limit.
- *
- * @param counter Per-run published-log sequence.
- * @return The next sequence, or null only at Long exhaustion.
- */
-internal fun reserveRunHostLogSequence(counter: AtomicLong): Long? {
-    while (true) {
-        val current = counter.get()
-        if (current < 0L || current == Long.MAX_VALUE) return null
-        val next = current + 1L
-        if (counter.compareAndSet(current, next)) return next
-    }
 }
 
 /** @return Index immediately after a valid SGR sequence, or null. */

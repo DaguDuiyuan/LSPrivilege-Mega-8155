@@ -6,7 +6,7 @@
 >
 > **导航**：开发环境、Beads / OpenSpec 日常用法与工程工具职责见[开发环境与规划工具](development-environment.md#planning-tools)和[规划工具职责分工](documentation-standards.md#planning-tool-authority)。历史旧图只在[归档快照](../archive/20261203-1934-old-full-process-uml.md)保留。
 >
-> **当前截面（2026-12-04）**：Host H1–H5 runtime、Log4j runtime 与 Android Host 产品链均位于 `:shared` 对应 source sets。`:plugin-devel:api` 提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:shared` commonMain 保留 manifest/catalog model，jvmSharedMain 承载静态 admission、Host、Compose UI API 消费及 Log4j runtime，Android/JVM loader 分别在 androidMain/jvmMain。H3 管理 Consumer/source UI session 和 existing/import/fork，H4 管理 type-owner repository admission、staged configuration storage/catalog 与 ArtifactManager，H5 从 Consumer Q 校验、冻结精确 refs 和文件闭包，在独立 RunSession 中由 type-owner decoder 预解码后执行 Operation。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。AppContainer 在取得 Host/SDK Logger 前配置唯一产品 Log4j2 Context；Host loggerProvider 向 PluginContext 提供带 authenticated plugin/module context 的原生 Logger，仅在调用者给出完整 runId/generation 时附加run字段；现有H5 runtime没有generation，故当前run logger不写run字段，UI scope同样不写run字段。批次2已在 shared JVM source 加入可复用的独立 RunHost LoggerContext/bootstrap、transport appender/sender、App LoggerContext 重投 seam、bounded event/batch codec 与 private sequence/ACK/drain/incomplete 状态；App receiver 可用 private file cursor store 跨进程重启续接；App UID/Shizuku v1 service 尚未接此logger transport，旧 v1 LogDraft caller仍保留。RunHost logs 不进入 RunTransport 或产品结果；native SDK 增加 caller Logger callback/FD line bridge 及显式 context/sink C ABI，旧无 caller 的 FdLogConnector 删除。批次2 JVM/SDK/C host 定点测试已过；Android App v2/AIDL caller、Diagnose v2 迁移、AVD/真机仍未实现或未验证。
+> **当前截面（2026-12-04）**：Host H1–H5 runtime、Log4j runtime 与 Android Host 产品链均位于 `:shared` 对应 source sets。`:plugin-devel:api` 提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:shared` commonMain 保留 manifest/catalog model，jvmSharedMain 承载静态 admission、Host、Compose UI API 消费及 Log4j runtime，Android/JVM loader 分别在 androidMain/jvmMain。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。本批在现有 Android RunHost lifecycle 外新增 Host internal per-run `RunHostLoggingRpc`，由 App/Shizuku client 在 prepare 前 bootstrap 对称 one-way AIDL `KrpcTransport` endpoint；worker Log4j appender 将 `LogRecord` 与有序 `BarrierRequest` 放在同一 Flow，App reader 以原生 Log4j 重投并将 barrier 投入所有产品 sink，run-private sink 完成 flush+fsync 后回传 `BarrierResult`。worker 在 requestClose 时等待该 barrier，再关闭 logging session；日志失败不改变 typed run result。worker/App 对记录截断、队列投递失败或 sink barrier 失败保留 incomplete 结果；source category 随每条 record 明确传递并用于 UI projection。旧 AIDL 日志 callback、sequence/cursor 和 shared 自研 RunHostLogTransport 已删除；终端仍由现有 snapshot callback/polling合同承载。`kotlinx-rpc` 只在 shared Host 实现依赖，不进入 plugin SDK/ABI；future UI↔worker SDK能力仍未实现。验证包含 KRPC定点测试、`:shared:jvmTest` 与 `:androidApp:testDebugUnitTest`、shared Android 与 androidApp debug/androidTest 编译、D0 inventory/architecture 与其 Python 单测；API 35 `emulator-5554` 的 App UID worker→App sink/barrier、service-death→incomplete、quarantine exact method 均通过；final-barrier修复后重建 APK 并重跑 normal App UID logging/barrier exact method 也通过。此前整类报告为9 tests/0 failed/0 ignored，但其中两个真实 Shizuku运行方法因`AssumptionViolatedException: Shizuku shell domain is not ready`未执行，两个external kill gate也因缺少shell参数被assumption跳过；不能把类级报告计作Shizuku或external-gate证据。Shizuku实际运行、Desktop Ktor child carrier及具名真机保持`NOT_RUN`。
 >
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-03 当前截面。
 
@@ -2049,7 +2049,7 @@ flowchart LR
 
 ### 11.14 2026-12-03：P-LOG-X-001/批次C Host Log4j2 产品链（current topology）
 
-`RunSessionCoordinator`只拥有执行slot、accepted job/cancellation、typed result/report和lease终结。接受执行后，它通过core层`RunLoggingSessionFactory`创建run handle；handle仅设置/恢复Log4j `ThreadContext`中的run identity与来源元数据，并按序投递Start、UI clear、private-prefix barrier和End标记。Coordinator不收集日志、不编码、不分发、不等待sink I/O。执行摘要以Host execution Logger写入；RunHost callback/FD来源仍由各自source owner验证sequence、marker、drain/incomplete和资源关闭，App Host只将接受的记录用RunHost Logger映射进同一Context一次，日志缺失不改变typed result。
+`RunSessionCoordinator`只拥有执行slot、accepted job/cancellation、typed result/report和lease终结。接受执行后，它通过core层`RunLoggingSessionFactory`创建run handle；handle仅设置/恢复Log4j `ThreadContext`中的run identity与来源元数据，并按序投递Start、UI clear、private-prefix barrier和End标记。Coordinator不收集日志、不编码、不分发、不等待sink I/O。执行摘要以Host execution Logger写入；RunHost日志由每次session的`RunHostLoggingRpc`双向Flow承载，worker appender只输出不可变record与barrier，App reader将record写入自身Log4j Context并把同序barrier送入各产品sink。sink成功/失败由barrier reply记录，run-private sink在reply前flush并fsync；日志传输失败不改变typed result。
 
 AppContainer在取得任一Host或SDK Logger之前配置唯一Log4j2 Context。Host各组件按自身命名空间取得原生Logger；PluginContext返回同一Context的Log4j API Logger，隔离加载器共享Host平台API类身份。一个产品事件经过Log4j2统一过滤与central async后，UI projection、application-private file、run-private file、可选MediaStore与Android Logcat各有独立异步输出；run-private与MediaStore消费同一run-filtered事件并用同一编码器，MediaStore不读取private file。输出失败只记录sink自身事实，不拒绝执行、不改变`RunReport`、不占用execution slot。旧`LogHub`、自研raw/processed队列、`LogSink`/factory、`GLLOG2`与`commitId`行合同已从生产代码移除。
 
@@ -2062,7 +2062,7 @@ flowchart LR
     SDK[PluginContext.logger: Log4j API]
     RUN[RunSessionCoordinator: execution and typed result only]
     HANDLE[RunLoggingSessionHandle: run identity and lifecycle markers]
-    SRC[RunHost source owners: sequence / final / drain / incomplete]
+    SRC[RunHostLoggingClientOwner: one ordered RPC reader]
     RH[RunHost Logger]
     CENTRAL[Log4j2 central async chain]
     UI[Run UI projection appender]
@@ -2071,10 +2071,22 @@ flowchart LR
     MEDIA[MediaStore appender]
     LOGCAT[Android Logcat appender]
   end
+  subgraph WORKER[App UID or Shizuku RunHost process]
+    WLOG[per-run Log4j LoggerContext + RPC appender]
+    WFLOW[RunHostLoggingRpc.connect identity-bound Flow]
+  end
+  subgraph CARRIER[Android symmetric Binder carrier]
+    BINDER[one-way tagged String / ByteArray endpoint]
+    TRANSPORT[AndroidKrpcTransport: ordered sender + unbounded channels]
+  end
   C --> CENTRAL
   SDK --> CENTRAL
   RUN -->|create / close / typed projection| HANDLE
-  SRC -->|accepted transport record once| RH
+  WLOG --> WFLOW
+  WFLOW -->|LogRecord / BarrierRequest| BINDER
+  BINDER --> TRANSPORT
+  TRANSPORT --> SRC
+  SRC -->|record once| RH
   RUN -->|execution summaries| CENTRAL
   HANDLE -->|ThreadContext run identity| CENTRAL
   RH --> CENTRAL
@@ -2083,6 +2095,8 @@ flowchart LR
   CENTRAL --> PRIVATE
   CENTRAL --> MEDIA
   CENTRAL --> LOGCAT
+  SRC -->|ordered App sink barrier| CENTRAL
+  PRIVATE -->|flush + fsync before reply| SRC
   PRIVATE -->|stable completed byte prefix| SHARE[Share and diagnostics]
   PRIVATE -->|same filtered events and encoder| MEDIA
   UI --> STATE[UI row snapshot]
@@ -2097,12 +2111,27 @@ sequenceDiagram
   participant R as RunSessionCoordinator
   participant H as RunLoggingSessionHandle
   participant L as Log4j2 Context
+  participant CL as RunHostLoggingClientOwner
+  participant EP as Android Binder endpoint
+  participant W as Worker RunHostLoggingSession
   participant P as Run-private worker
   participant M as MediaStore worker
   participant S as Share/diagnostic caller
   R->>H: open accepted run with frozen output policy
   H->>L: Start marker with run identity
-  R->>L: execution and accepted RunHost events under ThreadContext
+  R->>L: execution summaries under ThreadContext
+  CL->>EP: openKrpcEndpoint(runId, generation, App endpoint)
+  EP-->>CL: worker endpoint; logging call established before prepare
+  W->>W: worker Log4j event enters RPC appender
+  W-->>CL: ordered LogRecord
+  CL->>L: replay record once into App Context
+  W-->>CL: BarrierRequest in the same Flow
+  CL->>L: enqueue output barrier with run identity
+  L-->>P: flush and fsync private run file
+  L-->>CL: each configured sink acknowledged or failed
+  CL->>W: BarrierResult
+  R->>EP: requestClose after terminal
+  EP->>W: await final barrier then close logging owner
   L-->>P: same run-filtered events
   L-->>M: same run-filtered events
   R->>H: close after typed terminal / lease finalizer
@@ -2116,16 +2145,15 @@ sequenceDiagram
   S->>S: copy exactly that prefix outside execution ownership
 ~~~
 
-RunHost source ordering remains source-owned:
+The logging RPC has one ordered event stream; no sequence, cursor, retry, or replay layer is added:
 
 ~~~mermaid
 stateDiagram-v2
-  [*] --> Collecting: callback or FD source starts
-  Collecting --> Draining: final marker or transport termination
-  Draining --> Drained: accepted prefix complete
-  Draining --> Incomplete: gap, malformed record, or peer death
-  Drained --> Closed: source owner closes reader/transport
-  Incomplete --> Closed: preserve accepted prefix and report ordinary Warn
+  [*] --> Open: endpoint bootstrap before prepare
+  Open --> Receiving: LogRecord or BarrierRequest on Flow
+  Receiving --> Receiving: App replies after sink barrier
+  Receiving --> Closing: requestClose or peer death
+  Closing --> Closed: Flow ends and transport closes
   Closed --> [*]
 ~~~
 

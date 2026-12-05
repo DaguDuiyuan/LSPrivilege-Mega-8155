@@ -59,7 +59,6 @@ class RunHostControllerTest {
         val snapshot = controller.snapshot(identity).snapshot
         assertEquals(RunHostState.TERMINAL, snapshot?.state)
         assertEquals(RunTerminal.DIAGNOSTIC_COMPLETE, snapshot?.terminal)
-        assertEquals(1L, snapshot?.logSequence)
         assertEquals(1, workspace.activations.get())
         assertEquals(listOf("controller-log"), logs.map(LogDraft::message))
         assertEquals(1, execution.terminations.get())
@@ -301,7 +300,6 @@ class RunHostControllerTest {
         val sink = object : RunHostEventSink {
             override fun publishLog(
                 identity: RunHostIdentity,
-                sequence: Long,
                 draft: LogDraft,
             ): Boolean {
                 logEntered.countDown()
@@ -327,7 +325,6 @@ class RunHostControllerTest {
 
         releaseLog.countDown()
         assertTrue(terminal.await(5L, TimeUnit.SECONDS))
-        assertEquals(1L, controller.snapshot(identity).snapshot?.logSequence)
     }
 
     @Test
@@ -489,7 +486,6 @@ class RunHostControllerTest {
         waitUntil { controller.snapshot(identity).snapshot?.state == RunHostState.TERMINAL }
 
         val snapshot = controller.snapshot(identity).snapshot
-        assertEquals(1L, snapshot?.droppedLogs)
         assertEquals(RunTerminal.DIAGNOSTIC_COMPLETE, snapshot?.terminal)
     }
 
@@ -500,7 +496,7 @@ class RunHostControllerTest {
         val terminal = CountDownLatch(1)
         val terminalCalls = AtomicInteger(0)
         controller.setCallback(identity, object : RunHostEventSink {
-            override fun publishLog(identity: RunHostIdentity, sequence: Long, draft: LogDraft): Boolean = true
+            override fun publishLog(identity: RunHostIdentity, draft: LogDraft): Boolean = true
 
             override fun publishTerminal(snapshot: RunHostSnapshotModel): Boolean {
                 terminalCalls.incrementAndGet()
@@ -528,7 +524,7 @@ class RunHostControllerTest {
         val terminal = CountDownLatch(1)
         val terminalCalls = AtomicInteger(0)
         controller.setCallback(identity, object : RunHostEventSink {
-            override fun publishLog(identity: RunHostIdentity, sequence: Long, draft: LogDraft): Boolean = true
+            override fun publishLog(identity: RunHostIdentity, draft: LogDraft): Boolean = true
 
             override fun publishTerminal(snapshot: RunHostSnapshotModel): Boolean {
                 terminalCalls.incrementAndGet()
@@ -583,7 +579,6 @@ class RunHostControllerTest {
         assertEquals(RunHostCode.OK, controller.start(identity))
         waitUntil { controller.snapshot(identity).snapshot?.state == RunHostState.TERMINAL }
         val snapshot = controller.snapshot(identity).snapshot
-        assertEquals(1L, snapshot?.droppedLogs)
         assertEquals(RunTerminal.DIAGNOSTIC_COMPLETE, snapshot?.terminal)
     }
 
@@ -606,8 +601,6 @@ class RunHostControllerTest {
 
         val snapshot = controller.snapshot(identity).snapshot
         assertTrue(logs.isEmpty())
-        assertEquals(0L, snapshot?.logSequence)
-        assertEquals(1L, snapshot?.droppedLogs)
         assertEquals(RunTerminal.DIAGNOSTIC_COMPLETE, snapshot?.terminal)
     }
 
@@ -746,7 +739,7 @@ class RunHostControllerTest {
         private val terminal: CountDownLatch = CountDownLatch(0),
         private val acceptLogs: Boolean = true,
     ) : RunHostEventSink {
-        override fun publishLog(identity: RunHostIdentity, sequence: Long, draft: LogDraft): Boolean {
+        override fun publishLog(identity: RunHostIdentity, draft: LogDraft): Boolean {
             logs += draft
             return acceptLogs
         }

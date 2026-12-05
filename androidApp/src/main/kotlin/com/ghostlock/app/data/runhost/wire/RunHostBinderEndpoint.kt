@@ -1,14 +1,12 @@
 package com.ghostlock.app.data.runhost.wire
 
-import android.os.SystemClock
 import com.ghostlock.app.core.runhost.RunHostCode
 import com.ghostlock.app.core.runhost.RunHostIdentity
 import com.ghostlock.app.core.runhost.RunHostProtocol
 import com.ghostlock.app.data.runhost.RunHostEvents
 import com.ghostlock.app.data.runhost.RunHostSession
-import com.ghostlock.app.domain.run.LogDraft
 import com.ghostlock.app.run.IRunHostCallback
-import com.ghostlock.app.run.RunHostLogRecord
+import com.ghostlock.app.run.IRunHostKrpcEndpoint
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshotReply
 
@@ -16,6 +14,17 @@ import com.ghostlock.app.run.RunHostSnapshotReply
 internal class RunHostBinderEndpoint(
     private val session: RunHostSession,
 ) {
+    fun openKrpcEndpoint(
+        runId: String,
+        generation: Long,
+        appEndpoint: IRunHostKrpcEndpoint,
+    ): IRunHostKrpcEndpoint? {
+        val identity = identityOrNull(runId, generation) ?: return null
+        val endpoint = RunHostKrpcBinderEndpoint(appEndpoint)
+        val code = session.openLogging(identity, endpoint)
+        return endpoint.binder.takeIf { code == RunHostCode.OK }
+    }
+
     fun setCallback(
         runId: String,
         generation: Long,
@@ -83,33 +92,8 @@ internal class RunHostBinderEndpoint(
     private class BinderEventSink(
         private val callback: IRunHostCallback,
     ) : RunHostEvents {
-        override fun onLog(
-            identity: RunHostIdentity,
-            sequence: Long,
-            draft: LogDraft,
-        ): Boolean = publishLog(identity, sequence, draft)
-
         override fun onTerminal(snapshot: com.ghostlock.app.core.runhost.RunHostSnapshotModel): Boolean =
             publishTerminal(snapshot)
-
-        private fun publishLog(
-            identity: RunHostIdentity,
-            sequence: Long,
-            draft: LogDraft,
-        ): Boolean = runCatching {
-            val record = RunHostLogRecord().also { wire ->
-                wire.runId = identity.runId
-                wire.generation = identity.generation
-                wire.sequence = sequence
-                wire.elapsedRealtimeMs = SystemClock.elapsedRealtime()
-                wire.origin = draft.origin.wireValue
-                wire.level = draft.level.wireValue
-                wire.message = draft.message
-            }
-            if (record.parcelDataSize() > RunHostProtocol.MAX_LOG_PARCEL_BYTES) return false
-            callback.onLog(record)
-            true
-        }.getOrDefault(false)
 
         private fun publishTerminal(snapshot: com.ghostlock.app.core.runhost.RunHostSnapshotModel): Boolean = runCatching {
             callback.onTerminal(snapshot.toBoundedWire())

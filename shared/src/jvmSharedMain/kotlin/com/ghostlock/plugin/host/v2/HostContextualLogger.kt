@@ -83,6 +83,8 @@ private class ContextualLogger(
         if (!accepting.get()) return
         val original = ThreadContext.getImmutableContext()
         try {
+            ThreadContext.remove(PluginLogIdentity.RUN_ID)
+            ThreadContext.remove(PluginLogIdentity.RUN_GENERATION)
             identity.reservedContext().forEach { (key, value) -> ThreadContext.put(key, value) }
             super.logMessage(fqcn, level, marker, message, throwable)
         } finally {

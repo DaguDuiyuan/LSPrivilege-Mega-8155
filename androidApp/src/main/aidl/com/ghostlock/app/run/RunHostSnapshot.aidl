@@ -19,6 +19,4 @@ parcelable RunHostSnapshot {
     StageResultParcel finishOverall;
     StageResultParcel backendCleanup;
     int terminal;
-    long logSequence;
-    long droppedLogs;
 }

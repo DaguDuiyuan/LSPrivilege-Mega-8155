@@ -78,6 +78,28 @@ class HostContextualLoggerTest {
     }
 
     @Test
+    fun `ui logger scope removes caller supplied run identity`() {
+        val events = Collections.synchronizedList(mutableListOf<LogEvent>())
+        val delivered = CountDownLatch(1)
+        val appender = RecordingAppender("ui-context-sink") { event -> events += event; delivered.countDown() }
+        val runtime = IsolatedLog4jContext.start("ui-context-test", listOf(appender))
+        val logger = HostLoggerScope().logger("plugin.ui", "module.main", "ui.logger", runtime.logger("ui.logger"))
+
+        ThreadContext.put(PluginLogIdentity.RUN_ID, "forged-run")
+        ThreadContext.put(PluginLogIdentity.RUN_GENERATION, "99")
+        logger.info("ui-only")
+        ThreadContext.clearMap()
+
+        assertTrue(delivered.await(2, TimeUnit.SECONDS))
+        val context = events.single().contextMap
+        assertEquals("plugin.ui", context[PluginLogIdentity.PLUGIN_ID])
+        assertEquals("module.main", context[PluginLogIdentity.MODULE_ID])
+        assertFalse(context.containsKey(PluginLogIdentity.RUN_ID))
+        assertFalse(context.containsKey(PluginLogIdentity.RUN_GENERATION))
+        runtime.close()
+    }
+
+    @Test
     fun `ui logger omits run fields and closed scope ignores retained logger`() {
         val events = Collections.synchronizedList(mutableListOf<LogEvent>())
         val appender = RecordingAppender("ui-context-sink") { events += it }

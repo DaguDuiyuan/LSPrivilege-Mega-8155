@@ -28,8 +28,6 @@ import com.ghostlock.app.domain.run.StageState
  * @property finishOverall Aggregate Finish fact.
  * @property backendCleanup Backend safety cleanup fact.
  * @property terminal Stable terminal.
- * @property logSequence Final sequence reserved by this RunHost source for callback delivery evidence only.
- * @property droppedLogs Host-side validation, budget, parcel, or delivery drop count.
  */
 data class RunHostSnapshotModel(
     val identity: RunHostIdentity,
@@ -45,12 +43,8 @@ data class RunHostSnapshotModel(
     val finishOverall: StageResult,
     val backendCleanup: StageResult,
     val terminal: RunTerminal,
-    val logSequence: Long,
-    val droppedLogs: Long,
 ) {
     init {
-        require(logSequence >= 0L) { "log sequence is negative" }
-        require(droppedLogs >= 0L) { "dropped log count is negative" }
         require(backendPrimitive.isValidStageResult()) { "invalid backend primitive result" }
         require(scriptDispatch.isValidStageResult()) { "invalid script dispatch result" }
         require(payloadOverall.isValidStageResult()) { "invalid Payload aggregate result" }

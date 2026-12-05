@@ -682,13 +682,41 @@ RUNHOST_OWNER_FILE_DELETES = {
 
 RUNHOST_OWNER_ADD_TARGETS = {
     "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostRequestWireCodec.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostSnapshotWireCodec.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/client/RunHostLogCursorTest.kt",
     "app/src/test/kotlin/com/ghostlock/app/data/runhost/host/ExecutionDomainVerifierTest.kt",
 }
 
 H6_LOGGING_ADD_TARGETS = {
     "app/src/test/kotlin/com/ghostlock/app/data/logging/RunHostLoggingHostTest.kt",
+}
+
+H6_LOGGING_RPC_BATCH = "gl-sbg/logging-rpc"
+H6_LOGGING_RPC_ADD_TARGETS = {
+    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostLoggingClientOwner.kt",
+    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostKrpcBinderEndpoint.kt",
+    "app/src/main/kotlin/com/ghostlock/app/run/RunHostKrpcMessage.kt",
+    "app/src/main/kotlin/com/ghostlock/logging/rpc/AndroidKrpcTransport.kt",
+    "app/src/main/kotlin/com/ghostlock/logging/rpc/AndroidRunHostLoggingClient.kt",
+    "app/src/test/kotlin/com/ghostlock/app/data/runhost/client/RunHostLoggingProjectionTest.kt",
+    "app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/AndroidKrpcTransportTest.kt",
+}
+H6_LOGGING_RPC_MODIFY_TARGETS = {
+    "app/src/main/aidl/com/ghostlock/app/run/IRunHost.aidl",
+    "app/src/main/aidl/com/ghostlock/app/run/IRunHostCallback.aidl",
+    "app/src/main/aidl/com/ghostlock/app/run/RunHostSnapshot.aidl",
+    "app/src/main/kotlin/com/ghostlock/app/data/runhost/RunHostSession.kt",
+    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AppRunHostClient.kt",
+    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostClientOutcome.kt",
+    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostLogConnector.kt",
+    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/ShizukuRunHostClient.kt",
+    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpoint.kt",
+    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostSnapshotWireCodec.kt",
+    "app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt",
+    "app/src/main/kotlin/com/ghostlock/app/runhost/shizukushell/ShizukuShellRunHostService.kt",
+}
+H6_LOGGING_RPC_DELETE_TARGETS = {
+    "app/src/main/aidl/com/ghostlock/app/run/RunHostLogRecord.aidl",
+    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostLogCursor.kt",
+    "app/src/test/kotlin/com/ghostlock/app/data/runhost/client/RunHostLogCursorTest.kt",
 }
 
 RUNHOST_OWNER_MODIFY_TARGETS = {
@@ -1595,7 +1623,12 @@ def kotlin_source_paths(repo: Path) -> list[Path]:
 def architecture_logical_path(path: Path, repo: Path) -> str:
     """Map physical Android sources into the stable logical namespace used by boundary rules."""
     rel = relative(path, repo)
+    if rel == "androidApp/src/main/AndroidManifest.xml":
+        return "app/src/main/AndroidManifest.xml"
     for physical_root, logical_root in (
+        ("shared/src/androidMain/res/", "app/src/main/res/"),
+        ("androidApp/src/main/aidl/", "app/src/main/aidl/"),
+        ("androidApp/src/main/res/", "app/src/main/res/"),
         ("shared/src/androidMain/kotlin/", "app/src/main/kotlin/"),
         ("androidApp/src/main/kotlin/", "app/src/main/kotlin/"),
         ("shared/src/androidHostTest/kotlin/", "app/src/test/kotlin/"),
@@ -1986,7 +2019,7 @@ def architecture_violations(repo: Path) -> list[str]:
         for match in re.finditer(
             r"\b(?:RunLogExportOpening|RunLogExportOpenResult|RunLogExportPort|"
             r"RunLogExportSession|RunLogExportCompletion|awaitWithin|awaitClosed|"
-            r"RunLogSinkCompletion|awaitCompletion|completionMonitor|completionMonitorJob|"
+            r"RunLogSinkCompletion|completionMonitor|completionMonitorJob|"
             r"completion_monitor|"
             r"FormatWork|documentSequence|formatDrainActive|lastDequeuedSequence|"
             r"OPEN_WAIT_MS|TERMINAL_DRAIN_MS)\b",
@@ -1995,6 +2028,19 @@ def architecture_violations(repo: Path) -> list[str]:
             line = stripped.count("\n", 0, match.start()) + 1
             violations.append(
                 f"superseded-run-log-topology|{rel}:{line}|{match.group(0)}"
+            )
+
+        krpc_server_variable = re.search(
+            r"\b(?:private\s+)?val\s+server\s*=\s*(?:RunLoggingKrpcServer|KrpcServer)\s*\(",
+            stripped,
+        )
+        for match in re.finditer(r"\bawaitCompletion\b", stripped):
+            receiver = re.search(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*$", stripped[:match.start()])
+            if krpc_server_variable and receiver and receiver.group(1) == "server":
+                continue
+            line = stripped.count("\n", 0, match.start()) + 1
+            violations.append(
+                f"superseded-run-log-topology|{rel}:{line}|awaitCompletion"
             )
 
         if rel in {
@@ -2326,7 +2372,7 @@ def architecture_violations(repo: Path) -> list[str]:
         ("request-parcel-budget", r"\brequest\.parcelDataSize\s*\(\s*\)"),
         ("descriptor-duplication", r"\brequest\.duplicateDescriptors\s*\("),
         ("bounded-snapshot", r"\btoBoundedWire\s*\(\s*\)"),
-        ("log-timestamp", r"\bSystemClock\.elapsedRealtime\s*\(\s*\)"),
+        ("logging-rpc-bootstrap", r"openKrpcEndpoint\s*\([\s\S]*?session\.openLogging\s*\(\s*identity\s*,\s*endpoint\s*\)"),
     ):
         if re.search(pattern, endpoint_text) is None:
             violations.append(
@@ -2476,6 +2522,8 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             | BXP3_B1_ADD_TARGETS
             | BXP3_B1_MODIFY_TARGETS
             | H6_LOGGING_ADD_TARGETS
+            | H6_LOGGING_RPC_ADD_TARGETS
+            | H6_LOGGING_RPC_MODIFY_TARGETS
         )
         if rel.startswith("app/") and android_source_path(repo, rel).is_file()
     ]
@@ -2519,7 +2567,7 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
         if android_source_path(repo, rel).is_file()
     ]
     paths += [
-        repo / rel
+        android_source_path(repo, rel)
         for rel in sorted(
             set(BACKEND_CORE_FILE_MOVES.values())
             | BACKEND_CORE_ADD_TARGETS
@@ -2552,7 +2600,15 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
         target = rel
         batch = "FROZEN"
         evidence = "existing-unlisted-path"
-        if rel in BXP3_B1_FILE_MOVES:
+        if rel in H6_LOGGING_RPC_MODIFY_TARGETS:
+            action = "modify-in-place"
+            batch = H6_LOGGING_RPC_BATCH
+            evidence = "approved-kotlinx-rpc-logging-boundary"
+        elif rel in H6_LOGGING_RPC_ADD_TARGETS:
+            action = "added-approved"
+            batch = H6_LOGGING_RPC_BATCH
+            evidence = "kotlinx-rpc-logging-target"
+        elif rel in BXP3_B1_FILE_MOVES:
             action = "move-source-1to1"
             target = BXP3_B1_FILE_MOVES[rel]
             batch = BXP3_B1_BATCH
@@ -2793,6 +2849,19 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             "evidence": "removed-caller-zero-runhost-source",
             "source_state": "ABSENT",
         })
+    for rel in sorted(H6_LOGGING_RPC_DELETE_TARGETS):
+        if rel in current_paths:
+            continue
+        rows.append({
+            "path": rel,
+            "symbol_resource": "file",
+            "current_owner": "ABSENT",
+            "action": "delete",
+            "target": "ABSENT",
+            "batch": H6_LOGGING_RPC_BATCH,
+            "evidence": "removed-sequence-cursor-log-transport",
+            "source_state": "ABSENT",
+        })
     for rel, target in sorted(SETTINGS_FILE_MOVES.items()):
         if rel in current_paths:
             continue
@@ -2993,7 +3062,8 @@ def ksu_remove_rows(repo: Path) -> list[dict[str, object]]:
         if path.suffix not in {".kt", ".aidl", ".xml"}:
             continue
         rel = relative(path, repo)
-        if rel in DELETE_KOTLIN or rel == DELETE_AIDL or rel in keep_paths:
+        logical_rel = architecture_logical_path(path, repo)
+        if logical_rel in DELETE_KOTLIN or logical_rel == DELETE_AIDL or logical_rel in keep_paths:
             continue
         try:
             hits = textual_hits(path)
@@ -3249,7 +3319,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 or added_row.get("batch") != BXP3_B1_BATCH
             ):
                 raise ValueError("invalid BXP3-B1 added row: " + added)
-        for modified in BXP3_B1_MODIFY_TARGETS:
+        for modified in BXP3_B1_MODIFY_TARGETS - H6_LOGGING_RPC_MODIFY_TARGETS:
             modified_row = by_path.get(modified)
             if not android_source_path(repo, modified).is_file():
                 raise ValueError("missing BXP3-B1 modified target: " + modified)
@@ -3304,6 +3374,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
         for modified in (
             RUN_CORE_MODIFY_TARGETS
             - RUNHOST_DEDUP_MODIFY_TARGETS
+            - H6_LOGGING_RPC_MODIFY_TARGETS
             - BXP3_B1_SUPERSEDED_PATHS
         ):
             modified_row = by_path.get(modified)
@@ -3314,7 +3385,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 or modified_row.get("batch") != RUN_CORE_BATCH
             ):
                 raise ValueError("invalid run core modified row: " + modified)
-        for frozen in RUN_CORE_FROZEN_TARGETS - BXP3_B1_SUPERSEDED_PATHS:
+        for frozen in RUN_CORE_FROZEN_TARGETS - H6_LOGGING_RPC_MODIFY_TARGETS - H6_LOGGING_RPC_DELETE_TARGETS - BXP3_B1_SUPERSEDED_PATHS:
             frozen_row = by_path.get(frozen)
             if (
                 frozen_row is None
@@ -3323,7 +3394,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 or frozen_row.get("batch") != RUN_CORE_BATCH
             ):
                 raise ValueError("invalid run core frozen row: " + frozen)
-        for added in RUNHOST_DEDUP_ADD_TARGETS - BXP3_B1_SUPERSEDED_PATHS:
+        for added in RUNHOST_DEDUP_ADD_TARGETS - H6_LOGGING_RPC_MODIFY_TARGETS - BXP3_B1_SUPERSEDED_PATHS:
             added_row = by_path.get(added)
             if (
                 added_row is None
@@ -3332,7 +3403,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 or added_row.get("batch") != RUNHOST_DEDUP_BATCH
             ):
                 raise ValueError("invalid runhost dedup added row: " + added)
-        for modified in RUNHOST_DEDUP_MODIFY_TARGETS - BXP3_B1_SUPERSEDED_PATHS:
+        for modified in RUNHOST_DEDUP_MODIFY_TARGETS - H6_LOGGING_RPC_MODIFY_TARGETS - BXP3_B1_SUPERSEDED_PATHS:
             modified_row = by_path.get(modified)
             if (
                 modified_row is None

@@ -9,9 +9,7 @@ import com.ghostlock.app.data.runhost.RunHostSession
 import com.ghostlock.app.data.runhost.RunHostSessionSnapshotReply
 import com.ghostlock.app.core.runhost.RunHostSnapshotModel
 import com.ghostlock.app.data.runhost.OwnedRunHostRequestDescriptors
-import com.ghostlock.app.domain.run.LogDraft
 import com.ghostlock.app.run.IRunHostCallback
-import com.ghostlock.app.run.RunHostLogRecord
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshot
 import com.ghostlock.app.run.RunInputArtifactParcel
@@ -77,24 +75,6 @@ class RunHostBinderEndpointTest {
     }
 
     @Test
-    fun callbackAdapterConvertsLogAndContainsBinderFailure() {
-        val session = FakeRunHostSession()
-        val endpoint = RunHostBinderEndpoint(session)
-        val calls = AtomicInteger(0)
-        val callback = callback(onLog = { calls.incrementAndGet(); error("binder failure") })
-        assertEquals(RunHostCode.OK.wireValue, endpoint.setCallback(identity.runId, identity.generation, callback))
-
-        val accepted = requireNotNull(session.events).onLog(
-            identity,
-            9L,
-            LogDraft(com.ghostlock.app.domain.run.LogOrigin.Kotlin, com.ghostlock.app.domain.run.LogLevel.Info, "endpoint"),
-        )
-
-        assertFalse(accepted)
-        assertEquals(1, calls.get())
-    }
-
-    @Test
     fun snapshotReplyPreservesPortFailureCode() {
         val session = FakeRunHostSession().apply { snapshotReply = RunHostSessionSnapshotReply(RunHostCode.NOT_READY, null) }
         val reply = RunHostBinderEndpoint(session).getSnapshot(identity.runId, identity.generation)
@@ -102,9 +82,8 @@ class RunHostBinderEndpointTest {
         assertNull(reply.snapshot)
     }
 
-    private fun callback(onLog: (RunHostLogRecord) -> Unit = {}): IRunHostCallback =
+    private fun callback(): IRunHostCallback =
         object : IRunHostCallback.Stub() {
-            override fun onLog(record: RunHostLogRecord) = onLog.invoke(record)
             override fun onTerminal(snapshot: RunHostSnapshot) = Unit
         }
 

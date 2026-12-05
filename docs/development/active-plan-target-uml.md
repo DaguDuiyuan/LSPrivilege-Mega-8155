@@ -33,12 +33,15 @@ flowchart LR
   SESSION --> WORKER["Worker binder hydrates Q, then method(request)"]
   WORKER --> NATIVE[Plugin Kotlin/JNA/native]
   WORKER --> OUT[OperationOutcome + observable facts]
+  SESSION --> HISTORY[Selected attempt and full history<br/>root / Payload / Finish / cleanup / carrier / safety facts]
+  OUT --> HISTORY
   RUN --> FINALIZE[Decide no successor]
-  FINALIZE --> PROJECT[Host product projector<br/>publish exactly once]
-  SESSION --> COHORT[Select one complete successful Session fact cohort]
-  OUT --> COHORT
-  CLEAN --> COHORT
-  COHORT --> PROJECT
+  FINALIZE --> PROJECT[Evaluate selected attempt and full history]
+  HISTORY --> PROJECT
+  PROJECT -->|projected SUCCESS| COHORT[Require complete same-Session success cohort]
+  PROJECT -->|projected non-SUCCESS| CONSERVATIVE[Conservative failure / cancelled / unknown terminal]
+  COHORT --> TERMINAL[Publish exactly one product terminal]
+  CONSERVATIVE --> TERMINAL
   WORKER --> LOGCTX[Worker Log4j Context / appender]
   LOGCTX --> LOGRPC["Session RunHostLoggingRpc.connect(runId, generation, hostReplies)"]
   LOGRPC -->|LogRecord / BarrierRequest Flow| APPLOG[App Log4j reader]
@@ -50,7 +53,7 @@ flowchart LR
   APPBOOT -->|HostedFileRef only| FILEACT[Platform file actual: PFD or local worker file]
 ```
 
-目标不变量：Host拥有任务入口、catalog/source flow、AttackRun admission、Session状态/停止控制和产品terminal；Plugin UI只提供领域输入、参数与展示贡献，不独占完整运行页或取得任意worker RPC。用户可选择的外部Provider由单个factory创建同一session，在Host输入流程显示Compose UI并由Host触发produce；Host existing/import是直接入口；package source不自报免UI类别。Provider对Document或受管Artifact输出负责；Tool无UI。KSP从单个Operation request Q生成source-slot descriptors与ref collector，Host不复制运行ref列表。Provider生产、提取、下载与发布在AttackRun admission前完成；source UI只得到Host持有的child Tool OperationExecutor，不能启动攻击root。需要耐久结构化配置的type owner贡献唯一repository，Host只提供文件/catalog事务。AttackRun冻结Q、files/digests、closure、locale/domain与Host Payload/Finish；普通Operation直调不读取这些Host输入。UI session与已接受AttackRun的Session lease独立。所有正常/失败/取消/超时/worker崩溃/失联出口均转入Cleaning；停止资源访问后cleanup至多发起一次且一定尝试。产品SUCCESS必须选取同一Session/attempt中root、required Payload、Finish、cleanup与carrier cutoff的完整成功cohort，不得用前次attempt事实填补；跨attempt拼接须另批协议。AttackRun在决定无successor后结合合法cohort与attempt history恰好一次投影terminal。Host重启对旧attempt记UNKNOWN但不恢复；只要worker死亡与slot隔离释放未获证明，禁止在相同carrier/domain/resource slot admission distinct AttackRun。日志RPC保持独立，不要求run control采用同一调用形状。
+目标不变量：Host拥有任务入口、catalog/source flow、AttackRun admission、Session状态/停止控制和产品terminal；Plugin UI只提供领域输入、参数与展示贡献，不独占完整运行页或取得任意worker RPC。用户可选择的外部Provider由单个factory创建同一session，在Host输入流程显示Compose UI并由Host触发produce；Host existing/import是直接入口；package source不自报免UI类别。Provider对Document或受管Artifact输出负责；Tool无UI。KSP从单个Operation request Q生成source-slot descriptors与ref collector，Host不复制运行ref列表。Provider生产、提取、下载与发布在AttackRun admission前完成；source UI只得到Host持有的child Tool OperationExecutor，不能启动攻击root。需要耐久结构化配置的type owner贡献唯一repository，Host只提供文件/catalog事务。AttackRun冻结Q、files/digests、closure、locale/domain与Host Payload/Finish；普通Operation直调不读取这些Host输入。UI session与已接受AttackRun的Session lease独立。所有正常/失败/取消/超时/worker崩溃/失联出口均转入Cleaning；停止资源访问后cleanup至多发起一次且一定尝试。无successor后，product projector先评估所选attempt与完整history中的成功、缺失、失败和安全事实；只有投影为SUCCESS时才要求同一Session/attempt内root、required Payload、Finish、cleanup与carrier cutoff构成完整成功cohort，不能用前次attempt事实填补；投影为failure/cancelled/unknown等非成功terminal时按完整history保守发布，不要求成功cohort。跨attempt拼接须另批协议。所有分支都只发布一次AttackRun product terminal。Host重启对旧attempt记UNKNOWN但不恢复；只要worker死亡与slot隔离释放未获证明，禁止在相同carrier/domain/resource slot admission distinct AttackRun。日志RPC保持独立，不要求run control采用同一调用形状。
 
 ### 应用日志目标结构
 
@@ -126,7 +129,12 @@ sequenceDiagram
   alt successor Session will be created
     Host->>Host: retain this attempt history, create successor only after Finished
   else no successor Session
-    Host->>Host: require one selected complete same-attempt success cohort
+    Host->>Host: evaluate selected attempt and full history including missing, failed, and safety facts
+    alt projected terminal is SUCCESS
+      Host->>Host: require complete same-Session root/Payload/Finish/cleanup/cutoff cohort
+    else projected terminal is non-SUCCESS
+      Host->>Host: select conservative failure/cancelled/unknown terminal from facts
+    end
     Host->>Host: publish exactly one AttackRun product terminal
   end
 ```

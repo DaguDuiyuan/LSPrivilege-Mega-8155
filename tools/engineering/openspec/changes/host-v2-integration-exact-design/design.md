@@ -175,7 +175,7 @@ Android App UID/Shizuku与Desktop carrier都由平台`KrpcTransport` actual提�
 
 #### 9.6验收边界
 
-验证必须分别覆盖 App UID、Shizuku与Desktop child worker的实际KrpcTransport actual、Android同一remote Binder endpoint上的oneway顺序、`IBinder`建议大小限制及8 KiB LogRecord边界、Desktop child先bind再加载插件/启动日志、Host验证bootstrap前缀与port、Ktor upgrade前一次性token认证/成功后拒绝第二连接、stdout首行后诊断转交、child death/Host close关闭session、worker Logger→App产品链、execute前建call且runId/generation绑定、三层取消及正常关闭次序、单次barrier前缀、App reader不等sink继续接收、所有启用sink ack/fail、private file force/fsync后ack、慢sink彼此隔离，以及peer death时全部pending barrier incomplete且typed run结果不变。Kotlin2.4.20与kotlinx-rpc0.10.4官方兼容配对已核实；依赖/compiler-plugin实际接入、Desktop Ktor认证/Bootstrap实现、Android Binder AIDL/KrpcTransport实现和上述运行行为仍为`NOT_RUN`；Host设计与宿主单测不得冒充跨进程/设备证据。
+验证必须分别覆盖 App UID、Shizuku与Desktop child worker的实际KrpcTransport actual、Android同一remote Binder endpoint上的oneway顺序、`IBinder`建议大小限制及8 KiB LogRecord边界、Desktop child先bind再加载插件/启动日志、Host验证bootstrap前缀与port、Ktor upgrade前一次性token认证/成功后拒绝第二连接、stdout首行后诊断转交、child death/Host close关闭session、worker Logger→App产品链、execute前建call且runId/generation绑定、三层取消及正常关闭次序、单次barrier前缀、App reader不等sink继续接收、所有启用sink ack/fail、private file force/fsync后ack、慢sink彼此隔离，以及peer death时全部pending barrier incomplete且typed run结果不变。Kotlin2.4.20与kotlinx-rpc0.10.4官方兼容配对已核实。当前 Android Binder AIDL/KrpcTransport 已接入；API 35 `emulator-5554` 的 App UID worker→App sink/barrier 与 service-death→incomplete instrumentation 实测通过。Android lifecycle 整类报告为9 tests/0 failed/0 ignored，但其中两个 Shizuku 运行用例因`AssumptionViolatedException: Shizuku shell domain is not ready`跳过，两个 external kill gate 也因缺少所需参数跳过；这不构成 Shizuku 或 external-gate 实测。Shizuku实际授权运行、Desktop Ktor认证/bootstrap及child carrier仍为`NOT_RUN`，因此本段完整多平台验收未关闭；宿主测试不得冒充其余跨进程/设备证据。
 
 ### 9.7 每run execute RPC（H6业务边界）
 

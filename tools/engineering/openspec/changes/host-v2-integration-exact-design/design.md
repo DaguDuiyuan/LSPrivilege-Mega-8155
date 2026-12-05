@@ -4,7 +4,7 @@
 
 本设计依赖[P-BACKEND-X-002/决策06](../plugin-architecture/design.md#p-backend-x-002-decision-06)。原Decision06 Host输入及H1–H5历史批次曾获批准并已产生实现；该批准只证明历史基线，不授权2026-11-28 replacement合同、caller migration或任何新的production source。
 
-用户在H6批准前取代了旧`Backend + PreparationTool + Host typed JSON + primary Operation terminal + no RunTransport`目标。旧H3–H6 exact正文从现行authority移除，由Git历史和[跨计划取代矩阵](../plugin-architecture/design.md#cross-plan-supersession-audit)保留沿革。2026-12-04用户授权面向日志需求实施Host内部kotlinx-rpc；该logging RPC及其App UID证据保持原范围。2026-12-05用户认可新的上层方向，取代此前每run execute/snapshot/restart-reconcile目标；本文件据此修订为AttackRun与bounded Session authority。当前差异已完成作者自检，尚待非作者critic与用户批准；不得用旧H6批准替代。`diagnostic-v1`仍是唯一production truth；除已实施logging RPC范围外的攻击run production source、carrier cutover、Shizuku/Desktop运行与真机均NOT_RUN。
+用户在H6批准前取代了旧`Backend + PreparationTool + Host typed JSON + primary Operation terminal + no RunTransport`目标。旧H3–H6 exact正文从现行authority移除，由Git历史和[跨计划取代矩阵](../plugin-architecture/design.md#cross-plan-supersession-audit)保留沿革。2026-12-04用户授权面向日志需求实施Host内部kotlinx-rpc；该logging RPC及其App UID证据保持原范围。2026-12-05 Daybreak Blue独立critic对AttackRun/bounded Session顶层authority revision给出PASS，用户回复“好，批准”。批准范围仅为P-BACKEND-X-002/决策06的顶层owner/lifecycle/retry/product-terminal/supersession边界；不覆盖exact mapping、最终Kotlin API、manifest、wire/RPC、timeout或retry数值、production cutover、production implementation或设备证据。该批准取代此前每run execute/snapshot/restart-reconcile目标；不得用旧H6批准扩展其范围。`diagnostic-v1`仍是唯一production truth；除已实施logging RPC范围外的攻击run production source、carrier cutover、Shizuku/Desktop运行与真机均NOT_RUN。
 
 ## 1. 已实现且可复用的Host资产
 
@@ -155,4 +155,4 @@ Diagnose最终是普通 trusted builtin Plugin 的普通贡献；如需进入产
 - 前次Session有成功的required Payload片段，后继Session的required Payload未知；若projector跨attempt拼出SUCCESS，违反单cohort合同。只有后继Session自身完整满足root、Payload、Finish、cleanup与carrier cutoff，才可形成产品SUCCESS。
 - Host重启后旧worker仍可能访问同一slot；若新Host接受另一个AttackRun而未证明worker死亡及slot隔离释放，两个distinct AttackRun可能触碰同一资源。Admission fence只封锁该slot并等待证明，不接管或恢复旧Session。
 
-这些是设计推演，不是运行证据。作者自检、OpenSpec/docs校验与本地提交完成后，本批停在非作者design-critic前；critic结论与用户批准仍是独立后继门。
+这些是设计推演，不是运行证据。Daybreak Blue已对本次顶层authority修订给出独立critic PASS，用户于2026-12-05回复“好，批准”；批准仅限顶层owner/lifecycle/retry/product-terminal/supersession边界，exact mapping及实现、cutover和设备门仍未获批准或验证。

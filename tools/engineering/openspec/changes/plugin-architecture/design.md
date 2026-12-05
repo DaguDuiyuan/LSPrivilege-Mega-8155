@@ -17,7 +17,7 @@
 
 `RunHost`承载有界`Session`，生命周期为`Starting → Running → Cleaning → Finished`。Session统一拥有其worker、运行资源、root调用及本attempt终结事实；Host在worker崩溃或失联时收束Session并尝试cleanup，cleanup最多一次且必须尝试。每个平台须有仍存活owner能让worker自然终结或权威terminate并观察死亡；Host失联时worker自终止或外部owner终止，不恢复/reconnect旧Session。未确认access cutoff前Session保持Cleaning，资源/file/PluginSet lease与slot隔离保留，禁止successor，不得Finished或释放。App UID、Shizuku、Desktop各自owner/cutoff证明是后继exact mapping gate；能力不足时记exact blocker且保持NOT_RUN，不宣称当前已实现。每个active attempt一worker、一Session、一root和一Session terminal；同一AttackRun至多一个active Session，retry只能在前一Session Finished后创建后继Session。这不是永久1:1架构约束。Host重启将旧RunAttempt保守归因为UNKNOWN，不接管或恢复旧Session。不得从本设计推出daemon、worker pool、并发root、任意UI RPC、自动重连或跨Session native状态共享。
 
-AttackDefinition最终命名/表示、Android/Desktop carrier调用形状、Session关联信息、attempt history位置、重试判据、cleanup资源映射、UI composition及其验收值留给同一后续exact mapping；它不得重开以上边界。旧H6关于通用Consumer独占运行页、每run独立execute Flow、StartedRequest/StartedAck与持久RunAttempt、SnapshotAvailable/terminal snapshot及跨重启恢复的段落已被取代，保留实现史与本文件外的日志RPC事实，不作为现行目标。SDK-R1与Host-v2 design必须同步其直接消费条款；上层authority、自检、Daybreak Blue独立critic与用户批准门现已完成，但不授权本批未包含的exact mapping或受影响的攻击run production接线。
+AttackDefinition最终命名/表示、Android/Desktop carrier调用形状、Session关联信息、attempt history位置、重试判据、cleanup资源映射、UI composition及其验收值留给同一后续exact mapping；它不得重开以上边界。旧H6关于通用Consumer独占运行页、StartedRequest/StartedAck与持久RunAttempt、SnapshotAvailable/terminal snapshot及跨重启恢复的段落已被取代；每Session双向execute语义按纠正设计保留，不恢复snapshot authority或重启交接。SDK-R1与Host-v2 design必须同步其直接消费条款；上层authority、自检、Daybreak Blue独立critic与用户批准门现已完成，但不授权本批未包含的exact mapping或受影响的攻击run production接线。
 
 <a id="current-requirements-ledger"></a>
 

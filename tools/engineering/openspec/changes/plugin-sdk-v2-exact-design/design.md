@@ -10,7 +10,7 @@
 
 旧版§4–§14曾精确定义`Backend`、`PreparationTool`、Host-owned typed JSON、Backend primary Operation和无`RunTransport`运行模型。用户纠正已实质取代这些合同，旧正文从现行authority移除，由Git历史和[取代矩阵](../plugin-architecture/design.md#cross-plan-supersession-audit)保留沿革。当前源码/API dump仍是实现事实，不代表长期兼容承诺。
 
-**2026-12-05 上层authority与后继exact mapping**：本文件既有Source/Repository/Operation/KSP与H3–H5实现事实继续保留；其中`Consumer` bean、完整Consumer运行页、每run一次`execute`、`RunAttempt STARTED`、durable terminal snapshot及重启reconcile不再是现行目标。普通Plugin贡献`AttackDefinition`普通扩展，关联一个普通root Operation及其输入/UI贡献。该root的一次execution只有一个完整业务输入`Q`：插件参数、Configuration/Artifact refs、Payload与Finish都在Q内，由同一generated binder编码、收集引用、冻结与还原；Q外没有ProductInvocationEnvelope或隐藏RUN_SESSION执行capability。Custom直调同一Operation也提供完整Q并只获得`OperationOutcome`；只有Host接受AttackDefinition后创建的`AttackRun`才拥有overall rerun/stop、bounded RunHost Session、attempt history、cleanup安全收束与产品terminal。2026-12-05顶层authority已获Daybreak Blue独立critic PASS及用户批准；本次SDK/H6 exact mapping仍待后续独立critic与用户批准，未授权production source。
+**2026-12-05 上层authority与后继exact mapping**：本文件既有Source/Repository/Operation/KSP与H3–H5实现事实继续保留；不再作为现行目标的是`Consumer` bean、完整Consumer运行页、durable `RunAttempt STARTED`、worker terminal snapshot及重启reconcile。按后续纠正恢复的现行语义是每Session双向`execute(request, hostCommands): Flow<WorkerEvent>`调用。普通Plugin贡献`AttackDefinition`普通扩展，关联一个普通root Operation及其输入/UI贡献。该root的一次execution只有一个完整业务输入`Q`：插件参数、Configuration/Artifact refs、Payload与Finish都在Q内，由同一generated binder编码、收集引用、冻结与还原；Q外没有ProductInvocationEnvelope或隐藏RUN_SESSION执行capability。Custom直调同一Operation也提供完整Q并只获得`OperationOutcome`；只有Host接受AttackDefinition后创建的`AttackRun`才拥有overall rerun/stop、bounded RunHost Session、attempt history、cleanup安全收束与产品terminal。2026-12-05顶层authority已获Daybreak Blue独立critic PASS及用户批准；本次SDK/H6 exact mapping仍待后续独立critic与用户批准，未授权production source。
 
 ## 1. 已实现且继续保留的底座
 
@@ -91,7 +91,7 @@ RunHost承载`Starting → Running → Cleaning → Finished`的bounded Session�
 | Host `ConfigurationManager`统一typed JSON、generated serializer与通用CRUD | 由plugin-injected repository和file authority取代 |
 | Preparation直接把Document交给Host持久化 | Provider产出typed Document或Artifact；Host交给type repository或ArtifactManager持久化并取得ref |
 | primary Operation outcome等于产品终态 | 由AttackRun按每Session事实历史、Payload/Finish、cleanup及carrier cutoff，在无successor后恰好一次投影产品terminal取代 |
-| 每run一次execute Flow、StartedAck、worker snapshot与重启reconcile | 由Host-owned AttackRun和bounded RunHost Session取代；Session Finished仅封存本attempt，Host重启旧attempt归UNKNOWN；具体carrier由Host exact mapping证明owner/cutoff能力 |
+| StartedAck、worker terminal snapshot与重启reconcile | 由Host-owned AttackRun和bounded RunHost Session取代；每Session双向execute语义继续有效，Session Finished仅封存本attempt，Host重启旧attempt归UNKNOWN；具体carrier由Host exact mapping证明owner/cutoff能力 |
 | 插件UI直接持有worker transport或自建IPC | 未来由Host托管SDK通信工具提供；精细程度OPEN，本设计不造占位API |
 | Custom专用runtime/binding或反射后门 | 由普通Operation调用者 + formal OperationRegistry取代 |
 

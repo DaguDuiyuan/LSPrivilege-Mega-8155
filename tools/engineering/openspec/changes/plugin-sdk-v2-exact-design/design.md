@@ -4,6 +4,8 @@
 
 本设计展开[决策06](../plugin-architecture/design.md#p-backend-x-002-decision-06)。决策06原版和H1–H5已经过的批准只证明历史基线；2026-11-28跨批修订已完成作者自检、非作者critic并获用户明确认可。SDK-R1实施中发现source UI/产出桥接、package source身份及Host存储发布三个精确合同缺口。本次§9–§11修订待独立审查与用户认可；原批准不覆盖这些差异，在此之前不按修订合同继续受影响的SDK-R1实施，也不开放replacement production source。
 
+2026-12-04 外部 API 评审及用户裁定存档见 [`docs/analysis/20261204-external-plugin-sdk-review.md`](../../../../../docs/analysis/20261204-external-plugin-sdk-review.md)。附件使用旧章节与 `Backend` 术语；存档记录可接受的开发者体验观察、旧状态意见及“非阻断继续 production，但首个真实 v2 插件与 ABI 冻结前须验收开发者体验”的裁定。该引用仅作沿革，不改变本设计合同、批准状态或任务范围。
+
 旧版§4–§14曾精确定义`Backend`、`PreparationTool`、Host-owned typed JSON、Backend primary Operation和无`RunTransport`运行模型。用户纠正已实质取代这些合同，旧正文从现行authority移除，由Git历史和[取代矩阵](../plugin-architecture/design.md#cross-plan-supersession-audit)保留沿革。当前源码/API dump仍是实现事实，不代表长期兼容承诺。
 
 ## 1. 已实现且继续保留的底座

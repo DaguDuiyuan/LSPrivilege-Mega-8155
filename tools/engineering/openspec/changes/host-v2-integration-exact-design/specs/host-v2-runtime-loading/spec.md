@@ -143,14 +143,28 @@ Until the AttackRun/Session exact mapping and each applicable carrier owner/cuto
 - **WHEN** production cutover readiness is evaluated
 - **THEN** v1 stays authoritative and the v2 Diagnose path remains non-production
 
-### Requirement: Runtime invokes one complete Q and returns typed attack facts
+### Requirement: Runtime invokes complete Q through the Session flow
 
-The H5 materializer, RunResources, OperationRegistry and generated dispatcher SHALL invoke the selected ordinary root with the AttackRun's frozen complete Q. The runtime SHALL NOT inject Payload/Finish through a service or execute them after Operation return. An AttackDefinition root SHALL return `OperationOutcome<AttackExecutionFacts>`; Session SHALL append carrier/resource/logging facts without converting the Operation outcome directly into product success.
+The H5 runtime SHALL invoke the selected ordinary root once with the AttackRun's frozen complete Q through the per-Session execution flow. The Operation SHALL retain its existing single-parameter `method(Q)` and `OperationOutcome<Result>` contract.
 
 #### Scenario: Worker hydrates an attack request
 
 - **WHEN** all Q refs match their frozen owner/type/revision/digest
 - **THEN** the binder hydrates Q once, the same dispatcher enters the root once, and no parallel Payload/Finish input exists
+
+#### Scenario: Worker requests an inner decision
+
+- **WHEN** the Operation requests a decision while its Session is Running
+- **THEN** WorkerEvent.DecisionRequest and HostCommand.DecisionResponse travel on the same Session call without changing method(Q)
+
+### Requirement: Session control uses the existing kRPC call
+
+HostCommand SHALL contain only Cancel and DecisionResponse. WorkerEvent SHALL contain Started, necessary Progress, DecisionRequest and the minimum Session result/terminal event. kRPC provides call correlation/cancellation; no second Operation parameter, generic envelope or replay is added.
+
+#### Scenario: Session is cancelled
+
+- **WHEN** Host cancels an active Session
+- **THEN** cancellation travels through the existing call and the worker still follows Session cleanup
 
 ### Requirement: Android carrier death follows bounded Session cleanup
 

@@ -109,23 +109,23 @@ The immutable `PayloadDefinition`, `FinishDefinition` and their item/enumeration
 - **WHEN** the editor accepts a document URI
 - **THEN** Host ingests it into Artifact storage before run admission and places only the ArtifactRef in PayloadDefinition inside Q
 
-### Requirement: Attack roots return typed execution facts
+### Requirement: Attack roots retain the ordinary single-Q Operation contract
 
-An AttackDefinition root SHALL return `OperationOutcome<AttackExecutionFacts>`. Complete facts SHALL contain root/core terminal and effect, per-item Payload and Finish results, inner decision results and domain-cleanup attempt/result. Business failure SHALL be represented in these facts; Failed, Cancelled or Unknown OperationOutcome means a complete fact set was not produced. Host SHALL append carrier/resource/logging facts outside the Operation result and SHALL be the only product projector.
+An AttackDefinition root SHALL retain the existing ordinary `method(Q)` contract and existing `OperationOutcome<Result>`/product fact types. It SHALL NOT require an SDK `AttackExecutionFacts` wrapper or a second method argument. Host SHALL invoke the frozen complete Q through its per-Session bidirectional execution call and SHALL remain the only AttackRun product projector.
 
 #### Scenario: Required Payload fails after core entry
 
 - **WHEN** the Operation survives to report a complete fact set
-- **THEN** it returns Completed AttackExecutionFacts containing the Payload failure, and Host does not project product SUCCESS
+- **THEN** the existing Operation result and Session history retain the observed failure, and Host does not project product SUCCESS without its required same-attempt facts
 
-### Requirement: OperationControl is explicit infrastructure metadata
+### Requirement: Per-Session execution carries inner decision messages
 
-KSP SHALL retain one encoded business request Q and MAY provide one explicit generated OperationControl. Control SHALL expose only invocation/decision association and Continue-or-Stop request; it SHALL carry no business input, arbitrary route or Host object and SHALL not be a hidden service. Generic calls use the same dispatcher; without a live Host decision owner, control returns Stop.
+Host SHALL invoke `execute(request, hostCommands): Flow<WorkerEvent>` once per Session. HostCommand SHALL contain only Cancel and DecisionResponse; WorkerEvent SHALL contain Started, necessary Progress, DecisionRequest, and the minimum Session result/terminal event. kRPC SHALL provide call correlation and cancellation. This SHALL NOT add an Operation parameter, route/router, direction envelope, generic correlation protocol or replay behavior.
 
 #### Scenario: Custom calls an attack root that asks for a decision
 
 - **WHEN** no Host AttackRun owns interactive decision state
-- **THEN** the same Operation receives Stop from its infrastructure control and returns only its OperationOutcome
+- **THEN** the Session decision owner applies its conservative Stop behavior without changing the ordinary Operation method contract
 
 ### Requirement: Inner decision and outer rerun never share state
 
@@ -133,7 +133,7 @@ An inner step/race decision SHALL remain in the current invocation, attempt and 
 
 #### Scenario: User continues an inner race retry
 
-- **WHEN** Host returns Continue to a pending OperationControl request
+- **WHEN** Host returns DecisionResponse to a pending WorkerEvent.DecisionRequest
 - **THEN** execution resumes inside the same native invocation without creating another attempt
 
 ### Requirement: Carrier access cutoff gates successor and resource release
@@ -197,7 +197,7 @@ KSP SHALL generate a source-side OperationClient for every Operation in addition
 
 ### Requirement: Root Operation has one complete request authority and generated hydration
 
-KSP SHALL encode exactly one business request Q and invoke the same Operation after binder hydration. EncodedOperationRequest SHALL remain the sole ref list. Q SHALL carry options, configuration/artifact refs, PayloadDefinition and FinishDefinition. Hydration SHALL validate owner/type/revision/digest before service/native construction. OperationControl is infrastructure, not a second input.
+KSP SHALL encode exactly one business request Q and invoke the same Operation after binder hydration. EncodedOperationRequest SHALL remain the sole ref list. Q SHALL carry options, configuration/artifact refs, PayloadDefinition and FinishDefinition. Hydration SHALL validate owner/type/revision/digest before service/native construction. Inner decisions SHALL travel through the Session execution flow, never through a second Operation argument.
 
 #### Scenario: 43284 uses its current embedded KO
 

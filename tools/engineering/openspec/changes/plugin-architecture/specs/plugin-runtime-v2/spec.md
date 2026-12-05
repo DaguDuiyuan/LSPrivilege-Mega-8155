@@ -79,14 +79,14 @@ Step/race retry and a user Continue/Stop decision SHALL remain inside one root O
 - **WHEN** one boot-triggered attempt reaches Finished and overall policy permits a successor
 - **THEN** the successor remains in that boot AttackRun and reuses its Q; a later boot event creates a new AttackRun and freezes a new Q
 
-### Requirement: Attack execution facts are typed and cohort-local
+### Requirement: Attack execution retains existing Operation and product fact types
 
-An AttackDefinition root SHALL return `OperationOutcome<AttackExecutionFacts>`. Complete facts SHALL contain root/core terminal, Payload item results, Finish item results, inner decision results and domain cleanup result from that invocation. Session SHALL append carrier, resource and logging-cutoff facts. Logs, progress and UI text SHALL NOT fill a missing fact.
+An AttackDefinition root SHALL use the ordinary single-Q `method(Q)` and existing `OperationOutcome<Result>`/product fact contracts. The per-Session execution flow SHALL carry inner decision messages and the minimum Session result/terminal event. Host SHALL combine the existing same-attempt business facts with Session carrier/resource/logging-cutoff facts; logs, progress and UI text SHALL NOT fill a missing fact.
 
 #### Scenario: Operation returns complete business-failure facts
 
 - **WHEN** core completes but one required Payload item fails
-- **THEN** the Operation may return Completed facts describing that failure, while AttackRun refuses product SUCCESS
+- **THEN** the existing Operation/product facts and Session history preserve the observed failure, while AttackRun refuses product SUCCESS
 
 ### Requirement: Product success is bound to one complete attempt cohort
 

@@ -6,6 +6,8 @@
 
 2026-12-04 外部 API 评审及用户裁定存档见 [`docs/analysis/20261204-external-plugin-sdk-review.md`](../../../../../docs/analysis/20261204-external-plugin-sdk-review.md)。附件使用旧章节与 `Backend` 术语；存档记录可接受的开发者体验观察、旧状态意见及“非阻断继续 production，但首个真实 v2 插件与 ABI 冻结前须验收开发者体验”的裁定。该引用仅作沿革，不改变本设计合同、批准状态或任务范围。
 
+2026-12-05纠正记录：48fdee75所引入的OperationControl、第二Operation参数、OperationOutcome<AttackExecutionFacts>、AttackExecutionFacts SDK模型及generic/product invocation重构未获批准，现由host-v2-integration-exact-design纠正取代。只恢复批准的每Session双向execute调用，继续使用既有单参数method(Q)、OperationRegistry/KSP、OperationOutcome与产品事实/terminal合同；该改动不批准生产实现。
+
 旧版§4–§14曾精确定义`Backend`、`PreparationTool`、Host-owned typed JSON、Backend primary Operation和无`RunTransport`运行模型。用户纠正已实质取代这些合同，旧正文从现行authority移除，由Git历史和[取代矩阵](../plugin-architecture/design.md#cross-plan-supersession-audit)保留沿革。当前源码/API dump仍是实现事实，不代表长期兼容承诺。
 
 **2026-12-05 上层authority与后继exact mapping**：本文件既有Source/Repository/Operation/KSP与H3–H5实现事实继续保留；其中`Consumer` bean、完整Consumer运行页、每run一次`execute`、`RunAttempt STARTED`、durable terminal snapshot及重启reconcile不再是现行目标。普通Plugin贡献`AttackDefinition`普通扩展，关联一个普通root Operation及其输入/UI贡献。该root的一次execution只有一个完整业务输入`Q`：插件参数、Configuration/Artifact refs、Payload与Finish都在Q内，由同一generated binder编码、收集引用、冻结与还原；Q外没有ProductInvocationEnvelope或隐藏RUN_SESSION执行capability。Custom直调同一Operation也提供完整Q并只获得`OperationOutcome`；只有Host接受AttackDefinition后创建的`AttackRun`才拥有overall rerun/stop、bounded RunHost Session、attempt history、cleanup安全收束与产品terminal。2026-12-05顶层authority已获Daybreak Blue独立critic PASS及用户批准；本次SDK/H6 exact mapping仍待后续独立critic与用户批准，未授权production source。
@@ -58,7 +60,7 @@ package-backed、用户导入、Middleware输出和编辑fork进入同一typed q
 
 Host提供KMP Compose统一任务shell、source picker、configuration catalog、AttackRun动作、Session状态/停止控制、navigation、MessageRegistry和平台adapter。AttackDefinition关联的UI贡献只提供领域输入、参数与展示；Provider UI在Host source flow有独立session。Host协调选择与提交，插件仍拥有自身字段、校验及输出语义。Tool无UI；`PluginStateComponent<T>`保留插件setting的type/default/validation，Host只持久化。43499 CPU/尝试次数可进入`Q`，但不写入configuration文件，除非格式明确要求。
 
-已接受AttackRun的Session lease独立于UI/provider Composition；关闭或更新页面不会替Session清理或释放generation。application-scoped `AttackRunCoordinator`拥有内层pending decision与外层overall rerun状态，RunPage只投影。内层decision只允许worker发出typed request并由Host返回`Continue`或`Stop`；它发生在同一Operation invocation和Session Running期间，不是任意UI RPC。外层overall rerun只在前一Session Finished后创建successor attempt；两者不得共享counter、state、token、deadline或terminal。
+已接受AttackRun的Session lease独立于UI/provider Composition；关闭或更新页面不会替Session清理或释放generation。application-scoped `AttackRunCoordinator`拥有内层pending decision与外层overall rerun状态，RunPage只投影。内层decision通过同一Session的双向execute Flow往返：WorkerEvent.DecisionRequest对应HostCommand.DecisionResponse；不增加Operation参数或SDK control API。它发生在同一Operation invocation和Session Running期间，不是任意UI RPC。外层overall rerun只在前一Session Finished后创建successor attempt；两者不得共享counter、state、token、deadline或terminal。
 
 ## 5. Operation、Extractor与Custom
 
@@ -70,11 +72,11 @@ Custom是消费Lua、JavaScript或WebUI输入的普通Operation调用者，只�
 
 ## 6. AttackDefinition、AttackRun与RunHost Session边界
 
-`AttackDefinition`是最终采用的简洁名称。其最小贡献包含exact contribution identity、普通root `OperationRef`、typed `AttackRequestAssembler<Q>`与可组合领域UI factory；source slots仍只来自root Q的generated descriptor，不复制到contribution。assembler接收Host已经完成的slot refs、插件options、当前`PayloadDefinition`和`FinishDefinition`，只产生root声明的Q；Q必须实现共享`AttackRequest`合同并直接暴露这两个不可变值。Admission验证root request type、assembler Q和generated binder完全一致，root success type为`AttackExecutionFacts`。最终Kotlin包名和manifest字段布局留给ABI实现批，但这些职责与类型关系已冻结。
+`AttackDefinition`是最终采用的简洁名称。其最小贡献包含exact contribution identity、普通root `OperationRef`、typed `AttackRequestAssembler<Q>`与可组合领域UI factory；source slots仍只来自root Q的generated descriptor，不复制到contribution。assembler接收Host已经完成的slot refs、插件options、当前`PayloadDefinition`和`FinishDefinition`，只产生root声明的Q；Q必须实现共享`AttackRequest`合同并直接暴露这两个不可变值。Admission验证root request type、assembler Q和generated binder完全一致，root继续使用现有Operation result合同。最终Kotlin包名和manifest字段布局留给ABI实现批，但这些职责与类型关系已冻结。
 
-root Operation可被Custom直接调用，但不单独等于GhostLock产品成功。它在一次invocation内编排core、step/race retry、Payload、Finish及领域cleanup，并返回`OperationOutcome<AttackExecutionFacts>`。业务失败作为`AttackExecutionFacts`中的typed core/Payload/Finish结果返回；`OperationOutcome.Failed/Cancelled/Unknown`保留给未能产出完整facts的调用级失败。facts最小包含root/core terminal、逐Payload item、逐Finish item、decision history与domain-cleanup结果；不得从日志补造。Host AttackRun再为同attempt补入carrier cutoff、resource cleanup和logging disposition，只有product projector可产生GhostLock terminal。
+root Operation可被Custom直接调用，但不单独等于GhostLock产品成功。它继续使用已有的单参数`method(Q)`、OperationRegistry/KSP与`OperationOutcome<Result>`/产品事实合同，不新增通用结果包装或强制SDK事实模型。不得从日志补造业务事实。Host AttackRun再为同attempt补入carrier cutoff、resource cleanup和logging disposition，只有product projector可产生GhostLock terminal。
 
-内层decision使用显式基础设施`OperationControl`，不是Q字段或RUN_SESSION隐藏service。KSP仍只允许一个业务request Q，但允许runtime为实现方法提供一个generated/infrastructure control参数；control只暴露typed decision request并返回`Continue`或`Stop`，不携带Payload/Finish、配置、任意消息route或Host对象。generic/Custom调用使用同一dispatcher和Operation实现；没有Host交互owner时control保守返回`Stop`。最终Kotlin语法可由实现批选择普通参数或等价generated adapter，但不得改变这项显式、非业务metadata边界。
+内层decision只通过每Session的双向execute Flow完成：WorkerEvent.DecisionRequest与HostCommand.DecisionResponse对应，不扩展Operation/KSP method参数或SDK ABI。Host decision owner缺失、Host失联或取消时按保守Stop收束。kRPC负责call correlation/cancellation，不增加通用消息框架。
 
 RunHost承载`Starting → Running → Cleaning → Finished`的bounded Session；正常返回、失败、取消、超时、worker崩溃或失联都进入Cleaning。Operation内部先在停止门下至多一次尝试领域cleanup；Session owner再停止producer、完成适用logging barrier、确认/强制worker access cutoff并释放Host资源。当前每个active attempt一worker/一Session、一root invocation与一Session terminal，同一AttackRun同时至多一个active Session。内层step/race retry不创建attempt；外层overall rerun只能在前一Session Finished后创建successor，并复用该AttackRun冻结的完整Q。旧AttackRun已terminal、Q任一字段变化、新boot auto attack或新外部调度都创建新AttackRun并重新组装/冻结Q；boot auto AttackRun内部仍可有successor。这不是SDK永久1:1约束。Compose对象不跨进程。
 
@@ -97,7 +99,7 @@ RunHost承载`Starting → Running → Cleaning → Finished`的bounded Session�
 
 ## 8. Replacement exact contracts：设计边界
 
-本批在已批准上层owner之下冻结AttackDefinition职责、完整Q、AttackExecutionFacts、OperationControl、两层retry与Host/Session映射。最终Kotlin包名、manifest字段布局、Host carrier wire、timeout/retry数值及Desktop实现仍不冻结；这些实现选择不得新增第二业务输入authority、通用UI transport或第二套运行器。
+本批在已批准上层owner之下定义AttackDefinition职责、完整Q、两层retry与Host/Session映射；本纠正取代48fdee75未获批准的AttackExecutionFacts/OperationControl框架，继续使用既有OperationOutcome合同。最终Kotlin包名、manifest字段布局、Host carrier wire、timeout/retry数值及Desktop实现仍不冻结；这些实现选择不得新增第二业务输入authority、通用UI transport或第二套运行器。
 
 本次按CDA **EVOLUTION**处理。已核实当前App production没有v2 caller，只有Android ClassLoader instrumentation test；production仍走`diagnostic-v1`。因此最小安全迁移是一次破坏式替换未发布v2业务API，同时保留已工作的Plugin/Module/Extension/Service/Operation底座；双API、临时adapter或重写整个插件loader都没有真实消费者依据。kotlinx-rpc属于Host内部实现；未来SDK UI↔worker通信工具的精确自定义程度继续OPEN，不在本SDK批次预留占位签名。
 
@@ -114,7 +116,7 @@ IntelliJ类比只用于检查descriptor、扩展点、服务与插件UI的职责
 
 ## 9. 现有SDK-R1 manifest/API实现事实（AttackDefinition exact mapping待替换）
 
-§9–§16记录SDK-R1已实现/已审的Source、Repository、KSP、Host storage与旧consumer-bean API事实，作为查找现有caller和迁移边界的历史底稿。ConsumerOptions、ConsumerInputAssembler、consumer bean和完整运行页字段均不再是目标合同或攻击定义schema；其中`method(request)`与Payload/Finish在Q外冻结等文字只描述历史实现，不覆盖§2–§8及Host H6 exact mapping。当前有效目标保留Repository、Source、Operation/KSP、PluginSet、file/lease与logging职责，并以AttackDefinition、完整Q、AttackExecutionFacts、OperationControl和AttackRun/Session边界替换旧consumer运行合同。
+§9–§16记录SDK-R1已实现/已审的Source、Repository、KSP、Host storage与旧consumer-bean API事实，作为查找现有caller和迁移边界的历史底稿。ConsumerOptions、ConsumerInputAssembler、consumer bean和完整运行页字段均不再是目标合同或攻击定义schema；其中`method(request)`与Payload/Finish在Q外冻结等文字只描述历史实现，不覆盖§2–§8及Host H6 exact mapping。当前有效目标保留Repository、Source、Operation/KSP、PluginSet、file/lease与logging职责，并以AttackDefinition、完整Q、每Session双向execute及AttackRun/Session边界替换旧consumer运行合同。
 
 ### 9.1 Host core points
 
@@ -331,7 +333,7 @@ Common envelope只保存跨插件必须一致的字段：type/ref、revision/dig
 
 来源和verification转换固定如下：用户新建与用户导入默认为`UNVERIFIED`，分别记`UserCreated`与`UserImport`；导入即使通过解析也不隐式变成目标已验证。Provider Complete在warning获确认后仍由type owner既有验证逻辑决定verification：只在其明确证明immutable content适用于request exact target时记Provider exact identity与`VERIFIED`，否则是Provider exact identity与`UNVERIFIED`；Partial恒为DRAFT/UNVERIFIED。对已有record的普通update保留原origin，并由Host显式传回原target/state；DRAFT不得因request默认值自动提升READY，只有type owner既有验证确认可运行且Host明确请求时才可升级。内容bytes或exact target有变化时verification重置为`UNVERIFIED`，只有display name变化时保留verification。Fork创建新origin `UserFork(previous record id)`；由于fork初始bytes和target与源revision完全相同，继承其verification，后续内容/target更新再重置。RunAttempt结果不修改configuration verification。Host不得让Provider请求伪造、覆盖已有record来源，或把update/fork当作新Provider产出。revision CAS冲突及validation/commit失败均零发布，原record的origin、verification与preferred不变。
 
-43499调用链：Host source flow按`AUTO`查询exact target的repository；无READY候选时打开Extractor Provider UI并通过普通Tool Operation取得ProfileDocument，完成warning/DRAFT/READY与origin/verification提交。Run前Host将profile ref、CPU/attempt options、PayloadDefinition和FinishDefinition交AttackRequestAssembler生成一个Q，generated collector一次冻结Q内全部refs与exact closure。worker hydrate同一Q并调用同一43499 Operation；Operation在同一invocation/native上下文内处理step retry、Continue/Stop、root window、Payload、Finish和domain cleanup，返回AttackExecutionFacts。UI关闭不释放run lease；危险entry后失联只产生保守UNKNOWN，不恢复Session或从日志补事实。
+43499调用链：Host source flow按`AUTO`查询exact target的repository；无READY候选时打开Extractor Provider UI并通过普通Tool Operation取得ProfileDocument，完成warning/DRAFT/READY与origin/verification提交。Run前Host将profile ref、CPU/attempt options、PayloadDefinition和FinishDefinition交AttackRequestAssembler生成一个Q，generated collector一次冻结Q内全部refs与exact closure。worker hydrate同一Q并调用同一43499 Operation；Operation在同一invocation/native上下文内处理step retry、由Session双向execute流传递的Continue/Stop、root window、Payload、Finish和domain cleanup，并返回现有OperationOutcome/product facts。UI关闭不释放run lease；危险entry后失联只产生保守UNKNOWN，不恢复Session或从日志补事实。
 
 43284路径：当前build-time `.incbin` KO仍嵌在native，不由Host冻结为外部`ArtifactRef`。仅另行批准未来外部KO迁移时，才在Load Configuration由Provider产出受管Artifact、Host校验type/digest并提交ArtifactRef供Q使用；不要求KO变成`ByteArray`或`ConfigurationDocument`，也不让43499的AUTO、warning或Provider流程强加到43284。实际43284 Payload/Finish和设备结果仍按其真实caller及后继H6/真机门验证。
 
@@ -434,6 +436,6 @@ admission要求catalog class属于声明module，entry id在该catalog内唯一�
 
 ### 后继H6批
 
-Host H6 exact mapping已定义AttackDefinition职责、完整Q、AttackExecutionFacts、两层retry、Running decision、AttackRun/Session状态与Android owner/cutoff缺口。仍待独立critic和用户批准；随后才可实施SDK/Host/Android carrier并进入AVD和真机门禁。日志service合同由logging-runtime唯一维护；Desktop carrier仍是后继TODO。现有上层批准不等于本exact mapping或production source获批。
+Host H6 exact mapping定义AttackDefinition职责、完整Q、每Session双向execute、两层retry、Running decision、AttackRun/Session状态与Android owner/cutoff缺口。仍待独立critic和用户批准；随后才可实施SDK/Host/Android carrier并进入AVD和真机门禁。日志service合同由logging-runtime唯一维护；Desktop carrier仍是后继TODO。现有上层批准不等于本exact mapping或production source获批。
 
 原SDK-R1设计已有用户认可；本次source factory/session、source manifest及storage/ingest合同修订须先经非作者critic及用户认可，才恢复受影响的SDK-R1 source实施。H6 source、AIDL cutover、Diagnose v2、AVD和真机继续`NOT_RUN`。

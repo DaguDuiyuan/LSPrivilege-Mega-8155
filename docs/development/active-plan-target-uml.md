@@ -30,9 +30,9 @@ flowchart LR
   Q --> FREEZE[One generated collector<br/>frozen files + exact closure]
   FREEZE --> RUN[Host-owned AttackRun]
   RUN -->|0..n sequential; max 1 active| SESSION[RunHost bounded Session<br/>Starting → Running → Cleaning → Finished]
-  SESSION --> WORKER["Worker binder hydrates Q, then same Operation"]
+  SESSION --> WORKER["execute(request, hostCommands): Flow<WorkerEvent><br/>binder hydrates Q, then method(Q)"]
   WORKER --> NATIVE[Plugin Kotlin/JNA/native]
-  WORKER --> OUT[OperationOutcome of AttackExecutionFacts]
+  WORKER --> OUT[existing OperationOutcome / product facts]
   SESSION --> HISTORY[Selected attempt and full history<br/>root / Payload / Finish / decision / cleanup / carrier facts]
   OUT --> HISTORY
   RUN --> FINALIZE[Decide no successor]
@@ -120,13 +120,13 @@ sequenceDiagram
   Host->>Store: ingest Payload/Finish file URIs as managed ArtifactRefs
   Host->>Host: assembler builds one complete Q and generated collector validates every ref
   Host->>Host: create AttackRun and freeze Q, files and closure
-  Host->>Worker: create bounded Session and deliver frozen Q/resources
-  Worker->>Worker: decode refs, hydrate Q, invoke same Operation
+  Host->>Worker: execute(request, hostCommands): Flow<WorkerEvent> with frozen Q/resources
+  Worker->>Worker: decode refs, hydrate Q, invoke same method(Q)
   opt inner step/race decision while Running
-    Worker-->>Host: typed decision request
-    Host-->>Worker: Continue or Stop without a new attempt
+    Worker-->>Host: WorkerEvent.DecisionRequest
+    Host-->>Worker: HostCommand.DecisionResponse on the same Session call
   end
-  Worker-->>Host: OperationOutcome of AttackExecutionFacts
+  Worker-->>Host: existing OperationOutcome / minimum Session result or terminal event
   Host->>Host: enter Cleaning then stop new work and attempt domain cleanup at most once
   Host->>Carrier: stop logging then confirm worker access cutoff or retain Session in Cleaning
   Host->>Host: seal this Session's attempt/resource facts as Finished
@@ -195,10 +195,10 @@ sequenceDiagram
   LogRpc-->>Host: quick LogRecord and ordered BarrierRequest
   Host->>LogRpc: BarrierResult after all sink ack/fail
   opt inner decision while Session stays Running
-    Worker-->>Host: typed decision request
-    Host-->>Worker: Continue or Stop
+    Worker-->>Session: WorkerEvent.DecisionRequest
+    Session-->>Worker: HostCommand.DecisionResponse on the same execute call
   end
-  Worker-->>Session: OperationOutcome of AttackExecutionFacts / loss
+  Worker-->>Session: existing OperationOutcome / minimum Session result or terminal event / loss
   Session->>Session: enter Cleaning and reject new dangerous work
   Session->>Worker: attempt domain cleanup through one gate
   Session->>LogRpc: stop producers and settle applicable barrier

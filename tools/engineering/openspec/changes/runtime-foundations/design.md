@@ -638,7 +638,7 @@ JNA 与 process carrier 是两种 native 形态，不是新旧两条产品路径
 7. `P-BACKEND-X-002/决策02` 虽曾获认可，但其filtered Custom、通用`ComponentContext`、Diagnose自用service registry及批次01 exact design在production前被新需求取代；旧240行ledger只留历史；
 8. `P-BACKEND-X-002/决策03–05`的历史审查、证据与未批准沿革保留，但现行架构语义由决策06取代；
 9. `P-BACKEND-X-002/决策06`的IntelliJ-style Plugin/Content Module/Dependency/Extension/Service/Persistent State、可信安装、公开Operation与插件自持native基础继续有效；
-10. 2026-12-05现行业务模型由普通Tool/Source/Repository/AttackDefinition贡献组成；Tool无UI，Provider UI进入Host source flow。攻击root的完整Q包含Payload/Finish，Operation内部执行并通过窄typed Continue/Stop control处理同invocation decision；不恢复Consumer full page或通用RunTransport。H3–H5已实现源码是迁移基线；完整取代审计见`plugin-architecture`§12.1；
+10. 2026-12-05现行业务模型由普通Tool/Source/Repository/AttackDefinition贡献组成；Tool无UI，Provider UI进入Host source flow。攻击root的完整Q包含Payload/Finish，Operation仍为单参数method(Q)；Host每Session以execute(request, hostCommands): Flow<WorkerEvent>承载Started/必要Progress/DecisionRequest与最小结果/terminal，Cancel/DecisionResponse沿同一调用返回，kRPC提供关联与取消。不恢复Consumer full page、snapshot/restart恢复或通用RunTransport。H3–H5已实现源码是迁移基线；完整取代审计见`plugin-architecture`§12.1；
 11. 先原子迁移SDK/configuration/UI/run caller，再重设计H6 Android carrier与Diagnose cutover；日志目标先选择成熟库而不继续扩建LogHub。之后依据真实纵向证据迁移43499 Consumer/provider Middleware/extractor Tool、KO/43284、98260和Custom Consumer。真实process-kill、DataStore Android runtime、automatic-export真实设备/最终验收按原判据继续。
 
 前序普通/AVD证据继续作为历史回归基线，但 BackendPackage cutover 后必须在最终树重跑对应 current gate；未重跑项保持 `NOT_RUN`，不因历史 PASS 自动继承。真实攻击 backend 继续断开。

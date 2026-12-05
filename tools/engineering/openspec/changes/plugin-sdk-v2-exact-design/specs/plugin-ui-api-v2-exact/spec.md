@@ -144,14 +144,14 @@ Host SHALL transfer exact PluginSet generation and cleanup ownership to an indep
 - **WHEN** the Host page closes after a run is accepted
 - **THEN** the run modal and physical run lease remain owned by the run coordinator until access cutoff and attempt disposition are confirmed; Session Finished does not itself publish AttackRun product terminal.
 
-### Requirement: Current UI API does not predeclare H6
+### Requirement: Plugin UI does not own H6 control
 
-AttackDefinition UI contributions and Provider source sessions SHALL own only their Compose presentation state. The SDK batch SHALL not invent pending-decision or Transport controllers before H6 exact design defines their consumers and lifecycle.
+AttackDefinition UI contributions and Provider source sessions SHALL own only their Compose presentation state. H6 exact design places pending decision and overall-rerun ownership in the application-scoped AttackRun coordinator; Plugin UI SHALL NOT receive a generic Transport, arbitrary worker RPC or Session controller.
 
-#### Scenario: SDK replacement precedes H6
+#### Scenario: AttackDefinition UI is composed
 
-- **WHEN** the options and source UI contexts are compiled
-- **THEN** neither contains a placeholder cross-process control API.
+- **WHEN** the plugin renders fields or domain status
+- **THEN** it cannot directly suspend, resume, retry or terminate the worker
 
 ### Requirement: Session facts and AttackRun product terminal are separate
 
@@ -161,6 +161,15 @@ Session Finished SHALL seal only that attempt's root/Payload/Finish/cleanup/carr
 
 - **WHEN** a Session reaches Finished while AttackRun may create a successor
 - **THEN** the Session facts remain in history and no product terminal is published yet
+
+### Requirement: RunPage projects coordinator-owned decision state
+
+The application-scoped AttackRun coordinator SHALL own inner Running decisions and outer overall-rerun decisions as separate states. RunPage SHALL render the Host dialog shell and return the selected action; Composition SHALL NOT own worker suspension. Inner decisions expose only Continue or Stop and default to Stop on dismiss, unavailable UI, deadline, cancel or Host loss. Outer Continue creates a successor only after Session Finished; post-terminal Run again creates a new AttackRun.
+
+#### Scenario: Inner decision is pending while RunPage detaches
+
+- **WHEN** the page can no longer render the request
+- **THEN** the coordinator retains ownership and resolves Stop by the conservative policy without turning it into an outer retry
 
 ### Requirement: Session lease release requires confirmed carrier cutoff
 

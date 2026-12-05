@@ -81,3 +81,21 @@ Existing H4 storage/catalog implementation MAY be reused behind the new primitiv
 
 - **WHEN** production wiring begins
 - **THEN** it waits for the repository exact contract and atomically migrates every caller without a second authority
+
+### Requirement: Run admission assembles and freezes one complete Q
+
+Before Run, Host SHALL finish Provider/repository/Artifact publication and ingest file-bearing Payload/Finish selections as ArtifactRefs. It SHALL call the AttackDefinition assembler once, then generated validation/collection once. AttackRun creation SHALL commit only after Q refs, exact bytes, closure, locale and domain owners are retained; any failure creates no AttackRun.
+
+#### Scenario: Finish script ingest fails
+
+- **WHEN** Host cannot atomically publish the selected Finish script as an Artifact
+- **THEN** Q assembly/run admission fails and no worker, Session or partial AttackRun is created
+
+### Requirement: Successor attempts reuse the frozen Q owner
+
+A successor in the same AttackRun SHALL reuse the exact encoded Q and retained owners from AttackRun admission. Host SHALL NOT re-read current UI, catalog, Payload or Finish state. A terminal AttackRun, any Q change, a new boot trigger or a new external schedule SHALL assemble and freeze a new Q in a new AttackRun.
+
+#### Scenario: User edits Payload after attempt one
+
+- **WHEN** the user requests execution with the changed Payload
+- **THEN** Host creates a new AttackRun; it does not mutate the old AttackRun or use the edit for its successor

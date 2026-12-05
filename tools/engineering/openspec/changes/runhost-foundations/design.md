@@ -1,6 +1,6 @@
 # RunHost owner、controller与entry基线
 
-> **2026-11-28后继边界**：本文件中已落地的App UID/Shizuku bind/prepare/start/cancel/close/destroy/death、PFD和突然死亡保守语义继续作为carrier基线；围绕static `BackendDefinition/Flow`、旧profile/request/RunReport、日志callback和“primary调用即产品结果”的业务wire不再指导新H6。未来由Consumer request、configuration/artifact文件snapshot、Host Payload/Finish、RunTransport和RunAttempt原子替换，尚未批准production source。
+> **2026-12-05后继边界**：本文件中已落地的App UID/Shizuku bind/prepare/start/cancel/close/destroy/death、PFD和突然死亡保守语义继续作为carrier基线；围绕static`BackendDefinition/Flow`、旧profile/request/RunReport、日志callback、snapshot/reconcile和“primary调用即产品结果”的业务wire不再指导新H6。现行目标由Host-owned AttackRun、包含Payload/Finish的完整Q、bounded Session与窄typed Continue/Stop control原子替换；不恢复Consumer、通用RunTransport或重启恢复。当前App UID callback death直接kill不能证明cleanup一定尝试，Shizuku缺等价Host-death owner/absence proof；两者须按[Host H6 exact mapping](../host-v2-integration-exact-design/design.md#host-h6-exact-slice)改造/验证，Shizuku与攻击carrier保持NOT_RUN。
 
 ## Context and scope
 

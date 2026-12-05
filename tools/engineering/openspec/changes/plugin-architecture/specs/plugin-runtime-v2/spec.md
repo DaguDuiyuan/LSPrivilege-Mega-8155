@@ -27,14 +27,19 @@ Host SHALL register generated `ghostlock.operationSurface` descriptors/dispatche
 - **WHEN** a dependent plugin calls the typed interface and Custom calls the matching OperationRef
 - **THEN** both reach the same scoped service implementation and declared result semantics
 
-### Requirement: AttackRun freezes complete product input
+### Requirement: Q is the complete product execution input
 
-Host SHALL freeze the root Operation's one typed request `Q` and its generated collector refs, authoritative configuration/artifact file snapshots, Host Payload/Finish, exact plugin/module closure, loader order, file digests, locale and execution domain. Install/update/disable SHALL affect a later PluginSet, not mutate an active AttackRun or Session.
+Host SHALL assemble one typed Q from plugin options, source-slot refs, PayloadDefinition and FinishDefinition. The generated binder SHALL encode Q and collect every Configuration/Artifact ref. AttackRun SHALL freeze Q, ref snapshots, exact closure, digests, locale and domain. Host SHALL NOT keep Payload/Finish in a product envelope, hidden service or parallel list.
 
 #### Scenario: Plugin updates during attack
 
 - **WHEN** a newer version becomes selected
 - **THEN** the active AttackRun retains its exact old closure and immutable inputs
+
+#### Scenario: Payload script originates from a picker URI
+
+- **WHEN** Host prepares a file-bearing Payload item
+- **THEN** it ingests the file into managed Artifact storage before Q assembly, and Q carries the resulting ArtifactRef rather than a live URI
 
 ### Requirement: AttackRun alone publishes the product terminal
 
@@ -59,6 +64,29 @@ An attack root Operation SHALL remain public to ordinary callers; a direct call 
 
 - **WHEN** access cutoff, cleanup safety or another required resource fact remains unknown
 - **THEN** AttackRun SHALL NOT create a successor or publish final success
+
+### Requirement: Inner and outer retries are separate
+
+Step/race retry and a user Continue/Stop decision SHALL remain inside one root Operation invocation, attempt and Running Session. Overall Operation rerun SHALL occur only after the previous Session reaches Finished and SHALL create a successor attempt/worker/Session that reuses the AttackRun's frozen complete Q. The two layers SHALL NOT share a counter, state, decision token, deadline or terminal.
+
+#### Scenario: Worker requests a race decision
+
+- **WHEN** the root Operation still holds native context and asks whether to continue
+- **THEN** the application-scoped AttackRun coordinator returns Continue or Stop while that Session remains Running; no successor attempt is created
+
+#### Scenario: A boot attack reruns the complete Operation
+
+- **WHEN** one boot-triggered attempt reaches Finished and overall policy permits a successor
+- **THEN** the successor remains in that boot AttackRun and reuses its Q; a later boot event creates a new AttackRun and freezes a new Q
+
+### Requirement: Attack execution facts are typed and cohort-local
+
+An AttackDefinition root SHALL return `OperationOutcome<AttackExecutionFacts>`. Complete facts SHALL contain root/core terminal, Payload item results, Finish item results, inner decision results and domain cleanup result from that invocation. Session SHALL append carrier, resource and logging-cutoff facts. Logs, progress and UI text SHALL NOT fill a missing fact.
+
+#### Scenario: Operation returns complete business-failure facts
+
+- **WHEN** core completes but one required Payload item fails
+- **THEN** the Operation may return Completed facts describing that failure, while AttackRun refuses product SUCCESS
 
 ### Requirement: Product success is bound to one complete attempt cohort
 

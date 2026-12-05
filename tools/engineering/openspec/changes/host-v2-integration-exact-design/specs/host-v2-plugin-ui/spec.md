@@ -53,3 +53,12 @@ The implemented H3 KMP shell, session owner, PluginContext and i18n mechanisms S
 
 - **WHEN** production integration is requested
 - **THEN** it waits for approved AttackRun/Session UI mapping; no universal Consumer-owned full run page is required or permitted
+
+### Requirement: RunPage separates inner decision, outer successor and new run
+
+RunPage SHALL project coordinator-owned states rather than own retry lifecycle. An inner pending decision is shown while the same Session remains Running and returns only Continue or Stop. An outer overall decision is shown only after Session Finished and before AttackRun terminal; Continue creates a successor with frozen Q. A post-terminal Run again action creates a new AttackRun and reassembles Q. These states SHALL NOT share tokens, counters, deadlines or terminal semantics.
+
+#### Scenario: Inner decision dialog is dismissed
+
+- **WHEN** the user dismisses the dialog or UI becomes unavailable
+- **THEN** the coordinator resolves Stop and cleanup for the current invocation; it does not create a successor

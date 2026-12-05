@@ -142,3 +142,21 @@ Until the AttackRun/Session exact mapping and each applicable carrier owner/cuto
 
 - **WHEN** production cutover readiness is evaluated
 - **THEN** v1 stays authoritative and the v2 Diagnose path remains non-production
+
+### Requirement: Runtime invokes one complete Q and returns typed attack facts
+
+The H5 materializer, RunResources, OperationRegistry and generated dispatcher SHALL invoke the selected ordinary root with the AttackRun's frozen complete Q. The runtime SHALL NOT inject Payload/Finish through a service or execute them after Operation return. An AttackDefinition root SHALL return `OperationOutcome<AttackExecutionFacts>`; Session SHALL append carrier/resource/logging facts without converting the Operation outcome directly into product success.
+
+#### Scenario: Worker hydrates an attack request
+
+- **WHEN** all Q refs match their frozen owner/type/revision/digest
+- **THEN** the binder hydrates Q once, the same dispatcher enters the root once, and no parallel Payload/Finish input exists
+
+### Requirement: Android carrier death follows bounded Session cleanup
+
+App UID and Shizuku workers SHALL treat Host callback death as Stop, attempt domain cleanup through the same at-most-once gate, stop logging, self-terminate and expose process death as cutoff. Current direct App UID kill and Shizuku's missing callback-death cleanup remain migration gaps. Shizuku SHALL remain NOT_RUN until a real owner/absence proof is verified; Desktop remains a separate TODO.
+
+#### Scenario: App UID Host callback dies
+
+- **WHEN** the worker still holds an active root invocation
+- **THEN** it does not accept Continue, attempts cleanup, ends the process and lets a surviving Host observe Binder death; restart does not recover the Session

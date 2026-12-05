@@ -91,6 +91,51 @@ The implemented H5 primary-operation runtime SHALL remain a migration asset, but
 - **WHEN** Session Finished seals a retryable business failure and AttackRun has not decided whether to continue
 - **THEN** no product terminal exists yet; if a successor succeeds, the earlier attempt remains in history
 
+### Requirement: AttackDefinition maps one complete Q to one ordinary Operation
+
+`AttackDefinition` SHALL contain exact identity, one public root OperationRef, one typed AttackRequestAssembler<Q> and composable domain UI. The assembler SHALL combine completed slot refs, options, PayloadDefinition and FinishDefinition into the root's exact Q. Q SHALL implement AttackRequest. Generated slots remain authoritative; no duplicate root API is allowed.
+
+#### Scenario: Host assembles a 43499 attack request
+
+- **WHEN** profile, plugin options, Payload and Finish are valid
+- **THEN** the assembler returns the 43499 Operation's exact Q and admission verifies it against the generated binder and root success type
+
+### Requirement: Payload and Finish use the shared Operation DTO contract
+
+The immutable `PayloadDefinition`, `FinishDefinition` and their item/enumeration contracts SHALL be public SDK Operation DTOs consumed directly by Host state and plugin Q. Host SHALL remove parallel Android-domain definitions. File-bearing items SHALL carry managed ArtifactRef values; picker URIs SHALL be transient import inputs only. Generated Q ref collection SHALL be the sole run file-reference authority.
+
+#### Scenario: Payload contains a user script
+
+- **WHEN** the editor accepts a document URI
+- **THEN** Host ingests it into Artifact storage before run admission and places only the ArtifactRef in PayloadDefinition inside Q
+
+### Requirement: Attack roots return typed execution facts
+
+An AttackDefinition root SHALL return `OperationOutcome<AttackExecutionFacts>`. Complete facts SHALL contain root/core terminal and effect, per-item Payload and Finish results, inner decision results and domain-cleanup attempt/result. Business failure SHALL be represented in these facts; Failed, Cancelled or Unknown OperationOutcome means a complete fact set was not produced. Host SHALL append carrier/resource/logging facts outside the Operation result and SHALL be the only product projector.
+
+#### Scenario: Required Payload fails after core entry
+
+- **WHEN** the Operation survives to report a complete fact set
+- **THEN** it returns Completed AttackExecutionFacts containing the Payload failure, and Host does not project product SUCCESS
+
+### Requirement: OperationControl is explicit infrastructure metadata
+
+KSP SHALL retain one encoded business request Q and MAY provide one explicit generated OperationControl. Control SHALL expose only invocation/decision association and Continue-or-Stop request; it SHALL carry no business input, arbitrary route or Host object and SHALL not be a hidden service. Generic calls use the same dispatcher; without a live Host decision owner, control returns Stop.
+
+#### Scenario: Custom calls an attack root that asks for a decision
+
+- **WHEN** no Host AttackRun owns interactive decision state
+- **THEN** the same Operation receives Stop from its infrastructure control and returns only its OperationOutcome
+
+### Requirement: Inner decision and outer rerun never share state
+
+An inner step/race decision SHALL remain in the current invocation, attempt and Running Session. An outer overall rerun SHALL create a successor only after the previous Session Finished and SHALL reuse the AttackRun's frozen complete Q. Old AttackRun terminal, any Q change, a new boot auto trigger or a new external schedule SHALL create a new AttackRun and refreeze Q. The two retry layers SHALL NOT share counter, state, token, deadline or terminal.
+
+#### Scenario: User continues an inner race retry
+
+- **WHEN** Host returns Continue to a pending OperationControl request
+- **THEN** execution resumes inside the same native invocation without creating another attempt
+
 ### Requirement: Carrier access cutoff gates successor and resource release
 
 Every platform carrier SHALL have a still-living owner that can let its worker terminate naturally or authoritatively terminate it and observe death. If Host becomes unreachable, the worker SHALL self-terminate or an external live owner SHALL terminate it; old Sessions SHALL NOT reconnect or resume. Until cutoff is confirmed, Session SHALL remain Cleaning, retain resources/file/PluginSet leases and slot isolation, and SHALL NOT be Finished or release resources.
@@ -150,9 +195,9 @@ KSP SHALL generate a source-side OperationClient for every Operation in addition
 - **WHEN** the encoded success value names another plugin or module owner
 - **THEN** the generated client refuses it before repository create or update
 
-### Requirement: Root Operation has one request authority and generated hydration
+### Requirement: Root Operation has one complete request authority and generated hydration
 
-KSP SHALL continue to require exactly one request parameter and emit `method(request)` after a generated binder hydrates typed Documents from frozen refs in the worker. The existing `EncodedOperationRequest` collector SHALL be the sole ref list. `Q` SHALL carry options and configuration/artifact refs; worker hydration SHALL validate owner/type/revision/digest and reject before service/native construction.
+KSP SHALL encode exactly one business request Q and invoke the same Operation after binder hydration. EncodedOperationRequest SHALL remain the sole ref list. Q SHALL carry options, configuration/artifact refs, PayloadDefinition and FinishDefinition. Hydration SHALL validate owner/type/revision/digest before service/native construction. OperationControl is infrastructure, not a second input.
 
 #### Scenario: 43284 uses its current embedded KO
 

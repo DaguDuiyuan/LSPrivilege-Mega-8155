@@ -2,7 +2,7 @@
 
 ### Requirement: Custom is an ordinary Operation caller
 
-Custom SHALL consume Lua, JavaScript or WebUI input and invoke only formally published operations through the current OperationRegistry. A direct call to an attack root SHALL return only OperationOutcome and SHALL NOT create AttackRun, consume Payload/Finish or publish product terminal. Multiple Custom plugins MAY exist as independently installed trusted plugins; Host SHALL not choose an ambiguous default by installation order.
+Custom SHALL invoke only published Operations through OperationRegistry. An attack-root call SHALL provide its complete Q and MAY use empty Payload/Finish only when Q permits. It SHALL return only OperationOutcome, create no AttackRun/product terminal, and require no per-call permission for a trusted plugin. Host SHALL explicitly select among multiple Custom plugins.
 
 #### Scenario: More than one Custom plugin is installed
 

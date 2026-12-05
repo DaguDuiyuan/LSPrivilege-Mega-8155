@@ -4,7 +4,7 @@
 
 完整迁入的有效设计/范围与验收正文；不是新增实施批。原批准/历史结果按原Beads记录，工具工件齐备不代表实现或门禁通过。
 
-> **2026-12-05 AttackRun适用边界**：本文件的Payload fail-fast、Finish severity/best-effort、root-script单一writer、typed事实与产品成功判据继续有效，但只由Host-owned `AttackRun`消费；它们不是每个普通`Operation`的通用参数。暂称`AttackDefinition`只引用普通root Operation，Custom直调只得`OperationOutcome`。Host以Operation、Payload、Finish、cleanup与carrier事实合成产品terminal；RunHost仅承载`Starting → Running → Cleaning → Finished`的有界Session。本文后段的`BackendDefinition`、固定Flow、旧RunAttempt/snapshot/reboot恢复与具体旧class仅为当前/历史实现事实，不得取代[Host v2现行目标](../host-v2-integration-exact-design/design.md#host-h6-exact-slice)。设备或应用重启不恢复旧Session；日志与progress不补造产品事实。
+> **2026-12-05 AttackRun适用边界**：本文件的Payload fail-fast、Finish severity/best-effort、root-script单一writer、typed事实与产品成功判据继续有效。后继exact mapping规定`AttackDefinition` root的完整唯一业务输入Q直接包含插件参数、Configuration/Artifact refs、PayloadDefinition与FinishDefinition；Operation内部在真实root window编排core、内层retry/decision、Payload、Finish与domain cleanup。Host只组装/冻结Q、拥有AttackRun/Session安全收束与产品projector；Custom提供同一完整Q并只得OperationOutcome。RunHost承载`Starting → Running → Cleaning → Finished`有界Session，外层overall rerun仅在Finished后建successor。本文后段`BackendDefinition`、固定Flow、Host ProductRunPreparer、旧RunAttempt/snapshot/reboot恢复与具体旧class仅为当前/历史实现事实，不得取代[Host v2现行目标](../host-v2-integration-exact-design/design.md#host-h6-exact-slice)。设备或应用重启不恢复旧Session；日志与progress不补造产品事实。
 
 来源：`043fdf6a:tools/engineering/.beads/issues.jsonl`；保留语义代号和原锚点。本文中的历史进度/门结果文字仅是其具名输入的沿革，当前状态从proposal列出的Beads读取。旧机制由正文已注明的后继差异取代；基线不重新授权实施。
 
@@ -638,7 +638,7 @@ JNA 与 process carrier 是两种 native 形态，不是新旧两条产品路径
 7. `P-BACKEND-X-002/决策02` 虽曾获认可，但其filtered Custom、通用`ComponentContext`、Diagnose自用service registry及批次01 exact design在production前被新需求取代；旧240行ledger只留历史；
 8. `P-BACKEND-X-002/决策03–05`的历史审查、证据与未批准沿革保留，但现行架构语义由决策06取代；
 9. `P-BACKEND-X-002/决策06`的IntelliJ-style Plugin/Content Module/Dependency/Extension/Service/Persistent State、可信安装、公开Operation与插件自持native基础继续有效；
-10. 2026-11-28用户纠正后的现行业务角色是Tool/Middleware/Consumer；configuration type owner注入repository/file语义，Tool无UI，Consumer嵌入Middleware UI，攻击Consumer继续执行本change定义的Host Payload/Finish，并使用轻量RunTransport处理取消/终止/用户决策。H3–H5已实现源码是迁移基线，旧H6 exact design撤回；完整取代审计见`plugin-architecture`§12.1；
+10. 2026-12-05现行业务模型由普通Tool/Source/Repository/AttackDefinition贡献组成；Tool无UI，Provider UI进入Host source flow。攻击root的完整Q包含Payload/Finish，Operation内部执行并通过窄typed Continue/Stop control处理同invocation decision；不恢复Consumer full page或通用RunTransport。H3–H5已实现源码是迁移基线；完整取代审计见`plugin-architecture`§12.1；
 11. 先原子迁移SDK/configuration/UI/run caller，再重设计H6 Android carrier与Diagnose cutover；日志目标先选择成熟库而不继续扩建LogHub。之后依据真实纵向证据迁移43499 Consumer/provider Middleware/extractor Tool、KO/43284、98260和Custom Consumer。真实process-kill、DataStore Android runtime、automatic-export真实设备/最终验收按原判据继续。
 
 前序普通/AVD证据继续作为历史回归基线，但 BackendPackage cutover 后必须在最终树重跑对应 current gate；未重跑项保持 `NOT_RUN`，不因历史 PASS 自动继承。真实攻击 backend 继续断开。

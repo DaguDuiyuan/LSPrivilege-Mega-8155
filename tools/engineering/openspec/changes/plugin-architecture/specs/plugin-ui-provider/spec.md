@@ -53,3 +53,12 @@ Host UI SHALL show Session Finished as the end of that attempt's resource/termin
 
 - **WHEN** an attempt reaches Finished and retry policy permits a successor
 - **THEN** its history remains visible/retained, and no AttackRun product terminal is published yet
+
+### Requirement: Host owns the narrow running decision UI
+
+The application-scoped AttackRun coordinator SHALL own each pending inner decision while the same Operation invocation and Session remain Running. RunPage SHALL only render the typed request and return Continue or Stop. Dismiss, unavailable UI, deadline, cancel or Host loss SHALL resolve conservatively to Stop and cleanup. This control SHALL NOT expose arbitrary plugin UI RPC, generic routes, snapshots or logging transport.
+
+#### Scenario: User leaves RunPage during a pending decision
+
+- **WHEN** no interactive UI can return Continue before the decision deadline
+- **THEN** the coordinator resolves Stop; Composition lifetime does not own or leak the worker wait

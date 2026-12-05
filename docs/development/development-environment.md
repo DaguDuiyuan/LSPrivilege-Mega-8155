@@ -255,28 +255,30 @@ IDE需要使用与激活脚本一致的 JDK 和 `GRADLE_USER_HOME`。安装器�
 
 ### 开发工具及版本来源
 
+要看本次 checkout 实际要求的 JDK、Android platform、Build Tools 和 NDK，运行 `bash tools/engineering/install/install.sh --plan --profile android`。它只读构建声明，不安装工具；app 与插件的 NDK 声明不一致会报错。
+
 | 命令 / 组件 | 提供者、版本唯一来源 | 实际用途 / 定位 |
 |---|---|---|
-| `node`、`npm`、`npx` | Node官方发行版；[package](../../tools/engineering/package.json)直接声明≥22.20；[lockfile](../../tools/engineering/package-lock.json)部分依赖要求`^22.22.2 || ^24.15.0 || >=26` | 安装器选Node24最新LTS patch；不能只满足直接声明便认定整个工具树可用；不用裸npx临时拉最新版 |
+| `node`、`npm`、`npx` | Node官方发行版；[package](../../tools/engineering/package.json)的 `engines` 与[锁定依赖](../../tools/engineering/package-lock.json)的版本约束 | 安装器选Node24最新LTS patch；不能只满足直接声明便认定整个工具树可用；不用裸npx临时拉最新版 |
 | `npm --prefix tools/engineering ci` | npm，消费同目录lockfile | 固定工程CLI安装；npm script实际cwd为`tools/engineering` |
-| `npm … run --silent bd -- <子命令>` | `@beads/bd` **1.3.4**，同一package/lockfile | npm脚本加`--sandbox`；`list/show/ready/bootstrap/update/dep/export`都是bd子命令，不需额外Dolt服务 |
-| `npm … run --silent openspec -- <子命令>` | `@fission-ai/openspec` **2.1.1**，同一package/lockfile | `list/new/status/instructions/validate/archive`为OpenSpec子命令；按skill使用，不将工具ready当批准 |
-| `tools/engineering/node_modules/.bin/markdownlint-cli2` | npm `markdownlint-cli2` **0.23.3** | 只lint指定Markdown文件；直接从仓库根调用以保持配置/路径基准 |
-| `java`、`javac`、`jar`、`jarsigner`、`keytool` | JDK；daemon **25**：[criteria](../../gradle/gradle-daemon-jvm.properties)；编译 **21**：[androidApp](../../androidApp/build.gradle.kts)、[plugin API](../../plugin-devel/api/build.gradle.kts) | launcher/daemon与编译toolchain职责不同；签名命令仅在获准签名时用，普通构建不生成团队密钥 |
-| `./gradlew` / `gradlew.bat` | 仓库Wrapper：[properties](../../gradle/wrapper/gradle-wrapper.properties)，Gradle **9.8.1** | 不安装全局Gradle；`.bat`只是Windows launcher，不代表本项目全部task已原生适配Windows |
-| AGP **9.1.0**、Kotlin **2.4.20** | [根build.gradle.kts](../../build.gradle.kts)；Gradle从插件仓库下载 | 没有“先全局安装AGP/kotlinc”的步骤 |
+| `npm … run --silent bd -- <子命令>` | `@beads/bd`，同一package/lockfile | npm脚本加`--sandbox`；`list/show/ready/bootstrap/update/dep/export`都是bd子命令，不需额外Dolt服务 |
+| `npm … run --silent openspec -- <子命令>` | `@fission-ai/openspec`，同一package/lockfile | `list/new/status/instructions/validate/archive`为OpenSpec子命令；按skill使用，不将工具ready当批准 |
+| `tools/engineering/node_modules/.bin/markdownlint-cli2` | 同一 lockfile 的 `markdownlint-cli2` | 只lint指定Markdown文件；直接从仓库根调用以保持配置/路径基准 |
+| `java`、`javac`、`jar`、`jarsigner`、`keytool` | JDK；daemon：[criteria](../../gradle/gradle-daemon-jvm.properties)；编译：[androidApp](../../androidApp/build.gradle.kts)、[plugin API](../../plugin-devel/api/build.gradle.kts) | launcher/daemon与编译toolchain职责不同；签名命令仅在获准签名时用，普通构建不生成团队密钥 |
+| `./gradlew` / `gradlew.bat` | 仓库Wrapper：[properties](../../gradle/wrapper/gradle-wrapper.properties) | 不安装全局Gradle；`.bat`只是Windows launcher，不代表本项目全部task已原生适配Windows |
+| AGP、Kotlin | [根build.gradle.kts](../../build.gradle.kts)；Gradle从插件仓库下载 | 没有“先全局安装AGP/kotlinc”的步骤 |
 | `sdkmanager`、`avdmanager` | Google Android SDK Command-Line Tools | `$ANDROID_HOME/cmdline-tools/latest/bin/`；Windows原生为.bat；CLI自身未被项目pin |
 | `adb`、`fastboot` | SDK `platform-tools`包 | `$ANDROID_HOME/platform-tools/`；不是cmdline-tools提供；设备操作必须指定目标serial |
 | `emulator` | SDK `emulator`包，镜像另装 | `$ANDROID_HOME/emulator/`；安装SDK不等于已有AVD/可用加速器 |
-| platform API **37 minor2** | [androidApp](../../androidApp/build.gradle.kts) `release(37){minorApiLevel=2}` | SDK包`platforms;android-37.2`；不以基础37替代 |
-| `d8`、`dexdump`、`aapt2`、`apksigner`、`zipalign` | SDK Build Tools **37.0.0**：[Diagnose producer](../../bundled-plugins/diagnose/build.gradle.kts) | `build-tools/37.0.0/`；producer按host选后缀；包存在不证明plugin边界过门 |
-| Android `clang/clang++`、`llvm-nm`、`llvm-objdump` | side-by-side NDK **30.0.16248370**，app/Diagnose `ndkVersion` | `ndk/<version>/toolchains/llvm/prebuilt/<host>/bin`；Android arm64-v8a交叉工具，不是host compiler |
+| Android platform | [androidApp](../../androidApp/build.gradle.kts) 的 `release` 与 `minorApiLevel` | 安装预览列出的完整 SDK 包，不用基础 API 代替 minor API |
+| `d8`、`dexdump`、`aapt2`、`apksigner`、`zipalign` | SDK Build Tools：[Diagnose producer](../../bundled-plugins/diagnose/build.gradle.kts) | `build-tools/<version>/`；producer按host选后缀；包存在不证明plugin边界过门 |
+| Android `clang/clang++`、`llvm-nm`、`llvm-objdump` | side-by-side NDK，app/Diagnose `ndkVersion` | `ndk/<version>/toolchains/llvm/prebuilt/<host>/bin`；Android arm64-v8a交叉工具，不是host compiler |
 | host `cc/c++`、`clang/clang++`或`gcc/g++` | macOS CLT / Linux开发包 | [host CMake](../../tools/tests/CMakeLists.txt)用C11/C++23和POSIX；MSVC不是等价替代 |
 | `cmake`、`ctest` | 系统CMake包；host最低 **3.22**，无精确pin | 前者配置/构建，后者运行测试；SDK CMake不自动进入host PATH |
 | `ninja`、`make`、`pkg-config` | Ninja、系统开发包、pkgconf/pkg-config | host generator使用Ninja；不是Gradle自身提供 |
 | `python3` | Python **≥3.9**；[Allure bridge](../../tools/allure_report.py)使用标准库 | Gradle直接调用python3；Windows `py`不自动等价；普通bridge无需pip包 |
 | `python3 tools/kotlin_architecture_d0.py …`、`python3 tools/tests/test_*.py` | 仓库检查器/测试文件 + Python解释器 | 检查器不是pip包；`--help`/指定现有测试按本批改动面选择 |
-| `allure` | npm `allure` **3.33.0**：[bridge VERSION](../../tools/allure_report.py) | 原Gradle门自动安装到`build/tooling/allure/node_modules/.bin/allure`；是Node版Allure3，不是Java版Allure2 |
+| `allure` | npm `allure`：[bridge VERSION](../../tools/allure_report.py) | 原Gradle门自动安装到`build/tooling/allure/node_modules/.bin/allure`；是Node版Allure3，不是Java版Allure2 |
 
 | CDA、作者自检、design-critic | 仓库[skills](../../tools/engineering/skills/)文本入口 | 无独立可执行命令，也不要求pip/npm再次安装 |
 

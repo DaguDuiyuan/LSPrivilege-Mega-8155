@@ -25,6 +25,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check offline development installer previews
+        run: python3 -B tools/tests/test_development_install.py
+
       - name: Set up JDK
         uses: actions/setup-java@v6
         with:

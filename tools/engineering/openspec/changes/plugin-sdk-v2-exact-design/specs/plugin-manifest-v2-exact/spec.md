@@ -7,7 +7,7 @@ Format 2 SHALL declare plugin identity/version/target/API plus complete main/con
 #### Scenario: Optional integration dependency is absent
 
 - **WHEN** an optional extractor module cannot resolve its plugin/version/target dependency
-- **THEN** its entire fragment is skipped without parsing or registering any of its classes, points, state, native files or resources, while main remains available.
+- **THEN** its entire fragment is skipped without parsing or registering any of its classes, points, state, native files or resources, while main remains available
 
 ### Requirement: Descriptor identifies every localized bundle exactly
 
@@ -16,7 +16,7 @@ Each i18n declaration SHALL contain namespace, canonical BCP-47 locale and one U
 #### Scenario: One namespace declares multiple locales
 
 - **WHEN** its declarations contain `und`, `en` and `zh-CN`
-- **THEN** each locale resolves to one declared file and a duplicate namespace+locale or missing `und` is rejected during admission.
+- **THEN** each locale resolves to one declared file and a duplicate namespace+locale or missing `und` is rejected during admission
 
 ### Requirement: Plugin dependency versions are directly comparable
 
@@ -25,55 +25,52 @@ Plugin dependencies SHALL use inclusive integer `minVersionCode`/optional `maxVe
 #### Scenario: Dependency sits on upper boundary
 
 - **WHEN** the installed dependency versionCode equals maxVersionCode
-- **THEN** it satisfies the range; maxVersionCode plus one does not.
+- **THEN** it satisfies the range; maxVersionCode plus one does not
 
 ### Requirement: Descriptor models extensions, services and state
 
-Extension points/extensions, scoped services and persistent state components SHALL be first-class declarations inside their owning module fragment. Host core Tool/Middleware/Consumer/configuration-repository/OperationSurface point beans SHALL use the exact public fields defined by SDK design; plugin-owned points SHALL publish their own bean/interface schema without creating a universal facet system.
+Extension points/extensions, scoped services and persistent state SHALL be declared in their owning module fragment. Plugin-owned points SHALL publish their own bean/interface schema without a universal facet system. Repository and Source retain their established contracts. Current `ghostlock.consumer` is an SDK-R1 implementation fact, not the final AttackDefinition mapping.
 
-#### Scenario: Consumer extension is declared
+#### Scenario: AttackDefinition contribution is mapped
 
-- **WHEN** Host parses `ghostlock.consumer`
-- **THEN** it validates the `inputAssemblerClass` as the sole Consumer input-assembler owner, options/modal factory, root Operation, listed surfaces and generated request binder; the extension-level `implementationClass` is rejected and no backend runtime-entry class is accepted.
+- **WHEN** the later Host exact mapping chooses its manifest/API representation
+- **THEN** it remains a normal plugin contribution, does not create BackendDefinition or a parallel registry/projection layer, and does not assert universal run-page or product-terminal ownership
 
-### Requirement: Business roles reuse extension topology
+### Requirement: Tool, Source and Operation use ordinary contribution topology
 
-Tool SHALL be expressed by formal Operation surfaces and optional extraction catalogs. Middleware SHALL contribute to a typed extension point declared and listed by its Consumer. Host SHALL NOT require global Tool or Middleware role beans. `ghostlock.consumer` and `ghostlock.configurationRepository` SHALL be the Host-discovered business beans.
-
-#### Scenario: Provider is installed without its shared type contract
-
-- **WHEN** its required shared output type contract module cannot resolve
-- **THEN** the Provider fragment is not admitted and cannot appear for an unrelated type/domain.
-
-`ghostlock.configurationSource` SHALL be an SDK/Host-owned extension point. Provider modules SHALL contribute sources to that point and depend on the shared output type contract; a Consumer SHALL NOT own the source point or depend on a Provider implementation. Each source SHALL declare exact output type or artifact kind, execution domains. Host SHALL admit and list only sources matching a generated request slot's output kind/type and domain in the fixed PluginSet, after verifying the source's dependency closure can resolve the type owner. Consumer beans SHALL contain no Provider enumeration or implementation identity. The former singular Consumer `configurationTypeId` field SHALL be rejected; source slots SHALL come from generated request metadata.
+Tool SHALL use formal Operation surfaces and optional extraction catalogs. `ghostlock.configurationSource` SHALL remain SDK/Host-owned; Provider modules SHALL contribute sources and depend on the shared output type contract. AttackDefinition SHALL NOT own or enumerate Source declarations.
 
 #### Scenario: Provider is matched through the Host source point
 
 - **WHEN** a Provider declares a source for `ProfileType` in `HOST` domain and depends on the shared `ProfileType` contract
-- **THEN** Host may admit it for a generated `ProfileType`/`HOST` slot without a Consumer-owned Provider point or Provider dependency
-- **AND** Host rejects it for an unrelated type, artifact kind or execution domain.
+- **THEN** Host may admit it for a generated `ProfileType`/`HOST` slot and rejects it for an unrelated type, artifact kind or execution domain
 
-#### Scenario: Consumer has multiple generated source slots
+### Requirement: Root request slots are generated, not duplicated in manifests
 
-- **WHEN** the root request declares required `profile: ConfigurationRef<ProfileType>` and optional `symbols: ArtifactRef?` with `artifactKind="symbols"` source slots
-- **THEN** KSP generates distinct slot descriptors keyed by their request field identities, exact output types/kinds and requiredness
-- **AND** Host offers each only compatible sources and supplies each completed ref under its own slot key to the single Consumer assembler and root request `Q`.
+KSP SHALL generate source-slot descriptors only from annotated configuration/artifact ref fields in the single root request DTO. `ConfigurationRef<T>` supplies its exact type from `T`; non-generic `ArtifactRef` SHALL supply its exact kind through a non-empty `artifactKind` annotation value. The descriptor SHALL contain slot id, exact type or kind, requiredness and root Operation domain; it SHALL NOT be separately authored.
 
-Every package-declared source SHALL use its single `implementationClass` as an `InteractiveConfigurationSourceFactory`; its session SHALL implement `InteractiveConfigurationSource` with Compose `Content()` and `produce()` over the same input state. Package manifests SHALL NOT declare `sourceKind` or `uiFactoryClass`. Admission SHALL check the factory interface, exact output class and module owner before listing, and the session interface when opened. Host existing/import entries are direct Host paths. Any future no-UI generated or Host-owned source SHALL derive from the actual Host/KSP path, not from a package assertion or an installation-provenance category.
+#### Scenario: Generated slot matches source selection
+
+- **WHEN** a root request declares a required ProfileType `ConfigurationRef` field and an optional non-generic `ArtifactRef?` field marked `artifactKind="symbols"`
+- **THEN** KSP emits separate typed slot descriptors, and Host admission verifies their field identity and type owner before matching sources
+
+### Requirement: Package sources have one interactive owner
+
+Every package-declared source SHALL use one `implementationClass` as an `InteractiveConfigurationSourceFactory`, whose session implements Compose `Content()` and `produce()` over the same input state. Package manifests SHALL NOT declare `sourceKind` or `uiFactoryClass`.
 
 #### Scenario: Plugin calls ordinary lookup for source UI
 
 - **WHEN** a source UI is selected
-- **THEN** Host opens one exact source session from `implementationClass`, renders that same session, and does not construct a global cached UI singleton or a second UI factory.
+- **THEN** Host opens one exact source session from `implementationClass`, renders that same session, and does not construct a global cached UI singleton or a second UI factory
 
 ### Requirement: Old business points are rejected atomically
 
-Replacement format 2 admission SHALL reject `ghostlock.backend`, `ghostlock.preparationTool`, old `ghostlock.extractor`, `ghostlock.customExecutor`, `ghostlock.configurationType`, `ghostlock.configurationImporter` and `ghostlock.configurationExporter`.
+Replacement format 2 admission SHALL reject `ghostlock.backend`, `ghostlock.preparationTool`, old `ghostlock.extractor`, `ghostlock.customExecutor`, `ghostlock.configurationType`, `ghostlock.configurationImporter`, `ghostlock.configurationExporter` and the superseded `ghostlock.consumer` business-bean contract. A later AttackDefinition mapping SHALL be defined as a normal contribution in its exact design.
 
 #### Scenario: A package mixes old and replacement points
 
 - **WHEN** one module still declares an old business point
-- **THEN** admission fails rather than exposing a dual API PluginSet.
+- **THEN** admission fails rather than exposing a dual API PluginSet
 
 ### Requirement: Generated operation fragments merge before admission
 
@@ -82,13 +79,4 @@ The plugin build SHALL merge KSP-generated operation descriptors, request guards
 #### Scenario: Author service and generated surface disagree
 
 - **WHEN** the descriptor declares a different interface or module owner
-- **THEN** packaging or PluginSet admission rejects the plugin before loading implementation code.
-
-### Requirement: Request-slot descriptors are generated from the root request
-
-KSP SHALL generate source-slot descriptors only from annotated configuration/artifact ref fields in the single root request DTO. `ConfigurationRef<T>` supplies its exact type from `T`; non-generic `ArtifactRef` SHALL supply its exact kind through a non-empty `artifactKind` annotation value. The descriptor SHALL contain slot id, exact type or kind, requiredness and root Operation domain; it SHALL NOT be separately authored.
-
-#### Scenario: Generated slot matches source selection
-
-- **WHEN** a root request declares a required ProfileType `ConfigurationRef` field and an optional non-generic `ArtifactRef?` field marked `artifactKind="symbols"`
-- **THEN** KSP emits separate typed slot descriptors, and Host admission verifies their field identity and type owner before matching sources.
+- **THEN** packaging or PluginSet admission rejects the plugin before loading implementation code

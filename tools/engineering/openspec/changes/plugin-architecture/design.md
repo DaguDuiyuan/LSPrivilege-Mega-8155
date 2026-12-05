@@ -13,11 +13,11 @@
 
 **2026-12-04 后继接口与取代关系**：用户要求Host内部使用kotlinx-rpc，日志作为首个真实消费者，并已授权面向日志需求实施该Host内部RPC（不扩展未来插件UI↔worker SDK工具）。当前实现采用每run/session独立的`RunHostLoggingRpc.connect(runId, generation, hostReplies): Flow<WorkerLogItem>`双向调用，由Session owner在归属producer启动前建立，并在Cleaning中统一结束；它与run control独立且不跨Session复用。普通日志和barrier共用同一worker→App Flow，Host replies只返回barrier结果。worker run外没有App产品logging RPC接收合同；bootstrap或未归属日志由平台诊断路径处理，不承诺进入App产品链。该合同取代本节旧目标中“通用TransportEndpoint/EVENT-REQUEST-RESPONSE、route/router/correlation、RunHost日志专用wire/sequence/cursor”以及将日志接入RunTransport的说法。Android采用对称AIDL one-way `KrpcTransport`。Desktop child worker作为官方Ktor WebSocket RPC server绑定loopback随机端口；Host作为client并owns child/client，一次性token在Ktor HTTP/WebSocket upgrade认证，bootstrap端口先于插件加载/日志启动回报，首个认证成功连接后拒绝其它连接；官方Ktor route/auth hook若无法在upgrade前强制认证则停止carrier，不降级无认证。文件actual分离，仅以`HostedFileRef`进入RPC。kotlinx-rpc不进入SDK/ABI；插件仍通过原生Logger和Operation工作。日志RPC不规定run control的调用形状，也不拥有AttackRun或产品terminal。上述日志RPC范围可实施；更广H6 replacement source、Android/Desktop实际carrier和设备验证均NOT_RUN。
 
-**2026-12-05 AttackRun authority revision（current design；待critic与用户批准）**：用户已认可的方向取代旧的通用Consumer/root-runner模型及H6“一次execute调用/一个terminal snapshot/STARTED durable marker/重启reconcile”合同。一个普通Plugin可贡献暂名`AttackDefinition`；它不是特殊Plugin类型，也不另建`BackendDefinition`注册/投影层。名称最终裁定留待后续exact mapping。攻击入口仍是普通公开`Operation`，Custom直接调用仅获得`OperationOutcome`。Host-owned `AttackRun`才拥有冻结Payload/Finish、攻击重试与停止策略、cleanup和唯一产品终态；不得把普通Operation结果提升为产品成功。
+**2026-12-05 AttackRun authority revision（current design；待critic与用户批准）**：用户已认可的方向取代旧的通用Consumer/root-runner模型及H6“一次execute调用/一个terminal snapshot/STARTED durable marker/重启reconcile”合同。一个普通Plugin可贡献暂名`AttackDefinition`；它不是特殊Plugin类型，也不另建`BackendDefinition`注册/投影层。名称最终裁定留待后续exact mapping。攻击入口仍是普通公开`Operation`，Custom直接调用仅获得`OperationOutcome`。Host-owned `AttackRun`才拥有冻结Payload/Finish、攻击重试与停止策略、cleanup和唯一产品终态；不得把普通Operation结果提升为产品成功。Session Finished只封存本attempt/session终结及资源事实，不自动发布AttackRun product terminal；AttackRun只在决定没有successor后恰好一次发布产品terminal。每Session分别保留root/Payload/Finish/cleanup/carrier事实，retry success可覆盖可重试业务失败的最终投影但不抹除历史。未确认access cutoff、cleanup安全失败等阻止successor及最终success。
 
-`RunHost`承载有界`Session`，暂定生命周期为`Starting → Running → Cleaning → Finished`。Session统一拥有其worker、运行资源、root调用及终结事实；Host在worker崩溃或失联时收束Session并尝试cleanup，cleanup最多一次且必须尝试。当前每个active attempt采用一个worker、一个Session、一个root和一个Session terminal；同一AttackRun同时至多一个active Session，retry只能在前一Session Finished后创建后继Session。这不是永久1:1架构约束。不得从本设计推出设备/应用重启恢复、daemon、worker pool、并发root、任意UI RPC、自动重连或跨Session native状态共享。
+`RunHost`承载有界`Session`，生命周期为`Starting → Running → Cleaning → Finished`。Session统一拥有其worker、运行资源、root调用及本attempt终结事实；Host在worker崩溃或失联时收束Session并尝试cleanup，cleanup最多一次且必须尝试。每个平台须有仍存活owner能让worker自然终结或权威terminate并观察死亡；Host失联时worker自终止或外部owner终止，不恢复/reconnect旧Session。未确认access cutoff前Session保持Cleaning，资源/file/PluginSet lease与slot隔离保留，禁止successor，不得Finished或释放。App UID、Shizuku、Desktop各自owner/cutoff证明是后继exact mapping gate；能力不足时记exact blocker且保持NOT_RUN，不宣称当前已实现。每个active attempt一worker、一Session、一root和一Session terminal；同一AttackRun至多一个active Session，retry只能在前一Session Finished后创建后继Session。这不是永久1:1架构约束。Host重启将旧RunAttempt保守归因为UNKNOWN，不接管或恢复旧Session。不得从本设计推出daemon、worker pool、并发root、任意UI RPC、自动重连或跨Session native状态共享。
 
-准确的AttackDefinition命名/描述形式、Android/Desktop carrier调用形状、Session关联信息与历史记录范围、重试判据、cleanup资源映射、UI composition及对应验收值均留给同一后续exact mapping；它不得重开以上边界。旧H6关于通用Consumer独占运行页、每run独立execute Flow、StartedRequest/StartedAck与持久RunAttempt、SnapshotAvailable/terminal snapshot及跨重启恢复的段落已被取代，保留实现史与本文件外的日志RPC事实，不作为现行目标。SDK-R1与Host-v2 design必须同步其直接消费条款；本轮上层authority、自检、非作者审查及用户批准完成前不得进入受影响的攻击run生产接线。
+AttackDefinition最终命名/表示、Android/Desktop carrier调用形状、Session关联信息、attempt history位置、重试判据、cleanup资源映射、UI composition及其验收值留给同一后续exact mapping；它不得重开以上边界。旧H6关于通用Consumer独占运行页、每run独立execute Flow、StartedRequest/StartedAck与持久RunAttempt、SnapshotAvailable/terminal snapshot及跨重启恢复的段落已被取代，保留实现史与本文件外的日志RPC事实，不作为现行目标。SDK-R1与Host-v2 design必须同步其直接消费条款；本轮上层authority、自检、非作者审查及用户批准完成前不得进入受影响的攻击run生产接线。
 
 <a id="current-requirements-ledger"></a>
 
@@ -32,8 +32,8 @@
 | USER-STATED | 插件源码包含Kotlin/Compose/C++，SO/KO/DEX/ZIP是构建产物 | Host/App不持有公共backend native；每个插件package有自己的Gradle构建与unit/conformance/integration tests。 |
 | USER-STATED | 多ABI不能让设备安装包无谓膨胀 | code/native插件按Android ABI或Desktop OS/arch发布thin target artifact；data-only可保持Universal。 |
 | USER-STATED | Tool、Source/Middleware与攻击定义均由普通Plugin贡献 | Operation、UI、native、resource、repository与暂称AttackDefinition都是贡献，不是新的Plugin种类；历史“Consumer”只作旧角色名，不再代表万能运行器。 |
-| USER-STATED | 通用Tool独立于43499等具体Consumer | 编译器、工具链和Extractor可被多个Middleware/Custom复用，不因组包变成某Backend私有子插件。 |
-| USER-STATED | Tool本体无UI | 通用调用UI和导出由同插件组中的Middleware/Consumer贡献；Tool只公开功能、内容表和算法。 |
+| USER-STATED | 通用Tool独立于43499等具体AttackDefinition | 编译器、工具链和Extractor可被多个Middleware/Custom复用，不因组包变成某Backend私有子插件。 |
+| USER-STATED | Tool本体无UI | 通用调用UI和导出由同插件组中的Middleware或其它普通UI贡献；Tool只公开功能、内容表和算法。 |
 | USER-STATED | Provider UI由Host source flow查询并显示 | Host拥有统一页面并装配类型匹配的source UI，不解释插件字段。 |
 | USER-STATED | Configuration CRUD、持久化、序列化、导入导出由插件注入 | Host只提供受控storage/catalog/picker/transaction原语，不解释格式与编辑语义。 |
 | USER-STATED | 配置保持文件心智且用户常手改 | 精确文件bytes是内容authority；Document是按需解码快照；原生导入保留原bytes。 |
@@ -102,12 +102,12 @@ Plugin是安装、版本、启停、更新与资源归属单位；内置和外�
 
 ### 3.2 Content Module
 
-Content Module直接参考IntelliJ modular plugin：它是同一逻辑插件内部具有完整descriptor fragment、依赖、ClassLoader和装载条件的模块，不是可独立安装的子插件。每个fragment自己拥有code、points/extensions、services/state、native/resources/i18n；未加载module的任何声明都不会注册或解析。普通插件只写main；共享contract、Consumer UI、平台/ABI实现或可选integration需要时才增加content module。
+Content Module直接参考IntelliJ modular plugin：它是同一逻辑插件内部具有完整descriptor fragment、依赖、ClassLoader和装载条件的模块，不是可独立安装的子插件。每个fragment自己拥有code、points/extensions、services/state、native/resources/i18n；未加载module的任何声明都不会注册或解析。普通插件只写main；共享contract、AttackDefinition关联的UI贡献、平台/ABI实现或可选integration需要时才增加content module。
 
 ```text
 backend43499 plugin
 ├── main / contract             required; configuration type + repository point
-├── attack-consumer             required; Compose + root attack operation
+├── attack-definition           required; ordinary contribution + root attack operation
 ├── extractor-integration       optional; Middleware, depends on extractor plugin
 └── native-android-arm64        target module; Kotlin/JNA/C++ product
 ```
@@ -126,7 +126,7 @@ Plugin/Module仍使用已实现的Extension Point、Extension和dependency admis
 
 ServiceContainer直接参考IntelliJ application/project service，提供Host、plugin、UI-session、preparation-session、run-session scope。Descriptor声明interface/implementation/lifecycle；按scope懒实例化、逆序关闭。
 
-插件依赖调用优先使用typed service或extension interface。需要被其他插件或Custom发现和动态调用的正式功能统一贡献到`ghostlock.operationSurface`；不再存在`scriptVisible`、`ScriptBindableService`或另一套脚本专用API。每个攻击Consumer必须至少声明一个surface，并把核心攻击入口以及作者承诺公开的NativeBinding/JNA入口放在其公开typed interface上；Tool把承诺公开的功能放入surface，Extractor Tool还公开内容/算法目录并把每个算法指向正式operation。私有helper不因注解扫描意外公开。
+插件依赖调用优先使用typed service或extension interface。需要被其他插件或Custom发现和动态调用的正式功能统一贡献到`ghostlock.operationSurface`；不再存在`scriptVisible`、`ScriptBindableService`或另一套脚本专用API。每个攻击root Operation必须位于显式声明的surface，并把核心攻击入口以及作者承诺公开的NativeBinding/JNA入口放在其公开typed interface上；Tool把承诺公开的功能放入surface，Extractor Tool还公开内容/算法目录并把每个算法指向正式operation。私有helper不因注解扫描意外公开。
 
 插件源码用`@GhostLockOperationSurface(localId)`和`@GhostLockOperation(localId, domains)`标注公开interface/method；full surface id由声明plugin id加local id派生。`:plugin:operation-ksp`在编译期生成operation descriptor、动态dispatcher及普通extension声明，插件构建约定把生成fragment合入最终descriptor；运行时只读取这些显式产物，不做classpath扫描或反射猜测。首版公开方法统一为一个serializable request和`OperationOutcome<Result>`，普通Kotlin调用者直接调用同一typed interface，Lua/JS通过generated dispatcher投影；两条入口最终调用同一个RUN_SESSION service实现，不复制业务逻辑。
 
@@ -142,19 +142,19 @@ Host的KMP Compose shell持有source picker、AttackRun提交、Session状态/�
 
 普通CPU、尝试次数、route等设置采用IntelliJ `PersistentStateComponent<T>`职责：插件拥有state class/default/validation/UI，Host负责namespace、序列化、原子保存、恢复和observable state。首版固定使用`kotlinx.serialization` JSON；state class只需`@Serializable`，Host从声明插件的同一ClassLoader取得编译器生成的serializer，不要求插件手写codec，也不为每个setting建立immutable revision generation。JSON保留为namespaced可检查文件，原子替换并隔离单文件损坏。
 
-Load Configuration按root request schema中生成的多个source slot选择或产生输入，临时选择以slot identity映射给Consumer assembler；组装后的唯一typed request `Q`仍是运行ref authority，KSP collector提取refs，Host冻结后跨进程传编码值与文件，不传UI object。Provider生产/提取/下载及提交在Load Configuration完成；Run只读取已完成refs与options并构造、校验、冻结Q，不启动Provider。43284当前build-time `.incbin` KO仍嵌在native且不由Host冻结为外部ArtifactRef；只有单独批准的未来外部KO选择迁移才使用受管ArtifactRef。
+Load Configuration按root request schema中生成的多个source slot选择或产生输入，临时选择以slot identity映射给AttackDefinition-associated input assembler；组装后的唯一typed request `Q`仍是运行ref authority，KSP collector提取refs，Host冻结后跨进程传编码值与文件，不传UI object。Provider生产/提取/下载及提交在Load Configuration完成；Run只读取已完成refs与options并构造、校验、冻结Q，不启动Provider。43284当前build-time `.incbin` KO仍嵌在native且不由Host冻结为外部ArtifactRef；只有单独批准的未来外部KO选择迁移才使用受管ArtifactRef。
 
 ### 7.2 Configuration Repository与Host Catalog
 
 可导入、提取、共享、导出或独立更新的profile/config进入一个Host catalog，但Host不实现其业务CRUD。定义`configurationType`的插件同时贡献一个repository/persistence实现，集中注入该类型的create/read/update/delete、bytes↔Document、校验、原生导入/导出、编辑/fork与metadata投影逻辑。Document只需继承公共marker或使用公开annotation；首个未发布版本不为兼容旧schema增加version adapter。Host向repository提供受控文件目录、metadata database/catalog transaction、staging/fsync/atomic rename、digest、picker和只读安装资源句柄，并负责事务终结；Host不解释字段、格式或编辑语义。
 
-配置文件bytes是内容authority，内存Document只是一次解码快照。导入默认保留插件确认接受的原始bytes，包括注释、顺序和用户可读格式；提取或结构化编辑若产生Document，由同一repository序列化成文件后再提交。普通原生格式导出是repository经Host picker执行的配置动作；额外格式可以由同插件组的Consumer提供，但不得迫使普通用户在“攻击”和“保存配置”之间选择平级任务。
+配置文件bytes是内容authority，内存Document只是一次解码快照。导入默认保留插件确认接受的原始bytes，包括注释、顺序和用户可读格式；提取或结构化编辑若产生Document，由同一repository序列化成文件后再提交。普通原生格式导出是repository经Host picker执行的配置动作；额外格式可以由同插件组的普通UI贡献提供，但不得迫使普通用户在“攻击”和“保存配置”之间选择平级任务。
 
 package附带配置、用户导入、Middleware输出和编辑结果进入同一查询视图，但不强制同一物理位置：package-backed record的bytes留在插件只读安装目录；Host-owned record保存为用户可管理文件。编辑package record先fork为Host-owned revision。卸载data-only插件只使其package records unavailable，不删除Host-owned导入、提取或fork结果。损坏隔离到record；攻击中的未知结束只进入attempt history，不改变配置有效性。
 
-需要耐久结构化配置时，configuration type、Document marker/class及repository由type owner contract module声明；SDK/Host-owned `ghostlock.configurationSource`接收Provider source contribution，外部Provider和data-only插件依赖共享type contract，攻击Consumer不依赖Provider实现。
+需要耐久结构化配置时，configuration type、Document marker/class及repository由type owner contract module声明；SDK/Host-owned `ghostlock.configurationSource`接收Provider source contribution，外部Provider和data-only插件依赖共享type contract，AttackDefinition不依赖Provider实现。
 
-Extractor Tool必须贡献可读取的`ExtractionCatalog`：列出稳定content id、输入/输出类型、可用algorithm id及完整`surfaceId + operationId`。PluginSet构造前验证operation属于Extractor绑定surface且类型匹配。Middleware和Custom都调用同一operation；目录是描述，不保存第二份算法。面向用户的导入请求、参数和结果保存由Tool之外的Middleware/Consumer负责。
+Extractor Tool必须贡献可读取的`ExtractionCatalog`：列出稳定content id、输入/输出类型、可用algorithm id及完整`surfaceId + operationId`。PluginSet构造前验证operation属于Extractor绑定surface且类型匹配。Middleware和Custom都调用同一operation；目录是描述，不保存第二份算法。面向用户的导入请求、参数和结果保存由Tool之外的Host-owned task shell及普通UI/source贡献负责。
 
 Data-only插件可以只有descriptor、resources和bean extensions，无DEX/DSO。它向Host configuration-resource point注册resource；Host用configuration type owner的repository投影只读package record，编辑时fork为Host-owned文件。data-only插件不重复实现repository，也不把安装目录变成第二套用户配置存储。
 
@@ -200,11 +200,11 @@ context.pluginPaths.nativeLibrary("backend43499")
 
 ## 10. Tool、Source、AttackDefinition与运行控制
 
-Tool是无UI的正式Operation和可选catalog。可选外部Source/Provider是Host输入流程中的typed贡献，必须提供自己的Compose源界面；只有自动生成/core-hosted/Host builtin source可省略。Source可调用Tool，产出正确的Document或受管Artifact。Host将Document交给唯一type repository作验证、序列化/导入及原子发布，Artifact交给ArtifactManager；warning先确认、partial至多DRAFT、失败零发布。Host既有配置和用户导入是source picker内置入口。43499的AUTO先查精确target的READY候选，缺失才提供兼容source；不把这个规则强加于43284/98260/Custom。43284当前build-time `.incbin` KO仍嵌在native，Host不将其冻结为外部ArtifactRef；只有单独批准未来外部KO选择迁移才用ArtifactRef，不转成KO ByteArray/Document。
+Tool是无UI的正式Operation和可选catalog。可选外部Source/Provider是Host输入流程中的typed贡献，必须提供自己的Compose源界面；只有自动生成/core-hosted/Host builtin source可省略。Source可调用Tool，产出正确的Document或受管Artifact。Host将Document交给唯一type repository作验证、序列化/导入及原子发布，Artifact交给ArtifactManager；warning先确认、partial至多DRAFT、失败零发布。Host既有配置和用户导入是source picker内置入口。43499的AUTO先查精确target的READY候选，缺失才提供兼容source；不把这个规则强加于43284/98260或普通Operation调用者。43284当前build-time `.incbin` KO仍嵌在native，Host不将其冻结为外部ArtifactRef；只有单独批准未来外部KO选择迁移才用ArtifactRef，不转成KO ByteArray/Document。
 
 root `@GhostLockOperation`的单一typed request `Q`继续是该Operation的配置/Artifact ref和执行选项权威。暂称AttackDefinition只引用这个普通Operation及其generated binder/source slots和可组合UI贡献，不复制Q或建立第二份ref列表。Host接受攻击任务时冻结Q、exact files/digests、PluginSet/module closure、locale/domain与Host Payload/Finish，创建Host-owned AttackRun和bounded RunHost Session。worker由generated binder在单参数`method(request)`调用前预解码/注入typed Document；owner/type/digest错在service/native构造前拒绝。Host物理`IRunHost.prepare`仍只表示跨进程资源准备，不建立通用插件prepare。
 
-Custom直接调用攻击root Operation时只取得`OperationOutcome`，不进入AttackRun、不读取Payload/Finish、不生成产品terminal。AttackRun正常返回、失败、取消、超时、worker崩溃或失联均进入`Starting → Running → Cleaning → Finished`的Cleaning路径；Host停止新危险动作，对cleanup至多发起一次且一定尝试，再以root、Payload、Finish、cleanup和carrier事实合成唯一产品终态。日志继续走现行`RunHostLoggingRpc`，不进入Operation outcome或产品projector；run control的最终RPC形状由Host exact mapping按真实carrier决定，不恢复通用route/router或强制每run一次execute Flow。
+Custom直接调用攻击root Operation时只取得`OperationOutcome`，不进入AttackRun、不读取Payload/Finish、不生成产品terminal。AttackRun正常返回、失败、取消、超时、worker崩溃或失联均进入`Starting → Running → Cleaning → Finished`路径；Session Finished只封存本attempt/session的root、Payload、Finish、cleanup、carrier与资源事实，不发布产品terminal。Host停止新危险动作，对cleanup至多发起一次且一定尝试，并确认worker access cutoff；AttackRun仅在决定没有successor后，才以全部attempt历史合成并恰好一次发布产品terminal。retry success可覆盖可重试业务失败的最终投影但不抹去历史；未知access cutoff或cleanup安全失败阻止successor及最终success。日志继续走现行`RunHostLoggingRpc`，不进入Operation outcome或产品projector；run control的最终RPC形状由Host exact mapping按真实carrier决定，不恢复通用route/router或强制每run一次execute Flow。
 
 ## 11. 多target与包体
 
@@ -219,11 +219,11 @@ Custom直接调用攻击root Operation时只取得`OperationOutcome`，不进入
 | 既有计划/实现 | 当前处置 | 保留 | 被取代或必须重做 |
 | --- | --- | --- | --- |
 | 决策06 Plugin/Module/Dependency/Extension/Service | 保留 | IntelliJ式组织、可信安装、固定PluginSet、ClassLoader、scoped service、safe mode | “一个ZIP只能是一个Plugin”扩展为安装事务组包；不增加真正子插件生命周期。 |
-| SDK H1/H2/H2.5 | 保留 | manifest/module identity、依赖解析、ExtensionArea、ServiceContainer、公开Operation/KSP、native owner | core point bean从Backend/Preparation/Extractor/Custom迁移为Tool/Middleware/Consumer/repository；旧名不再指导新consumer。 |
-| Host H3 | 部分保留 | KMP Compose宿主、UI_SESSION owner、PluginContext、i18n基础 | 顶层Backend/Custom UI枚举改为Host统一运行页；Tool UI删除；Provider UI由Host source flow承载。 |
+| SDK H1/H2/H2.5 | 保留 | manifest/module identity、依赖解析、ExtensionArea、ServiceContainer、公开Operation/KSP、native owner | core point bean从Backend/Preparation/Extractor/Custom迁移为Tool/Source/repository与Operation贡献；曾定义的Consumer bean只是当前SDK-R1实现事实，后继AttackDefinition representation由Host exact mapping决定。 |
+| Host H3 | 部分保留 | KMP Compose宿主、UI_SESSION owner、PluginContext、i18n基础 | 顶层Backend/Custom UI枚举作为历史实现被取代；Host拥有任务shell/AttackRun状态与产品terminal，插件只贡献组合式领域UI，Tool UI删除，Provider UI由Host source flow承载。 |
 | Host H4 Configuration/Artifact/Preparation | 目标被实质取代，源码作为迁移基线 | Host物理文件、catalog、package projection、artifact大字节、staging/原子提交和lease可复用 | Host generated serializer、canonical JSON内容authority、Host通用CRUD、Preparation直接发布typed value和Importer/Exporter分离合同必须由plugin-injected repository/file authority替换。 |
 | Host H5 PluginRunRuntime | 部分保留 | exact closure、materializer、PluginPaths、RunResources、OperationRegistry、RUN_SESSION和逆序cleanup | JSON ConfigurationSnapshot、Backend primary outcome即总结果、无RunTransport、Payload/Finish不进入v2 run和逐Operation fact作为产品模型被取代。 |
-| 原H6 exact design | 由2026-12-05 AttackRun/Session authority取代 | App UID/Shizuku现有carrier、PFD私有workspace、bind/close/destroy/death物理生命周期、Diagnose走普通builtin插件路径、已实施logging RPC | 通用Consumer页、每run一次execute Flow、STARTED/terminal snapshot、重启reconcile、primary Operation terminal、Payload/Finish排除与固定1:1 identity全部不再是目标；run control待按bounded Session映射真实carrier。 |
+| 原H6 exact design | 由2026-12-05 AttackRun/Session authority取代 | App UID/Shizuku现有carrier、PFD私有workspace、bind/close/destroy/death物理生命周期、Diagnose走普通builtin插件路径、已实施logging RPC | 通用Consumer全运行页、每run一次execute Flow、StartedAck、durable worker terminal snapshot、startup/reboot reconcile、primary Operation terminal与固定identity等旧目标均已取代；Session Finished只封存attempt事实，AttackRun在没有successor后恰好一次发布产品terminal。run control待按bounded Session映射真实carrier。每个平台还须证明仍存活owner能等待自然终结或权威terminate并观察死亡；Host失联时worker自终止或外部owner终止，未确认cutoff则Cleaning中保留lease/resource/slot并阻止successor。App UID、Shizuku、Desktop证明不足均为exact blocker/NOT_RUN。 |
 | runtime-foundations旧BackendDefinition/Flow | 部分历史、部分仍有效 | Host Payload/Finish authority、root script协议、产品成功与失联保守语义 | static BackendDefinition/catalog与Host公共Flow不恢复；Flow只可作为插件内部编排实现，旧重启恢复不进入新Session目标。 |
 | datastore-runtime / typed DataStore | 部分保留 | 应用设置、普通插件settings、Payload与Finish的小型typed state及UI进程单writer | profile/configuration Document不进入DataStore；其分发、导入、提取、编辑和选择转由configuration repository + file/catalog。 |
 | plugin-followups `gl-9lz` | 需求保留，旧exact design取代 | profile可独立分发、只匹配所属Consumer、data-only包与用户数据统一查询 | Host typed Document/`ConfigurationManager`与旧Provider角色改为Host source point、type repository和file authority。 |
@@ -232,7 +232,7 @@ Custom直接调用攻击root Operation时只取得`OperationOutcome`，不进入
 | diagnose-stress候选 | 场景需求保留，方案重开 | producer churn、动态FD、drain、>10 MiB、stop/cleanup压力判据 | `DiagnoseFlow/BackendDefinition`、自研LogHub扩建和旧wire必须按Consumer与成熟logging adapter重设计。 |
 | logging-runtime自研LogHub目标 | 后继迁移取代，当前源码暂留 | 当前已实现日志能力和真实caller作为迁移需求/回归基线 | 不再把LogHub扩成通用logging framework；需先评估成熟库，再只写plugin/run context、cross-process/native/shell/Compose/Logcat adapters。 |
 | data-only package设计 | 保留并修正 | package bytes留只读安装目录、统一catalog投影、卸载后unavailable、编辑fork | 解析/CRUD不由Host serializer负责，统一调用configuration type owner的repository。 |
-| Custom公开Operation设计 | 保留 | 无脚本后门、所有可调用能力走正式Operation、可深入NativeBinding/JNA公开方法 | Custom从独立插件种类改为Consumer角色；它仍不能反射未公开实现。 |
+| Custom公开Operation设计 | 保留 | 无脚本后门、所有可调用能力走正式Operation、可深入NativeBinding/JNA公开方法 | Custom保留为普通Operation调用者，不创建AttackRun或产品terminal；它仍不能反射未公开实现。 |
 
 ### 12.2 新迁移顺序
 
@@ -242,10 +242,10 @@ Custom直接调用攻击root Operation时只取得`OperationOutcome`，不进入
 4. ExtensionArea、ServiceContainer、PersistentStateStore fixtures。
 5. Compose PluginUiHost与最小KMP shell。
 6. 已实现的Configuration/Preparation H4与Run H5作为迁移基线冻结；先完成§12所列合同差异设计，不继续扩张旧API。
-7. 用plugin-injected configuration repository、Tool/Middleware/Consumer points和Host page与Consumer options/source UI contract原子替换未发布旧合同，并迁移H4/H5 caller。
+7. 用plugin-injected configuration repository、Tool/Source contributions和Host task shell/AttackRun/Session contract替换未发布旧业务接线，并迁移H4/H5 callers；不冻结Consumer bean或完整运行页schema。
 8. 按2026-12-05 AttackRun/Session authority完成Host exact mapping：普通AttackDefinition→Host AttackRun→bounded RunHost Session；四态所有出口经Cleaning，cleanup至多一次且一定尝试；run control与Android/Desktop carrier只承载Session所需能力。保留logging RPC，不引入重启恢复、daemon、worker pool、并发root、任意UI RPC、自动重连或通用重试框架。获批后才迁移Diagnose并同批删除`diagnostic-v1`。
-9. 按 logging-runtime 现行设计使用已选Log4j2，先完成库兼容性研究与当前日志功能对照，再接入 Host/SDK/Transport adapters 并删除LogHub；不重开library选择。
-10. 43499 Host source/Provider/Extractor Tool纵向完成后，再做43284、98260和Custom Consumer。
+9. 按 logging-runtime 现行设计使用已选Log4j2，先完成库兼容性研究与当前日志功能对照，再接入 Host/SDK/logging adapters 并删除LogHub；不重开library选择。
+10. 43499 Host source/Provider/Extractor Tool纵向完成后，再做43284、98260及Custom普通Operation调用路径。
 
 每个`plugin/packages/<name>/`有独立Gradle build script、unit/conformance/integration tests和`.glplugin.zip`产物。Host/App不持有公共backend native实现。
 
@@ -253,16 +253,16 @@ Custom直接调用攻击root Operation时只取得`OperationOutcome`，不进入
 
 - descriptor、content module、required/optional dependency、target variant、cycle、reverse dependent、builtin/external同路和安装事务组包；
 - Extension Point/Extension、scoped Service、Persistent State、固定PluginSet与活动session/run持有旧精确closure；
-- Tool无UI；Host统一页面承载Consumer options与匹配Provider source UI；Android/Desktop共享UI/i18n合同；
+- Tool无UI；Host task shell/AttackRun拥有运行控制与产品terminal，插件只提供组合式输入/展示；Provider source UI由Host source flow装配；Android/Desktop共享UI/i18n合同；
 - configuration repository独占CRUD、bytes与Document转换、校验、导入导出和编辑语义；Host只提供受控文件/catalog事务且不存在第二个typed JSON authority；
 - package-backed、import、Middleware输出和fork进入统一查询视图；卸载、损坏、selection missing和活动snapshot遵守各自物理owner；
 - AUTO/PINNED、warning确认、partial draft、total failure与last-known-success只按§7.2和§10的最低语义执行，未知中断不得反推配置有效性；
 - Operation/KSP typed与dynamic调用同一实现，Custom只能调用正式surface且可到达插件公开的NativeBinding/JNA operation；
 - Extractor内容/算法目录与operation descriptor一致，Middleware与Custom不复制算法；
-- frozen run包含Consumer request、配置/Artifact文件、Payload/Finish和精确closure；插件Kotlin/JNA独占native binding；
+- AttackRun冻结单一root Q、配置/Artifact文件、Payload/Finish与精确closure；插件Kotlin/JNA独占native binding；
 - AttackDefinition是普通贡献且只引用普通Operation；Custom直调只得OperationOutcome，Host AttackRun才拥有Payload/Finish、retry/stop、cleanup与产品terminal；
-- RunHost Session遵守Starting→Running→Cleaning→Finished；正常、失败、取消、超时、崩溃和失联都经Cleaning，cleanup至多一次且一定尝试，资源访问者先停止再释放；
+- RunHost Session遵守Starting→Running→Cleaning→Finished；Finished只封存本attempt事实，AttackRun仅在无successor后发布唯一产品terminal；所有退出经Cleaning，cleanup至多一次且一定尝试，未确认access cutoff时保留资源/lease/slot、禁止释放和successor；
 - logging RPC保持独立Host内部合同，不拥有run结果；run control不预定execute Flow、route/router、snapshot或重启reconcile，也不把文件内容复制进消息；
 - 无足够root/Payload/Finish/cleanup事实时保持保守非成功；不从日志、progress、Operation success或重启残留补造产品terminal，不自动重连、replay或retry；
 - H3–H5迁移资产通过caller replacement复用；旧Backend/Preparation typed JSON、primary outcome产品终态、日志callback和无Transport合同不得重新成为production authority；
-- Android Binder/PFD、App UID/Shizuku、AVD与真机仍属后继H6门；本次文档验证不得冒充实现或设备证据。
+- Android Binder/PFD、App UID/Shizuku、Desktop、AVD与真机仍属后继H6门；各carrier须证明仍存活owner和Host失联时的自然终止或权威terminate+观察死亡，不足即exact blocker/NOT_RUN；本次文档验证不得冒充实现或设备证据。

@@ -146,7 +146,7 @@ Package-backed resources, user imports, Provider outputs and edited forks SHALL 
 
 ### Requirement: 43499 AUTO selects an exact candidate before offering source Providers
 
-For the 43499 Consumer's `AUTO` selection, it SHALL first consider compatible verified/preferred records for the exact target fingerprint. With no candidate, Host SHALL offer compatible source Providers. The SDK SHALL NOT impose preparation on every Consumer.
+For the 43499 AttackDefinition's `AUTO` selection, it SHALL first consider compatible verified/preferred records for the exact target fingerprint. With no candidate, Host SHALL offer compatible source Providers. The SDK SHALL NOT impose a source/preparation flow on every attack contribution.
 
 #### Scenario: AUTO extraction has warnings or is incomplete
 
@@ -155,7 +155,7 @@ For the 43499 Consumer's `AUTO` selection, it SHALL first consider compatible ve
 
 ### Requirement: PINNED never silently replaces its reference
 
-`PINNED` SHALL resolve only its exact fixed reference and SHALL block when it is unavailable.
+`PINNED` SHALL resolve only its exact fixed reference and SHALL block when it is unavailable; it is an input-selection policy, not a new plugin role or runtime owner.
 
 #### Scenario: Pinned record is removed
 
@@ -164,7 +164,7 @@ For the 43499 Consumer's `AUTO` selection, it SHALL first consider compatible ve
 
 ### Requirement: Preferred selection is scoped and revisioned
 
-Repository SHALL store at most one preferred ref per configuration type and exact target fingerprint, update it by expected revision, and allow explicit clearing. PINNED SHALL remain a Consumer choice and SHALL NOT be rewritten as preferred.
+Repository SHALL store at most one preferred ref per configuration type and exact target fingerprint, update it by expected revision, and allow explicit clearing. PINNED SHALL remain an explicit Host/AttackRun input choice and SHALL NOT be rewritten as preferred.
 
 #### Scenario: Two pages update preference concurrently
 
@@ -178,20 +178,25 @@ AUTO SHALL consider only READY, available records of the same type and exact tar
 #### Scenario: Two equally ranked imports exist
 
 - **WHEN** all semantic ordering fields tie
-- **THEN** Consumer asks the user to choose and Host does not silently pick the lexicographically first id.
+- **THEN** Host asks the user to choose and does not silently pick the lexicographically first id.
 
-### Requirement: Attack attempts do not rewrite configuration truth speculatively
+### Requirement: AttackRun attempt history does not rewrite configuration truth
 
-Host SHALL persist a RunAttempt as STARTED before dangerous entry. A surviving legal terminal MAY update last-known-success/preferred only for the same exact target fingerprint. Panic, reboot or missing terminal SHALL become `ABRUPT_END_UNKNOWN` and SHALL NOT mark a configuration invalid or permanently verified.
+Host SHALL retain per-Session facts separately from configuration validity. Retry MAY change final projection but SHALL NOT erase history. Only AttackRun final product terminal MAY update last-known-success/preferred. Restart maps old attempts to UNKNOWN and SHALL NOT resume Session.
 
-#### Scenario: Device panics during attack
+#### Scenario: Host restarts during attack
 
-- **WHEN** startup finds a STARTED attempt without a durable legal terminal
-- **THEN** it records unknown abrupt end while keeping the referenced configuration editable, exportable and otherwise unchanged
+- **WHEN** startup finds an old attempt without current Session ownership
+- **THEN** it records UNKNOWN history without resuming/reconciling the Session and keeps configuration editable/exportable
+
+#### Scenario: Carrier cutoff or cleanup safety is unknown
+
+- **WHEN** an old Session might still access resources or cleanup safety is unresolved
+- **THEN** no successor or final success is allowed and configuration is not marked invalid or verified
 
 ### Requirement: Plugins publish one formal operation surface
 
-`ghostlock.operationSurface` SHALL contain build-generated descriptors and dispatchers for explicitly annotated typed interfaces. Tool, Middleware, Consumer and Custom callers SHALL reach the same RUN_SESSION implementation; no script-only implementation, reflection-discovered method or duplicate script binding SHALL exist.
+`ghostlock.operationSurface` SHALL contain build-generated descriptors and dispatchers for explicitly annotated typed interfaces. Tool, Source, AttackRun and Custom callers SHALL reach the same RUN_SESSION implementation; no script-only implementation, reflection-discovered method or duplicate script binding SHALL exist.
 
 #### Scenario: Custom calls a published JNA-backed method
 
@@ -216,18 +221,23 @@ An Extractor Tool SHALL publish one ExtractionCatalog listing stable content ids
 - **WHEN** it selects an admitted catalog entry
 - **THEN** OperationRegistry invokes that exact operation without name guessing or a second script implementation
 
-### Requirement: Custom uses the normal Consumer run lifecycle
+### Requirement: Custom calls normal Operations without creating AttackRun
 
-Custom SHALL be a Consumer that accepts Lua, JavaScript or WebUI input and invokes only formally published operations. `AllCompatible` SHALL freeze all compatible surfaces in the selected domain; `Explicit` SHALL narrow the closure, not create a separate permission system. Dynamic dispatch and typed calls SHALL enforce the same domain and frozen-resource membership.
+Custom SHALL invoke only formally published operations from Lua, JavaScript or WebUI. `AllCompatible` SHALL freeze compatible surfaces; `Explicit` SHALL only narrow that closure. Direct attack-root calls return OperationOutcome and SHALL NOT create AttackRun.
 
 #### Scenario: Custom selects a shell-only operation under HOST
 
 - **WHEN** dispatch checks the operation domain
 - **THEN** it refuses before provider service or native entry
 
+#### Scenario: Custom invokes attack root directly
+
+- **WHEN** Custom calls the public root Operation outside Host AttackRun
+- **THEN** it receives only OperationOutcome and no product terminal is published
+
 ### Requirement: Revised value contracts gate production integration
 
-The implemented H4 Host-owned typed-JSON manager, Preparation direct-value publication and old Backend/Extractor/Custom role contracts SHALL remain migration facts only. Production integration SHALL atomically replace callers with the approved repository, Tool/Middleware/Consumer and Operation contracts.
+The implemented H4 Host-owned typed-JSON manager, Preparation direct-value publication and old Backend/Extractor/Custom role contracts SHALL remain migration facts only. Production integration SHALL use the approved Repository/Source/Operation foundations with Host-owned AttackRun and bounded Session; no universal Consumer runtime/page or restart-recovery authority is introduced.
 
 #### Scenario: H6 needs a persisted configuration
 

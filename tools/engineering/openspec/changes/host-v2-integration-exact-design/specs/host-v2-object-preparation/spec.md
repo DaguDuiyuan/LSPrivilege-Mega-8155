@@ -34,7 +34,7 @@ For 43499 `AUTO`, the Host source flow SHALL first select a compatible verified/
 #### Scenario: Extraction returns a recoverable partial
 
 - **WHEN** required attack fields remain incomplete
-- **THEN** the repository may preserve a labeled draft for editing/export but the Consumer cannot execute it
+- **THEN** the repository may preserve a labeled draft for editing/export, but Host SHALL reject it before AttackRun admission
 
 ### Requirement: Host passes Provider output to its type owner
 
@@ -56,27 +56,22 @@ Middleware/Tool execution SHALL use frozen declared input snapshots and finite s
 
 ### Requirement: Run history is separate from configuration validity
 
-Host SHALL durably store RunAttempt metadata separately from
-  configuration bytes and repository validation. Only a surviving
-  legal terminal for the same exact target MAY update
-  last-known-success/preferred metadata. Startup SHALL first reconcile
-  an identity-matching complete reboot handoff from its retained
-  destination workspace through the existing product projector and the
-  same RunAttempt CAS; when no legal terminal or complete handoff
-  survives, the attempt becomes `ABRUPT_END_UNKNOWN`.
+Host SHALL keep Session facts in per-attempt AttackRun history, separate from configuration validity. Retry MAY change the final product projection but SHALL NOT erase earlier facts. Only AttackRun's final product terminal MAY update last-known-success/preferred. Unsafe or unknown cutoff/cleanup blocks successor and success. Restart classifies old RunAttempt as UNKNOWN and SHALL NOT recover the Session.
 
-#### Scenario: Attack panics before returning and no legal handoff survives
+#### Scenario: Attack panics before returning or Host restarts
 
-- **WHEN** no legal terminal or identity-matching complete reboot handoff
-  survives reboot
-- **THEN** the attempt is unknown and the configuration record is
-  neither rejected nor permanently verified
-#### Scenario: Legal reboot handoff survives before terminal callback
-- **WHEN** the retained script result matches the attempt identity and
-  passes the existing complete-result validator with `handoff=1`
-- **THEN** the existing projector and attempt CAS persist
-  `REBOOT_REQUESTED` before releasing the result/workspace lease; no
-  second terminal authority is created
+- **WHEN** a required result, access cutoff or cleanup fact is missing
+- **THEN** the attempt remains UNKNOWN, the configuration record is neither rejected nor permanently verified, and the old Session is not resumed
+
+#### Scenario: A retry succeeds after a retryable business failure
+
+- **WHEN** a later Session succeeds after an earlier retryable failure
+- **THEN** the final projection may reflect the successful successor while retaining the earlier attempt facts unchanged
+
+#### Scenario: Restart finds an old attempt
+
+- **WHEN** Host starts without current live Session ownership
+- **THEN** it records UNKNOWN history and does not adopt/resume the Session, reconcile worker snapshots or reboot handoffs, or transfer ownership
 
 ### Requirement: H4 direct-value contracts are migration facts only
 

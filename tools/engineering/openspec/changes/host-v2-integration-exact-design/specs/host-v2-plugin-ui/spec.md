@@ -1,35 +1,35 @@
 ## ADDED Requirements
 
-### Requirement: Host composes plugin-owned responsive UI
+### Requirement: Host composes plugin UI contributions around AttackRun
 
-Host SHALL provide the shared Compose theme, navigation, platform services, MessageRegistry, session controller, task entry, catalog/source picker, controlled file actions, Run submission and large runtime modal container. Consumer SHALL own its responsive Compose run page and decision dialogs, and MAY embed Host progress/log components and compatible Middleware/Provider UI. Selectable external Providers SHALL contribute source UI. Host SHALL not interpret plugin fields.
+Host SHALL own the attack task entry, unified task shell, AttackRun controls, Session status and product-terminal presentation. An ordinary plugin contribution MAY provide domain-specific inputs and display content; it SHALL NOT own a universal full run page, product terminal or Session lifecycle. Host SHALL compose admitted contribution UI with shared theme, navigation, platform services and MessageRegistry without interpreting plugin fields.
 
-#### Scenario: Consumer supports Android and Desktop
+#### Scenario: Diagnose contributes inputs and domain display
 
-- **WHEN** both platform targets admit its UI module
-- **THEN** they compose the same plugin-owned UI contract with platform-specific Host adapters
+- **WHEN** Host presents a selected attack contribution
+- **THEN** Host composes its admitted UI contributions inside the task shell while retaining AttackRun and Session ownership
 
 ### Requirement: Host displays compatible source UI
 
-Host SHALL filter admitted source Providers by selected Consumer slot output type and domain. A selectable external source Provider SHALL contribute its own Compose UI to the Host Load Configuration flow; only actual Host/KSP generated internal and Host builtin existing/import sources MAY omit custom UI. Consumer page MAY embed the compatible Provider/Middleware UI through Host composition; Consumer core SHALL not enumerate Providers. Tool SHALL expose no UI.
+Host SHALL filter admitted Source Providers by the selected input slot's output type and domain. A selectable external Source Provider SHALL contribute its own Compose UI to the Host source flow; only Host/KSP-generated internal and Host builtin existing/import sources MAY omit custom UI. The attack contribution SHALL NOT enumerate Providers. Tool SHALL expose no UI.
 
-#### Scenario: 43499 chooses Extractor
+#### Scenario: 43499 chooses an extraction source
 
-- **WHEN** the user opens Load Configuration with no matching existing profile
-- **THEN** Host offers the compatible Extractor Provider source and renders its UI when selected.
+- **WHEN** the user opens the source flow with no matching existing profile
+- **THEN** Host offers compatible Source Providers and renders the selected provider's UI
 
-### Requirement: Host modal observes run state and decisions
+### Requirement: Host status does not own product terminal
 
-Host SHALL expose typed observable run phase/progress, one terminal, filtered log access and pending correlated decision requests to the runtime modal. Consumer SHALL compose its own layout and typed retry dialogs inside the Host modal, using Host progress and log view components as needed; log text SHALL not drive control flow.
+Host UI SHALL observe AttackRun and bounded Session state. A Session's Finished state SHALL describe only that attempt/session and its resource facts. The UI SHALL present one AttackRun product terminal only after Host determines no successor Session will be created; logs or progress SHALL NOT drive control flow or create product facts.
 
-#### Scenario: User does not answer a retry prompt
+#### Scenario: An attempt finishes before retry policy resolves
 
-- **WHEN** the UI disappears or the frozen response deadline ends
-- **THEN** the run uses its conservative declared fallback and does not wait forever
+- **WHEN** one Session reaches Finished but AttackRun may still create a successor
+- **THEN** the UI shows attempt/session completion without presenting it as the AttackRun product terminal
 
 ### Requirement: One Host owner controls exact UI sessions
 
-Host SHALL resolve UI by exact loaded plugin/module/extension identity, open a UI_SESSION service scope and hold the matching PluginSet generation until Composition detaches and all session work is closed. A later reload SHALL not silently rebind an open session.
+Host SHALL resolve UI by exact loaded plugin/module/extension identity, open a UI_SESSION service scope and hold the matching PluginSet generation until Composition detaches and all session work is closed. A later reload SHALL not silently rebind an open session. Closing UI SHALL NOT transfer or terminate an accepted AttackRun owner.
 
 #### Scenario: Plugin updates while its page is open
 
@@ -42,14 +42,14 @@ Plugins SHALL own setting type, defaults, validation and Compose controls while 
 
 #### Scenario: Retry count changes
 
-- **WHEN** the user edits the Consumer setting
-- **THEN** the validated namespaced state updates without creating a configuration revision
+- **WHEN** the user edits an execution preference
+- **THEN** validated namespaced state updates without creating a configuration revision
 
 ### Requirement: H3 UI contracts are migration facts only
 
-The implemented H3 KMP shell, session owner, PluginContext and i18n mechanisms SHALL remain reusable. Backend/Custom top-level enumeration, Tool pages and fixed Host attack-result layout SHALL be atomically replaced by Host task entry, Consumer-owned full run page and Provider/Middleware source UI before production H6.
+The implemented H3 KMP shell, session owner, PluginContext and i18n mechanisms SHALL remain reusable. Historical Backend/Custom enumeration, Tool pages and fixed Host attack-result layout are migration facts; production H6 SHALL use Host-owned task entry and AttackRun/Session presentation with composable plugin contributions.
 
-#### Scenario: H6 opens a Consumer run page
+#### Scenario: H6 opens an attack task
 
 - **WHEN** production integration is requested
-- **THEN** it is blocked until the replacement UI exact design is approved
+- **THEN** it waits for approved AttackRun/Session UI mapping; no universal Consumer-owned full run page is required or permitted

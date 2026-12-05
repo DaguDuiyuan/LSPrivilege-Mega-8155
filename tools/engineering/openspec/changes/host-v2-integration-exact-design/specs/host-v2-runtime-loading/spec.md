@@ -2,30 +2,86 @@
 
 ### Requirement: H5 runtime mechanisms remain migration assets
 
-The exact dependency closure, verified materializer, PluginPaths, independent loaders, scoped services, OperationRegistry, finite run session and reverse cleanup implemented by H5 SHALL remain reusable. Backend-primary-result, typed-JSON snapshot and no-transport assumptions SHALL NOT define production H6.
+The exact dependency closure, verified materializer, PluginPaths, independent loaders, scoped services, OperationRegistry, finite run session and reverse cleanup implemented by H5 SHALL remain reusable. Historical Backend-primary-result, typed-JSON snapshot and no-transport assumptions SHALL NOT define production H6.
 
 #### Scenario: H6 starts implementation
 
 - **WHEN** a production run contract is requested
-- **THEN** it waits for the approved Consumer, configuration repository, Payload/Finish, RunAttempt and RunTransport exact design
+- **THEN** implementation waits for the approved AttackRun/Session mapping and applicable carrier evidence; Repository, Source, Operation, PluginSet, file-lease and logging contracts remain valid migration assets
 
-### Requirement: Frozen runs contain every execution authority
+### Requirement: AttackRun is the sole product-terminal publisher
 
-Host SHALL freeze the Consumer request, authoritative configuration/artifact file snapshots, Host-managed Payload/Finish, canonical locale and the exact plugin/module dependency closure with identities, digests and loader order. Destination SHALL revalidate and materialize only this closure before any RUN_SESSION service or native entry.
+Only a Host-owned AttackRun SHALL publish a GhostLock product terminal. A generic root Operation SHALL return only its OperationOutcome, including when Custom or another ordinary caller invokes it directly. AttackRun SHALL combine the root attempt, frozen Payload/Finish, cleanup and carrier facts, and SHALL publish exactly one product terminal only after deciding that no successor Session will be created.
 
-#### Scenario: Plugin selection changes after freeze
+#### Scenario: Session reaches Finished while retry remains possible
 
-- **WHEN** a later PluginSet selects a new version
-- **THEN** the active run continues with its retained exact closure and immutable files
+- **WHEN** one Session's access has ended and its cleanup facts are collected
+- **THEN** Session Finished seals only that Session/attempt's terminal and resource facts; it does not publish or imply an AttackRun product terminal
 
-#### Scenario: Repository revision changes after Run
+#### Scenario: Retry succeeds after a retryable business failure
 
-- **WHEN** Host has frozen Q and its generated ref collector against one catalog snapshot
-- **THEN** worker consumes only the leased exact file revisions and Host-frozen Payload/Finish; no second ref list or mutable Document becomes an authority
+- **WHEN** an earlier Session records a retryable business failure and a later successor produces success
+- **THEN** the product projection MAY use the successful successor, while retaining every earlier Session fact in AttackRun attempt history
 
-### Requirement: Existing Android carriers remain transport inputs
+#### Scenario: A required fact or access cutoff is unknown
 
-Android SHALL map `HOST` and `SHIZUKU_SHELL` to the existing App UID and Shizuku `IRunHost` lifecycles. Both SHALL receive exact metadata and read-only PFD-backed files, build a private digest-checked workspace and run the same plugin runtime. Desktop topology SHALL remain platform-private and SHALL NOT become another execution domain.
+- **WHEN** root, Payload, Finish, cleanup, carrier access cutoff or another required product fact remains unknown or unsafe
+- **THEN** Host SHALL NOT create a successor or publish final success; the uncertainty remains in attempt history and constrains the final product terminal
+
+### Requirement: Attempt history retains per-Session facts
+
+Host SHALL attribute each Session's root, Payload, Finish, cleanup and carrier facts to that individual attempt/session in AttackRun history. A retry MAY supersede a retryable business outcome for the eventual product projection but SHALL NOT erase or rewrite prior attempt facts. Unconfirmed access cutoff, cleanup safety failure or other unresolved resource safety fact SHALL block successor creation and final success.
+
+#### Scenario: A later attempt resolves a business failure
+
+- **WHEN** an earlier attempt failed for a retryable business reason and a later attempt succeeds
+- **THEN** both attempts remain independently observable, and only the AttackRun projection applies retry policy to choose the eventual product result
+
+### Requirement: Session cleanup confirms carrier access cutoff
+
+Session SHALL remain Cleaning until a live carrier owner confirms worker access cutoff. Before cutoff, resources and leases remain retained and isolated, and no successor is allowed.
+
+#### Scenario: Worker or carrier disconnects while work may still be accessing resources
+
+- **WHEN** Host has not confirmed natural worker termination or authoritative termination and observed death
+- **THEN** Session stays Cleaning and retains all resources that could still be accessed; no successor or Finished transition occurs
+
+#### Scenario: Carrier owner cannot confirm cutoff
+
+- **WHEN** neither worker natural termination nor authoritative termination with observed death is confirmed
+- **THEN** Session SHALL NOT become Finished or release resources/file/PluginSet leases/slot isolation
+
+#### Scenario: Host is lost while worker is still active
+
+- **WHEN** the worker remains capable of dangerous work after Host loss
+- **THEN** a surviving worker owner causes natural self-termination or an external owner terminates and observes worker death; the system does not reconnect or resume the Session
+
+### Requirement: Platform carrier owners prove liveness before implementation
+
+App UID, Shizuku and Desktop mappings SHALL each prove a still-living owner and a confirmed worker access-cutoff path, including Host loss. This is a pre-implementation gate and makes no claim that current carriers satisfy it.
+
+#### Scenario: Carrier mapping lacks a proven live owner
+
+- **WHEN** an App UID, Shizuku or Desktop mapping cannot establish a surviving owner and confirmed access cutoff
+- **THEN** that carrier is an exact blocker, no Session release/successor is permitted, and its implementation/runtime evidence remains NOT_RUN
+
+#### Scenario: Host is lost for an active worker
+
+- **WHEN** Host becomes unreachable before worker termination
+- **THEN** the worker self-terminates or an external still-living owner terminates it and observes death; the old Session is not reconnected or restored
+
+### Requirement: Restart does not recover old Sessions
+
+Host restart SHALL treat any old RunAttempt conservatively as UNKNOWN history. It SHALL NOT reconcile a durable worker terminal snapshot or reboot handoff into a resumed Session, transfer ownership to a new Host, or reconnect/replay old work. A newly accepted attack is a distinct AttackRun.
+
+#### Scenario: Host restarts while a worker might have survived
+
+- **WHEN** startup discovers an old attempt without current live Session ownership
+- **THEN** Host records or displays UNKNOWN for that old attempt and does not adopt, reconnect or resume its Session
+
+### Requirement: Existing Android and Desktop resource contracts remain scoped
+
+Android SHALL map HOST and SHIZUKU_SHELL to the existing App UID and Shizuku IRunHost lifecycles. Both SHALL receive exact metadata and read-only PFD-backed files, build a private digest-checked workspace and run the same plugin runtime. Desktop topology SHALL remain platform-private and SHALL NOT become another execution domain. Repository/Source/Operation/PluginSet, immutable file lease and logging contracts retain their independent ownership and meaning.
 
 #### Scenario: Shizuku cannot read app-private paths
 
@@ -48,110 +104,13 @@ OperationRegistry SHALL admit only generated descriptors/dispatchers tied to the
 #### Scenario: Process dies after native entry
 
 - **WHEN** no valid operation outcome survives
-- **THEN** Host records UNKNOWN effect, preserves independent cleanup facts and never retries automatically
+- **THEN** Host records the attempt's Operation effect as UNKNOWN, preserves independent cleanup facts and never retries automatically without first ending the old Session
 
-### Requirement: Attack root execution includes Payload and Finish
+### Requirement: Diagnose remains behind the atomic production gate
 
-An attack Consumer's public root Operation SHALL remain callable by Custom but SHALL NOT alone equal product success. At the root execution point the attack coordinator SHALL execute the Host-frozen Payload and then apply the common Finish contract; surviving product facts plus cleanup determine terminal outcome.
+Until the AttackRun/Session exact mapping and each applicable carrier owner/cutoff proof, caller migration and required gates pass, diagnostic-v1 SHALL remain the only production runtime. Diagnose v2 SHALL use the same AttackRun/Session path as other ordinary plugin contributions and receive no special result, log or Host-native path.
 
-#### Scenario: Core operation completes but Finish fails
+#### Scenario: Any carrier or replacement gate remains NOT_RUN
 
-- **WHEN** cleanup or Finish cannot establish a legal terminal
-- **THEN** Host does not report product success merely from the operation result
-
-#### Scenario: Custom calls the same public Operation
-
-- **WHEN** Custom invokes the published root Operation outside a Host attack run
-- **THEN** its Operation outcome does not by itself publish a product-success terminal
-
-### Requirement: RunTransport is a control plane
-
-RunTransport SHALL carry cancellation/termination, identity-bound
-  `StartedRequest`/durable `StartedAck`, correlated typed decision
-  request/response, necessary phase/progress and one terminal.
-  Configuration/artifact payload bytes SHALL use the workspace/PFD
-  path, and logs SHALL use the logging path; neither SHALL be
-  duplicated into RunTransport. The STARTED exchange is the sole
-  pre-entry durability gate and SHALL NOT create a terminal or product
-  fact channel.
-
-#### Scenario: Retry threshold requires user input
-
-- **WHEN** the worker emits a continue-or-cleanup-stop decision
-- **THEN** the Consumer controller answers one correlated choice or the frozen conservative fallback terminates the wait
-
-#### Scenario: UI disappears during a pending decision
-
-- **WHEN** no matching typed response arrives before the frozen absolute deadline, or the UI/Host is lost
-- **THEN** worker stops additional dangerous retries and enters safe cleanup; duplicate, late or foreign-run responses have no effect
-
-#### Scenario: Progress or callback delivery is lost
-
-- **WHEN** phase/progress or terminal notification cannot be delivered
-- **THEN** progress never becomes product evidence and Host reads the sole identity-bound durable terminal snapshot or records UNKNOWN
-
-### Requirement: STARTED acknowledgment precedes dangerous entry
-
-Before dangerous entry, the worker SHALL send `StartedRequest`
-  through the sole RunTransport control channel. The App Host SHALL
-  durably CAS the matching RunAttempt before returning its
-  identity-bound `StartedAck`; the worker SHALL enter only after that
-  ACK.
-
-#### Scenario: App cannot commit STARTED
-
-- **WHEN** the Host durable transaction fails or no ACK returns
-- **THEN** the worker does not enter the attack and no log or callback substitutes for the missing marker
-
-#### Scenario: STARTED request is retried after its ACK is lost
-- **WHEN** the App Host committed the exact request id but the worker did
-  not receive its ACK
-- **THEN** retrying that same identity returns the existing durable
-  STARTED acknowledgment without creating a second attempt or execution
-  claim, and the worker enters only after receiving the ACK
-#### Scenario: Another worker claim uses the same run identity
-- **WHEN** a different prepared identity or start request id attempts to
-  claim an already-started run
-- **THEN** the App Host rejects it and it gains no dangerous-entry
-  permission
-### Requirement: RunAttempt survives abrupt process loss
-
-Host SHALL durably record STARTED before dangerous attack entry. Ordinary legal terminal publication SHALL follow required facts and cleanup; reboot handoff SHALL retain the existing higher-precedence `REBOOT_REQUESTED` projection. On startup, Host SHALL first validate the identity-matching complete handoff under runhost-wire; only when neither a legal terminal nor handoff exists SHALL it reconcile as `ABRUPT_END_UNKNOWN` without inferring configuration validity.
-
-#### Scenario: Device reboots mid-run
-
-- **WHEN** the next launch finds no legal identity-matching complete
-  script result with `handoff=1`
-- **THEN** it CAS-records `ABRUPT_END_UNKNOWN` and does not invent
-  success, failure attribution or retry
-#### Scenario: Device reboots after durable script handoff but before callback
-- **WHEN** the next launch reads the retained destination workspace and
-  validates the complete script result against the original
-  run/generation and object identity
-- **THEN** the existing product projector recovers `REBOOT_REQUESTED`
-  and its validated facts through the same RunAttempt CAS, without
-  publishing SUCCESS
-#### Scenario: Reboot result is partial, replaced or belongs to another run
-- **WHEN** the retained object fails identity, integrity, complete
-  grammar, policy or handoff validation
-- **THEN** Host treats it as no legal complete result and resolves the
-  attempt to `ABRUPT_END_UNKNOWN`; it does not consume partial facts
-
-#### Scenario: STARTED confirmation fails
-
-- **WHEN** worker cannot obtain durable Host confirmation before dangerous entry
-- **THEN** it does not enter the attack, and a callback or log cannot substitute for STARTED
-
-#### Scenario: App restarts while Shizuku worker is still active
-
-- **WHEN** a matching worker and terminal authority remain reachable
-- **THEN** Host retains STARTED and resumes observation before deciding whether the attempt is abrupt
-
-### Requirement: Runtime cleanup is finite and ordered
-
-Run stop SHALL be cooperative, idempotent and non-polling. Destination SHALL attempt reverse cleanup of invocation, dispatchers, RUN_SESSION services, extension/service roots, loaders and workspace; one terminal is published only after every cleanup owner was attempted.
-
-#### Scenario: Service close fails
-
-- **WHEN** a later owner still needs cleanup
-- **THEN** cleanup continues, preserves ordered failure facts and publishes no early terminal
+- **WHEN** production cutover readiness is evaluated
+- **THEN** v1 stays authoritative and the v2 Diagnose path remains non-production

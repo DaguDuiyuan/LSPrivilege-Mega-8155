@@ -1,22 +1,18 @@
 ## Why
 
-旧Host草案围绕决策04/05的catalog generation、facets、grant和分区Object ports设计。决策06改为IntelliJ-style可信插件模型，Host应优先实现成熟的安装目录扫描、disabled state、依赖/ClassLoader、ExtensionArea、ServiceContainer和PersistentStateStore，再增加GhostLock execution/config/artifact能力。
+H6's former universal Consumer/full-run-page, RunTransport/StartedAck, worker terminal snapshot and startup/reboot-reconcile model was superseded by the 2026-12-05 Host-owned AttackRun and bounded RunHost Session direction. The existing Host/SDK foundation remains useful, but the run authority and lifecycle contracts need exact alignment before production wiring.
 
 ## What Changes
 
-- PluginInstaller解压到版本/target目录；filesystem是installed payload权威，registry/disabled为轻量状态。
-- 启动/reload构造固定PluginSet；更新/启停下次生效，不实现全局generation lease。
-- Host装载Compose extensions、services、persistent state和generated operation surfaces；Host source flow组合匹配的Provider UI，Custom Consumer只调用这些正式公开operation。
-- Configuration物理storage/catalog、Artifact与Host source session独立于PluginManager；configuration type owner注入CRUD、持久化、序列化、导入导出和编辑语义。
-- RunHost按攻击Consumer root operation装载，冻结单次run的request、configuration/artifact文件snapshots、Host Payload/Finish与精确plugin/module dependency closure；Shizuku使用PFD物化workspace。攻击与Custom调用同一RUN_SESSION operation runtime，但产品终态不等于primary Operation outcome。
-- App只抽最小KMP plugin shell；Diagnose最后单线cutover。
-- H3已把最小KMP plugin shell实现为现有`:plugin:host`内Android/JVM共用的`PluginUiHost`，复用PluginSet、exact contribution、UI_SESSION scope和PluginContext；未提前创建尚待另批设计的`:app:shared/:app:desktop`或迁移现有App页面。
-- H4已实现`PluginDataRuntime`、package projection、catalog/object storage与Preparation；其中物理storage/事务基础是迁移资产，Host-owned typed JSON CRUD/直接Document发布目标已被2026-11-28纠正取代。
-- H5已实现平台无关`HOST`、Android专用`SHIZUKU_SHELL`、snapshot/materializer、PluginRunRuntime、RunResources与OperationRegistry；closure/lifecycle基础保留，JSON ConfigurationSnapshot、primary Operation即产品终态及“不需要RunTransport”的目标被取代。
-- H6原exact design撤回。重设计必须保留现有Android App UID/Shizuku `IRunHost`物理生命周期与PFD workspace，同时加入轻量RunTransport控制面、Host Payload/Finish、Host modal决策交互、durable RunAttempt和成熟logging library的跨进程adapter边界。
+- Preserve Repository, Source, Operation, fixed PluginSet, controlled file storage/leases and logging contracts as independent valid responsibilities.
+- Host owns AttackRun, Payload/Finish, stop/retry policy, per-attempt fact history, cleanup and exactly one product terminal.
+- A Session's Finished seals only its attempt/resource facts. AttackRun publishes product terminal only after deciding no successor Session will be created; retry success may supersede retryable business failure in the final projection without erasing history.
+- Every carrier must have a still-living owner that permits natural worker termination or authoritative termination and observed death. On Host loss the worker self-terminates or an external owner terminates it; no reconnect or restart recovery.
+- Until access cutoff is confirmed, Session remains Cleaning, resources/file/PluginSet leases/slot stay isolated, and no release, successor or final success is permitted.
+- App UID, Shizuku and Desktop owner/cutoff proofs are exact-mapping gates. A carrier without proof is a later exact blocker and remains `NOT_RUN`; no current implementation is claimed.
+- Host restart attributes old RunAttempt conservatively as UNKNOWN history and never adopts, resumes or reconciles an old Session.
+- Diagnose remains behind an atomic production cutover; `diagnostic-v1` remains the sole production runtime until all applicable mappings and gates pass.
 
 ## Impact
 
-本change随Decision06于2026-11-26获用户明确认可；H1、H2、H2.5、H3、H4与H5进程内runtime已实施。2026-11-28用户在H6批准前纠正了跨批合同，旧H6作者自检/critic结论只绑定被撤回输入，不批准新目标。2026-12-04用户明确要求“先把v2插件系统和sdk接入生产”，恢复gl-sbg/H6设计工作；该恢复仅授权精确设计修复，不表示本轮设计已获critic/用户批准或production source获批。当前 `diagnostic-v1` 仍是唯一production truth；Android source/AIDL cutover、AVD与真机仍未实施或运行。
-
-本轮exact delta已将H6-U1/U2/U3改为有证据的Log4j2双进程链、首caller无需decision时的有限decision合同、及v2 request/event/terminal与codec预算；生产 cutover 定为 App v2 bootstrap/format-2 builtin seed-runtime-UI 与 Android App UID/Shizuku IRunHost 同批原子迁移，并删除所有v1 catalog/UI/execution authority。manifest 保持 format-2，不新增 `APP_UI`/`RUN_HOST` module 字段。该delta待非作者critic与用户明确认可；获批实现后，才可取代`runtime-foundations`、`runhost-foundations`、`diagnose-handoff-foundations`与`builtin-diagnose-plugin`中旧production Flow/RunReport和format-1 Diagnose实现；`runtime-foundations`的Host Payload/Finish与产品成功语义明确保留并进入新run。H6完成前不提前改写当前事实。
+The change is design-only. The design and affected OpenSpec requirements, SDK/architecture references, target UML and Beads notes must agree on these contracts. It authorizes no production source, AIDL cutover, carrier implementation, AVD or device success evidence.

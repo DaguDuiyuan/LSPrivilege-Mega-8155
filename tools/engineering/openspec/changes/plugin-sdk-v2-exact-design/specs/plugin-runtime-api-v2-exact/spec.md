@@ -9,41 +9,41 @@ ExtensionArea SHALL provide ordered typed extension instances and ServiceContain
 - **WHEN** a Middleware module declares and resolves a required Tool dependency
 - **THEN** it receives the declared typed service or Operation without a capability grant transaction
 
-### Requirement: Runtime roles are Tool, Middleware and Consumer
+### Requirement: Runtime behavior uses ordinary contributions
 
-The public runtime SHALL model Tool, Middleware and Consumer as business roles. Operation, UI, native, resource and configuration repository SHALL remain contributions rather than additional mutually exclusive plugin kinds.
+Tool, Source/Repository and AttackDefinition SHALL be ordinary Plugin contributions rather than exclusive business roles. Operation, UI, native, resource and configuration repository SHALL remain contributions. Host SHALL own the task shell, AttackRun and bounded Session; an AttackDefinition SHALL associate domain inputs/display with an ordinary root Operation and SHALL NOT own a universal full run page or product terminal.
 
-#### Scenario: One extractor distribution exposes a user task
+#### Scenario: A plugin combines extraction and attack contributions
 
-- **WHEN** an extractor distribution provides extraction algorithms and an import/export task
-- **THEN** its Tool contribution has no UI while its Middleware and Consumer contributions own the user interaction
+- **WHEN** one installed Plugin includes a Tool and an AttackDefinition
+- **THEN** Host composes the respective interactions while retaining source, Session and product-result ownership
 
 ### Requirement: Host opens typed source contributions
 
-A Provider SHALL contribute an exact typed source matched by Host to a generated request slot. An external Provider SHALL produce a typed Document or `SourceArtifact` through its one interactive session. Host SHALL commit a valid result before recording a completed slot ref. The Provider owns output correctness; Consumer core SHALL NOT enumerate or invoke Providers.
+A Provider SHALL contribute an exact typed source matched by Host to a generated request slot. An external Provider SHALL produce a typed Document or `SourceArtifact` through its one interactive session. Host SHALL commit a valid result before recording a completed slot ref. The Provider owns output correctness; AttackDefinition SHALL NOT enumerate or invoke Providers.
 
 #### Scenario: 43499 opens Extractor source
 
 - **WHEN** the user chooses Extractor in Host Load Configuration
-- **THEN** Host opens that exact interactive source session with the generated slot and selected target fingerprint, renders its `Content()`, then invokes its `produce()` after the user completes its inputs; Host passes a complete Document to the 43499 type repository for semantic commit.
+- **THEN** Host opens that exact interactive source session with the generated slot and selected target fingerprint, renders its `Content()`, then invokes its `produce()` after the user completes its inputs; Host passes a complete Document to the 43499 type repository for semantic commit
 
 #### Scenario: Source output is not runnable
 
 - **WHEN** `produce()` fails, is cancelled, returns the wrong type, or its warning is rejected
-- **THEN** Host publishes no runnable ref for that result; a result from a superseded session is also discarded.
+- **THEN** Host publishes no runnable ref for that result; a result from a superseded session is also discarded
 
 #### Scenario: Source artifact completes
 
 - **WHEN** a Provider returns a complete `SourceArtifact` of the requested kind
-- **THEN** Host reads its payload while the session is alive, saves it through controlled Artifact storage, and records the resulting `ArtifactRef` for that slot only after publication.
+- **THEN** Host reads its payload while the session is alive, saves it through controlled Artifact storage, and records the resulting `ArtifactRef` for that slot only after publication
 
 ### Requirement: Native remains plugin-owned
 
 Host SHALL provide only verified module-scoped native paths. Plugin Kotlin/JNA SHALL declare, load, invoke and close its own native binding; Host SHALL NOT bind symbols or own pointers.
 
-#### Scenario: Attack Consumer loads its declared library
+#### Scenario: Attack contribution loads its declared library
 
-- **WHEN** the Consumer's RUN_SESSION service requests a declared logical native name
+- **WHEN** a RUN_SESSION service requests a declared logical native name
 - **THEN** PluginPaths returns only that verified path and the plugin performs the load and call
 
 ### Requirement: Public native functions use formal operations
@@ -64,14 +64,14 @@ Run-scoped operations SHALL receive only admitted configuration/artifact file sn
 - **WHEN** Custom invokes an Operation with an ArtifactRef absent from the frozen run
 - **THEN** the generated guard refuses before constructing the target service or entering native code
 
-### Requirement: Operation cancellation has no polling API
+### Requirement: Operation cancellation preserves unknown effects
 
-Public callers SHALL use finite execute/await semantics. Stop SHALL be cooperative and at most once; process death or a native call that ignores cancellation SHALL retain unknown-effect semantics rather than fabricate rollback.
+Public callers SHALL use finite execute/await semantics. Stop SHALL be cooperative and at most once; process death or a native call that ignores cancellation SHALL retain unknown-effect semantics rather than fabricate rollback. A Host-owned AttackRun SHALL not retry while the previous Session can still access resources.
 
 #### Scenario: Blocking JNA ignores cancellation
 
-- **WHEN** cancellation is requested after native entry and the worker dies without a terminal
-- **THEN** Host records abrupt unknown effect and does not replay the Operation
+- **WHEN** cancellation is requested after native entry and the worker dies without an outcome
+- **THEN** Host records UNKNOWN effect and does not create a successor until carrier access cutoff is confirmed
 
 ### Requirement: Platform code loaders use sealed installed roots
 
@@ -82,46 +82,64 @@ Android SHALL load admitted DEX/JAR roots from sealed installed or materialized 
 - **WHEN** a module declares multiple ordered code roots
 - **THEN** its loader admits only those verified roots and resolves declared dependency APIs
 
-### Requirement: Revised attack contract gates production integration
+### Requirement: AttackRun and Session have separate terminal ownership
 
-The implemented H5 primary-operation runtime SHALL remain a migration asset, but production SHALL NOT treat its primary Operation outcome as product success, exclude Host-owned Payload/Finish or prohibit a RunTransport control plane.
+The implemented H5 primary-operation runtime SHALL remain a migration asset, but production SHALL NOT treat its primary Operation outcome as product success or exclude Host-owned Payload/Finish. Session Finished SHALL seal only that attempt's terminal/resource facts; it SHALL NOT publish a product terminal. AttackRun SHALL publish exactly one product terminal only after deciding no successor Session will be created.
 
-#### Scenario: H6 attempts production integration
+#### Scenario: A retry may follow a finished attempt
 
-- **WHEN** H6 needs the attack terminal or cross-process control contract
-- **THEN** it is blocked until the Consumer, Payload/Finish, RunAttempt and RunTransport exact design is approved
+- **WHEN** Session Finished seals a retryable business failure and AttackRun has not decided whether to continue
+- **THEN** no product terminal exists yet; if a successor succeeds, the earlier attempt remains in history
+
+### Requirement: Carrier access cutoff gates successor and resource release
+
+Every platform carrier SHALL have a still-living owner that can let its worker terminate naturally or authoritatively terminate it and observe death. If Host becomes unreachable, the worker SHALL self-terminate or an external live owner SHALL terminate it; old Sessions SHALL NOT reconnect or resume. Until cutoff is confirmed, Session SHALL remain Cleaning, retain resources/file/PluginSet leases and slot isolation, and SHALL NOT be Finished or release resources.
+
+#### Scenario: A carrier cannot prove its liveness owner
+
+- **WHEN** App UID, Shizuku or Desktop mapping lacks an owner/cutoff proof
+- **THEN** the mapping remains an exact blocker and `NOT_RUN`; no successor or terminal success is permitted
+
+### Requirement: Host restart does not resume an old Session
+
+Host restart SHALL classify old RunAttempt data conservatively as UNKNOWN history. It SHALL NOT reconcile worker terminal snapshots or reboot handoffs, transfer ownership, reconnect, replay or recover an old Session.
+
+#### Scenario: Host starts while a worker may survive
+
+- **WHEN** startup encounters an old attempt without current live Session ownership
+- **THEN** it records or displays UNKNOWN and does not adopt or resume that Session
 
 ### Requirement: Preparation runtime is removed rather than renamed
 
-Replacement API SHALL remove `PreparationTool`, `PreparationManager`, `PreparationSession`, `PreparationContext`, `PREPARATION_SESSION` and its child-run route. Provider SHALL call Tool Operations only through the Host-source-session-owned finite `OperationExecutor`, which opens and closes a normal child RUN_SESSION. Source UI SHALL receive no directly dispatchable `OperationRegistry` or RUN_SESSION scope. Consumer root launch remains owned by RunHost.
+Replacement API SHALL remove `PreparationTool`, `PreparationManager`, `PreparationSession`, `PreparationContext`, `PREPARATION_SESSION` and its child-run route. Provider SHALL call Tool Operations only through the Host-source-session-owned finite `OperationExecutor`, which opens and closes a normal child RUN_SESSION. Source UI SHALL receive no directly dispatchable `OperationRegistry` or RUN_SESSION scope. AttackRun root launch remains owned by RunHost.
 
 #### Scenario: Extractor needs a native algorithm
 
 - **WHEN** Middleware requests extraction
-- **THEN** it calls the admitted Tool Operation and does not start a parallel Preparation runtime.
+- **THEN** it calls the admitted Tool Operation and does not start a parallel Preparation runtime
 
 ### Requirement: OperationExecutor does not become a second workflow engine
 
 OperationExecutor SHALL accept one generated typed OperationClient, typed request and domain; the request encoder SHALL collect its configuration/artifact refs. It SHALL NOT select Middleware, publish Documents, persist configuration or expose polling.
 
-#### Scenario: Source attempts a Consumer root Operation
+#### Scenario: Source attempts a root attack Operation
 
-- **WHEN** a source session calls its executor with a Consumer root Operation ref
-- **THEN** Host rejects the call before constructing a dispatcher; source UI cannot obtain the ordinary `OperationRegistry` to bypass that boundary.
+- **WHEN** a source session calls its executor with a root Operation ref
+- **THEN** Host rejects the call before constructing a dispatcher; source UI cannot obtain the ordinary `OperationRegistry` to bypass that boundary
 
 #### Scenario: Extraction Operation completes
 
 - **WHEN** the Tool returns a Document DTO
-- **THEN** the KSP-generated source client validates descriptor/owner/success type and decodes it in the caller contract loader before Provider receives it; only the repository may commit it.
+- **THEN** the KSP-generated source client validates descriptor/owner/success type and decodes it in the caller contract loader before Provider receives it; only the repository may commit it
 
 ### Requirement: OperationExecutor belongs to its parent UI generation
 
-OperationExecutor SHALL derive child closures from the Host source UI's fixed PluginSet. Caller cancellation SHALL stop/await/close only that child. Source-session close SHALL reject calls, stop/await/close children, and retain the UI lease until they terminate; cleanup failure SHALL produce UNKNOWN without skipping cleanup. An Accepted physical launch has a separate run owner and generation lease through its disposition and cleanup.
+OperationExecutor SHALL derive child closures from the Host source UI's fixed PluginSet. Caller cancellation SHALL stop/await/close only that child. Source-session close SHALL reject calls, stop/await/close children, and retain the UI lease until they terminate; cleanup failure SHALL produce UNKNOWN without skipping cleanup. An accepted AttackRun has a separate Session owner and generation lease through confirmed access cutoff and attempt disposition.
 
 #### Scenario: Plugin update occurs during extraction
 
 - **WHEN** installed selection changes while the old page has an in-flight Tool Operation
-- **THEN** that child keeps the old exact generation and the old generation remains retained through terminal cleanup.
+- **THEN** that child keeps the old exact generation and the old generation remains retained through terminal cleanup
 
 ### Requirement: Typed Operation clients share one generated value contract
 
@@ -130,7 +148,7 @@ KSP SHALL generate a source-side OperationClient for every Operation in addition
 #### Scenario: Destination returns the wrong DTO owner
 
 - **WHEN** the encoded success value names another plugin or module owner
-- **THEN** the generated client refuses it before repository create or update.
+- **THEN** the generated client refuses it before repository create or update
 
 ### Requirement: Root Operation has one request authority and generated hydration
 
@@ -139,9 +157,9 @@ KSP SHALL continue to require exactly one request parameter and emit `method(req
 #### Scenario: 43284 uses its current embedded KO
 
 - **WHEN** the existing 43284 implementation runs with its build-time `.incbin` KO
-- **THEN** the KO remains embedded in native and Host does not freeze it as an external ArtifactRef.
+- **THEN** the KO remains embedded in native and Host does not freeze it as an external ArtifactRef
 
 #### Scenario: A future 43284 external KO is selected
 
 - **WHEN** a separately approved future source lets the user select an external KO before Run
-- **THEN** Load Configuration completes Provider output and managed-artifact publication, and `Q` carries its ArtifactRef; the KO is not forced into ByteArray or ConfigurationDocument.
+- **THEN** Load Configuration completes Provider output and managed-artifact publication, and `Q` carries its ArtifactRef; the KO is not forced into ByteArray or ConfigurationDocument

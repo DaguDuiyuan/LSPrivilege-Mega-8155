@@ -13,9 +13,9 @@ The system SHALL distribute ordinary editable `.glplugin.zip` archives and insta
 
 One `.glplugin.zip` MAY atomically carry one or more independent logical Plugins. Each installed Plugin SHALL retain its own id/version, dependencies, enable/disable, update and uninstall lifecycle. Main and Content Modules SHALL remain internal fragments of one logical Plugin and SHALL NOT become independently installed child plugins.
 
-#### Scenario: Tool and Consumer are bundled together
+#### Scenario: Tool and AttackDefinition are bundled together
 
-- **WHEN** they require independent reuse or update
+- **WHEN** they belong to independent logical Plugins and require separate reuse or update
 - **THEN** the installer commits two logical Plugins from one ZIP transaction and dependency resolution still treats them independently
 
 ### Requirement: Descriptor supports IntelliJ-style modules and dependencies
@@ -24,8 +24,8 @@ A Plugin SHALL declare id/versionCode/API/target and complete main/content modul
 
 #### Scenario: Optional Tool integration is absent
 
-- **WHEN** a Consumer optional integration module depends on it
-- **THEN** the core Consumer remains available and only that integration is not loaded.
+- **WHEN** an AttackDefinition's optional integration module depends on it
+- **THEN** the required plugin contribution remains available and only that integration is not loaded.
 
 ### Requirement: Code-bearing artifacts are target-thin
 

@@ -1,13 +1,13 @@
 ## ADDED Requirements
 
-### Requirement: Custom is a Consumer
+### Requirement: Custom is an ordinary Operation caller
 
-Custom SHALL consume Lua, JavaScript or WebUI input through Consumer options or source input in the Host run page and normal run lifecycle. Multiple Custom implementations MAY exist as independently installed trusted plugins; Host SHALL not choose an ambiguous default by installation order.
+Custom SHALL consume Lua, JavaScript or WebUI input and invoke only formally published operations through the current OperationRegistry. A direct call to an attack root SHALL return only OperationOutcome and SHALL NOT create AttackRun, consume Payload/Finish or publish product terminal. Multiple Custom plugins MAY exist as independently installed trusted plugins; Host SHALL not choose an ambiguous default by installation order.
 
-#### Scenario: More than one Custom Consumer is installed
+#### Scenario: More than one Custom plugin is installed
 
 - **WHEN** the user opens Custom execution
-- **THEN** Host presents explicit Consumer choices or a stable user selection rather than silently selecting one
+- **THEN** Host presents an explicit stable selection rather than silently selecting by installation order
 
 ### Requirement: Custom calls the same public operations as plugins
 
@@ -22,10 +22,10 @@ Custom SHALL enumerate admitted `ghostlock.operationSurface` contributions and i
 
 `AllCompatible` SHALL freeze every compatible active surface for the selected execution domain. `Explicit` SHALL only reduce that closure and SHALL NOT represent a separate permission grant. Plugin-visible domains SHALL be platform-neutral `HOST` and Android-only `SHIZUKU_SHELL`.
 
-#### Scenario: Plugin is installed during a Custom run
+#### Scenario: Plugin is installed during a Custom call
 
 - **WHEN** the current closure has already been frozen
-- **THEN** the new surface is available only to a later run
+- **THEN** the new surface is available only to a later invocation
 
 ### Requirement: Custom preserves exact dynamic values and effects
 
@@ -36,9 +36,9 @@ Generated Operation types SHALL preserve signed/unsigned 64-bit values, bytes, n
 - **WHEN** the dynamic request is converted to the typed DTO
 - **THEN** the exact unsigned value reaches the provider or conversion refuses before service entry
 
-### Requirement: WebUI uses the Custom-owned operation bridge
+### Requirement: WebUI uses the ordinary Operation bridge
 
-WebUI SHALL submit the same OperationCall through its Custom Consumer bridge. It SHALL not receive service instances, JNA objects, filesystem paths or reflection handles.
+WebUI SHALL submit the same OperationCall through its Host-managed bridge. It SHALL not receive service instances, JNA objects, filesystem paths or reflection handles.
 
 #### Scenario: WebUI chains two operations
 

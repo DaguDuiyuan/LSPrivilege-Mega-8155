@@ -4,9 +4,9 @@
 
 The KMP UI API SHALL host plugin-owned responsive Compose with shared theme, i18n, navigation and platform services. Plugins MAY support Android, Desktop or both.
 
-#### Scenario: Consumer supports both Host targets
+#### Scenario: AttackDefinition supports both Host targets
 
-- **WHEN** a Consumer declares Android and Desktop support
+- **WHEN** an AttackDefinition-associated UI contribution declares Android and Desktop support
 - **THEN** the same Compose contract is admitted on both targets while platform services remain Host adapters
 
 ### Requirement: One observable MessageRegistry serves Host and plugins
@@ -20,7 +20,7 @@ Host core, bundled plugins and imported plugins SHALL resolve namespaced UTF-8 m
 
 ### Requirement: Host owns the run page and source flow
 
-Host SHALL own backend selection, Load Configuration row/source picker, existing/import entries, one Run button and the large runtime modal. A Consumer SHALL contribute only its options UI and optional runtime-modal content. Every package-declared source Provider SHALL contribute its own Compose UI within the Host Load Configuration flow. Tool SHALL expose no UI.
+Host SHALL own the task shell, Load Configuration source picker, existing/import entries, AttackRun submission, Session status and product-terminal presentation. An AttackDefinition MAY contribute domain inputs and display content but SHALL NOT own the universal full run page, Session lifecycle or product terminal. Every package-declared source Provider SHALL contribute its own Compose UI within the Host Load Configuration flow. Tool SHALL expose no UI.
 
 #### Scenario: Ordinary external source omits its UI
 
@@ -71,7 +71,7 @@ Plugins SHALL own setting state type, defaults and validation while Host owns na
 
 #### Scenario: CPU setting is restored
 
-- **WHEN** a Consumer UI session opens after restart
+- **WHEN** a plugin settings UI session opens after restart
 - **THEN** it observes its validated namespaced setting without copying it into the configuration catalog
 
 ### Requirement: Structured configuration editing stays with the type owner
@@ -94,7 +94,7 @@ Host SHALL resolve UI contributions by exact loaded plugin/module/extension iden
 
 ### Requirement: Revised UI roles gate production integration
 
-The implemented H3 Backend/Custom UI API SHALL remain a migration asset only. Production integration SHALL atomically replace its role-specific public contracts with Consumer/Middleware/Tool contracts.
+The implemented H3 Backend/Custom UI API SHALL remain a migration asset only. Production integration SHALL use Host-owned AttackRun/Session with ordinary plugin contributions; historical Backend/Custom UI APIs do not define the v2 product page or terminal ownership.
 
 #### Scenario: H6 opens plugin task UI
 
@@ -103,12 +103,12 @@ The implemented H3 Backend/Custom UI API SHALL remain a migration asset only. Pr
 
 ### Requirement: Host Run uses one typed root request
 
-Host SHALL collect completed source selections by generated request-slot identity. The Consumer assembler SHALL combine those refs and options into one typed request `Q`, the sole run-ref authority. Provider production and publication SHALL finish before Run; Run SHALL only assemble, validate and freeze completed refs/options, and SHALL NOT invoke a Provider.
+Host SHALL collect completed source selections by generated request-slot identity. The AttackDefinition-associated input assembler SHALL combine those refs and options into one typed request `Q`, the sole run-ref authority. Provider production and publication SHALL finish before Run; Run SHALL only assemble, validate and freeze completed refs/options, and SHALL NOT invoke a Provider.
 
 #### Scenario: Root request assembled
 
 - **WHEN** the user presses Run after completing Load Configuration with valid selections and options
-- **THEN** the Consumer assembler returns one `Q` from slot-keyed completed refs and options, and Host freezes only the refs collected from its generated encoding without invoking a Provider.
+- **THEN** the input assembler returns one `Q` from slot-keyed completed refs and options, and Host freezes only the refs collected from its generated encoding without invoking a Provider.
 
 #### Scenario: Two independent request slots are assembled
 
@@ -127,7 +127,7 @@ KSP SHALL generate one slot descriptor for each annotated configuration/artifact
 
 ### Requirement: Run handoff owns a separate lease
 
-Host SHALL transfer exact PluginSet generation and cleanup ownership to an independent run owner before acceptance. No `ConsumerLaunch` or `OperationInvocation` ref lists SHALL duplicate the single `Q` collector.
+Host SHALL transfer exact PluginSet generation and cleanup ownership to an independent run owner before acceptance. No launch or invocation ref list SHALL duplicate the single `Q` collector.
 
 #### Scenario: Handoff succeeds
 
@@ -142,13 +142,40 @@ Host SHALL transfer exact PluginSet generation and cleanup ownership to an indep
 #### Scenario: Page closes after acceptance
 
 - **WHEN** the Host page closes after a run is accepted
-- **THEN** the run modal and physical run lease remain owned by the run coordinator until terminal or UNKNOWN disposition and cleanup.
+- **THEN** the run modal and physical run lease remain owned by the run coordinator until access cutoff and attempt disposition are confirmed; Session Finished does not itself publish AttackRun product terminal.
 
 ### Requirement: Current UI API does not predeclare H6
 
-Consumer options and Provider source sessions SHALL own only their Compose presentation state. The SDK batch SHALL not invent pending-decision or Transport controllers before H6 exact design defines their consumers and lifecycle.
+AttackDefinition UI contributions and Provider source sessions SHALL own only their Compose presentation state. The SDK batch SHALL not invent pending-decision or Transport controllers before H6 exact design defines their consumers and lifecycle.
 
 #### Scenario: SDK replacement precedes H6
 
 - **WHEN** the options and source UI contexts are compiled
 - **THEN** neither contains a placeholder cross-process control API.
+
+### Requirement: Session facts and AttackRun product terminal are separate
+
+Session Finished SHALL seal only that attempt's root/Payload/Finish/cleanup/carrier and resource facts. AttackRun SHALL preserve each attempt independently and publish exactly one product terminal only after deciding no successor Session will be created. A retry success MAY supersede a retryable business failure in the final projection but SHALL NOT erase prior history.
+
+#### Scenario: Retry follows Finished
+
+- **WHEN** a Session reaches Finished while AttackRun may create a successor
+- **THEN** the Session facts remain in history and no product terminal is published yet
+
+### Requirement: Session lease release requires confirmed carrier cutoff
+
+Every carrier SHALL prove a surviving owner and confirmed worker access cutoff. Host loss requires worker self-termination or termination by an external owner. Unproven App UID, Shizuku or Desktop mapping remains blocked/NOT_RUN.
+
+#### Scenario: Host loses contact with worker
+
+- **WHEN** access cutoff has not been confirmed
+- **THEN** the Session remains Cleaning, retains resource/file/PluginSet leases and slot isolation, and forbids release or successor creation
+
+### Requirement: Host restart does not recover old Session
+
+Host restart SHALL classify old RunAttempt data conservatively as UNKNOWN history. It SHALL NOT transfer ownership, resume the Session, reconcile worker snapshots/reboot handoffs, reconnect or replay old work.
+
+#### Scenario: Startup finds an old attempt
+
+- **WHEN** no current live Session owner exists for that attempt
+- **THEN** Host records/displays UNKNOWN and does not adopt or resume it

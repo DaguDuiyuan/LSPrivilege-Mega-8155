@@ -6,7 +6,7 @@
 >
 > **导航**：本图是唯一的活跃计划目标全局 UML；现行开发入口见[开发环境与规划工具](development-environment.md#planning-tools)，当前工作树事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> **状态边界（2026-12-05）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及当前AttackRun authority修订。普通Plugin贡献暂称AttackDefinition并引用普通Operation；Custom直调只得OperationOutcome。Host-owned AttackRun拥有Payload/Finish、retry/stop、cleanup和产品terminal；RunHost承载`Starting → Running → Cleaning → Finished`的有界Session。当前每个active attempt一worker/一Session/一root/一Session terminal，同一AttackRun同时至多一个active Session；retry只能在前一Session Finished后创建后继Session。cleanup至多一次且一定尝试；不做重启恢复、daemon、worker pool、并发root、任意UI RPC、自动重连或跨Session native。该修订待作者自检、非作者critic与用户批准，不授权攻击run production实现。已实施的Host内部logging RPC仍按原合同和证据保留：插件SDK/ABI不依赖kRPC，Android App UID日志链已有AVD证据，Shizuku实际运行、Desktop Ktor child与真机保持NOT_RUN；logging不拥有AttackRun或产品结果。H1–H5进程内runtime是迁移基线，`diagnostic-v1`仍是唯一production runtime。当前源码事实见[当前状态图](full-process-uml.md#global-current-view)，本批未改该图。
+> **状态边界（2026-12-05）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及当前AttackRun authority修订。普通Plugin贡献暂称AttackDefinition并引用普通Operation；Custom直调只得OperationOutcome。Host-owned AttackRun拥有Payload/Finish、retry/stop、cleanup和唯一产品terminal；RunHost承载`Starting → Running → Cleaning → Finished`的有界Session。Session Finished只封存该attempt/session的root/Payload/Finish/cleanup/carrier与资源事实，不发布AttackRun产品terminal；AttackRun仅在决定没有successor后恰好一次发布产品terminal。retry success可覆盖可重试业务失败的最终投影，但必须保留每个Session独立历史；未确认access cutoff或cleanup安全失败阻止successor和最终success。每个active attempt一worker/一Session/一root/一Session terminal，同一AttackRun至多一个active Session。carrier必须有仍存活owner使worker自然终结或权威terminate并观察死亡；Host失联时worker自终止或外部owner终止，不恢复/reconnect。未确认cutoff时Session保持Cleaning，资源、lease与slot隔离保留，禁止successor与释放。App UID、Shizuku、Desktop各自的owner/cutoff证明是exact mapping前置门；不足即后续exact blocker/`NOT_RUN`，不宣称已实现。Host重启将旧RunAttempt保守归因UNKNOWN，不接管Session、不做重启恢复。cleanup至多一次且一定尝试；不做daemon、worker pool、并发root、任意UI RPC、自动重连或跨Session native。该差异已完成作者自检，等待非作者critic与用户批准，不授权攻击run production实现。已实施的Host内部logging RPC仍按原合同和证据保留：插件SDK/ABI不依赖kRPC，Android App UID日志链已有AVD证据，Shizuku实际运行、Desktop Ktor child与真机保持NOT_RUN；logging不拥有AttackRun或产品结果。H1–H5进程内runtime是迁移基线，`diagnostic-v1`仍是唯一production runtime。当前源码事实见[当前状态图](full-process-uml.md#global-current-view)，本批未改该图。
 
 **构建边界（目标，不是当前接线）**：`:androidApp` 唯一出产品 APK，依赖 KMP 库 `:shared`；`plugin-devel/` 只提供插件作者直接使用的入口。具体构件、源码集和测试隔离只在[目录归位目标树](../../tools/engineering/openspec/changes/repository-layout-consolidation/design.md#layout-target)维护；下图的产品职责与原批准边界不变。
 
@@ -118,7 +118,14 @@ sequenceDiagram
   Worker->>Worker: decode refs, hydrate Q, invoke method(request)
   Worker-->>Host: OperationOutcome and observable facts
   Host->>Host: enter Cleaning, stop new work, attempt cleanup once
-  Host->>Host: project one product terminal and Session Finished
+  Host->>Carrier: confirm worker access cutoff or retain Session in Cleaning
+  Host->>Host: seal this Session's attempt/resource facts as Finished
+  Host->>Host: decide retry, stop, or finalization for AttackRun
+  alt successor Session will be created
+    Host->>Host: retain this attempt history, create successor only after Finished
+  else no successor Session
+    Host->>Host: publish exactly one AttackRun product terminal
+  end
 ```
 
 用户导入经过Host picker和type repository.import，Host提供UserImport且repository保留被接受的exact bytes；用户新建为UserCreated；二者默认UNVERIFIED。Provider result不含origin/verification，Host source coordinator以picker已选exact contribution identity生成per-call origin，并在同一request传入本次exact target和READY/DRAFT。type-owner既有验证只有明确证明不可变内容适用于该exact target才能写VERIFIED；Provider Complete、warning确认和普通Operation outcome都不是证明，不能证明时READY仍是UNVERIFIED。Partial恒为DRAFT/UNVERIFIED，失败或拒绝不发布；repository context identity仍只是type owner。普通update保留原origin，bytes或target变化重置UNVERIFIED，display-name-only更新保留verification；无变化fork记UserFork(previous record id)并继承verification。更新revision冲突零发布、旧值不变。未来在线Provider经过同一source/result边界，并在AttackRun admission前完成。43284当前`.incbin` KO仍是native内嵌资源；只有单独批准未来外部KO迁移时才以ArtifactRef接入。攻击失联只进入Host保守终态/历史事实，不改变配置有效性，也不恢复旧Session。
@@ -173,12 +180,21 @@ sequenceDiagram
   Host->>LogRpc: BarrierResult after all sink ack/fail
   Worker-->>Session: OperationOutcome / failure / cancel / loss facts
   Session->>Session: enter Cleaning and reject new dangerous work
-  Session->>Carrier: confirm/terminate remaining worker access
+  Session->>Carrier: live owner allows natural exit or terminates and observes death
+  alt access cutoff is unconfirmed
+    Session->>Session: remain Cleaning, retain leases/resources/slot, forbid successor
+  else access cutoff is confirmed
   Session->>Session: attempt cleanup gate at most once and record unreachable work
   Session->>LogRpc: stop producers, settle applicable barrier, close logging
-  Session->>Session: release files/resources/closure and Finished
+  Session->>Session: seal attempt/resource facts and Finished, retain prior attempt history
   Session-->>Host: root + Payload + Finish + cleanup + carrier facts
-  Host->>Host: project one product terminal
+  Host->>Host: choose successor or finalize AttackRun
+  alt successor
+    Host->>Session: create next bounded Session after previous Finished
+  else no successor
+    Host->>Host: project and publish exactly one product terminal
+  end
+  end
 ```
 
-Run control的最终RPC形状不在本图冻结；它只需把现有Android/Desktop carrier映射到Starting/Running/Cleaning/Finished，并让Host在worker崩溃或失联时停止新work、确认或终结剩余访问、执行可达cleanup。当前每个active attempt一worker/一Session/一root/一Session terminal，同一AttackRun同时至多一个active Session；retry只能在前一Session Finished后创建后继Session。不允许恢复重启前Session、自动重连/replay或共享跨Session native。平台文件托管独立并只提供opaque Host逻辑引用。`RunHostLoggingRpc`是已实现的独立Host日志合同：Session owner在归属producer前建立，在Cleaning中停止producer、完成适用barrier后关闭；日志失败不改写产品terminal。Desktop Ktor bootstrap/auth目标及其NOT_RUN状态保持。当前图不代表攻击carrier实现或设备通过。
+Run control的最终RPC形状不在本图冻结。每个平台都须先证明仍存活owner能等待worker自然终结，或权威terminate并观察死亡；Host失联时worker须自终止或由外部owner终止。未确认access cutoff时Session保持Cleaning并保留资源、file/PluginSet lease和slot隔离，不能Finished、释放或创建successor。App UID、Shizuku、Desktop的具体owner/cutoff证据均属后继exact mapping门；能力不足即为exact blocker/NOT_RUN，不能标成当前实现。Host重启把旧RunAttempt保守归因为UNKNOWN，不接管旧Session、不恢复/重连。Session Finished封存本attempt事实；AttackRun只在决定不再创建successor后发布唯一产品terminal。每个active attempt一worker/一Session/一root/一Session terminal，同一AttackRun同时至多一个active Session；retry success可覆盖可重试业务失败的最终投影，但保留先前attempt history。cleanup至多一次且一定尝试。平台文件托管独立并只提供opaque Host逻辑引用。`RunHostLoggingRpc`是已实现的独立Host日志合同：Session owner在归属producer前建立，在Cleaning中停止producer、完成适用barrier后关闭；日志失败不改写产品terminal。Desktop Ktor bootstrap/auth目标及其NOT_RUN状态保持。当前图不代表攻击carrier实现或设备通过。

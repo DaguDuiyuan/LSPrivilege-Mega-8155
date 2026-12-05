@@ -21,7 +21,7 @@
 
 <a id="agents-reading"></a>
 
-**只读任务相关条款，复用未变化上下文，不遍历全部链接或历史。** 下列入口在触及对应任务时必须遵守；细则只在链接目标维护，按需读取不降低效力。**skill 是相应职责的按需入口，不是另一轮流程；细则仍只在所引规范维护。** 工程工具及 skill 集中在 `tools/engineering/`；按任务直接读取下列或[工具分工](docs/development/documentation-standards.md#planning-tool-authority)所指的 SKILL.md，不依赖原生 skill 自动发现。本文 `/tools/...`、`/docs/...` 链接以仓库根目录为基准，不是系统绝对路径；skill 内链接相对其文件目录解析，命令的工作目录见[开发环境](docs/development/development-environment.md#planning-tools)。
+**触及下列事项时必须遵守对应条款；只读任务相关内容，复用未变化的上下文，不遍历全部链接或历史。** 按本文或[工具分工](docs/development/documentation-standards.md#planning-tool-authority)直达 `tools/engineering/` 下的 SKILL.md，不依赖自动发现。skill 是入口，不新增流程；规则只在所引规范维护。本文 `/docs/`、`/tools/` 从仓库根解析，skill 链接相对其文件；[命令工作目录](docs/development/development-environment.md#planning-tools)。
 
 - **首次配置或缺工具**：按[开发环境](docs/development/development-environment.md)选择任务依赖，不把全套工具或产品门变成文档任务前置条件。
 
@@ -78,8 +78,7 @@
 
 触及文档、代号、结构图、双语或归档时，遵守 [文档规范对应条款](/docs/development/documentation-standards.md#documentation-task-map)；不改变计划内容、批准状态和门禁，不批量重编历史。
 
-- **全局 UML 至少维护两个时间视点**：[当前状态](/docs/development/full-process-uml.md#global-current-view)只画当前工作树已经存在的结构与行为；[活跃计划最终目标](/docs/development/active-plan-target-uml.md#global-active-plan-target-view)画所有当前有效活跃计划按依赖顺序完成后的合并目标。目标图不得冒充已实现、已验证或已批准到 production；当前图不得混入尚未落地的目标。结构性源码改动同批更新当前图，活跃计划目标变化同批更新目标图；同批同时改变二者时两份都更新。
-- 同一结构在**同一时间视点**只保留一处权威图；当前与目标不是冗余副本。确需第三份或更多全局 UML 时，必须在文件头声明时间视点、回答的问题、事实/计划来源及其与两份基础视图的关系，避免未标注的平行 authority。
+- **全局 UML**：[当前图](/docs/development/full-process-uml.md#global-current-view)只画当前工作树已有的结构与行为；[目标图](/docs/development/active-plan-target-uml.md#global-active-plan-target-view)只画活跃计划的合并目标，不代表批准或验证。哪一视点变化就同批更新哪一份；附加视图与唯一权威按[画图规范](/docs/development/documentation-standards.md#documentation-diagrams)。
 
 <a id="agents-submit"></a>
 

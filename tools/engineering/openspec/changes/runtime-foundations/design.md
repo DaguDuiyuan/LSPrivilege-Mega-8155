@@ -4,6 +4,8 @@
 
 完整迁入的有效设计/范围与验收正文；不是新增实施批。原批准/历史结果按原Beads记录，工具工件齐备不代表实现或门禁通过。
 
+> **2026-12-05 AttackRun适用边界**：本文件的Payload fail-fast、Finish severity/best-effort、root-script单一writer、typed事实与产品成功判据继续有效，但只由Host-owned `AttackRun`消费；它们不是每个普通`Operation`的通用参数。暂称`AttackDefinition`只引用普通root Operation，Custom直调只得`OperationOutcome`。Host以Operation、Payload、Finish、cleanup与carrier事实合成产品terminal；RunHost仅承载`Starting → Running → Cleaning → Finished`的有界Session。本文后段的`BackendDefinition`、固定Flow、旧RunAttempt/snapshot/reboot恢复与具体旧class仅为当前/历史实现事实，不得取代[Host v2现行目标](../host-v2-integration-exact-design/design.md#host-h6-exact-slice)。设备或应用重启不恢复旧Session；日志与progress不补造产品事实。
+
 来源：`043fdf6a:tools/engineering/.beads/issues.jsonl`；保留语义代号和原锚点。本文中的历史进度/门结果文字仅是其具名输入的沿革，当前状态从proposal列出的Beads读取。旧机制由正文已注明的后继差异取代；基线不重新授权实施。
 
 ## Decisions

@@ -4,6 +4,8 @@
 
 承接原已批准RunHost wire/state/GLR1基线，保持现有字段、数值、状态机与验收边界。B1已批准但尚未完成的archive handoff增量仅在所属change中维护，不提前发布为本主规范已实现行为。
 
+> **2026-12-05 目标与当前实现分层**：本页继续是现有production v1 typed wire/state及其门禁authority，字段、整数、现有caller和证据不因目标设计被改写。它不再定义v2攻击运行的最终identity、RPC或恢复模型。v2目标由[Host v2 AttackRun/Session设计](../../changes/host-v2-integration-exact-design/design.md#host-h6-exact-slice)约束：RunHost是Host-owned bounded Session carrier，四态为`Starting → Running → Cleaning → Finished`；当前每个active attempt一worker/一Session/一root/一Session terminal，同一AttackRun同时至多一个active Session，retry只在前一Session Finished后创建后继Session；cleanup至多一次且一定尝试；不做重启恢复、自动重连/replay、daemon、worker pool、并发root或跨Session native。后继exact mapping必须明确哪些现有`IRunHost`物理能力保留，不能把本页`runId + generation`、snapshot callback、RunAttempt/reboot reconcile或“实例即run”直接提升为新目标合同。
+
 ## Requirements
 
 ### Requirement: Frozen RunHost wire and lifecycle

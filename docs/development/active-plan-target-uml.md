@@ -6,7 +6,7 @@
 >
 > **导航**：本图是唯一的活跃计划目标全局 UML；现行开发入口见[开发环境与规划工具](development-environment.md#planning-tools)，当前工作树事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> **状态边界（2026-12-04）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及最新设计修订。用户授权面向日志需求实施Host内部kotlinx-rpc；日志是首个真实消费者，插件SDK/ABI不依赖kRPC；每session logging RPC与每run execute RPC同一KrpcTransport连接、分开调用。定点critic已PASS、两项finding CLOSED；本授权不扩展未来插件UI↔worker SDK工具或完整H6 replacement。Android对称AIDL one-way KrpcTransport与Desktop官方Ktor WebSocket carrier已作AUTHOR-SELECTED；Desktop child实现server并绑定loopback随机端口，Host owns child/client；bootstrap先于插件加载/日志输出，一次性token于握手认证且认证后拒绝其它连接；若官方Ktor无法在upgrade前强制认证则停止carrier，不降级无认证。实现、AVD或真机均未通过。App与App UID/Shizuku/Desktop child worker各有本地Log4j2 Context；平台文件actual独立且RPC仅用`HostedFileRef`。H1–H5进程内runtime已实现但部分业务目标仅作迁移基线；`diagnostic-v1`仍是唯一production runtime；source与carrier实现、设备验证均NOT_RUN。SDK未来Host托管UI↔worker通信工具的定制程度OPEN，本轮不造占位API。v2不修改format-2 manifest或新增module字段。
+> **状态边界（2026-12-05）**：本图投影[P-BACKEND-X-002/决策06](../../tools/engineering/openspec/changes/plugin-architecture/design.md#p-backend-x-002-decision-06)及当前AttackRun authority修订。普通Plugin贡献暂称AttackDefinition并引用普通Operation；Custom直调只得OperationOutcome。Host-owned AttackRun拥有Payload/Finish、retry/stop、cleanup和产品terminal；RunHost承载`Starting → Running → Cleaning → Finished`的有界Session。当前每个active attempt一worker/一Session/一root/一Session terminal，同一AttackRun同时至多一个active Session；retry只能在前一Session Finished后创建后继Session。cleanup至多一次且一定尝试；不做重启恢复、daemon、worker pool、并发root、任意UI RPC、自动重连或跨Session native。该修订待作者自检、非作者critic与用户批准，不授权攻击run production实现。已实施的Host内部logging RPC仍按原合同和证据保留：插件SDK/ABI不依赖kRPC，Android App UID日志链已有AVD证据，Shizuku实际运行、Desktop Ktor child与真机保持NOT_RUN；logging不拥有AttackRun或产品结果。H1–H5进程内runtime是迁移基线，`diagnostic-v1`仍是唯一production runtime。当前源码事实见[当前状态图](full-process-uml.md#global-current-view)，本批未改该图。
 
 **构建边界（目标，不是当前接线）**：`:androidApp` 唯一出产品 APK，依赖 KMP 库 `:shared`；`plugin-devel/` 只提供插件作者直接使用的入口。具体构件、源码集和测试隔离只在[目录归位目标树](../../tools/engineering/openspec/changes/repository-layout-consolidation/design.md#layout-target)维护；下图的产品职责与原批准边界不变。
 
@@ -18,23 +18,27 @@ flowchart LR
   SET --> OPS[Generated Operation surfaces]
   SET --> SRC[Typed source Providers: one factory/session]
   SET --> REPO[Configuration type repository]
-  SET --> CON[Consumer root Operation + full Compose run UI]
+  SET --> ATTACK[ordinary contribution: temporary AttackDefinition]
   TOOL[UI-free Tool] --> OPS
   SRC --> TOOL
-  SRC --> HOST[Host task entry, catalog, Run, modal container]
-  CON --> HOST
+  SRC --> HOST[Host task entry, catalog, AttackRun, Session controls]
+  ATTACK --> HOST
   REPO --> HOST
   HOST --> STORE[Host physical config/artifact storage]
-  HOST --> Q[One typed root request Q + generated ref collector]
+  ATTACK --> OPS
+  HOST --> Q[One typed root Operation request Q + generated ref collector]
   Q --> FREEZE[Frozen files, Payload/Finish, exact closure]
-  FREEZE --> WORKER[Worker binder hydrates Q, then method(request)]
+  FREEZE --> RUN[Host-owned AttackRun]
+  RUN -->|0..n sequential; max 1 active| SESSION[RunHost bounded Session<br/>Starting → Running → Cleaning → Finished]
+  SESSION --> WORKER["Worker binder hydrates Q, then method(request)"]
   WORKER --> NATIVE[Plugin Kotlin/JNA/native]
-  WORKER --> EXECUTE[Per-run KRPC execute(request, hostCommands): Flow<WorkerEvent>]
-  EXECUTE --> SNAPSHOT[Identity-bound immutable terminal snapshot]
-  SNAPSHOT --> SNAPREAD[Host verifies durable snapshot or records UNKNOWN]
-  EXECUTE --> SNAPREAD
+  WORKER --> OUT[OperationOutcome + observable facts]
+  RUN --> PROJECT[Host product projector]
+  OUT --> PROJECT
+  RUN --> CLEAN[cleanup gate: at most once, always attempted]
+  CLEAN --> PROJECT
   WORKER --> LOGCTX[Worker Log4j Context / appender]
-  LOGCTX --> LOGRPC[Session RunHostLoggingRpc.connect(runId, generation, hostReplies)]
+  LOGCTX --> LOGRPC["Session RunHostLoggingRpc.connect(runId, generation, hostReplies)"]
   LOGRPC -->|LogRecord / BarrierRequest Flow| APPLOG[App Log4j reader]
   APPLOG -->|BarrierResult only| LOGRPC
   LOGRPC --> AIDL[Android actual: symmetric one-way AIDL endpoints<br/>tagged String or ByteArray]
@@ -44,7 +48,7 @@ flowchart LR
   APPBOOT -->|HostedFileRef only| FILEACT[Platform file actual: PFD or local worker file]
 ```
 
-目标不变量：Host拥有任务入口、catalog/source flow与modal容器；Consumer拥有完整Compose运行页，可通过Host组合Provider/Middleware UI，不自行枚举Provider。用户可选择的外部Provider由单个factory创建同一session，在Load Configuration显示其Compose UI并由Host触发produce；Host existing/import是直接入口；所有package source都提供交互UI，未来Host/KSP实际生成的内部入口才可省UI，package不自报来源类别。Provider对Document或受管Artifact输出负责；Tool无UI。SDK/Host-owned source point发现Provider；KSP从单个Q中带slot标记的ref字段生成含精确type/kind、required/optional和domain的source-slot descriptors，Host只匹配兼容source。Load Configuration按generated source-slot identity分别完成选择/产出，临时映射交Consumer assembler，组装后的唯一run输入root `Q`仍是ref/options权威，refs由KSP collector提取，Host不复制列表。Provider生产、提取、下载与发布在Run之前完成；source UI只得到Host持有的child Tool OperationExecutor，不能直接dispatch或启动Consumer root Operation；Run只组装、校验、冻结已完成refs和options，不调用Provider。worker在单参数调用前由生成binder预解码并注入Document。需要耐久结构化配置的type owner贡献repository，可显式选择SDK简单默认实现；Host以一次stage发布不可变bytes、common envelope、opaque repository metadata；preferred仍由独立的selection CAS维护，失败零发布。Provider Artifact经Host ArtifactManager流式ingest后才取得ref。43284当前build-time `.incbin` KO仍嵌在native，Host不冻结为外部ArtifactRef；仅未来单独批准外部KO选择迁移使用ArtifactRef/file ref，均不强制ByteArray/Document。UI插件代码在主进程，Android和Desktop攻击/native均在worker；UI session与已接受run的lease独立。Android Binder仅承担KrpcTransport bootstrap与平台文件托管，run由每run execute调用启动；H6细化见Host exact design §9，具名未知、独立审查、批准与真机判据仍保持原门。
+目标不变量：Host拥有任务入口、catalog/source flow、AttackRun admission、Session状态/停止控制和产品terminal；Plugin UI只提供领域输入、参数与展示贡献，不独占完整运行页或取得任意worker RPC。用户可选择的外部Provider由单个factory创建同一session，在Host输入流程显示Compose UI并由Host触发produce；Host existing/import是直接入口；package source不自报免UI类别。Provider对Document或受管Artifact输出负责；Tool无UI。KSP从单个Operation request Q生成source-slot descriptors与ref collector，Host不复制运行ref列表。Provider生产、提取、下载与发布在AttackRun admission前完成；source UI只得到Host持有的child Tool OperationExecutor，不能启动攻击root。需要耐久结构化配置的type owner贡献唯一repository，Host只提供文件/catalog事务。AttackRun冻结Q、files/digests、closure、locale/domain与Host Payload/Finish；普通Operation直调不读取这些Host输入。UI session与已接受AttackRun的Session lease独立。所有正常/失败/取消/超时/worker崩溃/失联出口均转入Cleaning；停止资源访问后cleanup至多发起一次且一定尝试，再由Host结合root、Payload、Finish、cleanup与carrier事实投影terminal。日志RPC保持独立，不要求run control采用同一调用形状。
 
 ### 应用日志目标结构
 
@@ -63,20 +67,20 @@ flowchart LR
   RECEIVER -->|BarrierResult after all App sinks ack/fail| RUNAPP
   CENTER --> UI[UI view]
   CENTER --> APPFILE[Private app file: run and non-run]
-  CENTER -->|same run-filtered events and encoding; independent async sink| RUNFILE[Private per-run file: stable completed share / diagnostic prefix]
-  CENTER -->|same run-filtered events and encoding; independent async sink| MEDIA[Optional MediaStore]
+  CENTER -->|same run-filtered events and encoding, independent async sink| RUNFILE[Private per-run file: stable completed share / diagnostic prefix]
+  CENTER -->|same run-filtered events and encoding, independent async sink| MEDIA[Optional MediaStore]
   CENTER --> LOGCAT[Logcat]
-  SESSION[Typed execution session: admission / cancel / report] -. optional run identity .-> APP
+  SESSION[Bounded RunHost Session owner] -. current logging association .-> APP
 ```
 
-App主进程与每个worker各自在本地LoggerContext取得原生Logger。每个run/session由`RunSessionOwner`统一拥有一个绑定`runId + generation`的logging call；Host先建立`RunHostLoggingRpc.connect(runId, generation, hostReplies)`，再调用`execute`。二者是同一KrpcTransport连接上的独立调用，logging call不跨run复用。worker Log4j appender发送`LogRecord`与`BarrierRequest`；App reader快速交付日志到本地Log4j2，遇barrier则按序插入App-local barrier并继续接收后续日志。所有参与sink各自ack/fail后，以同一barrier ID回`BarrierResult`；private file须force/fsync后ack。快sink可越过barrier继续，慢sink只占自己队列。Android custom actual以对称oneway AIDL搬运KRPC `StringMessage`或`BinaryMessage` tagged parcel；single sender串行发送，receive为无固定容量Channel；单条LogRecord≤既有8 KiB合同、完整parcel遵守`IBinder.getSuggestedMaxIpcSizeBytes()`建议值。Desktop child实现官方Ktor WebSocket KRPC server，绑定loopback随机端口，Host owns child/client；一次性token经Ktor HTTP/WebSocket upgrade认证，worker先bind并通过固定格式bootstrap行回报端口再加载插件/启动日志，认证成功后拒绝其它连接。实现若无法在upgrade前强制认证则停止Desktop carrier，无无认证降级。文件服务按平台actual独立，RPC只传`HostedFileRef`。其余取消、barrier、cleanup与SDK边界见本图前文及[logging-runtime](../../tools/engineering/openspec/changes/logging-runtime/design.md#logging-library-migration-draft)。SDK未来提供Host托管UI↔worker通信工具，但自定义程度OPEN且本轮无占位API。当前图是目标，不代表carrier实现或设备通过。
+App主进程与每个worker各自在本地LoggerContext取得原生Logger。Session owner在允许归属producer发出日志前建立独立logging call，并在Cleaning中停止producer、完成适用barrier后关闭；当前实现用`runId + generation`关联日志，但这不预定新AttackRun/Session的最终identity字段。worker Log4j appender发送`LogRecord`与`BarrierRequest`；App reader快速交付日志到本地Log4j2，遇barrier则按序插入App-local barrier并继续接收后续日志。所有参与sink各自ack/fail后回`BarrierResult`；private file须force/fsync后ack。Android actual以对称oneway AIDL搬运KRPC `StringMessage`或`BinaryMessage`，保留single sender、无固定容量receive、8 KiB record与IBinder建议大小合同。Desktop child的Ktor server/Host client、loopback随机端口、一次性token和pre-upgrade认证仍是目标，实际NOT_RUN。日志不拥有AttackRun、cleanup或terminal，也不要求run control采用`execute` Flow；文件服务按平台actual独立。当前图是目标，不代表攻击carrier或设备通过。
 
 ## 2. 43499输入到运行
 
 ```mermaid
 sequenceDiagram
   actor User
-  participant Host as Host task entry / Consumer page
+  participant Host as Host task entry / AttackRun owner
   participant Provider as Extractor Provider UI
   participant Tool as Generic Extractor Tool
   participant Repo as 43499 type repository
@@ -89,33 +93,35 @@ sequenceDiagram
   else no AUTO candidate
     Host->>Provider: open exact source session(slot, target)
     Provider-->>Host: interactive session with Content + produce
-    Host->>Provider: compose Content; user edits Provider input
+    Host->>Provider: compose Content and user edits Provider input
     Host->>Provider: produce() on same session
     Provider->>Host: generated typed Tool client via Host child executor
     Host->>Tool: frozen input in child RUN_SESSION
     Tool-->>Provider: typed result
     Provider-->>Host: Complete Document or Partial/Failed/Cancelled
     alt Complete valid or warning confirmed
-      Host->>Repo: Document + exact Provider origin; request target + READY
+      Host->>Repo: Document + exact Provider origin and request target + READY
       Repo->>Repo: existing type-owner validation determines verification
-      Repo->>Store: stage bytes; commit origin + validation result in envelope with record CAS
-      Repo-->>Host: READY ref, VERIFIED only if exact-target proof; otherwise UNVERIFIED
+      Repo->>Store: stage bytes and commit origin + validation result in envelope with record CAS
+      Repo-->>Host: READY ref, VERIFIED only if exact-target proof, otherwise UNVERIFIED
     else Partial
-      Host->>Repo: Document + same exact Provider origin; request target + DRAFT/UNVERIFIED
+      Host->>Repo: Document + same exact Provider origin and request target + DRAFT/UNVERIFIED
     else Failed or warning rejected
-      Host-->>User: no publication; retry current session or close
+      Host-->>User: no publication, retry current session or close
     end
   end
   Host->>Host: associate each completed ref with its generated Q source-slot identity
   User->>Host: set CPU/tries and press Run
-  Host->>Host: assembler builds Q from slot-keyed refs and options; collector validates refs
-  Host->>Host: freeze Q, files, closure, Payload/Finish; take run lease
-  Host->>Worker: frozen Q and resources via existing carrier
+  Host->>Host: AttackDefinition-associated input builds Q and collector validates refs
+  Host->>Host: create AttackRun and freeze Q, files, closure, Payload/Finish
+  Host->>Worker: create bounded Session and deliver frozen Q/resources
   Worker->>Worker: decode refs, hydrate Q, invoke method(request)
-  Worker-->>Host: unique terminal or UNKNOWN after cleanup disposition
+  Worker-->>Host: OperationOutcome and observable facts
+  Host->>Host: enter Cleaning, stop new work, attempt cleanup once
+  Host->>Host: project one product terminal and Session Finished
 ```
 
-用户导入经过Host picker和type repository.import，Host提供UserImport且repository保留被接受的exact bytes；用户新建为UserCreated；二者默认UNVERIFIED。Provider result不含origin/verification，Host source coordinator以picker已选exact contribution identity生成per-call origin，并在同一request传入本次exact target和READY/DRAFT。type-owner既有验证只有明确证明不可变内容适用于该exact target才能写VERIFIED；Provider Complete、warning确认和攻击RunAttempt都不是证明，不能证明时READY仍是UNVERIFIED。Partial恒为DRAFT/UNVERIFIED，失败或拒绝不发布；repository context identity仍只是type owner。普通update保留原origin，bytes或target变化重置UNVERIFIED，display-name-only更新保留verification；无变化fork记UserFork(previous record id)并继承verification。更新revision冲突零发布、旧值不变。未来在线Provider经过同一source/result边界，并在Load Configuration阶段完成。43284当前`.incbin` KO仍是native内嵌资源；只有单独批准未来外部KO迁移时才以ArtifactRef接入，未被此图的43499配置分支约束。危险entry后无terminal只记录`ABRUPT_END_UNKNOWN`，不改变配置有效性。
+用户导入经过Host picker和type repository.import，Host提供UserImport且repository保留被接受的exact bytes；用户新建为UserCreated；二者默认UNVERIFIED。Provider result不含origin/verification，Host source coordinator以picker已选exact contribution identity生成per-call origin，并在同一request传入本次exact target和READY/DRAFT。type-owner既有验证只有明确证明不可变内容适用于该exact target才能写VERIFIED；Provider Complete、warning确认和普通Operation outcome都不是证明，不能证明时READY仍是UNVERIFIED。Partial恒为DRAFT/UNVERIFIED，失败或拒绝不发布；repository context identity仍只是type owner。普通update保留原origin，bytes或target变化重置UNVERIFIED，display-name-only更新保留verification；无变化fork记UserFork(previous record id)并继承verification。更新revision冲突零发布、旧值不变。未来在线Provider经过同一source/result边界，并在AttackRun admission前完成。43284当前`.incbin` KO仍是native内嵌资源；只有单独批准未来外部KO迁移时才以ArtifactRef接入。攻击失联只进入Host保守终态/历史事实，不改变配置有效性，也不恢复旧Session。
 
 ## 3. 修订后的串行实施
 
@@ -127,60 +133,52 @@ flowchart LR
   STORE[Replace configuration semantics]
   LOG[Log4j2 app log center; remove LogHub]
   H6BOOT[Dual-process Log4j2 and SDK logger bridges]
-  H6RUN[RunTransport, RunAttempt and Android v2 wire]
+  H6RUN[AttackRun + bounded Session exact mapping and carriers]
   CUT[Android Diagnose production cutover]
   REAL[43499 / 43284 / 98260 / Custom]
   BASE --> AUDIT --> SDK --> STORE --> H6BOOT --> H6RUN --> CUT --> REAL
   LOG --> H6BOOT
 ```
 
-后继节点不因本图自动获批。H6 已由用户明确恢复；当前 H6-CRITIC-03..06 设计修订待用户认可。SDK和新H6都属于实质L级差异，必须完成作者自检、非作者design-critic和用户明确认可后才能修改production；真实攻击成功仍须目标真机。`H6BOOT`、`H6RUN`均无用户可达v2入口。`CUT`将App v2 bootstrap、format-2 builtin seed/runtime/UI与Android App UID/Shizuku IRunHost同批替换，并同批删除v1 catalog/UI/execution authority及`diagnostic-v1`，不得提供半套或双production authority。
+后继节点不因本图自动获批。2026-12-05 AttackRun/Session上层authority属于实质L级差异，须完成作者自检、非作者design-critic和用户明确认可后，才可进入受影响production实现；真实攻击成功仍须目标真机。`H6BOOT`中的已实施logging RPC事实保留，`H6RUN`须重新按bounded Session完成exact mapping。`CUT`将App v2 bootstrap、format-2 builtin seed/runtime/UI与Android App UID/Shizuku carrier同批替换，并同批删除v1 catalog/UI/execution authority及`diagnostic-v1`，不得提供半套或双production authority。
 
-## 4. 新H6边界
+## 4. AttackRun与bounded RunHost Session目标边界
 
 ```mermaid
 sequenceDiagram
   actor User
-  participant Host as Host container and Consumer UI
-  participant Freeze as Host run coordinator
-  participant Transport as Platform KrpcTransport actual
+  participant Host as Host AttackRun owner and UI shell
+  participant Session as Bounded RunHost Session owner
+  participant Carrier as Android/Desktop carrier
   participant Worker as Android or Desktop child worker
   participant LogRpc as Session RunHostLoggingRpc
-  participant Snapshot as Immutable worker terminal snapshot
   User->>Host: press unified Run
-  Host->>Freeze: generated root Q and collected refs
-  Freeze->>Freeze: validate/freeze files, Payload/Finish, exact closure
-  Freeze->>Freeze: take independent generation/run lease
+  Host->>Host: resolve AttackDefinition and validate root Q
+  Host->>Host: create AttackRun and freeze files, Payload/Finish, exact closure
+  Host->>Session: create Starting owner and resource ledger
   alt Android worker
-    Freeze->>Transport: IRunHost bootstrap exchanges Binder endpoints + platform file hosting
+    Session->>Carrier: IRunHost bootstrap + platform file hosting
   else Desktop child worker
-    Freeze->>Worker: spawn child with single-use token in environment
+    Session->>Worker: spawn child with single-use token in environment
     Worker->>Worker: bind 127.0.0.1 random Ktor RPC server before plugin load/logging
-    Worker-->>Freeze: first bootstrap stdout line GHOSTLOCK_KRPC_PORT=<port>
-    Freeze->>Freeze: validate fixed prefix and legal nonzero port
-    Freeze->>Transport: Ktor client connects; authenticate token before WebSocket upgrade
-    Transport-->>Freeze: first authenticated connection accepted; subsequent connections rejected
+    Worker-->>Session: fixed-prefix bootstrap port before plugin load/logging
+    Session->>Carrier: Host client authenticates before WebSocket upgrade
   end
-  Freeze->>Transport: platform file hosting bootstrap (PFD/local file + HostedFileRef)
-  Freeze->>LogRpc: connect(runId, generation) [before execute]
-  Freeze->>Transport: execute(request, hostCommands) [request is START]
-  Transport->>Worker: execute call + frozen Q/logical refs
-  Worker->>Worker: hydrate typed Document; invoke method(request)
-  Worker->>Transport: WorkerEvent Started/Progress/DecisionRequest/SnapshotAvailable
-  Transport-->>Host: typed WorkerEvent Flow
-  Host->>Transport: HostCommand StartedAck/Cancel/DecisionResponse
-  Transport-->>Worker: typed hostCommands Flow
+  Session->>LogRpc: establish association before attributed producers
+  Session->>Carrier: start root with frozen Q/logical refs
+  Carrier->>Worker: hydrate request and invoke ordinary Operation
+  Session->>Session: Starting to Running
   Worker->>LogRpc: WorkerLogItem LogRecord/BarrierRequest Flow
-  LogRpc-->>Host: quick LogRecord; ordered BarrierRequest
+  LogRpc-->>Host: quick LogRecord and ordered BarrierRequest
   Host->>LogRpc: BarrierResult after all sink ack/fail
-  Worker->>Worker: root, Payload/Finish, cleanup
-  Worker->>Snapshot: write + flush + atomic commit
-  Worker->>Transport: WorkerEvent SnapshotAvailable(snapshotRef)
-  Transport-->>Host: identity-bound ref/revision only
-  Host->>Host: verify via reachable durable/platform file source or mark UNKNOWN
-  Host->>Host: verify identity/digest; CAS RunAttempt terminal
-  Transport-->>Freeze: close / destroy / peer death
-  Freeze-->>Host: terminal or abrupt UNKNOWN disposition
+  Worker-->>Session: OperationOutcome / failure / cancel / loss facts
+  Session->>Session: enter Cleaning and reject new dangerous work
+  Session->>Carrier: confirm/terminate remaining worker access
+  Session->>Session: attempt cleanup gate at most once and record unreachable work
+  Session->>LogRpc: stop producers, settle applicable barrier, close logging
+  Session->>Session: release files/resources/closure and Finished
+  Session-->>Host: root + Payload + Finish + cleanup + carrier facts
+  Host->>Host: project one product terminal
 ```
 
-每run只调用`execute(request, hostCommands): Flow<WorkerEvent>`；request是START，kRPC负责call关联与取消。平台文件托管先行并只向RPC提供opaque `HostedFileRef`。`RunSessionOwner`在execute前建立并拥有同连接上的独立session logging call `RunHostLoggingRpc.connect(runId, generation, hostReplies): Flow<WorkerLogItem>`；WorkerLogItem只为LogRecord/BarrierRequest，HostLogReply只为BarrierResult，barrier ID是唯一日志业务ID。Desktop worker实现RPC server并先bind loopback随机端口，Host负责child和Ktor client；一次性token从Host环境变量注入，在Ktor HTTP/WebSocket upgrade前认证，认证一次后拒绝额外连接。child先在bootstrap输出固定前缀端口行，Host校验后才连接，child后续stdout转交已有诊断采集；任一端关闭或child death终结session。若Ktor route/auth hook不能在upgrade前强制认证则停止实现，不降级无认证。其余日志Flow、barrier、三层取消、正常关闭与typed结果语义不变；当前图是目标，不代表carrier实现或设备通过。
+Run control的最终RPC形状不在本图冻结；它只需把现有Android/Desktop carrier映射到Starting/Running/Cleaning/Finished，并让Host在worker崩溃或失联时停止新work、确认或终结剩余访问、执行可达cleanup。当前每个active attempt一worker/一Session/一root/一Session terminal，同一AttackRun同时至多一个active Session；retry只能在前一Session Finished后创建后继Session。不允许恢复重启前Session、自动重连/replay或共享跨Session native。平台文件托管独立并只提供opaque Host逻辑引用。`RunHostLoggingRpc`是已实现的独立Host日志合同：Session owner在归属producer前建立，在Cleaning中停止producer、完成适用barrier后关闭；日志失败不改写产品terminal。Desktop Ktor bootstrap/auth目标及其NOT_RUN状态保持。当前图不代表攻击carrier实现或设备通过。

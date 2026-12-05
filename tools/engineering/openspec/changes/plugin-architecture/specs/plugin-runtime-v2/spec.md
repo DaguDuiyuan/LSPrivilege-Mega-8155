@@ -60,6 +60,20 @@ An attack root Operation SHALL remain public to ordinary callers; a direct call 
 - **WHEN** access cutoff, cleanup safety or another required resource fact remains unknown
 - **THEN** AttackRun SHALL NOT create a successor or publish final success
 
+### Requirement: Product success is bound to one complete attempt cohort
+
+AttackRun product `SUCCESS` SHALL use one selected successful Session/attempt cohort. Its root, required Payload, Finish, cleanup safety and carrier-cutoff facts SHALL originate in that cohort. Earlier attempts SHALL NOT fill later gaps. Retry may replace only a retryable business-failure projection when the successor has a complete cohort, preserving all history. Cross-attempt composition requires a separately approved explicit protocol.
+
+#### Scenario: Later attempt is missing a required Payload result
+
+- **WHEN** an earlier Session has a successful Payload fact but the selected later attempt lacks a required Payload fact
+- **THEN** the earlier fact SHALL NOT complete the later cohort, and AttackRun SHALL NOT publish product `SUCCESS`
+
+#### Scenario: Later attempt has a complete successful cohort
+
+- **WHEN** a later Session has same-attempt root, required Payload, Finish, cleanup and carrier cutoff facts that satisfy success
+- **THEN** that complete cohort MAY replace an earlier retryable business failure in the final projection while both attempts remain in history
+
 ### Requirement: Carrier liveness and access cutoff gate Session finish
 
 Each platform carrier SHALL have a still-living owner that confirms worker access cutoff. Host loss SHALL cause worker self-termination or termination by a still-living external owner; old Sessions SHALL NOT reconnect or recover.
@@ -91,6 +105,20 @@ Host restart SHALL conservatively attribute an old RunAttempt as UNKNOWN history
 
 - **WHEN** startup discovers an old attempt without current Session ownership
 - **THEN** it records or displays UNKNOWN history and does not adopt or resume the old Session
+
+### Requirement: Restart admission fences a possibly live old worker
+
+After Host restart, a possibly live old worker with unconfirmed cutoff SHALL block new AttackRun admission to its same carrier/domain/resource slot. Require proof of worker death by self-termination, observed termination by a still-living external owner, or trusted OS absence, and release of old slot isolation before admission. Otherwise that carrier/slot remains blocked and `NOT_RUN`. This safety fence SHALL NOT recover, adopt, reconnect, replay or reconcile the old Session.
+
+#### Scenario: Restarted Host requests a slot with an unresolved old worker
+
+- **WHEN** an old attempt is UNKNOWN and a worker may still access the same carrier/domain/resource slot
+- **THEN** the new AttackRun is not admitted to that slot until old-worker death and isolation release are proven; the old Session remains unrecovered
+
+#### Scenario: Old-worker death and isolation release are proven
+
+- **WHEN** a still-living external owner observes termination, the worker self-terminates with authoritative confirmation, or trusted OS absence proves death, and slot isolation is released
+- **THEN** a distinct new AttackRun MAY be admitted without adopting or resuming the old Session
 
 ### Requirement: Plugin owns native execution
 

@@ -93,13 +93,13 @@ stateDiagram-v2
 
 Payload/Finish 是 Host-owned `AttackRun` 输入与产品事实，不是所有 Operation 的通用参数，也不由 AttackDefinition 或 root Operation 重解释。公共执行设计中 Payload fail-fast、Finish best-effort/severity 与 root-script 单一 writer 的既有语义继续有效；它们只在 Host-owned AttackRun 中被调用。Operation 的 `SUCCESS` 只说明该 Operation 合同成功，不能单独升级为产品 `SUCCESS`。
 
-Host product projector 只使用同一 AttackRun 各attempt的 root、Payload、Finish、cleanup 与 carrier 事实。每个Session分别记录这些事实。AttackRun只在决定不再创建successor后恰好一次发布产品terminal；Session Finished本身从不发布产品terminal。产品 `SUCCESS` 至少要求某一允许的root attempt到达所需攻击结果、全部 required Payload 成功、Finish 按既有 severity 合成且所有必要cleanup与carrier cutoff已确认；retry success可覆盖可重试业务失败的最终投影，但不能抹去之前Session历史。未确认access cutoff、cleanup安全失败或其它仍可能访问资源的不确定事实阻止successor及最终success。日志、progress、UI文案或“已dispatch”不能补造成功。终态具体枚举保持OPEN。
+Host product projector可保留并评估同一AttackRun各attempt的root、Payload、Finish、cleanup与carrier事实，但产品 `SUCCESS` 必须绑定到一个被选中的successful attempt/session fact cohort：该attempt的root、所需Payload、Finish、cleanup与carrier access cutoff必须全部来自同一Session/attempt，且满足各自成功/安全条件。较早attempt的片段不得填补后继attempt缺失或失败的事实；每个Session分别记录完整可观察事实。retry只有在后继Session形成完整合法cohort时，才可让该cohort覆盖先前可重试业务失败的产品投影，不能抹去任何历史。若未来确需跨attempt组合成功事实，必须另批定义显式协议，本设计不默许拼接。AttackRun只在决定不再创建successor后恰好一次发布产品terminal；Session Finished本身从不发布产品terminal。未确认access cutoff、cleanup安全失败或其它仍可能访问资源的不确定事实阻止successor及最终success。日志、progress、UI文案或“已dispatch”不能补造成功。终态具体枚举保持OPEN。
 
 重试是 AttackRun 的 Host policy：Host只在上一个Session已停止继续危险动作、其资源访问已收束、cleanup已尝试并进入Finished后，才可在同一AttackRun下创建后继Session。普通 Operation 调用不自动重试；worker 崩溃、失联或结果未知不触发自动重放。次数、deadline、用户决策与attempt记录位置在实施前exact mapping中确定，不预造通用retry framework。
 
 ## 6. 崩溃、进程死亡与明确非目标
 
-Host owns 收束：worker 崩溃、Binder/KRPC 断开或 child death 都使当前 Session 转入 `Cleaning`。Host先阻止新 work，使用已证明的carrier owner确认或终结仍可能执行的worker，再做可达cleanup；没有足够产品事实时以保守非成功终态结束。Host不能证明某个平台仍有存活owner和access cutoff前，不得把Session标为Finished。Host/app重启后旧RunAttempt只保守归因为UNKNOWN历史，不重新取得旧Session owner，不恢复旧执行、不从worker snapshot或reboot handoff reconcile产品结果。
+Host owns 收束：worker 崩溃、Binder/KRPC 断开或 child death 都使当前 Session 转入 `Cleaning`。Host先阻止新 work，使用已证明的carrier owner确认或终结仍可能执行的worker，再做可达cleanup；没有足够产品事实时以保守非成功终态结束。Host不能证明某个平台仍有存活owner和access cutoff前，不得把Session标为Finished。Host/app重启后旧RunAttempt只保守归因为UNKNOWN历史，不重新取得旧Session owner，不恢复旧执行、不从worker snapshot或reboot handoff reconcile产品结果。若该历史attempt可能仍有worker存活且cutoff未确认，新Host不得在同一carrier/domain/resource slot接受新的AttackRun；只有worker自终止、外部仍存活owner终止并观察死亡，或可信OS absence proof确认worker死亡且旧slot隔离已释放，才可解除该slot的admission fence。无法证明则该carrier/slot保持blocked/NOT_RUN。此为防止跨distinct AttackRun并发触碰旧资源的安全admission fence，不恢复、接管、重连、replay或reconcile旧Session；不同slot只有在其资源隔离已得到证明时才不受该slot fence影响。
 
 明确不做：设备/应用重启恢复、后台 daemon、worker pool、并发 root、任意 UI RPC、自动重连、旧调用 replay、跨 Session native 状态共享。进程重启后可以读取历史记录用于展示或诊断，但不得把旧 Session 恢复为活跃 owner，也不得从旧日志、marker 或 partial file 推断成功。旧v1 durable handoff/snapshot/reconcile仅为历史/当前实现事实，不进入本目标合同。
 
@@ -121,7 +121,7 @@ Diagnose最终是普通 trusted builtin Plugin 的普通贡献；如需进入产
 
 1. 暂称 AttackDefinition 如何引用普通 Operation 与普通 UI/source contribution，且不增加特殊 Plugin、BackendDefinition 或 manifest 双投影；
 2. Host caller 如何创建 AttackRun，Session 关联信息在 UI、Android/Desktop carrier 与历史记录中的最小范围；
-3. App UID、Shizuku与Desktop各自仍存活owner是谁；Host失联时由worker自终止还是外部owner终止并观察死亡；如何确认access cutoff。无法证明即记录carrier exact blocker并保持NOT_RUN。
+3. App UID、Shizuku与Desktop各自仍存活owner是谁；Host失联时由worker自终止还是外部owner终止并观察死亡；如何确认access cutoff。Host重启后，同一carrier/domain/resource slot若仍可能有旧worker，如何由worker自终止、外部owner终止并观察死亡，或可信OS absence proof确认旧worker死亡且隔离释放，才允许新AttackRun admission。无法证明即记录carrier/slot exact blocker并保持NOT_RUN；该门不接管或恢复旧Session。
 4. Starting/Running/Cleaning/Finished 如何映射现有 `IRunHost` lifecycle、Desktop child 与 worker control，如何确认失联 worker 不再执行；
 5. 每类 Session 资源的创建者、owner、访问截止、cleanup 执行者与逆序释放，如何保证 cleanup 至多一次且一定尝试；
 6. root attempt、Host Payload/Finish、retry/stop/cancel、cleanup failure 与唯一产品 terminal 如何合成；
@@ -152,5 +152,7 @@ Diagnose最终是普通 trusted builtin Plugin 的普通贡献；如需进入产
 - worker在root仍可能执行时失联；若Host先释放workspace或创建retry的后继Session，旧访问者可能继续使用已释放资源或与新attempt并行，设计失败。正确行为是进入Cleaning、阻止新work、确认/终结worker、尝试一次cleanup并Finished，之后同一AttackRun才可创建后继Session。
 - cleanup在worker正常返回和Binder death两条回调同时到达；若两边都能调用cleanup，设计失败。Session owner必须让至多一个调用取得cleanup执行权，同时保留另一条事实。
 - 应用重启后发现旧日志或partial result；若系统恢复旧Session或推断成功，违反明确非目标。它只能显示历史/未知记录并创建全新AttackRun。
+- 前次Session有成功的required Payload片段，后继Session的required Payload未知；若projector跨attempt拼出SUCCESS，违反单cohort合同。只有后继Session自身完整满足root、Payload、Finish、cleanup与carrier cutoff，才可形成产品SUCCESS。
+- Host重启后旧worker仍可能访问同一slot；若新Host接受另一个AttackRun而未证明worker死亡及slot隔离释放，两个distinct AttackRun可能触碰同一资源。Admission fence只封锁该slot并等待证明，不接管或恢复旧Session。
 
 这些是设计推演，不是运行证据。作者自检、OpenSpec/docs校验与本地提交完成后，本批停在非作者design-critic前；critic结论与用户批准仍是独立后继门。

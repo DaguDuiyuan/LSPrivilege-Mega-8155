@@ -37,6 +37,20 @@ Host SHALL attribute each Session's root, Payload, Finish, cleanup and carrier f
 - **WHEN** an earlier attempt failed for a retryable business reason and a later attempt succeeds
 - **THEN** both attempts remain independently observable, and only the AttackRun projection applies retry policy to choose the eventual product result
 
+### Requirement: Product SUCCESS uses one complete Session fact cohort
+
+AttackRun product `SUCCESS` SHALL use one selected successful Session/attempt cohort. Its root, required Payload, Finish, cleanup safety and carrier-cutoff facts SHALL originate in that cohort. Earlier attempts SHALL NOT fill later gaps. Retry may replace only a retryable business-failure projection when the successor has a complete cohort, preserving all history. Cross-attempt composition requires a separately approved explicit protocol.
+
+#### Scenario: Later attempt lacks a required fact present earlier
+
+- **WHEN** the selected later attempt lacks a required root, Payload, Finish, cleanup or carrier fact that exists in an earlier Session
+- **THEN** the earlier fact SHALL NOT fill the later cohort, and Host SHALL NOT publish product SUCCESS
+
+#### Scenario: Later attempt supplies a complete legal cohort
+
+- **WHEN** root, required Payload, Finish, cleanup and carrier cutoff facts all belong to one later Session and satisfy success
+- **THEN** the later cohort may supersede only the retryable business failure projection, retaining every prior Session fact
+
 ### Requirement: Session cleanup confirms carrier access cutoff
 
 Session SHALL remain Cleaning until a live carrier owner confirms worker access cutoff. Before cutoff, resources and leases remain retained and isolated, and no successor is allowed.
@@ -78,6 +92,20 @@ Host restart SHALL treat any old RunAttempt conservatively as UNKNOWN history. I
 
 - **WHEN** startup discovers an old attempt without current live Session ownership
 - **THEN** Host records or displays UNKNOWN for that old attempt and does not adopt, reconnect or resume its Session
+
+### Requirement: Restart admission fences a possibly live worker in the same slot
+
+After Host restart, a possibly live old worker with unconfirmed cutoff SHALL block a distinct AttackRun from its same carrier/domain/resource slot. Admission requires proof of worker death by self-termination, observed termination by a still-living external owner, or trusted OS absence, and confirmation that old slot isolation is released. Otherwise the carrier/slot SHALL remain blocked and `NOT_RUN`. This safety fence SHALL NOT recover, adopt, reconnect, replay or reconcile the old Session.
+
+#### Scenario: A new Host requests a slot with an unresolved old attempt
+
+- **WHEN** startup classifies an old RunAttempt as UNKNOWN and its worker may still access the same carrier/domain/resource slot
+- **THEN** the new AttackRun is not admitted to that slot until worker death and isolation release are proven; the old Session remains unrecovered
+
+#### Scenario: Old worker death and slot release are proven
+
+- **WHEN** death is confirmed by a live external owner, worker self-termination, or trusted OS absence and the slot's resource isolation is released
+- **THEN** Host MAY admit a distinct AttackRun without adopting or resuming the old Session
 
 ### Requirement: Existing Android and Desktop resource contracts remain scoped
 

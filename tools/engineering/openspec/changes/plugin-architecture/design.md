@@ -226,13 +226,15 @@ Custom直接调用攻击root Operation时只取得`OperationOutcome`，不进入
 | 原H6 exact design | 由2026-12-05 AttackRun/Session authority取代 | App UID/Shizuku现有carrier、PFD私有workspace、bind/close/destroy/death物理生命周期、Diagnose走普通builtin插件路径、已实施logging RPC | 通用Consumer全运行页、每run一次execute Flow、StartedAck、durable worker terminal snapshot、startup/reboot reconcile、primary Operation terminal与固定identity等旧目标均已取代；Session Finished只封存attempt事实，AttackRun在没有successor后恰好一次发布产品terminal。run control待按bounded Session映射真实carrier。每个平台还须证明仍存活owner能等待自然终结或权威terminate并观察死亡；Host失联时worker自终止或外部owner终止，未确认cutoff则Cleaning中保留lease/resource/slot并阻止successor。App UID、Shizuku、Desktop证明不足均为exact blocker/NOT_RUN。 |
 | runtime-foundations旧BackendDefinition/Flow | 部分历史、部分仍有效 | Host Payload/Finish authority、root script协议、产品成功与失联保守语义 | static BackendDefinition/catalog与Host公共Flow不恢复；Flow只可作为插件内部编排实现，旧重启恢复不进入新Session目标。 |
 | datastore-runtime / typed DataStore | 部分保留 | 应用设置、普通插件settings、Payload与Finish的小型typed state及UI进程单writer | profile/configuration Document不进入DataStore；其分发、导入、提取、编辑和选择转由configuration repository + file/catalog。 |
-| plugin-followups `gl-9lz` | 需求保留，旧exact design取代 | profile可独立分发、只匹配所属Consumer、data-only包与用户数据统一查询 | Host typed Document/`ConfigurationManager`与旧Provider角色改为Host source point、type repository和file authority。 |
-| BXP3-B1 builtin Diagnose | 当前production基线，未来接入取代 | `.glplugin.zip`、插件Kotlin/JNA/native owner、现有carrier与builtin seed经验 | format-1 BackendDefinition/Flow、旧wire/log callback和Diagnose专用装配不进入新H6；迁移为普通builtin Consumer。 |
-| runhost-foundations / diagnose-handoff | 物理基线保留，业务wire取代 | App UID/Shizuku生命周期、PFD、process-death UNKNOWN、native/handoff资源终结 | static backend/profile/RunReport、同APK Flow/JNA owner、专用callback由frozen Consumer/Payload/Finish/RunTransport替换。 |
-| diagnose-stress候选 | 场景需求保留，方案重开 | producer churn、动态FD、drain、>10 MiB、stop/cleanup压力判据 | `DiagnoseFlow/BackendDefinition`、自研LogHub扩建和旧wire必须按Consumer与成熟logging adapter重设计。 |
+| plugin-followups `gl-9lz` | 需求保留，旧exact design取代 | profile可独立分发、按configuration type/domain或AttackDefinition输入合同匹配、data-only包与用户数据统一查询 | Host typed Document/`ConfigurationManager`与旧Provider角色改为Host source point、type repository和file authority。匹配由稳定的配置类型/执行域或当前AttackDefinition输入合同决定，不再依赖Consumer角色。 |
+| BXP3-B1 builtin Diagnose | 当前production基线，未来接入取代 | `.glplugin.zip`、插件Kotlin/JNA/native owner、现有carrier与builtin seed经验 | format-1 BackendDefinition/Flow、旧wire/log callback和Diagnose专用装配不进入新H6；目标为普通builtin Plugin contribution + AttackDefinition + ordinary Operation。 |
+| runhost-foundations / diagnose-handoff | 物理基线保留，业务wire取代 | App UID/Shizuku生命周期、PFD、process-death UNKNOWN、native/handoff资源终结 | static backend/profile/RunReport、同APK Flow/JNA owner、专用callback不定义新业务合同；目标改为Host-owned AttackRun、Host Payload/Finish、bounded RunHost Session及后继exact carrier mapping。 |
+| diagnose-stress候选 | 场景需求保留，方案重开 | producer churn、动态FD、drain、>10 MiB、stop/cleanup压力判据 | 按AttackRun/Session、ordinary Operation和独立logging adapter重开场景与验证；不继承`DiagnoseFlow/BackendDefinition`、自研LogHub扩建或旧业务wire方案。 |
 | logging-runtime自研LogHub目标 | 后继迁移取代，当前源码暂留 | 当前已实现日志能力和真实caller作为迁移需求/回归基线 | 不再把LogHub扩成通用logging framework；需先评估成熟库，再只写plugin/run context、cross-process/native/shell/Compose/Logcat adapters。 |
 | data-only package设计 | 保留并修正 | package bytes留只读安装目录、统一catalog投影、卸载后unavailable、编辑fork | 解析/CRUD不由Host serializer负责，统一调用configuration type owner的repository。 |
 | Custom公开Operation设计 | 保留 | 无脚本后门、所有可调用能力走正式Operation、可深入NativeBinding/JNA公开方法 | Custom保留为普通Operation调用者，不创建AttackRun或产品terminal；它仍不能反射未公开实现。 |
+
+本矩阵中的`Consumer`与`RunTransport`只描述SDK-R1或旧实现沿革，不是当前目标的业务角色或新合同。
 
 ### 12.2 新迁移顺序
 

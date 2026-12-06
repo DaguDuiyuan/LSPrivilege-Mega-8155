@@ -40,7 +40,7 @@ class RequestSlotBinderGenerationTest {
             }
             ksp {
                 arg("ghostlock.pluginId", "fixture.sdk")
-                arg("ghostlock.moduleId", "main")
+                arg("ghostlock.operationModuleByService", "fixture.AttackOperations=main")
             }
         """)
         write("src/main/kotlin/fixture/AttackOperations.kt", """

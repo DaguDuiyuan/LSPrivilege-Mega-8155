@@ -605,6 +605,7 @@ internal class OperationRenderer(
     private fun renderFragment(model: SurfaceModel): String = buildString {
         val resourceName = resourceName(model)
         append('{')
+        append("\"moduleId\":${json(model.moduleId)},")
         append("\"point\":\"ghostlock.operationSurface\",")
         append("\"id\":${json(model.localId)},")
         append("\"properties\":{")

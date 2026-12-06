@@ -33,5 +33,5 @@ gradlePlugin {
 
 tasks.test {
     useJUnitPlatform()
-    systemProperty("ghostlock.repository.root", rootDir.parentFile.absolutePath)
+    systemProperty("ghostlock.repository.root", rootDir.parentFile.parentFile.absolutePath)
 }

@@ -24,15 +24,7 @@ import org.gradle.api.tasks.TaskAction
 abstract class MergeOperationFragmentsTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
-    abstract val authorDescriptorFile: RegularFileProperty
-
-    @get:Input
-    @get:Optional
-    abstract val operationPluginId: Property<String>
-
-    @get:Input
-    @get:Optional
-    abstract val operationModuleId: Property<String>
+    abstract val sourceManifestFile: RegularFileProperty
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -43,18 +35,17 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
     abstract val operationDescriptors: ConfigurableFileCollection
 
     @get:OutputFile
-    abstract val mergedDescriptorFile: RegularFileProperty
+    abstract val generatedOperationsFile: RegularFileProperty
 
     @TaskAction
     fun merge() {
-        val output = mergedDescriptorFile.get().asFile
+        val output = generatedOperationsFile.get().asFile
         Files.deleteIfExists(output.toPath())
-        val authorBytes = authorDescriptorFile.get().asFile.readBytes()
-        val pluginId = operationPluginId.orNull?.takeIf(String::isNotBlank)
-        val moduleId = operationModuleId.orNull?.takeIf(String::isNotBlank)
+        val authorBytes = sourceManifestFile.get().asFile.readBytes()
+        val pluginId = parseObject(authorBytes, "source manifest").path("plugin").path("id").textValue()
         val fragments = operationFragments.files.filter { it.isFile }.sortedBy { it.name }
         val descriptors = operationDescriptors.files.filter { it.isFile }.sortedBy { it.name }
-        val root = parseObject(authorBytes, "author descriptor")
+        val root = parseObject(authorBytes, "source manifest")
         val modules = buildList {
             root.get("main")?.takeIf(JsonNode::isObject)?.let { add(it as ObjectNode) }
             root.get("content")?.takeIf(JsonNode::isArray)?.forEach { node ->
@@ -70,27 +61,18 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
             "$OPERATION_POINT extensions are generated and must not be declared by the author descriptor"
         }
 
-        if (pluginId == null && moduleId == null && fragments.isEmpty() && descriptors.isEmpty()) {
+        if (fragments.isEmpty() && descriptors.isEmpty()) {
             output.parentFile.mkdirs()
-            output.writeBytes(authorBytes)
+            output.writeBytes(MAPPER.writeValueAsBytes(MAPPER.createObjectNode()
+                .set<ArrayNode>("modules", MAPPER.createArrayNode())))
             return
         }
-        requireBuild(pluginId != null && moduleId != null) {
-            "operationPluginId and operationModuleId are both required when generated operation files exist"
-        }
+        requireBuild(!pluginId.isNullOrBlank()) { "source manifest must declare plugin.id" }
 
         requireBuild(root.path("plugin").path("id").textValue() == pluginId) {
             "operation plugin identity does not match descriptor plugin.id: $pluginId"
         }
-        val matchingModules = modules.filter { it.path("id").textValue() == moduleId }
-        requireBuild(matchingModules.size == 1) {
-            "operation module identity must select exactly one descriptor module: $moduleId"
-        }
-        val module = matchingModules.single()
-        val extensions = module.get("extensions") as? ArrayNode
-            ?: fail("operation module $moduleId must declare extensions[]")
-        val services = module.get("services") as? ArrayNode
-            ?: fail("operation module $moduleId must declare services[]")
+        val modulesById = modules.groupBy { it.path("id").textValue() }
 
         val descriptorByName = linkedMapOf<String, Pair<java.io.File, ObjectNode>>()
         descriptors.forEach { file ->
@@ -101,11 +83,21 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
         }
         val referencedDescriptors = linkedSetOf<String>()
         val generatedIds = linkedSetOf<String>()
-        val generatedExtensions = fragments.map { file ->
+        val generatedExtensionsByModule = linkedMapOf<String, MutableList<ObjectNode>>()
+        fragments.forEach { file ->
             val fragment = parseObject(file.readBytes(), file.name)
-            requireBuild(fragment.fieldNames().asSequence().toSet() == setOf("point", "id", "properties")) {
+            requireBuild(fragment.fieldNames().asSequence().toSet() == setOf("moduleId", "point", "id", "properties")) {
                 "generated operation fragment has unexpected fields: ${file.name}"
             }
+            val moduleId = fragment.path("moduleId").textValue()
+                ?: fail("generated operation fragment moduleId must be a string: ${file.name}")
+            val matchingModules = modulesById[moduleId].orEmpty()
+            requireBuild(matchingModules.size == 1) {
+                "generated operation module is not declared exactly once in source manifest: $moduleId"
+            }
+            val module = matchingModules.single()
+            val services = module.get("services") as? ArrayNode
+                ?: fail("module $moduleId must declare services[]")
             requireBuild(fragment.path("point").textValue() == OPERATION_POINT) {
                 "generated operation fragment has wrong point: ${file.name}"
             }
@@ -145,7 +137,7 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
             }
             val descriptorResource = properties.path("descriptorResource").textValue()
                 ?: fail("generated operation descriptorResource must be a string: $pluginId/$localId")
-            val expectedName = resourceName(pluginId!!, moduleId!!, localId)
+            val expectedName = resourceName(pluginId!!, moduleId, localId)
             requireBuild(descriptorResource == "$DESCRIPTOR_PREFIX$expectedName") {
                 "generated operation descriptorResource does not match plugin/module/surface identity: $descriptorResource"
             }
@@ -159,16 +151,22 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
                     generatedDescriptor.path("id").path("localId").textValue() == localId &&
                     generatedDescriptor.path("serviceInterface").textValue() == serviceInterface,
             ) { "generated operation descriptor identity mismatch: $descriptorResource" }
-            fragment
+            generatedExtensionsByModule.getOrPut(moduleId) { mutableListOf() }
+                .add(fragment.deepCopy().also { it.remove("moduleId") })
         }
         val orphanDescriptors = descriptorByName.keys - referencedDescriptors
         requireBuild(orphanDescriptors.isEmpty()) {
             "stale generated operation descriptors: ${orphanDescriptors.sorted().joinToString()}"
         }
-        generatedExtensions.sortedBy { it.path("id").textValue() }.forEach(extensions::add)
-
+        val outputRoot = MAPPER.createObjectNode()
+        val outputModules = outputRoot.putArray("modules")
+        generatedExtensionsByModule.toSortedMap().forEach { (moduleId, generatedExtensions) ->
+            val generatedModule = outputModules.addObject().put("moduleId", moduleId)
+            val outputExtensions = generatedModule.putArray("extensions")
+            generatedExtensions.sortedBy { it.path("id").textValue() }.forEach(outputExtensions::add)
+        }
         output.parentFile.mkdirs()
-        output.writeBytes(MAPPER.writeValueAsBytes(root))
+        output.writeBytes(MAPPER.writeValueAsBytes(outputRoot))
     }
 
     private fun parseObject(bytes: ByteArray, label: String): ObjectNode = try {

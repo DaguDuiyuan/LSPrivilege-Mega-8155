@@ -33,7 +33,8 @@ flowchart TB
     COREV2[":shared jvmSharedMain\nmanifest 2 static admission\nConsumer + interactive source + repository + Operation descriptors"]
     APIV2["v2 plugin/module/extension identity + scoped runtime\nOperation slot / Consumer / source / repository / Artifact / Run contracts\nPluginContext native Log4j Logger · committed ABI dump"]
     OPKSP[":plugin-devel:operation-ksp\ncompile-time signature/type/serializer/owner validation\nrequest slots + encoder/binder + recursive ref guard/hydrator + dispatcher\nextension fragment + descriptor resource"]
-    CONVENTION["plugin-devel/package-gradle-plugin included build\nselects one production KSP task/output\nmerges generated fragments into one module\nrejects author/orphan/identity/service drift"]
+    PKGPRODUCER[":plugin-devel:package-gradle-plugin<br/>target-aware producer"]
+    PACKAGE["current per-target package task graph<br/>Provider producers → isolated staging → derived manifest/files SHA/ELF → verified temporary ZIP → atomic outgoing artifact"]
     UIAPIV2[":plugin-devel:ui-api jvmSharedMain\nAndroid + Desktop Compose ABI\nConsumer options/modal + interactive source factory/session\nsource Content + Host-triggered produce"]
     TESTKIT[":tools:tests:testkit jvmSharedMain\nmetadata/archive / lifecycle / fake RUN_SESSION / classloader / Compose fixtures\nSDK contract tests only; no production Host"]
     HOSTV2[":shared jvmSharedMain + Android/JVM loaders\nH1 install / scan / selection / dependency PluginSet\nH2 ExtensionArea / scoped services / persistent state\nH3 Consumer/source Compose sessions + direct input/fork paths\nH4 type-owner repositories / staged storage / catalog / ArtifactManager\nH5 Consumer Q freeze / exact closure / RunSession + decoder + registry"]
@@ -47,8 +48,8 @@ flowchart TB
     APIV2 --> LOGADAPTER
     HOSTV2 --> LOGADAPTER
     APIV2 -. generated code target ABI .-> OPKSP
-    OPKSP --> CONVENTION
-    CONVENTION -. merged descriptor; no Host consumer .-> COREV2
+    OPKSP --> PKGPRODUCER
+    PKGPRODUCER --> PACKAGE
     APIV2 --> UIAPIV2
     UIAPIV2 --> HOSTV2
     APIV2 --> TESTKIT
@@ -1391,23 +1392,25 @@ Shizuku `remove=true` 后，客户端等待 binder-disconnected 回调及其所�
 
 当前 Android native owner 是 `:bundled-plugins:diagnose`，不是 androidApp。该 module 的 package-owned CMake 从 `plugin-devel/native-source/common` 编译私有 Diagnose DSO；release AAR、release runtime closure 与 JNA AAR 由唯一 `packageGlPlugin` producer 组合为 ARM64 `.glplugin.zip`，androidApp 只通过 generated-assets consumer 把同一 archive 放入 debug/release APK。2026-12-02 用户明确要求删除 App 中 43499-Glued、43284-Glued、98260 native source、旧 profile assets/converter 与 Rust extractor。plugin replacement 尚未实现；删除前基线见 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（`23247e414d3b811ea9668ff366396a235a5f43d4`）。
 
-仓库另有独立 included build `plugin-devel/package-gradle-plugin`，提供 `com.ghostlock.plugin-package` convention plugin。它面向后继 format-2 package module：每个待打包thin target只选择一个production KSP task；JVM与Android release有默认选择，KMP必须显式选择target task。构建只从该task的output provider读取generated extension fragment与operation descriptor，不扫描其它variant、test target或旧目录；selected KSP运行前先删除旧merged manifest/archive。随后把fragment合入作者descriptor指定的module，并核对plugin/module identity、同module `RUN_SESSION` service与operation descriptor resource的一一对应；作者手写operation surface、冲突、孤儿或身份漂移在打包前失败。合并完成后，它消费已准备好的单target package directory，以canonical v2 schema检查manifest字段形状，并验证目录安全、逐文件SHA-256与最终ZIP bytes，再产出普通`.glplugin.zip`及`glPluginElements` artifact。`:shared`继续唯一拥有manifest跨字段semantic与插件坐标校验，并在安装/工作区物化时验证`files[].sha256`；它不计算聚合内容身份。它现已实现Decision06 module/bean及Operation descriptor静态admission，并要求调用者从已验证module code root提供descriptor resource bytes。真实defined-class/protected namespace/implementation-interface/generated serializer及ELF bytes验证仍归后继Host admission/loader目标，不是当前owner。included build不复制shared权威，也不持有插件native实现，不进入任何runtime namespace。当前Diagnose仍使用下图既有format-1 inline producer；本批没有把v2 convention应用到Diagnose，也没有改变androidApp builtin consumer。
+仓库另有独立 included build `plugin-devel/package-gradle-plugin`，提供 `com.ghostlock.plugin-package` convention plugin。当前 tooling v2 实现提供 `sourceManifest` 与多target DSL；每个 target 声明 Gradle platform/architecture/minPlatform、KSP output `FileCollection`（由作者传入选定生产KSP `TaskProvider`）及 artifact provider bindings。container name仅为Gradle配置键，不进入manifest。operation merge task按每个KSP fragment携带的moduleId校验并分组输出Operation事实；final manifest从稳定source语义、当前target事实与本target provider outputs派生。Kotlin/JAR、KSP、native、resource/data与prebuilt producer通过FileCollection/TaskProvider依赖连入；各 target 有隔离staging、final manifest及 `.glplugin.zip`。staging按 role 派生 `codeRoots`、resource/native physical paths、ELF facts 与 `files[].sha256`；runtime schema只校验派生后的final manifest。完整ZIP写入临时路径并检查后以原子move发布到target artifact；target outgoing configuration通过 `builtBy(packageTask)` 连接，下游依赖失败时不能消费旧artifact。`:shared`继续唯一拥有manifest跨字段semantic与插件坐标校验，并在安装/工作区物化时验证`files[].sha256`；它不计算聚合内容身份。它现已实现Decision06 module/bean及Operation descriptor静态admission，并要求调用者从已验证module code root提供descriptor resource bytes。真实defined-class/protected namespace/implementation-interface/generated serializer及ELF bytes验证仍归后继Host admission/loader目标，不是当前owner。included build不复制shared权威，也不持有插件native实现，不进入任何runtime namespace。生产仍为 diagnostic-v1；本批没有把tooling v2 convention应用到Diagnose，也没有改变androidApp builtin consumer。
 
 ```mermaid
 flowchart LR
-  INVALIDATE["invalidate old merged manifest + archive"] --> KSP
-  MODULE["future format-2 Kotlin plugin module<br/>owns annotated interface + service + payload producers"] --> KSP["one selected production KSP task/output<br/>dispatcher + fragment + descriptor resource"]
-  KSP --> MERGE["mergeGhostLockOperationFragments<br/>identity + RUN_SESSION service + one-to-one checks"]
-  AUTHOR["author manifest module fragment"] --> MERGE
-  MERGE --> PREPARED["merged manifest + prepared thin package directory"]
-  MODULE --> PREPARED
-  SCHEMA["approved plugin-package-v2 schema"] --> CONVENTION["plugin-devel/package-gradle-plugin<br/>com.ghostlock.plugin-package"]
-  PREPARED --> CONVENTION
-  CONVENTION --> V2ZIP["module build/outputs/glplugin<br/>*.glplugin.zip"]
-  V2ZIP --> ELEMENTS["glPluginElements"]
-  V2ZIP -. "manifest semantic / root" .-> CORE[":shared current authority"]
+  MODULE["Kotlin/JAR and operation source"] --> KSP["selected production KSP output<br/>passed as target FileCollection"]
+  KSP --> MERGE["per-target operation merge/validation"]
+  SOURCE["stable source authoring manifest"] --> PACKAGE["per-target package task<br/>derive manifest + staging + file hashes"]
+  TARGET["Gradle target platform/architecture/minPlatform"] --> PACKAGE
+  BINDING["artifact module/role/provider/native logicalName"] --> PACKAGE
+  MERGE --> PACKAGE
+  MODULE --> PACKAGE
+  SCHEMA["approved plugin-package-v2 schema"] --> PACKAGE
+  PKGPRODUCER[":plugin-devel:package-gradle-plugin<br/>target-aware producer"] --> PACKAGE
+  PACKAGE --> TEMP["isolated temporary ZIP<br/>schema/hash/entry verification"]
+  TEMP -->|"atomic publish"| V2ZIP["target-specific .glplugin.zip"]
+  V2ZIP --> ELEMENTS["glPluginElements target configuration<br/>builtBy(package task)"]
+  V2ZIP -. "manifest semantic" .-> CORE[":shared current authority"]
   V2ZIP -. "future DEX / ELF byte admission" .-> HOST["future Host verifier<br/>not implemented"]
-  CONVENTION -. no production edge .-> DIAGNOSE["Diagnose format-1 inline producer"]
+  PKGPRODUCER -. tooling v2 only; no production edge .-> DIAGNOSE["Diagnose format-1 inline producer"]
 ```
 
 root `nativeBuildAndroid` 依赖唯一 Diagnose `.glplugin.zip` verifier与debug/release两个APK boundary task；后两者通过AGP APK artifact edge拉起对应variant构建。它证明该静态plugin package／APK隔离边界及其依赖构建，不证明RunHost DCL、App／Shizuku进程行为、真机加载或攻击成功。

@@ -42,8 +42,7 @@ private class GhostLockOperationProcessor(
         val deferred = symbols.filterNot { it.validate(apiFeatures = apiFeatures) }
         if (deferred.isNotEmpty()) return deferred
         val pluginId = requiredStableOption(PLUGIN_ID_OPTION)
-        val moduleId = requiredStableOption(MODULE_ID_OPTION)
-        val typeResolver = OperationTypeResolver(pluginId, moduleId, options)
+        val moduleByService = requiredServiceModuleMapping()
         var failed = false
         val models = mutableListOf<Pair<SurfaceModel, KSClassDeclaration>>()
         symbols.forEach { symbol ->
@@ -54,6 +53,9 @@ private class GhostLockOperationProcessor(
                 return@forEach
             }
             try {
+                val moduleId = moduleByService[surface.qualifiedName?.asString()]
+                    ?: fail("operation surface ${surface.qualifiedName?.asString()} has no source module service owner")
+                val typeResolver = OperationTypeResolver(pluginId, moduleId, options)
                 models += surface.toModel(pluginId, moduleId, typeResolver) to surface
             } catch (failure: ProcessingFailure) {
                 logger.error(failure.message.orEmpty(), surface)
@@ -224,6 +226,22 @@ private class GhostLockOperationProcessor(
 
     private fun fail(message: String): Nothing = throw ProcessingFailure(message)
 
+    private fun requiredServiceModuleMapping(): Map<String, String> {
+        val serialized = options[MODULE_MAPPING_OPTION]?.takeIf(String::isNotBlank)
+            ?: fail("$MODULE_MAPPING_OPTION is required for operation surfaces")
+        val mapping = linkedMapOf<String, String>()
+        serialized.lineSequence().filter(String::isNotBlank).forEach { entry ->
+            val parts = entry.split('=', limit = 2)
+            if (parts.size != 2 || parts.any(String::isBlank)) {
+                fail("$MODULE_MAPPING_OPTION must contain serviceInterface=moduleId entries")
+            }
+            if (mapping.put(parts[0], parts[1]) != null) {
+                fail("$MODULE_MAPPING_OPTION contains duplicate service interface ${parts[0]}")
+            }
+        }
+        return mapping
+    }
+
     private companion object {
         const val SURFACE_ANNOTATION = "com.ghostlock.plugin.api.v2.GhostLockOperationSurface"
         const val OPERATION_ANNOTATION = "com.ghostlock.plugin.api.v2.GhostLockOperation"
@@ -231,7 +249,7 @@ private class GhostLockOperationProcessor(
         const val OUTCOME_TYPE = "com.ghostlock.plugin.api.v2.OperationOutcome"
         const val SURFACE_SIMPLE_NAME = "GhostLockOperationSurface"
         const val PLUGIN_ID_OPTION = "ghostlock.pluginId"
-        const val MODULE_ID_OPTION = "ghostlock.moduleId"
+        const val MODULE_MAPPING_OPTION = "ghostlock.operationModuleByService"
         // Canonical manifest identifier grammar: plugin-package-v2.schema.json#/$defs/id.
         val STABLE_CODE = Regex("[A-Za-z][A-Za-z0-9_.-]{0,127}")
     }

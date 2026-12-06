@@ -40,6 +40,7 @@ import com.ghostlock.plugin.api.v2.ExternalEffectState
 import com.ghostlock.plugin.api.v2.PluginContext
 import com.ghostlock.plugin.api.v2.RequestSlot
 import com.ghostlock.plugin.api.v2.RunDocument
+import com.ghostlock.plugin.api.v2.RunSessionStopHandler
 import com.ghostlock.plugin.api.v2.SourceContext
 import com.ghostlock.plugin.api.v2.SourceOpenInput
 import com.ghostlock.plugin.api.v2.SourceResult
@@ -52,6 +53,7 @@ import com.ghostlock.plugin.ui.v2.ConsumerUiFactory
 import com.ghostlock.plugin.ui.v2.InteractiveConfigurationSource
 import com.ghostlock.plugin.ui.v2.InteractiveConfigurationSourceFactory
 import kotlin.reflect.KClass
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,17 +78,44 @@ interface HostFixtureOperations {
     suspend fun run(request: HostFixtureRequest): OperationOutcome<String>
 }
 
-class HostFixtureRunService(private val plugin: PluginContext) : HostFixtureOperations, AutoCloseable {
+class HostFixtureRunService(private val plugin: PluginContext) :
+    HostFixtureOperations,
+    RunSessionStopHandler,
+    AutoCloseable {
     private val logger = plugin.logger("$PLUGIN_ID.run")
+    @Volatile
+    private var stopGate: CountDownLatch? = null
+    @Volatile
+    private var stopFailure = false
 
     override suspend fun run(request: HostFixtureRequest): OperationOutcome<String> {
         val profile = requireNotNull(request.document) { "run request was not hydrated" }
+        if (profile.value in setOf("cooperative-stop", "gated-stop-handler", "stop-handler-failure")) {
+            val gate = CountDownLatch(1)
+            stopGate = gate
+            stopFailure = profile.value == "stop-handler-failure"
+            logger.info("FIXTURE_RUN_WAITING ${profile.value}")
+            gate.await()
+        }
         logger.info("FIXTURE_RUN ${profile.value}")
         return Completed("ran:${profile.value}", ExternalEffectState.NONE)
     }
 
+    override fun requestStop() {
+        logger.info("FIXTURE_STOP_REQUESTED")
+        (System.getProperties()[STOP_HANDLER_ENTERED_PROPERTY] as? CountDownLatch)?.countDown()
+        (System.getProperties()[STOP_HANDLER_RELEASE_PROPERTY] as? CountDownLatch)?.await()
+        stopGate?.countDown()
+        if (stopFailure) error("fixture stop handler failure")
+    }
+
     override fun close() {
         logger.info("FIXTURE_RUN_CLOSED closed")
+    }
+
+    private companion object {
+        const val STOP_HANDLER_ENTERED_PROPERTY = "ghostlock.host.fixture.stop.entered"
+        const val STOP_HANDLER_RELEASE_PROPERTY = "ghostlock.host.fixture.stop.release"
     }
 }
 
@@ -131,7 +160,10 @@ class HostFixtureSourceFactory(private val plugin: PluginContext) :
             @Composable
             override fun Content() = Unit
             override suspend fun produce(): SourceResult<HostFixtureProfile> =
-                SourceResult.Complete(HostFixtureProfile("loaded-profile"), emptyList())
+                SourceResult.Complete(
+                    HostFixtureProfile(System.getProperty("ghostlock.host.fixture.profile", "loaded-profile")),
+                    emptyList(),
+                )
             override fun close() {
                 logger.info("FIXTURE_SOURCE_CLOSED ${input.slot.id}")
             }

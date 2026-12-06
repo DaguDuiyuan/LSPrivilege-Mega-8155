@@ -6,7 +6,7 @@
 >
 > **导航**：开发环境、Beads / OpenSpec 日常用法与工程工具职责见[开发环境与规划工具](development-environment.md#planning-tools)和[规划工具职责分工](documentation-standards.md#planning-tool-authority)。历史旧图只在[归档快照](../archive/20261203-1934-old-full-process-uml.md)保留。
 >
-> **当前截面（2026-12-04）**：Host H1–H5 runtime、Log4j runtime 与 Android Host 产品链均位于 `:shared` 对应 source sets。`:plugin-devel:api` 提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:shared` commonMain 保留 manifest/catalog model，jvmSharedMain 承载静态 admission、Host、Compose UI API 消费及 Log4j runtime，Android/JVM loader 分别在 androidMain/jvmMain。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。本批在现有 Android RunHost lifecycle 外新增 Host internal per-run `RunHostLoggingRpc`，由 App/Shizuku client 在 prepare 前 bootstrap 对称 one-way AIDL `KrpcTransport` endpoint；worker Log4j appender 将 `LogRecord` 与有序 `BarrierRequest` 放在同一 Flow，App reader 以原生 Log4j 重投并将 barrier 投入所有产品 sink，run-private sink 完成 flush+fsync 后回传 `BarrierResult`。worker 在 requestClose 时等待该 barrier，再关闭 logging session；日志失败不改变 typed run result。worker/App 对记录截断、队列投递失败或 sink barrier 失败保留 incomplete 结果；source category 随每条 record 明确传递并用于 UI projection。旧 AIDL 日志 callback、sequence/cursor 和 shared 自研 RunHostLogTransport 已删除；终端仍由现有 snapshot callback/polling合同承载。`kotlinx-rpc` 只在 shared Host 实现依赖，不进入 plugin SDK/ABI；future UI↔worker SDK能力仍未实现。验证包含 KRPC定点测试、`:shared:jvmTest` 与 `:androidApp:testDebugUnitTest`、shared Android 与 androidApp debug/androidTest 编译、D0 inventory/architecture 与其 Python 单测；API 35 `emulator-5554` 的 App UID worker→App sink/barrier、service-death→incomplete、quarantine exact method 均通过；final-barrier修复后重建 APK 并重跑 normal App UID logging/barrier exact method 也通过。此前整类报告为9 tests/0 failed/0 ignored，但其中两个真实 Shizuku运行方法因`AssumptionViolatedException: Shizuku shell domain is not ready`未执行，两个external kill gate也因缺少shell参数被assumption跳过；不能把类级报告计作Shizuku或external-gate证据。Shizuku实际运行、Desktop Ktor child carrier及具名真机保持`NOT_RUN`。
+> **当前截面（2026-12-05）**：Host H1–H5 runtime、Log4j runtime 与 Android Host 产品链均位于 `:shared` 对应 source sets。`:plugin-devel:api` 提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:shared` commonMain 保留 manifest/catalog model，jvmSharedMain 承载静态 admission、Host、Compose UI API 消费及 Log4j runtime，Android/JVM loader 分别在 androidMain/jvmMain。H5 本地 `PluginRunSession` 的 stop 已改为非阻塞、幂等的协作终结：先停止新 Operation admission，向既有 `RUN_SESSION` handler 至多投递一次 stop，不取消正在执行的 Operation；等待其原始 outcome、stop delivery 和全部 runtime owner cleanup 收束后才发布唯一 terminal。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。本批在现有 Android RunHost lifecycle 外新增 Host internal per-run `RunHostLoggingRpc`，由 App/Shizuku client 在 prepare 前 bootstrap 对称 one-way AIDL `KrpcTransport` endpoint；worker Log4j appender 将 `LogRecord` 与有序 `BarrierRequest` 放在同一 Flow，App reader 以原生 Log4j 重投并将 barrier 投入所有产品 sink，run-private sink 完成 flush+fsync 后回传 `BarrierResult`。worker 在 requestClose 时等待该 barrier，再关闭 logging session；日志失败不改变 typed run result。worker/App 对记录截断、队列投递失败或 sink barrier 失败保留 incomplete 结果；source category 随每条 record 明确传递并用于 UI projection。旧 AIDL 日志 callback、sequence/cursor 和 shared 自研 RunHostLogTransport 已删除；终端仍由现有 snapshot callback/polling合同承载。`kotlinx-rpc` 只在 shared Host 实现依赖，不进入 plugin SDK/ABI；future UI↔worker SDK能力仍未实现。验证包含 KRPC定点测试、`:shared:jvmTest` 与 `:androidApp:testDebugUnitTest`、shared Android 与 androidApp debug/androidTest 编译、D0 inventory/architecture 与其 Python 单测；API 35 `emulator-5554` 的 App UID worker→App sink/barrier、service-death→incomplete、quarantine exact method 均通过；final-barrier修复后重建 APK 并重跑 normal App UID logging/barrier exact method 也通过。此前整类报告为9 tests/0 failed/0 ignored，但其中两个真实 Shizuku运行方法因`AssumptionViolatedException: Shizuku shell domain is not ready`未执行，两个external kill gate也因缺少shell参数被assumption跳过；不能把类级报告计作Shizuku或external-gate证据。Shizuku实际运行、Desktop Ktor child carrier及具名真机保持`NOT_RUN`。
 >
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-03 当前截面。
 
@@ -176,7 +176,7 @@ stateDiagram-v2
     STARTING --> RUNNING: independent runtime opened
     RUNNING --> STOP_REQUESTED: idempotent nonblocking stop
     RUNNING --> CLOSING: primary outcome
-    STOP_REQUESTED --> CLOSING: invocation settles/cancels
+    STOP_REQUESTED --> CLOSING: existing invocation settles with its own outcome
     CLOSING --> CLOSED: all cleanup owners attempted; terminal published
     CLOSED --> [*]
   }
@@ -204,8 +204,8 @@ sequenceDiagram
   Freeze-->>Main: archive PFD + typed request lease
   Main->>Host: prepare(request, PFD)
   Host->>Host: structure/fingerprint → PFD basics → validated dup holder
-  Host->>Stage: transfer ordinary PFDs; stage and close
-  Host->>Loader: transfer archive PFD; copy and close
+  Host->>Stage: transfer ordinary PFDs, stage and close
+  Host->>Loader: transfer archive PFD, copy and close
   Note over Host,Loader: endpoint finally closes only Binder decode PFDs
   Loader->>Loader: verify, extract, validate domain/API/ABI
   Loader->>Plugin: construct entry and instantiate one run
@@ -250,6 +250,9 @@ sequenceDiagram
   Runtime->>Runtime: new loaders→contexts→services→extensions→admission→RUN_SESSION
   Runtime->>Registry: primary/child OperationCall exactly once
   Registry->>Service: generated guard then lazy exact service
+  UI->>Runtime: requestStop (optional, idempotent)
+  Runtime->>Registry: stop accepting new OperationCall
+  Runtime->>Service: existing RUN_SESSION stop handler at most once
   Service-->>Registry: typed outcome；no Host retry
   Registry-->>Runtime: OperationFact
   Runtime->>Runtime: dispatcher→scope→extensions→services→loaders→workspace cleanup

@@ -254,9 +254,31 @@ class PluginRunCoordinator internal constructor(
     fun materializer(): LocalRunMaterializer = LocalRunMaterializer(workspaceRoot)
 
     fun start(snapshot: FrozenRunSnapshot): PluginRunSession {
+        return startSession(snapshot)
+    }
+
+    internal fun startWithAdmissionHookForTest(
+        snapshot: FrozenRunSnapshot,
+        beforeOperationAdmission: () -> Unit,
+        onOperationAdmission: (Boolean) -> Unit,
+    ): PluginRunSession = startSession(snapshot, beforeOperationAdmission, onOperationAdmission)
+
+    private fun startSession(
+        snapshot: FrozenRunSnapshot,
+        beforeOperationAdmission: (() -> Unit)? = null,
+        onOperationAdmission: ((Boolean) -> Unit)? = null,
+    ): PluginRunSession {
         val workspace = materializer().materialize(snapshot)
         return try {
-            PluginRunRuntime.open(workspace, classLoaders, environment).start()
+            val runtime = PluginRunRuntime.open(workspace, classLoaders, environment)
+            if (beforeOperationAdmission == null) {
+                runtime.start()
+            } else {
+                runtime.startWithAdmissionHookForTest(
+                    beforeOperationAdmission,
+                    requireNotNull(onOperationAdmission),
+                )
+            }
         } catch (error: Throwable) {
             try {
                 workspace.close()

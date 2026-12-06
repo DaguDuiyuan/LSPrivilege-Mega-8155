@@ -32,7 +32,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -78,11 +77,12 @@ class PluginRunTerminal(
 @OptIn(DelicateCoroutinesApi::class)
 class PluginRunSession internal constructor(
     private val runtime: PluginRunRuntime,
+    private val beforeOperationAdmission: (() -> Unit)? = null,
+    private val onOperationAdmission: ((Boolean) -> Unit)? = null,
 ) : AutoCloseable {
     private val mutableState = MutableStateFlow<PluginRunSessionState>(PluginRunSessionState.Starting)
     private val terminal = CompletableDeferred<PluginRunTerminal>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var operationJob: Job? = null
     private var stopRequested = false
     private var closing = false
     private var stopDelivery: CompletableFuture<List<Throwable>>? = null
@@ -90,14 +90,20 @@ class PluginRunSession internal constructor(
     val state: StateFlow<PluginRunSessionState> = mutableState.asStateFlow()
 
     init {
-        operationJob = scope.launch(start = CoroutineStart.ATOMIC) {
-            synchronized(this@PluginRunSession) {
-                if (!stopRequested) mutableState.value = PluginRunSessionState.Running
-            }
+        scope.launch(start = CoroutineStart.ATOMIC) {
             var outcome: OperationCallResult? = null
             var runtimeFailure: String? = null
             try {
-                outcome = runtime.registry.invoke(OperationCall(runtime.workspace.operation, runtime.workspace.request))
+                beforeOperationAdmission?.invoke()
+                val operationAdmitted = synchronized(this@PluginRunSession) {
+                    if (stopRequested) false else true.also {
+                        mutableState.value = PluginRunSessionState.Running
+                    }
+                }
+                onOperationAdmission?.invoke(operationAdmitted)
+                if (operationAdmitted) {
+                    outcome = runtime.registry.invoke(OperationCall(runtime.workspace.operation, runtime.workspace.request))
+                }
             } catch (error: Throwable) {
                 runtimeFailure = safeRunDetail(error)
             } finally {
@@ -132,15 +138,17 @@ class PluginRunSession internal constructor(
     suspend fun await(): PluginRunTerminal = terminal.await()
 
     fun requestStop() {
-        val job = synchronized(this) {
+        synchronized(this) {
             if (terminal.isCompleted || closing || stopRequested) return
             stopRequested = true
             runtime.registry.stopAccepting()
             mutableState.value = PluginRunSessionState.StopRequested
-            stopDelivery = CompletableFuture.supplyAsync(runtime::requestStopHandlers)
-            operationJob
+            stopDelivery = try {
+                CompletableFuture.supplyAsync(runtime::requestStopHandlers)
+            } catch (error: Throwable) {
+                CompletableFuture.completedFuture(listOf(error))
+            }
         }
-        job?.cancel()
     }
 
     override fun close() {
@@ -180,9 +188,24 @@ class PluginRunRuntime private constructor(
 
     @Synchronized
     fun start(): PluginRunSession {
+        return startSession()
+    }
+
+    @Synchronized
+    internal fun startWithAdmissionHookForTest(
+        beforeOperationAdmission: () -> Unit,
+        onOperationAdmission: (Boolean) -> Unit,
+    ): PluginRunSession {
+        return startSession(beforeOperationAdmission, onOperationAdmission)
+    }
+
+    private fun startSession(
+        beforeOperationAdmission: (() -> Unit)? = null,
+        onOperationAdmission: ((Boolean) -> Unit)? = null,
+    ): PluginRunSession {
         check(!started && !closed) { "plugin run runtime can be started exactly once" }
         started = true
-        return PluginRunSession(this)
+        return PluginRunSession(this, beforeOperationAdmission, onOperationAdmission)
     }
 
     internal fun recordedFacts(): List<OperationFact> = registry.facts()

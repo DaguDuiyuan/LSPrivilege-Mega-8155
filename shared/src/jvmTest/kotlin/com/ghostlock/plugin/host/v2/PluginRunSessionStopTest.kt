@@ -1,0 +1,365 @@
+package com.ghostlock.plugin.host.v2
+
+import com.ghostlock.logging.runtime.Log4jRuntime
+import com.ghostlock.plugin.api.v2.ArtifactWriter
+import com.ghostlock.plugin.api.v2.ExecutionDomain
+import com.ghostlock.plugin.api.v2.OperationCall
+import com.ghostlock.plugin.api.v2.OperationOutcome
+import com.ghostlock.plugin.api.v2.OperationValue
+import com.ghostlock.plugin.api.v2.PluginMessages
+import com.ghostlock.plugin.api.v2.RequestSlotId
+import com.ghostlock.plugin.api.v2.SelectedSourceInput
+import com.ghostlock.plugin.api.v2.TargetFingerprint
+import com.ghostlock.plugin.ui.v2.PluginNavigation
+import dev.ghostlock.hostfixture.HostFixtureProfile
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.MessageDigest
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import java.util.jar.JarFile
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.concurrent.thread
+import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.apache.logging.log4j.core.LogEvent
+import org.apache.logging.log4j.core.appender.AbstractAppender
+
+class PluginRunSessionStopTest {
+    @AfterTest
+    fun resetFixture() {
+        System.clearProperty(FIXTURE_PROFILE_PROPERTY)
+        System.getProperties().remove(STOP_HANDLER_ENTERED_PROPERTY)
+        System.getProperties().remove(STOP_HANDLER_RELEASE_PROPERTY)
+        Log4jRuntime.stop(3, TimeUnit.SECONDS)
+    }
+
+    @Test
+    fun `stop is nonblocking exact once rejects admission and preserves the operation outcome`() = runBlocking {
+        val handlerEntered = CountDownLatch(1)
+        val releaseHandler = CountDownLatch(1)
+        System.getProperties()[STOP_HANDLER_ENTERED_PROPERTY] = handlerEntered
+        System.getProperties()[STOP_HANDLER_RELEASE_PROPERTY] = releaseHandler
+        prepared("gated-stop-handler").use { prepared ->
+            val session = prepared.start()
+            prepared.awaitEvent("FIXTURE_RUN_WAITING gated-stop-handler")
+
+            val requestReturned = CountDownLatch(1)
+            val requester = thread {
+                session.requestStop()
+                requestReturned.countDown()
+            }
+            try {
+                assertTrue(handlerEntered.await(2, TimeUnit.SECONDS))
+                assertTrue(requestReturned.await(2, TimeUnit.SECONDS))
+                repeat(8) { session.requestStop() }
+
+                assertEquals(1L, releaseHandler.count)
+                assertEquals(PluginRunSessionState.StopRequested, session.state.value)
+                assertFailsWith<IllegalStateException> {
+                    prepared.invokeAgain(session)
+                }
+            } finally {
+                releaseHandler.countDown()
+            }
+            requester.join()
+
+            val terminal = withTimeout(5_000) { session.await() }
+            assertEquals(
+                OperationOutcome.Completed(
+                    OperationValue.StringValue("ran:gated-stop-handler"),
+                    com.ghostlock.plugin.api.v2.ExternalEffectState.NONE,
+                ),
+                terminal.primaryOutcome,
+            )
+            assertEquals(PluginRunVerdict.COMPLETED, terminal.verdict)
+            assertEquals(1, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
+            assertTrue(terminal.cleanupFacts.all { it.succeeded })
+        }
+    }
+
+    @Test
+    fun `concurrent stop and close share one orderly terminal`() = runBlocking {
+        prepared("cooperative-stop").use { prepared ->
+            val session = prepared.start()
+            prepared.awaitEvent("FIXTURE_RUN_WAITING cooperative-stop")
+            val failures = Collections.synchronizedList(mutableListOf<Throwable>())
+            val ready = CountDownLatch(3)
+            val go = CountDownLatch(1)
+            val workers = listOf(
+                thread {
+                    ready.countDown()
+                    go.await()
+                    runCatching(session::requestStop).exceptionOrNull()?.let(failures::add)
+                },
+                thread {
+                    ready.countDown()
+                    go.await()
+                    runCatching(session::close).exceptionOrNull()?.let(failures::add)
+                },
+                thread {
+                    ready.countDown()
+                    go.await()
+                    runCatching(session::requestStop).exceptionOrNull()?.let(failures::add)
+                },
+            )
+            assertTrue(ready.await(2, TimeUnit.SECONDS))
+            go.countDown()
+            workers.forEach(Thread::join)
+
+            val terminal = withTimeout(5_000) { session.await() }
+            assertTrue(failures.isEmpty(), failures.joinToString { it.toString() })
+            assertEquals(1, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
+            assertEquals(1, prepared.messages().count { it == "FIXTURE_RUN cooperative-stop" })
+            assertIs<PluginRunSessionState.Closed>(session.state.value)
+            assertEquals(terminal, (session.state.value as PluginRunSessionState.Closed).terminal)
+        }
+    }
+
+    @Test
+    fun `handler failure remains conservative after every runtime owner closes`() = runBlocking {
+        prepared("stop-handler-failure").use { prepared ->
+            val states = Collections.synchronizedList(mutableListOf<PluginRunSessionState>())
+            val session = prepared.start()
+            val collector = launch { session.state.collect(states::add) }
+            prepared.awaitEvent("FIXTURE_RUN_WAITING stop-handler-failure")
+            session.requestStop()
+
+            val terminal = withTimeout(5_000) { session.await() }
+            collector.cancel()
+            assertEquals(PluginRunVerdict.UNKNOWN, terminal.verdict)
+            assertTrue(terminal.cleanupFacts.any { it.owner == "stop-handlers" && !it.succeeded })
+            assertTrue(terminal.cleanupFacts.filterNot { it.owner == "stop-handlers" }.all { it.succeeded })
+            assertEquals(1, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
+            assertEquals(1, prepared.messages().count { it == "FIXTURE_RUN_CLOSED closed" })
+            val closing = states.indexOfFirst { it == PluginRunSessionState.Closing }
+            val closed = states.indexOfFirst { it is PluginRunSessionState.Closed }
+            assertTrue(closing >= 0 && closed > closing, states.toString())
+        }
+    }
+
+    @Test
+    fun `early stop does not construct a service and stop after completion is inert`() = runBlocking {
+        prepared("cooperative-stop").use { prepared ->
+            val admissionEntered = CountDownLatch(1)
+            val releaseAdmission = CountDownLatch(1)
+            val admissionDecided = CountDownLatch(1)
+            val operationAdmitted = AtomicReference<Boolean>()
+            val session = prepared.startWithAdmissionHook(
+                beforeOperationAdmission = {
+                    admissionEntered.countDown()
+                    releaseAdmission.await()
+                },
+                onOperationAdmission = { admitted ->
+                    operationAdmitted.set(admitted)
+                    admissionDecided.countDown()
+                },
+            )
+            try {
+                assertTrue(admissionEntered.await(2, TimeUnit.SECONDS))
+                session.requestStop()
+                assertEquals(PluginRunSessionState.StopRequested, session.state.value)
+            } finally {
+                releaseAdmission.countDown()
+            }
+            assertTrue(admissionDecided.await(2, TimeUnit.SECONDS))
+            assertFalse(requireNotNull(operationAdmitted.get()))
+            val terminal = withTimeout(5_000) { session.await() }
+            assertEquals(null, terminal.runtimeFailure)
+            assertEquals(null, terminal.primaryOutcome)
+            assertTrue(terminal.facts.isEmpty())
+            assertFalse(prepared.messages().any {
+                it.startsWith("FIXTURE_RUN ") ||
+                    it.startsWith("FIXTURE_RUN_WAITING") ||
+                    it == "FIXTURE_RUN_CLOSED closed" ||
+                    it == "FIXTURE_STOP_REQUESTED"
+            })
+            assertEquals(terminal, session.await())
+            assertEquals(terminal, (session.state.value as PluginRunSessionState.Closed).terminal)
+        }
+
+        assertTrue(Log4jRuntime.stop(3, TimeUnit.SECONDS))
+        prepared("completed-before-stop").use { prepared ->
+            val session = prepared.start()
+            val terminal = withTimeout(5_000) { session.await() }
+            val messagesBeforeStop = prepared.messages()
+            session.requestStop()
+            session.close()
+            assertEquals(terminal, (session.state.value as PluginRunSessionState.Closed).terminal)
+            assertEquals(messagesBeforeStop, prepared.messages())
+            assertEquals(PluginRunVerdict.COMPLETED, terminal.verdict)
+        }
+    }
+
+    private fun prepared(profile: String): PreparedRun {
+        System.setProperty(FIXTURE_PROFILE_PROPERTY, profile)
+        val root = createTempDirectory("plugin-run-stop")
+        val archive = packageArchive(root.resolve("fixture.glplugin.zip"))
+        val manager = PluginManager(root, ANDROID_ARM64_HOST)
+        manager.installExternal(archive)
+        val events = Collections.synchronizedList(mutableListOf<LogEvent>())
+        Log4jRuntime.start(listOf(TestAppender(events)))
+        val classLoaders = JvmModuleClassLoaderFactory()
+        val environment = PluginRuntimeEnvironment(
+            messages = object : PluginMessages {
+                override val locale = MutableStateFlow("en")
+                override fun message(
+                    key: String,
+                    arguments: Map<String, com.ghostlock.plugin.api.v2.PluginValue>,
+                ) = key
+            },
+            loggerProvider = Log4jRuntime::getLogger,
+        )
+        val runtimeSet = assertNotNull(
+            manager.buildRuntime(
+                classLoaders,
+                environment,
+            ).runtime,
+        )
+        val data = runtimeSet.openDataRuntime(object : PluginDataIo {
+            override suspend fun openImport(request: PluginDataImportRequest) = null
+            override suspend fun openExport(request: PluginDataExportRequest): ArtifactWriter? = null
+        })
+        val coordinator = runtimeSet.runCoordinator(data, root.resolve("runs"))
+        val ui = runtimeSet.openUiHost(data, object : PluginNavigation {
+            override fun open(route: String) = Unit
+            override fun back() = false
+        })
+        val consumer = ui.openConsumer(ui.entries().single().exactRef)
+        val slot = RequestSlotId("profile")
+        val sourceEntry = ui.sourceEntries(consumer, slot, ExecutionDomain.HOST).single()
+        val source = ui.openSource(
+            consumer,
+            slot,
+            sourceEntry.exactRef,
+            ExecutionDomain.HOST,
+            TargetFingerprint("fixture", "target-a"),
+        )
+        val publication = runBlocking { ui.completeSource(source) { true } }
+        source.close()
+        val selected = assertIs<SourcePublicationResult.ConfigurationPublished>(publication).completedInput
+        val snapshot = runBlocking {
+            coordinator.freezeConsumer(
+                ui,
+                consumer,
+                mapOf(slot to assertIs<SelectedSourceInput.Configuration>(selected)),
+                ExecutionDomain.HOST,
+            )
+        }
+        return PreparedRun(
+            coordinator,
+            snapshot,
+            runtimeSet,
+            data,
+            ui,
+            consumer,
+            events,
+        )
+    }
+
+    private fun packageArchive(path: Path): Path {
+        val codeRoot = Path.of(requireNotNull(System.getProperty("ghostlock.host.fixture.jar")))
+        JarFile(codeRoot.toFile()).use { jar ->
+            assertFalse(jar.entries().asSequence().any { it.name.startsWith("org/apache/logging/log4j/") })
+        }
+        val codeBytes = Files.readAllBytes(codeRoot)
+        val operationFragment = resourceText("META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json").trim()
+        val manifest = """
+            {"format":{"major":2,"minor":0},"plugin":{"id":"dev.ghostlock.hostfixture","versionCode":1,"versionName":"Host fixture"},
+             "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},
+             "files":[{"path":"fixture.jar","sha256":"${sha256(codeBytes)}"}],
+             "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":["fixture.jar"],"extensionPoints":[],"extensions":[
+               {"point":"ghostlock.consumer","id":"fixture-consumer","properties":{"rootOperation":{"surfaceId":{"pluginId":"dev.ghostlock.hostfixture","localId":"attack"},"operationId":"run"},"operationSurfaceIds":[{"pluginId":"dev.ghostlock.hostfixture","localId":"attack"}],"inputAssemblerClass":"dev.ghostlock.hostfixture.HostFixtureConsumerAssembler","optionsFactoryClass":"dev.ghostlock.hostfixture.HostFixtureConsumerUiFactory"}},
+               {"point":"ghostlock.configurationSource","id":"fixture-provider","implementationClass":"dev.ghostlock.hostfixture.HostFixtureSourceFactory","properties":{"outputKind":"CONFIGURATION","configurationTypeId":{"ownerPluginId":"dev.ghostlock.hostfixture","localId":"profile"},"domains":["HOST"]}},
+               {"point":"ghostlock.configurationRepository","id":"profile","implementationClass":"dev.ghostlock.hostfixture.HostFixtureRepositoryFactory","properties":{"documentClass":"dev.ghostlock.hostfixture.HostFixtureProfile"}},
+               $operationFragment
+             ],"services":[{"interfaceClass":"dev.ghostlock.hostfixture.HostFixtureOperations","implementationClass":"dev.ghostlock.hostfixture.HostFixtureRunService","scope":"RUN_SESSION"}],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
+        """.trimIndent()
+        ZipOutputStream(Files.newOutputStream(path)).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json"))
+            zip.write(manifest.encodeToByteArray())
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("fixture.jar"))
+            zip.write(codeBytes)
+            zip.closeEntry()
+        }
+        return path
+    }
+
+    private fun resourceText(name: String): String =
+        requireNotNull(HostFixtureProfile::class.java.classLoader.getResourceAsStream(name)).use { it.readBytes() }.decodeToString()
+
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private class PreparedRun(
+        private val coordinator: PluginRunCoordinator,
+        private val snapshot: FrozenRunSnapshot,
+        private val runtimeSet: PluginRuntimeSet,
+        private val data: PluginDataRuntime,
+        private val ui: PluginUiHost,
+        private val consumer: ConsumerPluginUiSession,
+        private val events: MutableList<LogEvent>,
+    ) : AutoCloseable {
+        fun start(): PluginRunSession = coordinator.start(snapshot)
+
+        fun startWithAdmissionHook(
+            beforeOperationAdmission: () -> Unit,
+            onOperationAdmission: (Boolean) -> Unit,
+        ): PluginRunSession = coordinator.startWithAdmissionHookForTest(
+            snapshot,
+            beforeOperationAdmission,
+            onOperationAdmission,
+        )
+
+        suspend fun awaitEvent(message: String) {
+            withTimeout(5_000) {
+                while (message !in messages()) delay(10)
+            }
+        }
+
+        fun messages(): List<String> = synchronized(events) { events.map { it.message.formattedMessage } }
+
+        suspend fun invokeAgain(session: PluginRunSession) {
+            val runtimeField = PluginRunSession::class.java.getDeclaredField("runtime").apply { isAccessible = true }
+            val runtime = runtimeField.get(session) as PluginRunRuntime
+            runtime.registry.invoke(OperationCall(runtime.workspace.operation, runtime.workspace.request))
+        }
+
+        override fun close() {
+            consumer.close()
+            ui.close()
+            data.close()
+            runtimeSet.close()
+        }
+    }
+
+    private class TestAppender(private val events: MutableList<LogEvent>) :
+        AbstractAppender("plugin-run-stop", null, null, true, emptyArray()) {
+        override fun append(event: LogEvent) {
+            events += event.toImmutable()
+        }
+    }
+
+    private companion object {
+        const val FIXTURE_PROFILE_PROPERTY = "ghostlock.host.fixture.profile"
+        const val STOP_HANDLER_ENTERED_PROPERTY = "ghostlock.host.fixture.stop.entered"
+        const val STOP_HANDLER_RELEASE_PROPERTY = "ghostlock.host.fixture.stop.release"
+    }
+}

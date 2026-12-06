@@ -204,7 +204,7 @@ stateDiagram-v2
     RUNNING --> STOP_REQUESTED: idempotent nonblocking stop
     RUNNING --> CLOSING: primary outcome
     STOP_REQUESTED --> CLOSING: existing invocation settles with its own outcome
-    CLOSING --> CLOSED: all cleanup owners attempted; terminal published
+    CLOSING --> CLOSED: best-effort cleanup attempted; terminal published
     CLOSED --> [*]
   }
 ```

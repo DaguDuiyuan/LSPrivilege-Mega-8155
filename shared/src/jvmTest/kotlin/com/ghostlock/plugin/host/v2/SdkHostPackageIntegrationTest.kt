@@ -126,12 +126,10 @@ class SdkHostPackageIntegrationTest {
         assertFalse(events.any { it.message.formattedMessage.startsWith("FIXTURE_RUN ") })
 
         val terminal = coordinator.start(snapshot).await()
-        assertEquals(PluginRunVerdict.COMPLETED, terminal.verdict)
         assertEquals(
             OperationOutcome.Completed(OperationValue.StringValue("ran:loaded-profile"), com.ghostlock.plugin.api.v2.ExternalEffectState.NONE),
             terminal.primaryOutcome,
         )
-        assertTrue(terminal.cleanupFacts.all { it.succeeded })
 
         consumer.close()
         uiHost.close()

@@ -66,6 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.rpc.krpc.KrpcTransportMessage
+import kotlinx.serialization.encodeToString
 import org.apache.logging.log4j.core.LogEvent
 import org.apache.logging.log4j.core.appender.AbstractAppender
 
@@ -79,7 +80,7 @@ class RunExecutionRpcTest {
     }
 
     @Test
-    fun `wire codec preserves every value outcome fact cleanup and terminal variant`() {
+    fun `wire codec preserves operation values outcomes and facts without cleanup fields`() {
         val values = listOf(
             OperationValue.Null,
             OperationValue.BooleanValue(true),
@@ -109,17 +110,17 @@ class RunExecutionRpcTest {
                 "wire-$index",
                 outcome,
                 listOf(OperationFact(OperationInvocationId(1), ref, OperationTerminal.values()[index], outcome.effectForTest(), null)),
-                listOf(RunCleanupFact("owner", index != 2, "detail")),
                 if (index == outcomes.lastIndex) "runtime failure" else null,
-                PluginRunVerdict.values()[index],
             )
-            val decoded = RunExecutionWireCodec.terminal(RunExecutionWireCodec.terminal(terminal))
+            val wire = RunExecutionWireCodec.terminal(terminal)
+            val decoded = RunExecutionWireCodec.terminal(wire)
             assertEquals(terminal.runId, decoded.runId)
             assertEquals(terminal.primaryOutcome, decoded.primaryOutcome)
             assertEquals(terminal.facts, decoded.facts)
-            assertEquals(terminal.cleanupFacts, decoded.cleanupFacts)
             assertEquals(terminal.runtimeFailure, decoded.runtimeFailure)
-            assertEquals(terminal.verdict, decoded.verdict)
+            assertFalse(kotlinx.serialization.json.Json.encodeToString(
+                com.ghostlock.plugin.host.v2.rpc.PluginRunTerminalWire.serializer(), wire,
+            ).contains("cleanupFacts"))
         }
     }
 
@@ -166,7 +167,6 @@ class RunExecutionRpcTest {
                 assertEquals(prepared.runId, assertIs<WorkerEvent.Started>(events.first()).runId)
                 val terminal = RunExecutionWireCodec.terminal(assertIs<WorkerEvent.Terminal>(events.single { it is WorkerEvent.Terminal }).terminal)
                 assertEquals(OperationOutcome.Completed(OperationValue.StringValue("ran:rpc-happy"), ExternalEffectState.NONE), terminal.primaryOutcome)
-                assertEquals(PluginRunVerdict.COMPLETED, terminal.verdict)
                 assertEquals(0, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
             }
         }
@@ -401,13 +401,17 @@ class RunExecutionRpcTest {
                     ),
                     terminal.primaryOutcome,
                 )
-                assertEquals(PluginRunVerdict.UNKNOWN, terminal.verdict)
-                assertTrue(terminal.cleanupFacts.any { it.owner == "stop-handlers" && !it.succeeded })
             }
             prepared.closeExecutionService()
             prepared.closeExecutionService()
             assertEquals(1, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
-            assertTrue(sealedTerminal.cleanupFacts.any { it.owner == "stop-handlers" && !it.succeeded })
+            assertEquals(
+                OperationOutcome.Completed(
+                    OperationValue.StringValue("ran:stop-handler-failure"),
+                    ExternalEffectState.NONE,
+                ),
+                sealedTerminal.primaryOutcome,
+            )
         }
     }
 
@@ -440,7 +444,6 @@ class RunExecutionRpcTest {
             awaitLatch(stopHandlerEntered, "local cooperative stop was not delivered")
             val terminal = withTimeout(5_000) { requireNotNull(openedSession.get()).await() }
             assertEquals(OperationOutcome.Completed(OperationValue.StringValue("ran:cooperative-stop"), ExternalEffectState.NONE), terminal.primaryOutcome)
-            assertTrue(terminal.cleanupFacts.all(RunCleanupFact::succeeded))
             assertTrue(hostEvents.isEmpty(), "Host must not observe a terminal when Started was never delivered")
             assertEquals(1, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
             rpc.close()
@@ -456,7 +459,6 @@ class RunExecutionRpcTest {
                 prepared.awaitEvent("FIXTURE_RUN_WAITING cooperative-stop")
                 commands.close()
                 val terminal = RunExecutionWireCodec.terminal(assertIs<WorkerEvent.Terminal>(events.await().last()).terminal)
-                assertEquals(PluginRunVerdict.COMPLETED, terminal.verdict)
                 prepared.awaitEvent("FIXTURE_STOP_REQUESTED")
                 assertEquals(1, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
                 assertFailsWith<IllegalStateException> {

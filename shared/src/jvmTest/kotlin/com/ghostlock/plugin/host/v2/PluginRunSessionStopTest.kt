@@ -40,6 +40,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.apache.logging.log4j.core.LogEvent
 import org.apache.logging.log4j.core.appender.AbstractAppender
+import org.apache.logging.log4j.Logger
 
 class PluginRunSessionStopTest {
     @AfterTest
@@ -88,9 +89,7 @@ class PluginRunSessionStopTest {
                 ),
                 terminal.primaryOutcome,
             )
-            assertEquals(PluginRunVerdict.COMPLETED, terminal.verdict)
             assertEquals(1, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
-            assertTrue(terminal.cleanupFacts.all { it.succeeded })
         }
     }
 
@@ -133,8 +132,14 @@ class PluginRunSessionStopTest {
     }
 
     @Test
-    fun `handler failure remains conservative after every runtime owner closes`() = runBlocking {
-        prepared("stop-handler-failure").use { prepared ->
+    fun `handler cleanup failure is logged without changing the operation outcome`() = runBlocking {
+        prepared(
+            "stop-handler-failure",
+            loggerProvider = { name ->
+                if (name == "ghostlock.plugin.host.runtime") error("cleanup logger unavailable")
+                Log4jRuntime.getLogger(name)
+            },
+        ).use { prepared ->
             val states = Collections.synchronizedList(mutableListOf<PluginRunSessionState>())
             val session = prepared.start()
             val collector = launch { session.state.collect(states::add) }
@@ -143,15 +148,45 @@ class PluginRunSessionStopTest {
 
             val terminal = withTimeout(5_000) { session.await() }
             collector.cancel()
-            assertEquals(PluginRunVerdict.UNKNOWN, terminal.verdict)
-            assertTrue(terminal.cleanupFacts.any { it.owner == "stop-handlers" && !it.succeeded })
-            assertTrue(terminal.cleanupFacts.filterNot { it.owner == "stop-handlers" }.all { it.succeeded })
+            assertEquals(
+                OperationOutcome.Completed(
+                    OperationValue.StringValue("ran:stop-handler-failure"),
+                    com.ghostlock.plugin.api.v2.ExternalEffectState.NONE,
+                ),
+                terminal.primaryOutcome,
+            )
+            assertEquals(null, terminal.runtimeFailure)
             assertEquals(1, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
             assertEquals(1, prepared.messages().count { it == "FIXTURE_RUN_CLOSED closed" })
+            assertIs<PluginRunSessionState.Closed>(session.state.value)
             val closing = states.indexOfFirst { it == PluginRunSessionState.Closing }
             val closed = states.indexOfFirst { it is PluginRunSessionState.Closed }
             assertTrue(closing >= 0 && closed > closing, states.toString())
         }
+    }
+
+    @Test
+    fun `cleanup and logger failures do not prevent later cleanup attempts`() {
+        val attempted = mutableListOf<Int>()
+        val logged = mutableListOf<String>()
+
+        val result = runCatching {
+            cleanupBestEffort(
+                listOf(
+                    "first" to { attempted += 1; error("first close failed") },
+                    "second" to { attempted += 2 },
+                    "third" to { attempted += 3 },
+                ),
+                logFailure = { owner, error ->
+                    logged += "$owner:${error.message}"
+                    error("logger failed")
+                },
+            )
+        }
+
+        assertTrue(result.isSuccess)
+        assertEquals(setOf(1, 2, 3), attempted.toSet())
+        assertEquals(listOf("first:first close failed"), logged)
     }
 
     @Test
@@ -203,11 +238,13 @@ class PluginRunSessionStopTest {
             session.close()
             assertEquals(terminal, (session.state.value as PluginRunSessionState.Closed).terminal)
             assertEquals(messagesBeforeStop, prepared.messages())
-            assertEquals(PluginRunVerdict.COMPLETED, terminal.verdict)
         }
     }
 
-    private fun prepared(profile: String): PreparedRun {
+    private fun prepared(
+        profile: String,
+        loggerProvider: (String) -> Logger = Log4jRuntime::getLogger,
+    ): PreparedRun {
         System.setProperty(FIXTURE_PROFILE_PROPERTY, profile)
         val root = createTempDirectory("plugin-run-stop")
         val archive = packageArchive(root.resolve("fixture.glplugin.zip"))
@@ -224,7 +261,7 @@ class PluginRunSessionStopTest {
                     arguments: Map<String, com.ghostlock.plugin.api.v2.PluginValue>,
                 ) = key
             },
-            loggerProvider = Log4jRuntime::getLogger,
+            loggerProvider = loggerProvider,
         )
         val runtimeSet = assertNotNull(
             manager.buildRuntime(

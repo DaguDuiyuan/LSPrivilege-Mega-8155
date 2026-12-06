@@ -10,12 +10,10 @@ import com.ghostlock.plugin.api.v2.ConfigurationTypeId
 import com.ghostlock.plugin.api.v2.FrozenConfigurationSnapshot
 import com.ghostlock.plugin.api.v2.ExactExtensionRef
 import com.ghostlock.plugin.api.v2.ExecutionDomain
-import com.ghostlock.plugin.api.v2.ExternalEffectState
 import com.ghostlock.plugin.api.v2.FrozenRefStatus
 import com.ghostlock.plugin.api.v2.OperationCall
 import com.ghostlock.plugin.api.v2.OperationCallResult
 import com.ghostlock.plugin.api.v2.OperationFact
-import com.ghostlock.plugin.api.v2.OperationOutcome
 import com.ghostlock.plugin.api.v2.PluginPaths
 import com.ghostlock.plugin.api.v2.PluginContext
 import com.ghostlock.plugin.api.v2.PluginTypeId
@@ -48,30 +46,13 @@ sealed interface PluginRunSessionState {
     data class Closed(val terminal: PluginRunTerminal) : PluginRunSessionState
 }
 
-enum class PluginRunVerdict {
-    COMPLETED,
-    REFUSED,
-    FAILED,
-    CANCELLED,
-    UNKNOWN,
-}
-
-data class RunCleanupFact(
-    val owner: String,
-    val succeeded: Boolean,
-    val detail: String?,
-)
-
 class PluginRunTerminal(
     val runId: String,
     val primaryOutcome: OperationCallResult?,
     facts: List<OperationFact>,
-    cleanupFacts: List<RunCleanupFact>,
     val runtimeFailure: String?,
-    val verdict: PluginRunVerdict,
 ) {
     val facts: List<OperationFact> = java.util.List.copyOf(facts)
-    val cleanupFacts: List<RunCleanupFact> = java.util.List.copyOf(cleanupFacts)
 }
 
 @OptIn(DelicateCoroutinesApi::class)
@@ -113,24 +94,18 @@ class PluginRunSession internal constructor(
             } finally {
                 synchronized(this@PluginRunSession) { closing = true }
                 mutableState.value = PluginRunSessionState.Closing
-                val stopCleanup = synchronized(this@PluginRunSession) { stopDelivery }
-                    ?.runCatching { join() }
+                val stopDeliveryToAwait = synchronized(this@PluginRunSession) { stopDelivery }
+                stopDeliveryToAwait?.runCatching { join() }
                     ?.fold(
-                        onSuccess = { failures ->
-                            if (failures.isEmpty()) listOf(RunCleanupFact("stop-handlers", true, null)) else
-                                failures.map { RunCleanupFact("stop-handlers", false, safeRunDetail(it)) }
-                        },
-                        onFailure = { listOf(RunCleanupFact("stop-handlers", false, safeRunDetail(it))) },
-                    ).orEmpty()
-                val cleanup = stopCleanup + runtime.closeRuntime()
-                val verdict = verdict(outcome, runtimeFailure, cleanup)
+                        onSuccess = { failures -> failures.forEach(runtime::logCleanupFailure) },
+                        onFailure = runtime::logCleanupFailure,
+                    )
+                runtime.closeRuntime()
                 val completed = PluginRunTerminal(
                     runtime.workspace.runId,
                     outcome,
                     runtime.recordedFacts(),
-                    cleanup,
                     runtimeFailure,
-                    verdict,
                 )
                 mutableState.value = PluginRunSessionState.Closed(completed)
                 synchronized(this@PluginRunSession) {
@@ -174,20 +149,6 @@ class PluginRunSession internal constructor(
         runBlocking { terminal.await() }
     }
 
-    private fun verdict(
-        outcome: OperationCallResult?,
-        runtimeFailure: String?,
-        cleanup: List<RunCleanupFact>,
-    ): PluginRunVerdict {
-        if (runtimeFailure != null || cleanup.any { !it.succeeded }) return PluginRunVerdict.UNKNOWN
-        return when (outcome) {
-            is OperationOutcome.Completed -> PluginRunVerdict.COMPLETED
-            is OperationOutcome.Refused -> PluginRunVerdict.REFUSED
-            is OperationOutcome.Failed -> PluginRunVerdict.FAILED
-            is OperationOutcome.Cancelled -> PluginRunVerdict.CANCELLED
-            is OperationOutcome.Unknown, null -> PluginRunVerdict.UNKNOWN
-        }
-    }
 }
 
 class PluginRunRuntime private constructor(
@@ -254,24 +215,29 @@ class PluginRunRuntime private constructor(
 
     internal fun requestStopHandlers(): List<Throwable> = runScope.requestStopHandlers()
 
-    internal fun closeRuntime(): List<RunCleanupFact> {
+    internal fun logCleanupFailure(error: Throwable) {
+        contexts.logCleanupFailure("stop handlers", error)
+    }
+
+    internal fun closeRuntime() {
         synchronized(this) {
-            if (closed) return emptyList()
+            if (closed) return
             closed = true
         }
-        val facts = ArrayList<RunCleanupFact>()
-        closeWithFact("dispatchers", registry, facts)
-        closeWithFact("run-session-services", runScope, facts)
-        configurationDecoders.asReversed().forEach { decoder ->
-            closeWithFact("configuration-decoder:${decoder.typeId.localId}", decoder.decoder, facts)
+        val steps = buildList {
+            add("dispatchers" to { registry.close() })
+            add("run-session-services" to { runScope.close() })
+            configurationDecoders.asReversed().forEach { decoder ->
+                add("configuration-decoder:${decoder.typeId.localId}" to { decoder.decoder.close() })
+            }
+            add("extensions" to { extensions.close() })
+            add("services" to { services.close() })
+            add("module-loaders" to { modules.close() })
+            add("plugin-set" to { pluginSet.close() })
+            add("logger-scope" to { contexts.close() })
+            add("workspace" to { workspace.close() })
         }
-        closeWithFact("extensions", extensions, facts)
-        closeWithFact("services", services, facts)
-        closeWithFact("module-loaders", modules, facts)
-        closeWithFact("plugin-set", pluginSet, facts)
-        closeWithFact("logger-scope", contexts, facts)
-        closeWithFact("workspace", workspace, facts)
-        return java.util.List.copyOf(facts)
+        cleanupBestEffort(steps, contexts::logCleanupFailure)
     }
 
     companion object {
@@ -556,12 +522,14 @@ private class VerifiedPluginPaths(libraries: Map<String, Path>) : PluginPaths {
         requireNotNull(libraries[logicalName]) { "native library is not declared by this module: $logicalName" }
 }
 
-private fun closeWithFact(ownerName: String, owner: AutoCloseable, facts: MutableList<RunCleanupFact>) {
-    try {
-        owner.close()
-        facts += RunCleanupFact(ownerName, true, null)
-    } catch (error: Throwable) {
-        facts += RunCleanupFact(ownerName, false, safeRunDetail(error))
+internal fun cleanupBestEffort(
+    steps: List<Pair<String, () -> Unit>>,
+    logFailure: (String, Throwable) -> Unit,
+) {
+    steps.forEach { (label, close) ->
+        runCatching(close).onFailure { error ->
+            runCatching { logFailure(label, error) }
+        }
     }
 }
 

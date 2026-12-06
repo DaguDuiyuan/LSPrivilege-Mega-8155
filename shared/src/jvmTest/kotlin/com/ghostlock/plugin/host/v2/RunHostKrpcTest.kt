@@ -8,7 +8,6 @@ import com.ghostlock.logging.rpc.WorkerLogItem
 import com.ghostlock.plugin.host.v2.rpc.OperationRefWire
 import com.ghostlock.plugin.host.v2.rpc.OperationValueWire
 import com.ghostlock.plugin.host.v2.rpc.PluginRunTerminalWire
-import com.ghostlock.plugin.host.v2.rpc.PluginRunVerdictWire
 import com.ghostlock.plugin.host.v2.rpc.RunExecuteRequest
 import com.ghostlock.plugin.host.v2.rpc.RunExecutionRpc
 import com.ghostlock.plugin.host.v2.rpc.RunHostCommand
@@ -54,9 +53,7 @@ class RunHostKrpcTest {
                             request.runId,
                             primaryOutcome = null,
                             facts = emptyList(),
-                            cleanupFacts = emptyList(),
                             runtimeFailure = null,
-                            verdict = PluginRunVerdictWire.CANCELLED,
                         ),
                     ),
                 )
@@ -88,7 +85,7 @@ class RunHostKrpcTest {
             commands.send(RunHostCommand.Cancel)
             val result = events.await()
             assertIs<WorkerEvent.Started>(result.first())
-            assertEquals(PluginRunVerdictWire.CANCELLED, assertIs<WorkerEvent.Terminal>(result.last()).terminal.verdict)
+            assertEquals("composite-run", assertIs<WorkerEvent.Terminal>(result.last()).terminal.runId)
             assertFalse(logCall.isCompleted, "execution Cancel must not terminate logging")
         } finally {
             logging.close()

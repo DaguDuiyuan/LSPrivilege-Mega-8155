@@ -53,6 +53,14 @@ internal class PluginRuntimeContextFactory(
 
     override fun close() = loggerScope.close()
 
+    internal fun logCleanupFailure(owner: String, error: Throwable) {
+        runCatching {
+            environment.loggerProvider("ghostlock.plugin.host.runtime").warn(
+                "runtime cleanup failed for $owner: ${error.message ?: error::class.java.name}",
+            )
+        }
+    }
+
     fun failure(
         moduleId: RuntimeModuleId,
         subject: String,

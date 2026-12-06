@@ -10,8 +10,6 @@ import com.ghostlock.plugin.api.v2.OperationSurfaceId
 import com.ghostlock.plugin.api.v2.OperationTerminal
 import com.ghostlock.plugin.api.v2.OperationValue
 import com.ghostlock.plugin.host.v2.PluginRunTerminal
-import com.ghostlock.plugin.host.v2.PluginRunVerdict
-import com.ghostlock.plugin.host.v2.RunCleanupFact
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -62,9 +60,7 @@ internal data class PluginRunTerminalWire(
     val runId: String,
     val primaryOutcome: OperationOutcomeWire?,
     val facts: List<OperationFactWire>,
-    val cleanupFacts: List<RunCleanupFactWire>,
     val runtimeFailure: String?,
-    val verdict: PluginRunVerdictWire,
 )
 
 @Serializable
@@ -93,12 +89,8 @@ internal data class OperationFactWire(
     val reasonCode: String?,
 )
 
-@Serializable
-internal data class RunCleanupFactWire(val owner: String, val succeeded: Boolean, val detail: String?)
-
 @Serializable internal enum class ExternalEffectStateWire { NONE, HELD, APPLIED, UNKNOWN }
 @Serializable internal enum class OperationTerminalWire { COMPLETED, REFUSED, FAILED, CANCELLED, UNKNOWN }
-@Serializable internal enum class PluginRunVerdictWire { COMPLETED, REFUSED, FAILED, CANCELLED, UNKNOWN }
 
 internal object RunExecutionWireCodec {
     fun operationRef(value: OperationRef): OperationRefWire = OperationRefWire(
@@ -147,18 +139,14 @@ internal object RunExecutionWireCodec {
         value.runId,
         value.primaryOutcome?.let(::outcome),
         value.facts.map(::fact),
-        value.cleanupFacts.map { RunCleanupFactWire(it.owner, it.succeeded, it.detail) },
         value.runtimeFailure,
-        PluginRunVerdictWire.valueOf(value.verdict.name),
     )
 
     fun terminal(value: PluginRunTerminalWire): PluginRunTerminal = PluginRunTerminal(
         value.runId,
         value.primaryOutcome?.let(::outcome),
         value.facts.map(::fact),
-        value.cleanupFacts.map { RunCleanupFact(it.owner, it.succeeded, it.detail) },
         value.runtimeFailure,
-        PluginRunVerdict.valueOf(value.verdict.name),
     )
 
     private fun outcome(value: OperationOutcome<OperationValue>): OperationOutcomeWire = when (value) {

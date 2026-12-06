@@ -40,7 +40,7 @@ class ClassloaderAndComposeFixturesTest {
     }
 
     @Test
-    fun payloadBoundariesRejectDuplicatesUiNativePathsAndHostNativeOwnership() {
+    fun payloadBoundariesKeepHostJnaIdentityAndPluginNativeOwnership() {
         val sharedPrivateClass = "dev.ghostlock.PrivateHelper"
         val ui = PayloadDefinitionFixture(FixturePayloadSide.UI, listOf(sharedPrivateClass), emptyList())
         val runtime = PayloadDefinitionFixture(
@@ -52,7 +52,7 @@ class ClassloaderAndComposeFixturesTest {
             ui,
             runtime,
             RuntimeNativeOwnershipFixture(
-                FixtureNativeOwner.PLUGIN_RUNTIME_CHILD,
+                FixtureNativeOwner.HOST,
                 FixtureNativeOwner.PLUGIN_RUNTIME_CHILD,
             ),
         )
@@ -62,7 +62,7 @@ class ClassloaderAndComposeFixturesTest {
                 PayloadDefinitionFixture(FixturePayloadSide.UI, listOf("a.A", "a.A"), emptyList()),
                 runtime,
                 RuntimeNativeOwnershipFixture(
-                    FixtureNativeOwner.PLUGIN_RUNTIME_CHILD,
+                    FixtureNativeOwner.HOST,
                     FixtureNativeOwner.PLUGIN_RUNTIME_CHILD,
                 ),
             )
@@ -72,7 +72,7 @@ class ClassloaderAndComposeFixturesTest {
                 PayloadDefinitionFixture(FixturePayloadSide.UI, listOf("a.A"), listOf("libbad.so")),
                 runtime,
                 RuntimeNativeOwnershipFixture(
-                    FixtureNativeOwner.PLUGIN_RUNTIME_CHILD,
+                    FixtureNativeOwner.HOST,
                     FixtureNativeOwner.PLUGIN_RUNTIME_CHILD,
                 ),
             )
@@ -81,14 +81,14 @@ class ClassloaderAndComposeFixturesTest {
             ClassloaderBoundaryFixtures.requireValid(
                 ui,
                 runtime,
-                RuntimeNativeOwnershipFixture(FixtureNativeOwner.HOST, FixtureNativeOwner.PLUGIN_RUNTIME_CHILD),
+                RuntimeNativeOwnershipFixture(FixtureNativeOwner.PLUGIN_RUNTIME_CHILD, FixtureNativeOwner.PLUGIN_RUNTIME_CHILD),
             )
         }
         assertFailsWith<IllegalArgumentException> {
             ClassloaderBoundaryFixtures.requireValid(
                 ui,
                 runtime,
-                RuntimeNativeOwnershipFixture(FixtureNativeOwner.PLUGIN_RUNTIME_CHILD, FixtureNativeOwner.HOST),
+                RuntimeNativeOwnershipFixture(FixtureNativeOwner.HOST, FixtureNativeOwner.HOST),
             )
         }
     }

@@ -21,15 +21,20 @@ class AndroidModuleClassLoaderFactory(
         val names = linkedSetOf<String>()
         source.codeRoots.forEach { root -> names += dexClassNames(root) }
         val dexPath = source.codeRoots.joinToString(File.pathSeparator)
+        val nativePath = androidNativeLibrarySearchPath(source)
         return AndroidDependencyClassLoader(
             dexPath,
             optimizedDirectory.toString(),
+            nativePath,
             dependencies,
             platformLoader,
             names,
         )
     }
 }
+
+internal fun androidNativeLibrarySearchPath(source: ModuleCodeSource): String =
+    source.nativeLibrarySearchPath.joinToString(File.pathSeparator)
 
 @Suppress("DEPRECATION")
 private fun dexClassNames(root: Path): List<String> {
@@ -47,10 +52,11 @@ private fun dexClassNames(root: Path): List<String> {
 private class AndroidDependencyClassLoader(
     dexPath: String,
     optimizedDirectory: String,
+    nativeLibraryPath: String,
     private val dependencies: List<ModuleRuntimeClassLoader>,
     private val platformLoader: ClassLoader,
     classNames: Set<String>,
-) : DexClassLoader(dexPath, optimizedDirectory, null, ClassLoader.getSystemClassLoader().parent),
+) : DexClassLoader(dexPath, optimizedDirectory, nativeLibraryPath, ClassLoader.getSystemClassLoader().parent),
     ModuleRuntimeClassLoader {
     override val classLoader: ClassLoader get() = this
     override val ownedClassNames: Set<String> = Collections.unmodifiableSet(classNames.toSet())
@@ -61,7 +67,7 @@ private class AndroidDependencyClassLoader(
     @Synchronized
     override fun loadClass(name: String, resolve: Boolean): Class<*> {
         findLoadedClass(name)?.let { return it }
-        val loaded = if (isPlatformClass(name)) {
+        val loaded = if (isPlatformClass(name) || name.startsWith(JNA_PREFIX)) {
             platformLoader.loadClass(name)
         } else {
             dependencies.firstNotNullOfOrNull { dependency ->
@@ -80,4 +86,8 @@ private class AndroidDependencyClassLoader(
         dependencies.firstNotNullOfOrNull { it.classLoader.getResource(name) } ?: super.findResource(name)
 
     override fun close() = Unit
+
+    private companion object {
+        const val JNA_PREFIX = "com.sun.jna."
+    }
 }

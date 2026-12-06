@@ -14,7 +14,6 @@ import com.ghostlock.plugin.api.v2.FrozenRefStatus
 import com.ghostlock.plugin.api.v2.OperationCall
 import com.ghostlock.plugin.api.v2.OperationCallResult
 import com.ghostlock.plugin.api.v2.OperationFact
-import com.ghostlock.plugin.api.v2.PluginPaths
 import com.ghostlock.plugin.api.v2.PluginContext
 import com.ghostlock.plugin.api.v2.PluginTypeId
 import com.ghostlock.plugin.api.v2.RunArtifact
@@ -246,6 +245,7 @@ class PluginRunRuntime private constructor(
             invocation: FrozenOperationInvocation,
             classLoaders: ModuleClassLoaderFactory,
             environment: PluginRuntimeEnvironment,
+            nativeLibrarySearchPathConfigurer: NativeLibrarySearchPathConfigurer? = null,
         ): PluginRunRuntime {
             require(workspace.executionDomain == ExecutionDomain.HOST) {
                 "in-process plugin runtime accepts HOST runs only"
@@ -262,12 +262,24 @@ class PluginRunRuntime private constructor(
             val opened = ArrayList<AutoCloseable>()
             try {
                 val pluginSet = workspace.toPluginSet().also(opened::add)
-                val modules = PluginModuleRuntime.open(pluginSet, classLoaders).also(opened::add)
+                val nativeLibraries = workspace.materializedNativeLibraries()
+                nativeLibrarySearchPathConfigurer?.let { configurer ->
+                    nativeLibraries.forEach { library ->
+                        configurer.addSearchPath(library.logicalName, library.file.parent)
+                    }
+                }
+                val nativeLibrarySearchPathByModule = nativeLibraries
+                    .groupBy(MaterializedNativeLibrary::module)
+                    .mapValues { (_, libraries) -> libraries.map { it.file.parent }.distinct() }
+                val modules = PluginModuleRuntime.open(
+                    pluginSet,
+                    classLoaders,
+                    nativeLibrarySearchPathByModule = nativeLibrarySearchPathByModule,
+                ).also(opened::add)
                 val loaded = pluginSet.moduleOrder.associateBy {
                     RuntimeModuleId(it.plugin.identity.pluginId, it.module.id)
                 }
-                val runPaths = workspace.runPaths()
-                val contexts = PluginRuntimeContextFactory(loaded, environment, runPaths).also(opened::add)
+                val contexts = PluginRuntimeContextFactory(loaded, environment).also(opened::add)
                 val services = PluginServiceRuntime(pluginSet, modules, contexts).also(opened::add)
                 val extensions = PluginExtensionRuntime(pluginSet, modules, contexts).also(opened::add)
                 contexts.extensions = extensions::view
@@ -506,21 +518,16 @@ private fun MaterializedRunWorkspace.toPluginSet(): PluginSet {
     return PluginSet(loadedPlugins, order, reverse.mapValues { it.value.toSet() }, retention)
 }
 
-private fun MaterializedRunWorkspace.runPaths(): Map<RuntimeModuleId, PluginPaths> = modules.associate { frozen ->
-    val libraries = frozen.model.nativeLibraries.associate { native ->
-        native.logicalName to requireNotNull(files[fileId(frozen.plugin, native.path)]) {
-            "materialized native library is missing: ${native.logicalName}"
+private fun MaterializedRunWorkspace.materializedNativeLibraries(): List<MaterializedNativeLibrary> =
+    modules.flatMap { frozen ->
+        frozen.model.nativeLibraries.map { native ->
+            val file = requireNotNull(files[fileId(frozen.plugin, native.path)]) {
+                "materialized native library is missing: ${native.logicalName}"
+            }
+            require(Files.isRegularFile(file)) { "materialized native library is not a regular file: $file" }
+            MaterializedNativeLibrary(frozen.id, native.logicalName, file)
         }
     }
-    frozen.id to VerifiedPluginPaths(libraries)
-}
-
-private class VerifiedPluginPaths(libraries: Map<String, Path>) : PluginPaths {
-    private val libraries = Collections.unmodifiableMap(libraries.toMap())
-
-    override fun nativeLibrary(logicalName: String): Path =
-        requireNotNull(libraries[logicalName]) { "native library is not declared by this module: $logicalName" }
-}
 
 internal fun cleanupBestEffort(
     steps: List<Pair<String, () -> Unit>>,

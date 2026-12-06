@@ -512,12 +512,8 @@ tasks.register<NativeTestHostSummaryTask>("nativeTestHost") {
 
 tasks.register("nativeBuildAndroid") {
     group = "verification"
-    description = "Verifies the Diagnose package and both plugin-isolated App variants."
-    dependsOn(
-        ":bundled-plugins:diagnose:verifyGlPluginZip",
-        ":androidApp:verifyDebugBuiltinPluginBoundary",
-        ":androidApp:verifyReleaseBuiltinPluginBoundary",
-    )
+    description = "Verifies the Diagnose plugin package."
+    dependsOn(":bundled-plugins:diagnose:verifyGlPluginZip")
 }
 
 /**

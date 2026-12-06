@@ -1,6 +1,5 @@
 package com.ghostlock.plugin.api.v2
 
-import java.nio.file.Path
 import org.apache.logging.log4j.Logger
 import kotlinx.coroutines.flow.StateFlow
 
@@ -64,10 +63,6 @@ interface ServiceContainer {
     fun <T : Any> service(key: ServiceKey<T>): T
 }
 
-interface PluginPaths {
-    fun nativeLibrary(logicalName: String): Path
-}
-
 interface PluginMessages {
     val locale: StateFlow<String>
 
@@ -79,7 +74,6 @@ interface PluginContext {
     val module: ModuleIdentity
     val extensions: ExtensionArea
     val services: ServiceContainer
-    val paths: PluginPaths
     val messages: PluginMessages
     fun logger(name: String): Logger
 }

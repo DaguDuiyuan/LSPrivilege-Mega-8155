@@ -982,7 +982,6 @@ BXP3_B1_MODIFY_TARGETS = {
     "app/src/test/kotlin/com/ghostlock/app/data/runhost/host/ProductRunPreparerTest.kt",
     "app/src/test/kotlin/com/ghostlock/app/data/runhost/host/AndroidRunHostPreparationAdapterTest.kt",
     "app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostControllerTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostTestFixtures.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/AppRunHostSmokeTest.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/ShizukuRunHostSmokeTest.kt",
@@ -991,12 +990,17 @@ BXP3_B1_MODIFY_TARGETS = {
     "app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt",
 }
 
+R1_FILE_DELETES = {
+    "app/src/androidTest/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
+}
+
 BXP3_B1_SUPERSEDED_PATHS = (
     set(BXP3_B1_FILE_MOVES)
     | set(BXP3_B1_FILE_MOVES.values())
     | BXP3_B1_FILE_DELETES
     | BXP3_B1_ADD_TARGETS
     | BXP3_B1_MODIFY_TARGETS
+    | R1_FILE_DELETES
     # Logging Batch C deletes the former log processor and keeps only run-source transport.
     | {
         "app/src/main/kotlin/com/ghostlock/app/core/log/KotlinLogConnector.kt",
@@ -2206,8 +2210,8 @@ def architecture_violations(repo: Path) -> list[str]:
                 + str(len(exact_loads))
             )
 
-    # BXP3-B1 keeps code/native ownership in the Diagnose package and leaves the Host with
-    # only catalog, presentation, verification and RunHost loading infrastructure.
+    # BXP3-B1 keeps the legacy Diagnose implementation/package payload isolated; the current SDK
+    # Host may also provide its shared JNA runtime dependency and v2 native search-path setup.
     retired_host_paths = (
         source_prefix + "composition/backend/BackendDefinition.kt",
         source_prefix + "composition/backend/BackendRegistry.kt",
@@ -2231,11 +2235,6 @@ def architecture_violations(repo: Path) -> list[str]:
     if app_build.is_file():
         app_build_text = app_build.read_text(encoding="utf-8")
         for token, pattern in (
-            (
-                "host-jna-dependency",
-                r"\b(?:api|implementation|runtimeOnly|compileOnly)\s*\(\s*(?:"
-                r"[\"']net\.java\.dev\.jna:[^\"']+[\"']|jnaCoordinate\b)",
-            ),
             ("host-native-build", r"\bexternalNativeBuild\s*\{"),
             (
                 "diagnose-implementation-dependency",
@@ -3330,6 +3329,18 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 or modified_row.get("batch") != BXP3_B1_BATCH
             ):
                 raise ValueError("invalid BXP3-B1 modified row: " + modified)
+        for deleted in R1_FILE_DELETES:
+            deleted_row = by_path.get(deleted)
+            if android_source_path(repo, deleted).exists():
+                raise ValueError("stale R1 deleted source: " + deleted)
+            if (
+                deleted_row is None
+                or deleted_row.get("source_state") != "ABSENT"
+                or deleted_row.get("action") != "delete"
+                or deleted_row.get("target") != "ABSENT"
+                or deleted_row.get("batch") != "R1"
+            ):
+                raise ValueError("invalid R1 delete row: " + deleted)
         for source, target in RUN_CORE_FILE_MOVES.items():
             source_row = by_path.get(source)
             target_row = by_path.get(target)

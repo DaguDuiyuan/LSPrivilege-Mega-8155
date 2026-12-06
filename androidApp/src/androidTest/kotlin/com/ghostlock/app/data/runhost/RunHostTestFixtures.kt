@@ -73,64 +73,8 @@ internal class RunHostRequestFixture private constructor(
     }
 }
 
-/** Exact target-process mappings captured while one pluginized RunHost is still alive. */
-internal data class RunHostMapsEvidence(
-    val pid: Int,
-    val diagnoseMapping: String,
-    val jnaMapping: String,
-)
-
-/** Narrow device-test probe for the two plugin-owned DSOs and post-run PID absence. */
-internal object RunHostProcessMapsProbe {
-    /** Captures the exact App-UID `:flowhost` mappings for this request. */
-    fun captureApp(
-        context: Context,
-        request: RunHostRequest,
-    ): RunHostMapsEvidence {
-        requireMainProcessDoesNotMapPluginLibraries()
-        val expectedDirectories = appNativeDirectories(context, request)
-        val processName = context.packageName + ":flowhost"
-        val activityManager = context.getSystemService(ActivityManager::class.java)
-        val matches = activityManager.runningAppProcesses.orEmpty()
-            .filter { process -> process.processName == processName }
-            .mapNotNull { process -> mapsEvidenceOrNull(process.pid, expectedDirectories) }
-        require(matches.size == 1) {
-            "expected one $processName mapping $expectedDirectories, found ${matches.size}"
-        }
-        return matches.single()
-    }
-
-    /** Captures the exact shell-UID UserService mappings for this request through Shizuku. */
-    fun captureShizuku(
-        context: Context,
-        request: RunHostRequest,
-    ): RunHostMapsEvidence {
-        requireMainProcessDoesNotMapPluginLibraries()
-        val expectedDirectory = shizukuNativeDirectory(context, request)
-        val result = runShizuku(
-            arrayOf(
-                "/system/bin/sh",
-                "-c",
-                FIND_MAPPINGS_SCRIPT,
-                "ghostlock-runhost-maps",
-                expectedDirectory,
-            ),
-        )
-        require(result.exitCode == 0) {
-            "Shizuku maps probe failed: exit=${result.exitCode}; stderr=${result.stderr.take(256)}"
-        }
-        val lines = result.stdout.lineSequence().filter(String::isNotBlank).toList()
-        require(lines.size == 3) { "Shizuku maps probe returned ${lines.size} lines" }
-        val evidence = RunHostMapsEvidence(
-            pid = lines[0].toInt(),
-            diagnoseMapping = lines[1],
-            jnaMapping = lines[2],
-        )
-        require(evidence.diagnoseMapping.contains("$expectedDirectory/libghostlock_diagnose.so"))
-        require(evidence.jnaMapping.contains("$expectedDirectory/libjnidispatch.so"))
-        return evidence
-    }
-
+/** Narrow device-test probe for one-shot process identity and death. */
+internal object RunHostProcessProbe {
     /** Returns the sole live one-shot UserService PID before plugin preparation starts. */
     fun captureShizukuRunHostPid(context: Context): Int {
         val result = runShizuku(
@@ -169,57 +113,6 @@ internal object RunHostProcessMapsProbe {
             ).exitCode == 0
         }.getOrDefault(false)
     }
-
-    /** Returns exact maps evidence only when both DSOs use this run's extracted directory. */
-    private fun mapsEvidenceOrNull(
-        pid: Int,
-        expectedDirectories: Set<String>,
-    ): RunHostMapsEvidence? = runCatching {
-        val lines = File("/proc/$pid/maps").readLines()
-        val diagnose = lines.firstOrNull { line ->
-            expectedDirectories.any { directory ->
-                line.contains("$directory/libghostlock_diagnose.so")
-            }
-        } ?: return null
-        val jna = lines.firstOrNull { line ->
-            expectedDirectories.any { directory -> line.contains("$directory/libjnidispatch.so") }
-        } ?: return null
-        RunHostMapsEvidence(pid, diagnose, jna)
-    }.getOrNull()
-
-    /** Enforces that instrumentation/main never became a fallback native owner. */
-    private fun requireMainProcessDoesNotMapPluginLibraries() {
-        val maps = File("/proc/self/maps").readText()
-        require(!maps.contains("libghostlock_diagnose.so")) {
-            "main process mapped libghostlock_diagnose.so"
-        }
-        require(!maps.contains("libjnidispatch.so")) {
-            "main process mapped libjnidispatch.so"
-        }
-    }
-
-    private fun appNativeDirectories(
-        context: Context,
-        request: RunHostRequest,
-    ): Set<String> {
-        val directory = File(
-            context.noBackupFilesDir,
-            "runhost/${request.runId}-${request.generation}/plugin/selected/lib/arm64-v8a",
-        ).absolutePath
-        return buildSet {
-            add(directory)
-            // Android exposes the same user-0 app data through both bind-mount aliases in /proc/maps.
-            if (directory.startsWith(USER_ZERO_DATA_PREFIX)) {
-                add(APP_DATA_ALIAS_PREFIX + directory.removePrefix(USER_ZERO_DATA_PREFIX))
-            }
-        }
-    }
-
-    private fun shizukuNativeDirectory(
-        context: Context,
-        request: RunHostRequest,
-    ): String = "/data/local/tmp/${context.packageName}-runhost/" +
-        "${request.runId}-${request.generation}/plugin/selected/lib/arm64-v8a"
 
     private inline fun awaitProcessGone(predicate: () -> Boolean): Boolean {
         val deadline = SystemClock.elapsedRealtime() + PROCESS_GONE_TIMEOUT_MS
@@ -269,33 +162,11 @@ internal object RunHostProcessMapsProbe {
         val stderr: String,
     )
 
-    private const val USER_ZERO_DATA_PREFIX = "/data/user/0/"
-    private const val APP_DATA_ALIAS_PREFIX = "/data/data/"
     private const val PROCESS_GONE_TIMEOUT_MS = 3_000L
     private const val PROCESS_GONE_POLL_MS = 50L
     private const val PROBE_TIMEOUT_SECONDS = 3L
     private const val SHIZUKU_PROCESS_RUNNING_MESSAGE = "process hasn't exited"
     private const val PID_GONE_SCRIPT = "[ ! -e \"/proc/\$1\" ]"
-
-    private val FIND_MAPPINGS_SCRIPT = listOf(
-        "set -eu",
-        "expected=\$1",
-        "found=",
-        "diagnose=",
-        "jna=",
-        "for maps in /proc/[0-9]*/maps; do",
-        "  [ -r \"\$maps\" ] || continue",
-        "  d=\$(grep -F -m 1 -- \"\$expected/libghostlock_diagnose.so\" \"\$maps\" 2>/dev/null) || continue",
-        "  j=\$(grep -F -m 1 -- \"\$expected/libjnidispatch.so\" \"\$maps\" 2>/dev/null) || continue",
-        "  [ -z \"\$found\" ] || exit 3",
-        "  found=\${maps#/proc/}",
-        "  found=\${found%/maps}",
-        "  diagnose=\$d",
-        "  jna=\$j",
-        "done",
-        "[ -n \"\$found\" ] || exit 4",
-        "printf '%s\\n%s\\n%s\\n' \"\$found\" \"\$diagnose\" \"\$jna\"",
-    ).joinToString("\n")
 
     private val FIND_RUNHOST_PID_SCRIPT = listOf(
         "set -eu",

@@ -27,7 +27,7 @@
 flowchart TB
   subgraph BUILD[Gradle 与 package producer]
     direction LR
-    API[":plugin-devel:api\nJava diagnostic-v1 ABI\n+ isolated v2 runtime ABI\n+ Operation slots / Consumer / source / repository / run contracts"]
+  API[":plugin-devel:api\nJava diagnostic-v1 ABI\n+ isolated v2 runtime ABI\n+ Operation slots / Consumer / source / repository / run contracts\n+ API dependency: shared JNA 5.19.1 (compile/runtime transitive)"]
     CORE[":shared commonMain\nmanifest 1.0 / index / catalog model"]
     SCHEMA["approved manifest 2.0 JSON Schema\nOpenSpec single source"]
     COREV2[":shared jvmSharedMain\nmanifest 2 static admission\nConsumer + interactive source + repository + Operation descriptors"]
@@ -37,7 +37,7 @@ flowchart TB
     PACKAGE["current per-target package task graph<br/>Provider producers → isolated staging → derived manifest/files SHA/ELF → verified temporary ZIP → atomic outgoing artifact"]
     UIAPIV2[":plugin-devel:ui-api jvmSharedMain\nAndroid + Desktop Compose ABI\nConsumer options/modal + interactive source factory/session\nsource Content + Host-triggered produce"]
     TESTKIT[":tools:tests:testkit jvmSharedMain\nmetadata/archive / lifecycle / fake RUN_SESSION / classloader / Compose fixtures\nSDK contract tests only; no production Host"]
-    HOSTV2[":shared jvmSharedMain + Android/JVM loaders\nH1 install / scan / selection / dependency PluginSet\nH2 ExtensionArea / scoped services / persistent state\nH3 Consumer/source Compose sessions + direct input/fork paths\nH4 type-owner repositories / staged storage / catalog / ArtifactManager\nH5 Consumer Q freeze / exact closure / RunSession + decoder + registry"]
+    HOSTV2[":shared jvmSharedMain + Android/JVM loaders\nH1 install / scan / selection / dependency PluginSet\nH2 ExtensionArea / scoped services / persistent state\nH3 Consumer/source Compose sessions + direct input/fork paths\nH4 type-owner repositories / staged storage / catalog / ArtifactManager\nH5 Consumer Q freeze / exact closure / RunSession + decoder + registry\nshared Host JNA runtime identity"]
     DIAG[":bundled-plugins:diagnose\nKotlin + JNA + private native source"]
     LOGRT[":shared jvmSharedMain\nLog4jRuntime · App product LoggerContext\nnative Logger · product appenders · finite drain/stop"]
     LOGADAPTER[":shared jvmSharedMain\nHostContextualLogger + isolated LoggerContext\nRunHost transport appender/sender + App redelivery seam"]
@@ -69,7 +69,7 @@ flowchart TB
     RUNSNAP["FrozenRunSnapshot\none-shot split"]
     RUNPARTS["FrozenRunParts\nphysical preparation + OperationRef/Q invocation"]
     RUNMAT["LocalRunMaterializer\nphysical only; copy + size/SHA-256 recheck"]
-    RUNRUNTIME["independent PluginRunRuntime\nnew loaders/contexts/services/extensions"]
+    RUNRUNTIME["independent PluginRunRuntime\nverified packaged native search setup → module-scoped loaders/contexts/services/extensions"]
     RUNREG["OperationRegistry\nRUN_SESSION + generated dispatcher"]
     RUNTERM["PluginRunSession\nstate/facts/cleanup/terminal"]
     RUNKRPC["RunHostKrpc shared connector\none transport/client/server; registers logging + execution"]
@@ -130,12 +130,12 @@ flowchart TB
     WIRE["RunHostRequestWireCodec\nPFD basics + validated duplicates"]
     PREP["AndroidRunHostPreparationAdapter\none-shot descriptor transfer"]
     STAGE["RootArtifactStagingAdapter\nconsume + close ordinary PFDs"]
-    LOADER["RunHostPluginLoader\nconsume + close archive PFD\ncopy / verify / extract / DCL"]
+    LOADER["legacy RunHostPluginLoader\nconsume + close archive PFD\ncopy / verify / extract / DelegateLast DCL"]
     ADAPTER["PluginBackendFlow\nplugin result → Host facts"]
     ENTRY["DiagnoseEntryPoint"]
     RUN["DiagnoseRun\nplugin-owned Kotlin orchestration"]
     BINDING["DiagnoseNativeBinding\nplugin-owned JNA load/call/close"]
-    DSO["private libghostlock_diagnose.so\n+ plugin-private libjnidispatch.so"]
+    DSO["legacy plugin package\nlibghostlock_diagnose.so + private libjnidispatch.so"]
     LOG["KotlinLogConnector / LogHub wire"]
     REPORT["typed RunReport / terminal snapshot"]
 
@@ -162,10 +162,10 @@ flowchart TB
 
 当前不变量：
 
-- main process 不加载 Diagnose/JNA DSO，也不执行插件代码；它只拥有 catalog、selection、UI projection 与 run cutoff。
+- main process 不加载插件 native DSO，也不执行插件代码；JNA 是 SDK 的共享传递依赖，不再以 main-process DSO 隔离作为验收条件。main process 只拥有 catalog、selection、UI projection 与 run cutoff。
 - manifest/catalog 是 backend membership 与精确对象来源；`BackendPresentationRegistry` 不能创造 membership。
 - Binder endpoint在所有prepare出口逆序关闭decode PFD；validated duplicate由同一holder一次性转移，ordinary artifacts只由staging关闭，archive只由loader关闭。
-- RunHost 先重验 archive、manifest、API/ABI/domain，再加载 entry；插件 Kotlin 独占 JNA/native load、call、close。
+- v2 `PluginRunRuntime` 在物化 workspace 校验后、构造 module loaders 前，为已声明并验证的 packaged native artifacts 配置标准 JNA per-name search path；每个 module loader 只接收本模块目录优先、再按确定顺序追加已声明依赖闭包目录，不注入无关模块。legacy v1 `RunHostPluginLoader` 仍是源码中的既有路径；它不构成 v2 兼容目标或门禁。Host 不调用插件 binding。
 - 当前 `PluginBackendFlow` 仍是 Host `Flow` 适配器；是否让旧 Host `Flow/SequentialFlow` 退出是尚未批准的设计差异，不在本当前图中预先实施。
 - `:shared` 的canonical v2 source保留manifest 2 descriptor与semantic admission；现在还校验Consumer、interactive configurationSource、configurationRepository和generated request-slot descriptor。H1安装/扫描把已验证code-root资源接入Operation resolver；H2以声明module loader校验class identity、implementation interface、构造器与generated serializer，并在PluginSet建立ExtensionArea、scoped services、插件状态与Operation runtime admission。`:plugin-devel:api`公开exact extension identity、Operation request slots与binder、Consumer/source UI、configuration repository与Host per-call attribution、stage/commit storage、streaming ArtifactManager及只读`RunResources`。`:plugin-devel:operation-ksp`为slot ref生成编码、收集、冻结检查和递归`@RunDocument` hydration；`:plugin-devel:ui-api`提供Consumer options/modal与交互式source session。H3 `PluginUiHost`从Consumer root descriptor取得slot，仅以生成的slot id和execution domain管理source、existing、import和fork；source `produce()`由Host触发并由Host attribution后提交给type owner或流式ArtifactManager。H4以type owner repository作为Document语义 authority，以Host storage发布bytes/common envelope/repository metadata并执行previous-ref CAS。H5从单一Q提取ref，拒绝不匹配或不READY配置，冻结输入并在run runtime用repository decoder预解码再调用Operation。SDK v2仍未接入Android App production或现有diagnostic-v1 loader。
 
@@ -1413,18 +1413,20 @@ flowchart LR
   PKGPRODUCER -. tooling v2 only; no production edge .-> DIAGNOSE["Diagnose format-1 inline producer"]
 ```
 
-root `nativeBuildAndroid` 依赖唯一 Diagnose `.glplugin.zip` verifier与debug/release两个APK boundary task；后两者通过AGP APK artifact edge拉起对应variant构建。它证明该静态plugin package／APK隔离边界及其依赖构建，不证明RunHost DCL、App／Shizuku进程行为、真机加载或攻击成功。
+root `nativeBuildAndroid` 依赖唯一 Diagnose `.glplugin.zip` verifier；它证明静态plugin package及其依赖构建，不证明RunHost DCL、App／Shizuku进程行为、真机加载或攻击成功。
 
 ```mermaid
 flowchart LR
-  API[":plugin-devel:api<br/>compileOnly"] -. ABI .-> PACKAGE[":bundled-plugins:diagnose"]
+  API[":plugin-devel:api<br/>SDK API + JNA 5.19.1"] -. ABI + shared JNA .-> PACKAGE[":bundled-plugins:diagnose"]
   COMMON["plugin-devel/native-source/common<br/>OBJECT source"] --> CMAKE["package-owned CMake"]
   PACKAGE --> CMAKE --> DSO["libghostlock_diagnose.so"]
   DSO --> AAR["AGP release AAR provider"]
   PACKAGE --> AAR
   AAR --> PRODUCER["packageGlPlugin"]
-  JNA["release runtime closure<br/>JNA AAR"] --> PRODUCER
+  PACKAGEJNA["legacy Diagnose package JNA AAR"] --> PRODUCER
   PRODUCER --> ZIP["ARM64 .glplugin.zip"]
+  HOSTJNA["SDK-transitive JNA + Android Host AAR"] --> DEBUG
+  HOSTJNA --> RELEASE
   ZIP --> ASSETS["androidApp generateBuiltinPluginAssets"]
   ASSETS --> DEBUG["assembleDebug"]
   ASSETS --> RELEASE["assembleRelease"]
@@ -1446,7 +1448,7 @@ flowchart LR
   TAVB --> HOST_GATE
   subgraph GATES["separately invoked gates"]
     HOST_GATE
-    ANDROID_GATE["nativeBuildAndroid<br/>verified plugin ZIP + debug/release APK boundary"]
+    ANDROID_GATE["nativeBuildAndroid<br/>verified plugin ZIP"]
     XML_DEBUG["verifyDebugUnitTestXml"]
     XML_RELEASE["verifyReleaseUnitTestXml"]
   end

@@ -12,6 +12,7 @@ data class RuntimeModuleId(
 data class ModuleCodeSource(
     val id: RuntimeModuleId,
     val codeRoots: List<Path>,
+    val nativeLibrarySearchPath: List<Path> = emptyList(),
 )
 
 interface ModuleRuntimeClassLoader : AutoCloseable {
@@ -83,6 +84,7 @@ class PluginModuleRuntime private constructor(
             pluginSet: PluginSet,
             factory: ModuleClassLoaderFactory,
             platformLoader: ClassLoader = requireNotNull(PluginContext::class.java.classLoader),
+            nativeLibrarySearchPathByModule: Map<RuntimeModuleId, List<Path>> = emptyMap(),
         ): PluginModuleRuntime {
             val loaded = pluginSet.moduleOrder.associateBy {
                 RuntimeModuleId(it.plugin.identity.pluginId, it.module.id)
@@ -104,6 +106,23 @@ class PluginModuleRuntime private constructor(
                     val source = ModuleCodeSource(
                         id,
                         loadedModule.module.codeRoots.map(loadedModule.plugin.directory::resolve),
+                        moduleNativeSearchPath(
+                            id,
+                            pluginSet.moduleOrder.associate { module ->
+                                RuntimeModuleId(module.plugin.identity.pluginId, module.module.id) to
+                                    module.module.dependencies.map { dependency ->
+                                        val dependencyPlugin = requireNotNull(pluginSet.plugins.singleOrNull {
+                                            it.installed.identity.pluginId == dependency.pluginId
+                                        }) { "resolved PluginSet is missing dependency ${dependency.pluginId}" }
+                                        RuntimeModuleId(
+                                            dependency.pluginId,
+                                            dependency.moduleId ?: dependencyPlugin.installed.admitted.manifest.main.id,
+                                        )
+                                    }
+                            },
+                            pluginSet.moduleOrder.map { RuntimeModuleId(it.plugin.identity.pluginId, it.module.id) },
+                            nativeLibrarySearchPathByModule,
+                        ),
                     )
                     val runtimeLoader = factory.open(source, dependencies, platformLoader)
                     try {
@@ -137,7 +156,30 @@ class PluginModuleRuntime private constructor(
                 throw error
             }
         }
+
     }
+}
+
+internal fun moduleNativeSearchPath(
+    root: RuntimeModuleId,
+    dependencies: Map<RuntimeModuleId, List<RuntimeModuleId>>,
+    moduleOrder: List<RuntimeModuleId>,
+    ownPaths: Map<RuntimeModuleId, List<Path>>,
+): List<Path> {
+    val included = linkedSetOf<RuntimeModuleId>()
+    fun include(id: RuntimeModuleId) {
+        if (!included.add(id)) return
+        val moduleDependencies = requireNotNull(dependencies[id]) {
+            "native search path dependency is not loaded: $id"
+        }
+        moduleDependencies.forEach(::include)
+    }
+    include(root)
+    val dependencyPaths = moduleOrder.asSequence()
+        .filter { it in included && it != root }
+        .flatMap { ownPaths[it].orEmpty().asSequence() }
+        .toList()
+    return (ownPaths[root].orEmpty() + dependencyPaths).distinct()
 }
 
 internal fun isPlatformClass(name: String): Boolean = PLATFORM_PREFIXES.any(name::startsWith)

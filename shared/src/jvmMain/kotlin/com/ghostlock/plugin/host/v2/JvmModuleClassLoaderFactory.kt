@@ -3,6 +3,7 @@ package com.ghostlock.plugin.host.v2
 import java.net.URL
 import java.net.URLClassLoader
 import java.nio.file.Files
+import java.nio.file.Path
 import java.util.Collections
 import java.util.jar.JarFile
 
@@ -26,6 +27,7 @@ class JvmModuleClassLoaderFactory : ModuleClassLoaderFactory {
             dependencies,
             platformLoader,
             names,
+            source.nativeLibrarySearchPath,
         )
     }
 }
@@ -35,6 +37,7 @@ private class JvmDependencyClassLoader(
     private val dependencies: List<ModuleRuntimeClassLoader>,
     private val platformLoader: ClassLoader,
     classNames: Set<String>,
+    private val nativeLibrarySearchPath: List<Path>,
 ) : URLClassLoader(urls, ClassLoader.getPlatformClassLoader()), ModuleRuntimeClassLoader {
     override val classLoader: ClassLoader get() = this
     override val ownedClassNames: Set<String> = Collections.unmodifiableSet(classNames.toSet())
@@ -45,7 +48,7 @@ private class JvmDependencyClassLoader(
     @Synchronized
     override fun loadClass(name: String, resolve: Boolean): Class<*> {
         findLoadedClass(name)?.let { return it }
-        val loaded = if (isPlatformClass(name)) {
+        val loaded = if (isPlatformClass(name) || name.startsWith(JNA_PREFIX)) {
             platformLoader.loadClass(name)
         } else {
             dependencies.firstNotNullOfOrNull { dependency ->
@@ -62,4 +65,15 @@ private class JvmDependencyClassLoader(
 
     override fun findResource(name: String): URL? =
         dependencies.firstNotNullOfOrNull { it.classLoader.getResource(name) } ?: super.findResource(name)
+
+    override fun findLibrary(libname: String): String? {
+        val mappedName = System.mapLibraryName(libname)
+        return nativeLibrarySearchPath.firstNotNullOfOrNull { directory ->
+            directory.resolve(mappedName).takeIf { Files.isRegularFile(it) }?.toString()
+        }
+    }
+
+    private companion object {
+        const val JNA_PREFIX = "com.sun.jna."
+    }
 }

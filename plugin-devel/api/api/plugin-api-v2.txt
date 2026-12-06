@@ -2202,14 +2202,12 @@ TYPE com.ghostlock.plugin.api.v2.PluginContext interface public abstract
   METHOD public abstract com.ghostlock.plugin.api.v2.ExtensionArea getExtensions()
   METHOD public abstract com.ghostlock.plugin.api.v2.PluginMessages getMessages()
   METHOD public abstract com.ghostlock.plugin.api.v2.ModuleIdentity getModule()
-  METHOD public abstract com.ghostlock.plugin.api.v2.PluginPaths getPaths()
   METHOD public abstract com.ghostlock.plugin.api.v2.PluginIdentity getPlugin()
   METHOD public abstract com.ghostlock.plugin.api.v2.ServiceContainer getServices()
   METHOD public abstract org.apache.logging.log4j.Logger logger(java.lang.String)
   KOTLIN_PROPERTY extensions:com.ghostlock.plugin.api.v2.ExtensionArea
   KOTLIN_PROPERTY messages:com.ghostlock.plugin.api.v2.PluginMessages
   KOTLIN_PROPERTY module:com.ghostlock.plugin.api.v2.ModuleIdentity
-  KOTLIN_PROPERTY paths:com.ghostlock.plugin.api.v2.PluginPaths
   KOTLIN_PROPERTY plugin:com.ghostlock.plugin.api.v2.PluginIdentity
   KOTLIN_PROPERTY services:com.ghostlock.plugin.api.v2.ServiceContainer
   KOTLIN_FUNCTION logger(VALUE:name:kotlin.String:optional=false:vararg=false):org.apache.logging.log4j.Logger:suspend=false:typeParameters=[]
@@ -2282,10 +2280,6 @@ TYPE com.ghostlock.plugin.api.v2.PluginMessages interface public abstract
   KOTLIN_FUNCTION message(VALUE:key:kotlin.String:optional=false:vararg=false,VALUE:arguments:kotlin.collections.Map<kotlin.String, com.ghostlock.plugin.api.v2.PluginValue>:optional=true:vararg=false):kotlin.String:suspend=false:typeParameters=[]
 
 TYPE com.ghostlock.plugin.api.v2.PluginMessages$DefaultImpls class public static final
-
-TYPE com.ghostlock.plugin.api.v2.PluginPaths interface public abstract
-  METHOD public abstract java.nio.file.Path nativeLibrary(java.lang.String)
-  KOTLIN_FUNCTION nativeLibrary(VALUE:logicalName:kotlin.String:optional=false:vararg=false):java.nio.file.Path:suspend=false:typeParameters=[]
 
 TYPE com.ghostlock.plugin.api.v2.PluginPlatform enum public final
   ENUM_CONSTANTS ANDROID,DESKTOP_LINUX,DESKTOP_MACOS,DESKTOP_WINDOWS,UNIVERSAL

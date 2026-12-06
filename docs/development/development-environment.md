@@ -290,7 +290,7 @@ IDE需要使用与激活脚本一致的 JDK 和 `GRADLE_USER_HOME`。安装器�
 |---|---|
 | `./gradlew --version` / `./gradlew javaToolchains` | Wrapper → Java launcher/daemon criteria → 已配置JDK；仅环境/工具链定位，不是产品通过 |
 | `./gradlew nativeTestHost --console=plain` | 根Gradle task → host CMake/Ninja/compiler → CTest → Python bridge → Node/Allure；配置阶段仍消费Android工程 |
-| `./gradlew nativeBuildAndroid --console=plain` | Gradle/AGP → SDK/NDK/CMake → Diagnose plugin producer → APK边界检查 |
+| `./gradlew nativeBuildAndroid --console=plain` | Gradle → Diagnose plugin package producer and `.glplugin.zip` verification |
 | `./gradlew :androidApp:testDebugUnitTest` | AGP/Kotlin/JDK21 → androidApp测试，当前也消费builtin plugin资产 |
 | `./gradlew :androidApp:verifyDebugUnitTestXml :androidApp:verifyReleaseUnitTestXml` | 原任务名 → 测试producer与Python/Allure结果解释；不再手写统计 |
 | `./gradlew :androidApp:assembleDebug` | AGP/SDK/NDK及插件producer → debug APK；普通本地构建无需团队发布密钥 |

@@ -42,6 +42,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.concurrent.thread
@@ -170,6 +171,64 @@ class RunExecutionRpcTest {
                 assertEquals(0, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
             }
         }
+    }
+
+    @Test
+    fun `worker registers packaged JNA paths before plugin class initialization`() = runBlocking {
+        val registered = AtomicReference<Path?>()
+        val sentinelObservedRegistration = AtomicBoolean(false)
+        val configurer = NativeLibrarySearchPathConfigurer { logicalName, directory ->
+            assertEquals("fixture_native", logicalName)
+            registered.set(directory)
+            System.setProperty("ghostlock.test.native.search.path", "registered:$directory")
+        }
+        val observingFactory = object : ModuleClassLoaderFactory {
+            private val delegate = JvmModuleClassLoaderFactory()
+
+            override fun open(
+                source: ModuleCodeSource,
+                dependencies: List<ModuleRuntimeClassLoader>,
+                platformLoader: ClassLoader,
+            ): ModuleRuntimeClassLoader {
+                val expectedDirectory = requireNotNull(registered.get())
+                assertEquals(listOf(expectedDirectory), source.nativeLibrarySearchPath)
+                val module = delegate.open(source, dependencies, platformLoader)
+                val sentinel = Class.forName(
+                    "dev.ghostlock.hostfixture.HostFixtureNativeSearchOrderSentinel",
+                    true,
+                    module.classLoader,
+                )
+                sentinelObservedRegistration.set(sentinel.getField("registrationObserved").getBoolean(null))
+                return module
+            }
+        }
+        try {
+            prepared(
+                "native-search-order",
+                includeNativeLibrary = true,
+                workerClassLoaders = observingFactory,
+                nativeLibrarySearchPathConfigurer = configurer,
+            ).use { prepared ->
+                prepared.rpc(this).use { rpc ->
+                    val events = rpc.client.execution.execute(
+                        prepared.request,
+                        Channel<RunHostCommand>(Channel.UNLIMITED).receiveAsFlow(),
+                    ).toList()
+                    val terminal = RunExecutionWireCodec.terminal(
+                        assertIs<WorkerEvent.Terminal>(events.single { it is WorkerEvent.Terminal }).terminal,
+                    )
+                    assertEquals(
+                        OperationOutcome.Completed(OperationValue.StringValue("ran:native-search-order"), ExternalEffectState.NONE),
+                        terminal.primaryOutcome,
+                    )
+                }
+            }
+            assertTrue(registered.get() != null)
+            assertTrue(sentinelObservedRegistration.get())
+        } finally {
+            System.clearProperty("ghostlock.test.native.search.path")
+        }
+        Unit
     }
 
     @Test
@@ -610,11 +669,14 @@ class RunExecutionRpcTest {
     private fun prepared(
         profile: String,
         testHooks: RunExecutionSessionTestHooks = RunExecutionSessionTestHooks(),
+        includeNativeLibrary: Boolean = false,
+        workerClassLoaders: ModuleClassLoaderFactory = JvmModuleClassLoaderFactory(),
+        nativeLibrarySearchPathConfigurer: NativeLibrarySearchPathConfigurer? = null,
     ): PreparedExecution {
         System.setProperty(FIXTURE_PROFILE_PROPERTY, profile)
         val root = createTempDirectory("run-execution-rpc")
         val manager = PluginManager(root, ANDROID_ARM64_HOST)
-        manager.installExternal(packageArchive(root.resolve("fixture.glplugin.zip")))
+        manager.installExternal(packageArchive(root.resolve("fixture.glplugin.zip"), includeNativeLibrary))
         val events = Collections.synchronizedList(mutableListOf<LogEvent>())
         Log4jRuntime.start(listOf(TestAppender(events)))
         val classLoaders = JvmModuleClassLoaderFactory()
@@ -647,7 +709,13 @@ class RunExecutionRpcTest {
         }
         val parts = snapshot.split()
         val workspace = coordinator.materializer().materialize(parts.physical)
-        val service = RunExecutionSessionService(workspace, classLoaders, environment, testHooks)
+        val service = RunExecutionSessionService(
+            workspace,
+            workerClassLoaders,
+            environment,
+            testHooks,
+            nativeLibrarySearchPathConfigurer ?: platformNativeLibrarySearchPathConfigurer(),
+        )
         val request = com.ghostlock.plugin.host.v2.rpc.RunExecuteRequest(
             workspace.runId,
             RunExecutionWireCodec.operationRef(parts.invocation.operation),
@@ -656,24 +724,36 @@ class RunExecutionRpcTest {
         return PreparedExecution(snapshot, parts.invocation, workspace, service, request, runtimeSet, data, ui, consumer, events)
     }
 
-    private fun packageArchive(path: Path): Path {
+    private fun packageArchive(path: Path, includeNativeLibrary: Boolean = false): Path {
         val codeRoot = Path.of(requireNotNull(System.getProperty("ghostlock.host.fixture.jar")))
         val codeBytes = Files.readAllBytes(codeRoot)
-        val operationFragment = resourceText("META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json").trim()
+        val nativePath = "lib/arm64-v8a/libfixture_native.so"
+        val nativeBytes = "synthetic native payload".encodeToByteArray()
+        val nativeFile = if (includeNativeLibrary) {
+            ", {\"path\":\"$nativePath\",\"sha256\":\"${sha256(nativeBytes)}\"}"
+        } else ""
+        val nativeDeclaration = if (includeNativeLibrary) {
+            "{\"logicalName\":\"fixture_native\",\"path\":\"$nativePath\",\"platform\":\"ANDROID\",\"architecture\":\"ARM64\",\"elfClass\":64,\"elfMachine\":183}"
+        } else ""
+        val operationFragment = resourceText("META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json")
+            .trim()
         val manifest = """
             {"format":{"major":2,"minor":0},"plugin":{"id":"dev.ghostlock.hostfixture","versionCode":1,"versionName":"Host fixture"},
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},
-             "files":[{"path":"fixture.jar","sha256":"${sha256(codeBytes)}"}],
+             "files":[{"path":"fixture.jar","sha256":"${sha256(codeBytes)}"}$nativeFile],
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":["fixture.jar"],"extensionPoints":[],"extensions":[
                {"point":"ghostlock.consumer","id":"fixture-consumer","properties":{"rootOperation":{"surfaceId":{"pluginId":"dev.ghostlock.hostfixture","localId":"attack"},"operationId":"run"},"operationSurfaceIds":[{"pluginId":"dev.ghostlock.hostfixture","localId":"attack"}],"inputAssemblerClass":"dev.ghostlock.hostfixture.HostFixtureConsumerAssembler","optionsFactoryClass":"dev.ghostlock.hostfixture.HostFixtureConsumerUiFactory"}},
                {"point":"ghostlock.configurationSource","id":"fixture-provider","implementationClass":"dev.ghostlock.hostfixture.HostFixtureSourceFactory","properties":{"outputKind":"CONFIGURATION","configurationTypeId":{"ownerPluginId":"dev.ghostlock.hostfixture","localId":"profile"},"domains":["HOST"]}},
                {"point":"ghostlock.configurationRepository","id":"profile","implementationClass":"dev.ghostlock.hostfixture.HostFixtureRepositoryFactory","properties":{"documentClass":"dev.ghostlock.hostfixture.HostFixtureProfile"}},
                $operationFragment
-             ],"services":[{"interfaceClass":"dev.ghostlock.hostfixture.HostFixtureOperations","implementationClass":"dev.ghostlock.hostfixture.HostFixtureRunService","scope":"RUN_SESSION"}],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
+             ],"services":[{"interfaceClass":"dev.ghostlock.hostfixture.HostFixtureOperations","implementationClass":"dev.ghostlock.hostfixture.HostFixtureRunService","scope":"RUN_SESSION"}],"stateComponents":[],"nativeLibraries":[$nativeDeclaration],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
         ZipOutputStream(Files.newOutputStream(path)).use { zip ->
             zip.putNextEntry(ZipEntry("manifest.json")); zip.write(manifest.encodeToByteArray()); zip.closeEntry()
             zip.putNextEntry(ZipEntry("fixture.jar")); zip.write(codeBytes); zip.closeEntry()
+            if (includeNativeLibrary) {
+                zip.putNextEntry(ZipEntry(nativePath)); zip.write(nativeBytes); zip.closeEntry()
+            }
         }
         return path
     }

@@ -1,7 +1,6 @@
 @file:Suppress("UnstableApiUsage")
 
 import com.android.build.api.variant.HostTestBuilder
-import com.android.build.api.artifact.SingleArtifact
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import java.io.ByteArrayOutputStream
@@ -242,149 +241,6 @@ abstract class GenerateBuiltinPluginAssets : org.gradle.api.DefaultTask() {
     }
 }
 
-/** Verifies that a final APK embeds exactly the verified plugin asset and no plugin runtime code. */
-abstract class VerifyBuiltinPluginBoundaryTask : org.gradle.api.DefaultTask() {
-    @get:org.gradle.api.tasks.InputDirectory
-    abstract val apkDirectory: DirectoryProperty
-
-    @get:org.gradle.api.tasks.InputDirectory
-    abstract val expectedAssetsDirectory: DirectoryProperty
-
-    @get:org.gradle.api.tasks.Input
-    abstract val runtimeComponentOwners: org.gradle.api.provider.ListProperty<String>
-
-    @TaskAction
-    fun verifyBoundary() {
-        val apks = apkDirectory.get().asFile.walkTopDown()
-            .filter { it.isFile && it.extension.equals("apk", ignoreCase = true) }
-            .toList()
-        require(apks.size == 1) { "expected exactly one arm64 APK, found ${apks.map(File::getName)}" }
-        val assetsRoot = expectedAssetsDirectory.get().asFile
-        val expectedIndex = File(assetsRoot, INDEX_PATH)
-        val expectedObjects = File(assetsRoot, OBJECTS_PATH).listFiles()
-            .orEmpty()
-            .filter { it.isFile && it.name.endsWith(".glplugin.zip") }
-        require(expectedIndex.isFile && expectedObjects.size == 1) {
-            "generated builtin assets must contain one index and one plugin object"
-        }
-        val expectedObject = expectedObjects.single()
-        val index = JsonSlurper().parse(expectedIndex) as? Map<*, *>
-            ?: error("builtin index must be a JSON object")
-        require(index.keys == setOf("schemaMajor", "schemaMinor", "records", "defaultBackendKey")) {
-            "builtin index fields differ from schema 1.0"
-        }
-        require((index["schemaMajor"] as? Number)?.toInt() == 1 &&
-            (index["schemaMinor"] as? Number)?.toInt() == 0
-        ) { "unsupported builtin index schema" }
-        val records = index["records"] as? List<*> ?: error("builtin records must be an array")
-        require(records.size == 1) { "builtin index must contain exactly one record" }
-        val record = records.single() as? Map<*, *> ?: error("builtin record must be an object")
-        val root = record["pluginContentSha256"] as? String ?: error("builtin root must be a string")
-        val assetPath = record["assetPath"] as? String ?: error("builtin assetPath must be a string")
-        require(root.matches(Regex("[0-9a-f]{64}")) &&
-            assetPath == "$OBJECTS_PATH/$root.glplugin.zip" &&
-            expectedObject.name == "$root.glplugin.zip" &&
-            index["defaultBackendKey"] == "DIAGNOSE"
-        ) { "builtin index/object identity mismatch" }
-
-        ZipFile(apks.single()).use { apk ->
-            val entries = apk.entries().asSequence().toList()
-            val apkIndexPath = "$APK_ASSETS_PREFIX/$INDEX_PATH"
-            val apkObjectsPath = "$APK_ASSETS_PREFIX/$OBJECTS_PATH"
-            val indexEntries = entries.filter { it.name == apkIndexPath && !it.isDirectory }
-            val pluginEntries = entries.filter { it.name.startsWith("$apkObjectsPath/") &&
-                it.name.endsWith(".glplugin.zip") && !it.isDirectory
-            }
-            require(indexEntries.size == 1 && pluginEntries.size == 1) {
-                "APK must contain exactly one builtin index and one plugin archive"
-            }
-            require(pluginEntries.single().name == "$APK_ASSETS_PREFIX/$assetPath") {
-                "APK plugin object path differs from index"
-            }
-            apk.getInputStream(indexEntries.single()).use { actual ->
-                expectedIndex.inputStream().use { expected -> requireSameBytes(actual, expected, INDEX_PATH) }
-            }
-            apk.getInputStream(pluginEntries.single()).use { actual ->
-                expectedObject.inputStream().use { expected -> requireSameBytes(actual, expected, assetPath) }
-            }
-            require(entries.none { entry ->
-                entry.name.matches(Regex("lib/[^/]+/(?:libghostlock_diagnose|libjnidispatch)\\.so"))
-            }) { "APK native directory contains plugin-owned DSO" }
-            val forbiddenDexDescriptors = listOf(
-                "Lcom/ghostlock/plugin/diagnose/".toByteArray(Charsets.UTF_8),
-                "Lcom/sun/jna/".toByteArray(Charsets.UTF_8),
-            )
-            entries.filter { entry ->
-                !entry.isDirectory && entry.name.matches(Regex("classes(?:[2-9][0-9]*)?\\.dex"))
-            }.forEach { dex ->
-                apk.getInputStream(dex).use { input ->
-                    require(!containsAny(input, forbiddenDexDescriptors)) {
-                        "APK DEX contains plugin implementation/JNA class: ${dex.name}"
-                    }
-                }
-            }
-        }
-        require(runtimeComponentOwners.get().none { owner ->
-            owner.contains("project :bundled-plugins:diagnose") ||
-                owner.contains("net.java.dev.jna:jna")
-        }) { "App runtime classpath contains Diagnose package or JNA" }
-        logger.lifecycle("BUILTIN_PLUGIN_BOUNDARY=PASS APK={} ROOT={}", apks.single().name, root)
-    }
-
-    private fun requireSameBytes(
-        actual: java.io.InputStream,
-        expected: java.io.InputStream,
-        label: String,
-    ) {
-        require(sha256(actual).contentEquals(sha256(expected))) { "$label bytes differ" }
-    }
-
-    private fun sha256(input: java.io.InputStream): ByteArray {
-        val digest = MessageDigest.getInstance("SHA-256")
-        val buffer = ByteArray(STREAM_BUFFER_BYTES)
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) return digest.digest()
-            if (count > 0) digest.update(buffer, 0, count)
-        }
-    }
-
-    private fun containsAny(input: java.io.InputStream, needles: List<ByteArray>): Boolean {
-        val maxNeedle = needles.maxOf(ByteArray::size)
-        var carry = ByteArray(0)
-        val buffer = ByteArray(STREAM_BUFFER_BYTES)
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) return false
-            if (count == 0) continue
-            val window = carry + buffer.copyOf(count)
-            if (needles.any { needle -> window.hasSubsequence(needle) }) return true
-            carry = window.takeLast(maxNeedle - 1).toByteArray()
-        }
-    }
-
-    private fun ByteArray.hasSubsequence(needle: ByteArray): Boolean {
-        if (needle.isEmpty() || needle.size > size) return false
-        for (start in 0..size - needle.size) {
-            var matches = true
-            for (offset in needle.indices) {
-                if (this[start + offset] != needle[offset]) {
-                    matches = false
-                    break
-                }
-            }
-            if (matches) return true
-        }
-        return false
-    }
-
-    private companion object {
-        const val INDEX_PATH = "ghostlock-plugins/builtin-index.json"
-        const val OBJECTS_PATH = "ghostlock-plugins/objects"
-        const val APK_ASSETS_PREFIX = "assets"
-        const val STREAM_BUFFER_BYTES = 16 * 1024
-    }
-}
 
 val unitTestXmlRuns = gradle.sharedServices.registerIfAbsent("unitTestXmlRuns", UnitTestXmlRuns::class) {}
 
@@ -618,22 +474,6 @@ androidComponents {
             generateBuiltinPluginAssets,
             GenerateBuiltinPluginAssets::outputDirectory,
         )
-        val capitalized = variant.name.replaceFirstChar { it.uppercase() }
-        tasks.register<VerifyBuiltinPluginBoundaryTask>("verify${capitalized}BuiltinPluginBoundary") {
-            group = "verification"
-            description = "Verify ${variant.name} APK builtin plugin isolation and identity."
-            apkDirectory.set(variant.artifacts.get(SingleArtifact.APK))
-            expectedAssetsDirectory.set(
-                generateBuiltinPluginAssets.flatMap(GenerateBuiltinPluginAssets::outputDirectory),
-            )
-            runtimeComponentOwners.set(providers.provider {
-                configurations.getByName("${variant.name}RuntimeClasspath")
-                    .incoming.resolutionResult.allComponents
-                    .map { component -> component.id.displayName }
-                    .sorted()
-            })
-            dependsOn(":bundled-plugins:diagnose:verifyGlPluginZip")
-        }
     }
 }
 
@@ -733,6 +573,7 @@ tasks.named("preBuild") {
 
 dependencies {
     implementation(project(":shared"))
+    implementation("net.java.dev.jna:jna:5.19.1@aar")
     implementation("org.jetbrains.kotlinx:kotlinx-rpc-krpc-core:0.10.4")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.foundation:foundation:1.12.1")

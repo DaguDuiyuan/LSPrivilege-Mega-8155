@@ -127,7 +127,7 @@ class PluginRunHostProcessLifecycleTest {
             assertTrue(logEnd is LogConnectorEnd.Incomplete)
         }
         assertEquals(1, hostPid.size)
-        assertTrue(RunHostProcessMapsProbe.awaitAppProcessGone(hostPid.single()))
+        assertTrue(RunHostProcessProbe.awaitAppProcessGone(hostPid.single()))
     }
 
     /** Two accepted App runs each complete only after their one-shot binder has physically died. */
@@ -151,7 +151,7 @@ class PluginRunHostProcessLifecycleTest {
                 assertEquals(LogConnectorEnd.Drained, logEnd)
             }
             assertEquals(expectedPidIndex + 1, pids.size)
-            assertTrue(RunHostProcessMapsProbe.awaitAppProcessGone(pids[expectedPidIndex]))
+            assertTrue(RunHostProcessProbe.awaitAppProcessGone(pids[expectedPidIndex]))
         }
         assertEquals(2, pids.distinct().size)
     }
@@ -176,7 +176,7 @@ class PluginRunHostProcessLifecycleTest {
             assertTrue(logEnd is LogConnectorEnd.Incomplete)
         }
         assertEquals(1, pids.size)
-        assertTrue(RunHostProcessMapsProbe.awaitAppProcessGone(pids.single()))
+        assertTrue(RunHostProcessProbe.awaitAppProcessGone(pids.single()))
         RunHostRequestFixture.create(context).use { valid ->
             val (outcome, logEnd) = withTimeout(30_000L) {
                 runApp(client, valid.request)
@@ -185,7 +185,7 @@ class PluginRunHostProcessLifecycleTest {
             assertEquals(LogConnectorEnd.Drained, logEnd)
         }
         assertEquals(2, pids.size)
-        assertTrue(RunHostProcessMapsProbe.awaitAppProcessGone(pids.last()))
+        assertTrue(RunHostProcessProbe.awaitAppProcessGone(pids.last()))
         assertEquals(2, pids.distinct().size)
     }
 
@@ -199,7 +199,7 @@ class PluginRunHostProcessLifecycleTest {
             context,
             RunHostClientTestLatches(
                 afterBindBeforeCallback = {
-                    pids += RunHostProcessMapsProbe.captureShizukuRunHostPid(context)
+                    pids += RunHostProcessProbe.captureShizukuRunHostPid(context)
                 },
             ),
         )
@@ -213,7 +213,7 @@ class PluginRunHostProcessLifecycleTest {
                 assertEquals(LogConnectorEnd.Drained, logEnd)
             }
             assertEquals(expectedPidIndex + 1, pids.size)
-            assertTrue(RunHostProcessMapsProbe.awaitShizukuProcessGone(pids[expectedPidIndex]))
+            assertTrue(RunHostProcessProbe.awaitShizukuProcessGone(pids[expectedPidIndex]))
         }
         assertEquals(2, pids.distinct().size)
     }
@@ -228,7 +228,7 @@ class PluginRunHostProcessLifecycleTest {
             context,
             RunHostClientTestLatches(
                 afterBindBeforeCallback = {
-                    pids += RunHostProcessMapsProbe.captureShizukuRunHostPid(context)
+                    pids += RunHostProcessProbe.captureShizukuRunHostPid(context)
                 },
             ),
         )
@@ -241,7 +241,7 @@ class PluginRunHostProcessLifecycleTest {
             assertTrue(logEnd is LogConnectorEnd.Incomplete)
         }
         assertEquals(1, pids.size)
-        assertTrue(RunHostProcessMapsProbe.awaitShizukuProcessGone(pids.single()))
+        assertTrue(RunHostProcessProbe.awaitShizukuProcessGone(pids.single()))
         RunHostRequestFixture.create(context).use { valid ->
             val (outcome, logEnd) = withTimeout(30_000L) {
                 runShizuku(client, valid.request)
@@ -250,7 +250,7 @@ class PluginRunHostProcessLifecycleTest {
             assertEquals(LogConnectorEnd.Drained, logEnd)
         }
         assertEquals(2, pids.size)
-        assertTrue(RunHostProcessMapsProbe.awaitShizukuProcessGone(pids.last()))
+        assertTrue(RunHostProcessProbe.awaitShizukuProcessGone(pids.last()))
         assertEquals(2, pids.distinct().size)
     }
 
@@ -353,8 +353,8 @@ class PluginRunHostProcessLifecycleTest {
                 context,
                 RunHostClientTestLatches(
                     afterTerminalDrainBeforeClose = {
-                        val evidence = RunHostProcessMapsProbe.captureShizuku(context, fixture.request)
-                        recordExternalGate("after-terminal-drain-before-close", "shizuku", evidence.pid)
+                        val hostPid = RunHostProcessProbe.captureShizukuRunHostPid(context)
+                        recordExternalGate("after-terminal-drain-before-close", "shizuku", hostPid)
                         Process.killProcess(Process.myPid())
                     },
                 ),

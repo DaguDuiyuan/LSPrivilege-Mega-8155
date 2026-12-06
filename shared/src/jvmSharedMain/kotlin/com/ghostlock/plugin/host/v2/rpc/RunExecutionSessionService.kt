@@ -3,9 +3,11 @@ package com.ghostlock.plugin.host.v2.rpc
 import com.ghostlock.plugin.host.v2.FrozenOperationInvocation
 import com.ghostlock.plugin.host.v2.MaterializedRunWorkspace
 import com.ghostlock.plugin.host.v2.ModuleClassLoaderFactory
+import com.ghostlock.plugin.host.v2.NativeLibrarySearchPathConfigurer
 import com.ghostlock.plugin.host.v2.PluginRunRuntime
 import com.ghostlock.plugin.host.v2.PluginRunSession
 import com.ghostlock.plugin.host.v2.PluginRuntimeEnvironment
+import com.ghostlock.plugin.host.v2.platformNativeLibrarySearchPathConfigurer
 import java.util.concurrent.CompletableFuture
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -21,6 +23,8 @@ internal class RunExecutionSessionService(
     private val classLoaders: ModuleClassLoaderFactory,
     private val environment: PluginRuntimeEnvironment,
     private val testHooks: RunExecutionSessionTestHooks = RunExecutionSessionTestHooks(),
+    private val nativeLibrarySearchPathConfigurer: NativeLibrarySearchPathConfigurer =
+        platformNativeLibrarySearchPathConfigurer(),
 ) : AutoCloseable {
     private var executeClaimed = false
     private var closed = false
@@ -79,7 +83,13 @@ internal class RunExecutionSessionService(
                 RunExecutionWireCodec.operationRef(request.operation),
                 RunExecutionWireCodec.operationValue(request.request),
             )
-            val runtime = PluginRunRuntime.open(workspace, invocation, classLoaders, environment)
+            val runtime = PluginRunRuntime.open(
+                workspace,
+                invocation,
+                classLoaders,
+                environment,
+                nativeLibrarySearchPathConfigurer,
+            )
             if (
                 testHooks.beforeSessionCloseTerminalAwait != null ||
                 testHooks.afterTerminalReadyBeforePublish != null ||

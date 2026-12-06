@@ -2,11 +2,16 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.TaskAction
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
 
 plugins {
     `java-library`
     id("org.jetbrains.kotlin.jvm")
     id("org.jetbrains.kotlin.plugin.serialization")
+    `maven-publish`
 }
 
 abstract class VerifyApiDumpTask : DefaultTask() {
@@ -22,6 +27,21 @@ abstract class VerifyApiDumpTask : DefaultTask() {
         val actualBytes = actual.get().asFile.readBytes()
         check(expectedBytes.contentEquals(actualBytes)) {
             "plugin API v2 ABI dump changed; inspect the public surface and run updatePluginApiV2Dump only for an approved ABI change"
+        }
+    }
+}
+
+abstract class VerifyPluginSdkPublicationCoordinatesTask : DefaultTask() {
+    @get:Input
+    abstract val coordinateGroup: Property<String>
+
+    @get:Input
+    abstract val coordinateVersion: Property<String>
+
+    @TaskAction
+    fun verifyCoordinates() {
+        check(coordinateGroup.get() != "unspecified" && coordinateVersion.get() != "unspecified") {
+            "publishing plugin API requires pluginSdkGroup and pluginSdkVersion Gradle properties or configured project group/version"
         }
     }
 }
@@ -51,6 +71,7 @@ dependencies {
     api(kotlin("stdlib"))
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     api("org.jetbrains.kotlinx:kotlinx-serialization-core:1.12.0")
+    api("net.java.dev.jna:jna:5.19.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.apache.logging.log4j:log4j-core:2.26.1")
     testImplementation(kotlin("reflect"))
@@ -92,4 +113,43 @@ val checkPluginApiV2Dump = tasks.register<VerifyApiDumpTask>("checkPluginApiV2Du
 
 tasks.check {
     dependsOn(checkPluginApiV2Dump)
+}
+
+val pluginSdkGroupId = providers.gradleProperty("pluginSdkGroup")
+    .orElse(project.group.toString()).get()
+val pluginSdkVersion = providers.gradleProperty("pluginSdkVersion")
+    .orElse(project.version.toString()).get()
+val verifyPluginSdkPublicationCoordinates = tasks.register<VerifyPluginSdkPublicationCoordinatesTask>(
+    "verifyPluginSdkPublicationCoordinates",
+) {
+    coordinateGroup.set(pluginSdkGroupId)
+    coordinateVersion.set(pluginSdkVersion)
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("pluginApi") {
+            from(components["java"])
+            groupId = pluginSdkGroupId
+            artifactId = "ghostlock-plugin-api"
+            version = pluginSdkVersion
+            pom { name.set("GhostLock Plugin API") }
+        }
+    }
+    providers.gradleProperty("pluginSdkPublishRepository").orNull?.let { repositoryPath ->
+        repositories {
+            maven {
+                name = "pluginSdkRepository"
+                url = uri(repositoryPath)
+            }
+        }
+    }
+}
+
+tasks.withType<PublishToMavenRepository>().configureEach {
+    dependsOn(verifyPluginSdkPublicationCoordinates)
+}
+
+tasks.named("publishToMavenLocal").configure {
+    dependsOn(verifyPluginSdkPublicationCoordinates)
 }

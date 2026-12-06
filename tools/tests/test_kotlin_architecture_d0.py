@@ -181,11 +181,10 @@ class ArchitectureInputTests(unittest.TestCase):
         self.assertFalse(any("RunHostPluginLoader.kt" in item for item in violations), violations)
         self.assertTrue(any("ReflectionProbe.kt" in item for item in violations), violations)
 
-    def test_bxp3_plugin_owner_guard_rejects_host_native_and_plugin_reverse_edges(self):
+    def test_plugin_owner_guard_rejects_host_native_and_plugin_reverse_edges(self):
         app_build = self.repo / "androidApp/build.gradle.kts"
         app_build.parent.mkdir(parents=True)
         app_build.write_text(
-            'dependencies { implementation("net.java.dev.jna:jna:5.19.1") }\n'
             "android { externalNativeBuild { } }\n",
             encoding="utf-8",
         )
@@ -208,7 +207,6 @@ class ArchitectureInputTests(unittest.TestCase):
             item for item in d0.architecture_violations(self.repo)
             if item.startswith("plugin-owner-boundary|")
         ]
-        self.assertTrue(any("host-jna-dependency" in item for item in violations), violations)
         self.assertTrue(any("host-native-build" in item for item in violations), violations)
         self.assertTrue(any("plugin-to-host-edge" in item for item in violations), violations)
         self.assertTrue(any("retired-host-plugin-owner" in item for item in violations), violations)

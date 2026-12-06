@@ -59,8 +59,12 @@ kotlin {
         }
         val jvmSharedMain = getByName("jvmSharedMain") {
             dependencies {
-                api(project(":plugin-devel:api"))
-                api(project(":plugin-devel:ui-api"))
+                api(project(":plugin-devel:api")) {
+                    exclude(group = "net.java.dev.jna", module = "jna")
+                }
+                api(project(":plugin-devel:ui-api")) {
+                    exclude(group = "net.java.dev.jna", module = "jna")
+                }
                 implementation("org.apache.logging.log4j:log4j-api:2.26.1")
                 api("org.apache.logging.log4j:log4j-core:2.26.1")
                 implementation("androidx.compose.runtime:runtime:1.12.1")
@@ -80,6 +84,11 @@ kotlin {
                 implementation(kotlin("test"))
                 implementation("org.apache.logging.log4j:log4j-core:2.26.1")
                 implementation("junit:junit:4.13.2")
+            }
+        }
+        getByName("jvmMain") {
+            dependencies {
+                api("net.java.dev.jna:jna:5.19.1")
             }
         }
         getByName("androidHostTest") {
@@ -102,6 +111,7 @@ kotlin {
         getByName("androidMain") {
             dependsOn(jvmSharedMain)
             dependencies {
+                compileOnly("net.java.dev.jna:jna:5.19.1")
                 implementation("androidx.activity:activity-compose:1.13.0")
                 implementation("androidx.compose.foundation:foundation:1.12.1")
                 implementation("androidx.compose.material3:material3:1.5.0-beta02")

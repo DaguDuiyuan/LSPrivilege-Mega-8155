@@ -78,8 +78,8 @@ object ClassloaderBoundaryFixtures {
         ProtectedNamespaceFixtures.requirePluginPrivate(ui.definedClasses)
         ProtectedNamespaceFixtures.requirePluginPrivate(runtime.definedClasses)
         require(ui.nativeLibraries.isEmpty()) { "UI payload cannot have a native search path" }
-        require(nativeOwnership.jnaOwner == FixtureNativeOwner.PLUGIN_RUNTIME_CHILD) {
-            "JNA must be owned by the plugin runtime child"
+        require(nativeOwnership.jnaOwner == FixtureNativeOwner.HOST) {
+            "ordinary com.sun.jna identity must come from the Host parent"
         }
         require(nativeOwnership.dsoOwner == FixtureNativeOwner.PLUGIN_RUNTIME_CHILD) {
             "DSO mappings must be owned by the plugin runtime child"

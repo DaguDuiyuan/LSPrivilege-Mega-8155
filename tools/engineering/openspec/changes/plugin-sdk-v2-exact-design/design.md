@@ -10,7 +10,7 @@
 
 旧版§4–§14曾精确定义`Backend`、`PreparationTool`、Host-owned typed JSON、Backend primary Operation和无`RunTransport`运行模型。用户纠正已实质取代这些合同，旧正文从现行authority移除，由Git历史和[取代矩阵](../plugin-architecture/design.md#cross-plan-supersession-audit)保留沿革。当前源码/API dump仍是实现事实，不代表长期兼容承诺。
 
-**2026-12-05 上层authority与后继exact mapping**：本文件既有Source/Repository/Operation/KSP与H3–H5实现事实继续保留；不再作为现行目标的是`Consumer` bean、完整Consumer运行页、durable `RunAttempt STARTED`、worker terminal snapshot及重启reconcile。按后续纠正恢复的现行语义是每Session双向`execute(request, hostCommands): Flow<WorkerEvent>`调用。普通Plugin贡献`AttackDefinition`普通扩展，关联一个普通root Operation及其输入/UI贡献。该root的一次execution只有一个完整业务输入`Q`：插件参数、Configuration/Artifact refs、Payload与Finish都在Q内，由同一generated binder编码、收集引用、冻结与还原；Q外没有ProductInvocationEnvelope或隐藏RUN_SESSION执行capability。Custom直调同一Operation也提供完整Q并只获得`OperationOutcome`；只有Host接受AttackDefinition后创建的`AttackRun`才拥有overall rerun/stop、bounded RunHost Session、attempt history、cleanup安全收束与产品terminal。2026-12-05顶层authority已获Daybreak Blue独立critic PASS及用户批准；本次SDK/H6 exact mapping的非作者critic已完成，H6-EXACT-CRITIC-01/02均CLOSED、新增阻断0，用户批准仍PENDING；未授权production source。
+**2026-12-05 上层authority与后继exact mapping**：本文件既有Source/Repository/Operation/KSP与H3–H5实现事实继续保留；不再作为现行目标的是`Consumer` bean、完整Consumer运行页、durable `RunAttempt STARTED`、worker terminal snapshot及重启reconcile。按后续纠正恢复的现行语义是每Session双向`execute(request, hostCommands): Flow<WorkerEvent>`调用。普通Plugin贡献`AttackDefinition`普通扩展，关联一个普通root Operation及其输入/UI贡献。该root的一次execution只有一个完整业务输入`Q`：插件参数、Configuration/Artifact refs、Payload与Finish都在Q内，由同一generated binder编码、收集引用、冻结与还原；Q外没有ProductInvocationEnvelope或隐藏RUN_SESSION执行capability。Custom直调同一Operation也提供完整Q并只获得`OperationOutcome`；只有Host接受AttackDefinition后创建的`AttackRun`才拥有overall rerun/stop、bounded RunHost Session、attempt history、cleanup安全收束与产品terminal。2026-12-05顶层authority已获Daybreak Blue独立critic PASS及用户批准；本次SDK/H6 exact mapping的非作者critic已完成，H6-EXACT-CRITIC-01/02均CLOSED、新增阻断0；用户于2026-12-05明确回复“认可 P-BACKEND-X-002/H6 exact mapping”，批准当前H6 exact mapping，包括既有Transport、协作Cancel/plugin cleanup、四态Session及cleanup disposition/cutoff。DecisionRequest插件侧入口与Cancel bridge仍是实施前置阻断/NOT_RUN；未授权或证明production source、Android/Shizuku/Desktop carrier、AVD、真机或设备cleanup行为。
 
 ## 1. 已实现且继续保留的底座
 
@@ -438,6 +438,6 @@ admission要求catalog class属于声明module，entry id在该catalog内唯一�
 
 ### 后继H6批
 
-Host H6 exact mapping定义AttackDefinition职责、完整Q、每Session双向execute、两层retry、Running decision、AttackRun/Session状态与Android owner/cutoff缺口。非作者critic已完成，H6-EXACT-CRITIC-01/02均CLOSED、新增阻断0；用户批准仍PENDING。此状态不批准SDK/Host/Android carrier生产实现或AVD/真机门禁。日志service合同由logging-runtime唯一维护；Desktop carrier仍是后继TODO。现有上层批准不等于本exact mapping或production source获批。
+Host H6 exact mapping定义AttackDefinition职责、完整Q、每Session双向execute、两层retry、Running decision、AttackRun/Session状态与Android owner/cutoff缺口。非作者critic已完成，H6-EXACT-CRITIC-01/02均CLOSED、新增阻断0；用户于2026-12-05明确回复“认可 P-BACKEND-X-002/H6 exact mapping”，批准当前H6 exact mapping。DecisionRequest插件侧入口与Cancel bridge是实施前置阻断/NOT_RUN。批准不授权或证明SDK/Host/Android/Shizuku/Desktop carrier生产实现、AVD、真机或设备cleanup行为。日志service合同由logging-runtime唯一维护；Desktop carrier仍是后继TODO。顶层authority批准与本次exact mapping批准分别记录；二者均不授权production source。
 
 原SDK-R1设计已有用户认可；本次source factory/session、source manifest及storage/ingest合同修订须先经非作者critic及用户认可，才恢复受影响的SDK-R1 source实施。H6 source、AIDL cutover、Diagnose v2、AVD和真机继续`NOT_RUN`。

@@ -139,12 +139,12 @@ Diagnose最终是普通trusted builtin Plugin的普通贡献；如需进入产�
 
 worker用现有H5 materializer、PluginRunRuntime、RunResources、OperationRegistry与generated dispatcher打开同一root。Host通过每Session双向execute Flow启动同一Operation的单参数`method(Q)`；Session向AttackRun交付既有OperationOutcome/产品事实，并附该Session carrier/resource/logging事实。runtime close拆为domain cleanup、producer/barrier、cutoff后resource/lease释放阶段。现有runtime只支持`ExecutionDomain.HOST`，Android App UID/Shizuku materializer仍未实现，属于后继production实现而非设计事实。
 
-本设计修正明确了Transport目标、复用的H5 Operation/stop入口及当前缺少的连接。非作者critic已完成，H6-EXACT-CRITIC-01/02均CLOSED，新增阻断0；本exact mapping的用户批准仍PENDING。仍故意不冻结无消费者字段、Kotlin包名、manifest字段布局、Binder/kotlinx-rpc具体message、timeout/retry数值或Desktop实现。Production source、攻击carrier、Shizuku实际运行、Desktop child、AVD攻击链与真机攻击成功保持`NOT_RUN`；已有App UID logging RPC证据仍只证明日志链。
+本设计修正明确了Transport目标、复用的H5 Operation/stop入口及当前缺少的连接。非作者critic已完成，H6-EXACT-CRITIC-01/02均CLOSED，新增阻断0；用户于2026-12-05明确批准本H6 exact mapping（原话：“认可 P-BACKEND-X-002/H6 exact mapping”）；批准范围为当前设计映射，包括既有Transport、协作Cancel/plugin cleanup、四态Session及cleanup disposition/cutoff。DecisionRequest插件侧入口与Cancel bridge仍是实施前置阻断/NOT_RUN；该批准不证明production source、Android/Shizuku/Desktop carrier、AVD、真机或设备cleanup行为。仍故意不冻结无消费者字段、Kotlin包名、manifest字段布局、Binder/kotlinx-rpc具体message、timeout/retry数值或Desktop实现。Production source、攻击carrier、Shizuku实际运行、Desktop child、AVD攻击链与真机攻击成功保持`NOT_RUN`；已有App UID logging RPC证据仍只证明日志链。
 
 ## 10. 串行批次与依赖
 
 1. 本轮上层 authority 修订完成作者自检、非作者 design-critic 与用户认可；在此之前不修改受影响的攻击 run production source。
-2. 本批完成§9 exact mapping并同步SDK/Host caller与目标UML；完成作者自检后停在独立critic和用户批准前。
+2. 本批完成§9 exact mapping并同步SDK/Host caller与目标UML；作者自检、非作者critic及2026-12-05用户批准均已完成。实施仍须先关闭已批准映射中的插件侧DecisionRequest入口与Transport-to-H5 Cancel bridge阻断。
 3. 分批实现 SDK/Host contribution 接线、Session/carrier 与 product projector；每批只在前置产出通过适用门后进入下一批，logging RPC 现有实现作为保留依赖而非待重写项。
 4. 原子切换 Diagnose production caller并删除旧 authority；随后依次执行 Host/Android 集成、AVD/进程死亡与目标真机门。43499、43284、98260与Custom仍按各自真实 caller/deferred状态推进，不因本设计自动获批。
 
@@ -173,4 +173,4 @@ worker用现有H5 materializer、PluginRunRuntime、RunResources、OperationRegi
 - 前次Session有成功的required Payload片段，后继Session的required Payload未知；若projector跨attempt拼出SUCCESS，违反单cohort合同。只有后继Session自身完整满足root、Payload、Finish、cleanup与carrier cutoff，才可形成产品SUCCESS。
 - Host重启后旧worker仍可能访问同一slot；若新Host接受另一个AttackRun而未证明worker死亡及slot隔离释放，两个distinct AttackRun可能触碰同一资源。Admission fence只封锁该slot并等待证明，不接管或恢复旧Session。
 
-这些是设计推演，不是运行证据。Daybreak Blue已对本次顶层authority修订给出独立critic PASS，用户于2026-12-05回复“好，批准”；批准仅限顶层owner/lifecycle/retry/product-terminal/supersession边界，exact mapping及实现、cutover和设备门仍未获批准或验证。
+这些是设计推演，不是运行证据。Daybreak Blue已对本次顶层authority修订给出独立critic PASS，用户于2026-12-05回复“好，批准”；批准仅限顶层owner/lifecycle/retry/product-terminal/supersession边界，H6 exact mapping已于2026-12-05获用户明确批准；production source、cutover和设备门仍未获批准或验证。

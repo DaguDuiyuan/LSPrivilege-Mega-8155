@@ -6,7 +6,7 @@
 >
 > **导航**：本图是唯一的活跃计划目标全局 UML；现行开发入口见[开发环境与规划工具](development-environment.md#planning-tools)，当前工作树事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> **状态边界（2026-12-05）**：Daybreak Blue已对P-BACKEND-X-002/决策06 AttackRun/bounded Session顶层authority revision独立评审PASS，用户已批准；该批准不覆盖本次exact mapping、production source或设备证据。本图现投影已完成非作者critic、等待用户批准的SDK/H6 exact mapping：普通Plugin贡献`AttackDefinition`并引用普通Operation；Q是一次execution的完整唯一业务输入，插件参数、Configuration/Artifact refs、Payload与Finish均在Q内，由同一generated binder一次encode/collect/freeze。Custom提供同一完整Q并只得OperationOutcome，不创建AttackRun。Operation内部编排core、内层step/race retry、Running期Continue/Stop、Payload、Finish与domain cleanup；外层overall rerun仅在前一Session Finished后创建successor并复用冻结Q。旧AttackRun terminal、Q变化、新boot auto attack或新调度均创建新AttackRun。Host-owned AttackRun拥有Session安全收束、attempt history与唯一产品terminal；产品SUCCESS仍要求同attempt完整cohort。App UID当前直接kill不证明安全cleanup，Shizuku缺Host-death cleanup/absence proof，Desktop只留TODO；攻击carrier、Shizuku/Desktop、AVD/真机均`NOT_RUN`。本exact mapping已完成作者自检和非作者critic；H6-EXACT-CRITIC-01/02均CLOSED，新增阻断0；用户批准仍PENDING，production/source/carrier/device实现及证据未获批准。已实施`RunHostLoggingRpc`独立保留；当前事实图不因本批纯设计改变。
+> **状态边界（2026-12-05）**：Daybreak Blue已对P-BACKEND-X-002/决策06 AttackRun/bounded Session顶层authority revision独立评审PASS，用户已批准；该批准不覆盖本次exact mapping、production source或设备证据。本图现投影的SDK/H6 exact mapping已完成非作者critic，用户于2026-12-05明确回复“认可 P-BACKEND-X-002/H6 exact mapping”并批准：普通Plugin贡献`AttackDefinition`并引用普通Operation；Q是一次execution的完整唯一业务输入，插件参数、Configuration/Artifact refs、Payload与Finish均在Q内，由同一generated binder一次encode/collect/freeze。Custom提供同一完整Q并只得OperationOutcome，不创建AttackRun。Operation内部编排core、内层step/race retry、Running期Continue/Stop、Payload、Finish与domain cleanup；外层overall rerun仅在前一Session Finished后创建successor并复用冻结Q。旧AttackRun terminal、Q变化、新boot auto attack或新调度均创建新AttackRun。Host-owned AttackRun拥有Session安全收束、attempt history与唯一产品terminal；产品SUCCESS仍要求同attempt完整cohort。App UID当前直接kill不证明安全cleanup，Shizuku缺Host-death cleanup/absence proof，Desktop只留TODO；攻击carrier、Shizuku/Desktop、AVD/真机均`NOT_RUN`。本exact mapping已完成作者自检和非作者critic；H6-EXACT-CRITIC-01/02均CLOSED，新增阻断0。DecisionRequest插件侧入口与Cancel bridge仍是实施前置阻断/NOT_RUN；用户批准不覆盖production source、Android/Shizuku/Desktop carrier、AVD、真机或设备cleanup行为。已实施`RunHostLoggingRpc`独立保留；当前事实图不因本批纯设计改变。
 
 **构建边界（目标，不是当前接线）**：`:androidApp` 唯一出产品 APK，依赖 KMP 库 `:shared`；`plugin-devel/` 只提供插件作者直接使用的入口。具体构件、源码集和测试隔离只在[目录归位目标树](../../tools/engineering/openspec/changes/repository-layout-consolidation/design.md#layout-target)维护；下图的产品职责与原批准边界不变。
 
@@ -186,7 +186,7 @@ flowchart LR
   LOG --> H6BOOT
 ```
 
-后继节点不因本图自动获批。2026-12-05 AttackRun/Session顶层authority已完成作者自检、Daybreak Blue独立critic PASS及用户批准；该批准仅限顶层owner/lifecycle/retry/product-terminal/supersession边界，不授权exact mapping、最终接口或production实现。`H6RUN`仍须单独完成bounded Session exact mapping及其批准门，真实攻击成功仍须目标真机。`H6BOOT`中的已实施logging RPC事实保留。`CUT`将App v2 bootstrap、format-2 builtin seed/runtime/UI与Android App UID/Shizuku carrier同批替换，并同批删除v1 catalog/UI/execution authority及`diagnostic-v1`，不得提供半套或双production authority。
+后继节点不因本图自动获批。2026-12-05 AttackRun/Session顶层authority已完成作者自检、Daybreak Blue独立critic PASS及用户批准；该批准仅限顶层owner/lifecycle/retry/product-terminal/supersession边界，不授权exact mapping、最终接口或production实现。`H6RUN`的bounded Session exact mapping已获用户批准；其实现前置阻断及carrier证明仍须关闭，真实攻击成功仍须目标真机。`H6BOOT`中的已实施logging RPC事实保留。`CUT`将App v2 bootstrap、format-2 builtin seed/runtime/UI与Android App UID/Shizuku carrier同批替换，并同批删除v1 catalog/UI/execution authority及`diagnostic-v1`，不得提供半套或双production authority。
 
 ## 4. AttackRun与bounded RunHost Session目标边界
 

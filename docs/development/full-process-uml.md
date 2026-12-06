@@ -83,18 +83,24 @@ flowchart TB
   HOSTV2 --> RUNCOORD
   UIAPIV2 -. "Consumer session + selected slot refs" .-> RUNCOORD
 
-  subgraph H6ANDROID3A["H6 Android 3A；physical preparation only，尚不执行Operation"]
+  subgraph H6ANDROID3A["H6 Android 3A/3B-2 source slice；production business caller尚未执行Operation"]
     EXECPARCEL["IRunHost.prepareExecution\nrun identity + physical descriptor + keyed PFDs"]
     EXECPREP["AppUid one-shot prepared owner\nlock registers attempt/publishes owner; physical I/O stays outside"]
     EXECQUIESCE["worker-owned async quiescence\nwaits for attempt + Binder borrow + active/closing owner"]
     EXECFAILED["failed cleanup remains owned\npersistent forced intent/budget claims exact owner at most once\nordinary close cannot steal forced cleanup or reset budget"]
     EXECTOMB["physical close tombstone\nPREPARING close preserves identity until clean quiescence"]
     PFDOWNER["Binder endpoint owns duplicated PFDs\nsession synchronously borrows; endpoint finally closes"]
+    ANDCOMPOSITE["one Android kRPC connector\nlogging + stable execution endpoint"]
+    LATEBIND["prepared workspace ↔ endpoint late-bind\nexact identity reserved through opening, prepare, bind and cleanup\nclaim under monitor; construct outside; publish once\nconstructor failure after stop settles exact physical owner"]
+    RUNTIMEFAIL["sealed runtime cleanup FAILED/UNKNOWN fact\nno domain cleanup retry; worker cutoff continues\nproduct/successor projection NOT_RUN"]
     EXECPARCEL --> PFDOWNER --> EXECPREP --> RUNMAT
     EXECPREP --> EXECQUIESCE
     EXECQUIESCE --> EXECFAILED : close failure
     EXECFAILED --> EXECQUIESCE : one delayed forced retry or same-identity retry
     EXECPREP --> EXECTOMB : close during PREPARING
+    EXECPREP --> LATEBIND --> ANDCOMPOSITE
+    ANDCOMPOSITE --> RUNRPC : same connector; caller cutover NOT_RUN
+    RUNTERM --> RUNTIMEFAIL --> ANDCOMPOSITE : terminal sealed before worker close
   end
 
   subgraph MAIN[Android main process]

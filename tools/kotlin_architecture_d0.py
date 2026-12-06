@@ -2031,7 +2031,7 @@ def architecture_violations(repo: Path) -> list[str]:
             )
 
         krpc_server_variable = re.search(
-            r"\b(?:private\s+)?val\s+server\s*=\s*(?:RunLoggingKrpcServer|KrpcServer)\s*\(",
+            r"\b(?:private\s+)?val\s+server\s*=\s*(?:RunLoggingKrpcServer|RunHostKrpcServer|KrpcServer)\s*\(",
             stripped,
         )
         for match in re.finditer(r"\bawaitCompletion\b", stripped):
@@ -2396,7 +2396,7 @@ def architecture_violations(repo: Path) -> list[str]:
         entry_text = runhost_texts.get(owner, "")
         require_exact(owner, r"\bBackendRegistry\b", 0, "retired-static-registry")
         factory = "forApp" if owner == "app_entry" else "forShizukuShell"
-        require_exact(owner, rf"\bRunHostSession\.{factory}\s*\{{", 1, "session-composition")
+        require_exact(owner, rf"\bRunHostSession\.{factory}\s*(?:\{{|\()", 1, "session-composition")
         require_exact(owner, r"\bRunHostBinderEndpoint\s*\(", 1, "endpoint-composition")
         for method in business_methods:
             require_exact(owner, rf"\bendpoint\s*\.\s*{method}\s*\(", 1, f"delegate-{method}")

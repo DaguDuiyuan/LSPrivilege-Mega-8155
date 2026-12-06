@@ -45,6 +45,7 @@ class AndroidKrpcTransport(
     private val peer: AndroidKrpcPeer,
     parentContext: CoroutineContext,
     private val maximumParcelBytes: Int,
+    private val onAbnormalClose: (Throwable) -> Unit = {},
 ) : KrpcTransport, AutoCloseable {
     private val parentJob = parentContext[Job]
     private val rpcJob = Job(parentJob)
@@ -189,6 +190,7 @@ class AndroidKrpcTransport(
     ) {
         if (remoteEos.get() || !terminal.compareAndSet(false, true)) return
         aborted.set(true)
+        runCatching { onAbnormalClose(cause) }
         terminalCause.complete(cause)
         val cancellation = CancellationException("Android kRPC peer closed").also { it.initCause(cause) }
         outbound.close(cancellation)

@@ -35,7 +35,9 @@ internal class RunHostBinderEndpoint(
         val identity = identityOrNull(runId, generation) ?: return null
         val endpoint = RunHostKrpcBinderEndpoint(appEndpoint)
         val code = session.openLogging(identity, endpoint)
-        return endpoint.binder.takeIf { code == RunHostCode.OK }
+        if (code == RunHostCode.OK) return endpoint.binder
+        endpoint.close()
+        return null
     }
 
     fun setCallback(

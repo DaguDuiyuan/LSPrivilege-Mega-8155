@@ -13,6 +13,7 @@ import com.ghostlock.plugin.api.v2.ReadablePayload
 import com.ghostlock.plugin.core.v2.PluginMetadataCodecV2
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Locale
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -25,6 +26,7 @@ internal data class PhysicalRunDescriptor(
     val hostApiMinor: Int,
     val kind: String,
     val executionDomain: String,
+    val locale: String,
     val modules: List<PhysicalModuleDescriptor>,
     val files: List<PhysicalFileDescriptor>,
     val configurations: List<PhysicalConfigurationDescriptor> = emptyList(),
@@ -71,7 +73,10 @@ internal object PhysicalRunCarrierCodec {
         json.encodeToString(preparation.toDescriptor()).encodeToByteArray()
 
     fun decode(bytes: ByteArray): PhysicalRunDescriptor =
-        json.decodeFromString<PhysicalRunDescriptor>(bytes.decodeToString()).also { require(it.format == 2) }
+        json.decodeFromString<PhysicalRunDescriptor>(bytes.decodeToString()).also {
+            require(it.format == 2)
+            requireCanonicalFrozenLocale(it.locale)
+        }
 }
 
 internal fun PhysicalRunDescriptor.inputFacts(): Map<String, Pair<Long, String>> = buildMap {
@@ -133,7 +138,7 @@ internal fun physicalPreparationFromCarrier(
     }
     val artifacts = descriptor.artifacts.map { value -> CarrierArtifactSnapshot(value, sources.getValue(value.fileId)) }
     return FrozenPhysicalRunPreparation(runId, descriptor.hostApiMajor, descriptor.hostApiMinor,
-        PluginRunKind.valueOf(descriptor.kind), ExecutionDomain.valueOf(descriptor.executionDomain),
+        PluginRunKind.valueOf(descriptor.kind), ExecutionDomain.valueOf(descriptor.executionDomain), descriptor.locale,
         modules, files, configurations, artifacts, owner)
 }
 
@@ -142,6 +147,7 @@ private fun FrozenPhysicalRunPreparation.toDescriptor(): PhysicalRunDescriptor =
     hostApiMinor = hostApiMinor,
     kind = kind.name,
     executionDomain = executionDomain.name,
+    locale = requireCanonicalFrozenLocale(locale),
     modules = modules.map { PhysicalModuleDescriptor(it.plugin.pluginId, it.id.moduleId, it.plugin.semanticContentRoot) },
     files = files.map { PhysicalFileDescriptor(it.id, it.plugin.pluginId, it.relativePath, it.role.name, it.size, it.sha256) },
     configurations = configurations.mapIndexed { index, value ->
@@ -161,6 +167,13 @@ private fun FrozenPhysicalRunPreparation.toDescriptor(): PhysicalRunDescriptor =
         PhysicalArtifactDescriptor("artifact:$index", value.ref.id, value.ref.kind, value.digest, value.mediaType, value.size)
     },
 )
+
+internal fun requireCanonicalFrozenLocale(value: String): String {
+    require(value.isNotBlank()) { "frozen locale is blank" }
+    val parsed = Locale.forLanguageTag(value)
+    require(parsed.language.isNotBlank() && parsed.toLanguageTag() == value) { "frozen locale is not canonical" }
+    return value
+}
 
 private class CarrierArtifactSnapshot(
     descriptor: PhysicalArtifactDescriptor,

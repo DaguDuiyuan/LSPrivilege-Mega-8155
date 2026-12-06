@@ -28,6 +28,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
 
 enum class PluginRunKind {
     CONSUMER_ROOT,
@@ -78,6 +79,7 @@ class FrozenRunSnapshot internal constructor(
     val executionDomain: ExecutionDomain,
     val operation: OperationRef,
     val request: OperationValue,
+    val locale: String,
     modules: List<FrozenRunModule>,
     files: List<FrozenRunFile>,
     configurations: List<FrozenRunConfiguration>,
@@ -92,6 +94,7 @@ class FrozenRunSnapshot internal constructor(
     private var state = FrozenSnapshotState.AVAILABLE
 
     init {
+        requireCanonicalFrozenLocale(locale)
         require(this.modules.isNotEmpty()) { "run module closure must not be empty" }
         require(this.modules.any { it.id.pluginId == operation.surfaceId.pluginId }) {
             "operation provider must be present in the run closure"
@@ -116,6 +119,7 @@ class FrozenRunSnapshot internal constructor(
                 hostApiMinor,
                 kind,
                 executionDomain,
+                locale,
                 modules,
                 files,
                 configurations,
@@ -139,6 +143,14 @@ class FrozenRunSnapshot internal constructor(
         directoryRetention = null
         if (failures.isNotEmpty()) throw PluginRuntimeCloseException("run snapshot cleanup failed", failures)
     }
+}
+
+internal suspend fun <T> afterCanonicalFrozenLocale(
+    localeValues: Flow<String>,
+    block: suspend (String) -> T,
+): T {
+    val locale = requireCanonicalFrozenLocale(localeValues.first())
+    return block(locale)
 }
 
 internal class FrozenRunOwners(
@@ -174,6 +186,7 @@ internal class FrozenPhysicalRunPreparation(
     val hostApiMinor: Int,
     val kind: PluginRunKind,
     val executionDomain: ExecutionDomain,
+    val locale: String,
     modules: List<FrozenRunModule>,
     files: List<FrozenRunFile>,
     configurations: List<FrozenRunConfiguration>,
@@ -184,6 +197,10 @@ internal class FrozenPhysicalRunPreparation(
     val files: List<FrozenRunFile> = java.util.List.copyOf(files)
     val configurations: List<FrozenRunConfiguration> = java.util.List.copyOf(configurations)
     val artifacts: List<ArtifactSnapshot> = java.util.List.copyOf(artifacts)
+
+    init {
+        requireCanonicalFrozenLocale(locale)
+    }
 
     @Synchronized
     internal fun transferOwnersToMaterializer(): AutoCloseable {
@@ -471,21 +488,24 @@ class PluginRunCoordinator internal constructor(
         val artifacts = ArrayList<ArtifactSnapshot>()
         var delegatedCleanup = false
         try {
-            val configurations = configurationRefs.map { ref ->
-                dataRuntime.freezeRunConfiguration(ref).let { FrozenRunConfiguration(it.snapshot, it.valueType) }
+            return afterCanonicalFrozenLocale(environment.messages.locale) { locale ->
+                val configurations = configurationRefs.map { ref ->
+                    dataRuntime.freezeRunConfiguration(ref).let { FrozenRunConfiguration(it.snapshot, it.valueType) }
+                }
+                artifactRefs.forEach { ref -> artifacts += dataRuntime.freezeRunArtifact(ref) }
+                delegatedCleanup = true
+                freezePrepared(
+                    kind,
+                    caller,
+                    executionDomain,
+                    operation,
+                    request,
+                    locale,
+                    root,
+                    configurations,
+                    artifacts,
+                )
             }
-            artifactRefs.forEach { ref -> artifacts += dataRuntime.freezeRunArtifact(ref) }
-            delegatedCleanup = true
-            return freezePrepared(
-                kind,
-                caller,
-                executionDomain,
-                operation,
-                request,
-                root,
-                configurations,
-                artifacts,
-            )
         } catch (error: Throwable) {
             if (!delegatedCleanup) {
                 artifacts.asReversed().forEach { artifact ->
@@ -506,6 +526,7 @@ class PluginRunCoordinator internal constructor(
         executionDomain: ExecutionDomain,
         operation: OperationRef,
         request: OperationValue,
+        locale: String,
         root: RuntimeModuleId,
         configurations: List<FrozenRunConfiguration>,
         artifacts: List<ArtifactSnapshot>,
@@ -524,6 +545,7 @@ class PluginRunCoordinator internal constructor(
                 executionDomain = executionDomain,
                 operation = operation,
                 request = request,
+                locale = locale,
                 modules = modules,
                 files = files,
                 configurations = configurations,

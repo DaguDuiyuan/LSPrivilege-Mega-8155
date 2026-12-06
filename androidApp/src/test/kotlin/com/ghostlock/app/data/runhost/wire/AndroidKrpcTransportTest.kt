@@ -48,6 +48,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 
 /** Robolectric exercises local AIDL Stub dispatch only; it does not prove cross-process delivery or peer death. */
@@ -78,7 +79,12 @@ class AndroidKrpcTransportTest {
 
     @Test
     fun remoteOrderlyEosAbsorbsRpcTailSendAndCompletesCarrier() = runBlocking {
-        val (appTransport, workerTransport) = pair(coroutineContext, IBinder.getSuggestedMaxIpcSizeBytes())
+        val abnormalCloses = AtomicInteger()
+        val (appTransport, workerTransport) = pair(
+            coroutineContext,
+            IBinder.getSuggestedMaxIpcSizeBytes(),
+            leftAbnormalClose = { abnormalCloses.incrementAndGet() },
+        )
         val appJob = requireNotNull(appTransport.coroutineContext[Job])
         val workerJob = requireNotNull(workerTransport.coroutineContext[Job])
 
@@ -98,6 +104,7 @@ class AndroidKrpcTransportTest {
         }
         assertTrue(!appJob.isActive)
         assertTrue(!workerJob.isActive)
+        assertEquals(0, abnormalCloses.get())
         appTransport.abort()
     }
 
@@ -171,10 +178,12 @@ class AndroidKrpcTransportTest {
         val sendFailure = IllegalStateException("controlled sender failure")
         val peer = ControlledKrpcPeer { throw sendFailure }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val abnormalCloses = AtomicInteger()
         val transport = AndroidKrpcTransport(
             peer,
             scope.coroutineContext,
             IBinder.getSuggestedMaxIpcSizeBytes(),
+            onAbnormalClose = { abnormalCloses.incrementAndGet() },
         )
         try {
             transport.send(KrpcTransportMessage.StringMessage("fails-in-sender"))
@@ -184,6 +193,8 @@ class AndroidKrpcTransportTest {
                 peer.failureNotice.await()
             })
             assertEquals(listOf(AndroidKrpcFailureCode.TRANSPORT_FAILURE), peer.failureCodes)
+            transport.abort(IllegalStateException("duplicate terminal"))
+            assertEquals(1, abnormalCloses.get())
         } finally {
             scope.cancel()
         }
@@ -569,12 +580,16 @@ class AndroidKrpcTransportTest {
             terminal = com.ghostlock.app.domain.run.RunTerminal.DIAGNOSTIC_COMPLETE,
         )
 
-    private fun pair(parentContext: CoroutineContext, maximumBytes: Int): Pair<AndroidKrpcTransport, AndroidKrpcTransport> {
+    private fun pair(
+        parentContext: CoroutineContext,
+        maximumBytes: Int,
+        leftAbnormalClose: (Throwable) -> Unit = {},
+    ): Pair<AndroidKrpcTransport, AndroidKrpcTransport> {
         val leftPeer = RunHostKrpcBinderEndpoint()
         val rightPeer = RunHostKrpcBinderEndpoint()
         leftPeer.connect(rightPeer.binder)
         rightPeer.connect(leftPeer.binder)
-        return AndroidKrpcTransport(leftPeer, parentContext, maximumBytes) to
+        return AndroidKrpcTransport(leftPeer, parentContext, maximumBytes, leftAbnormalClose) to
             AndroidKrpcTransport(rightPeer, parentContext, maximumBytes)
     }
 

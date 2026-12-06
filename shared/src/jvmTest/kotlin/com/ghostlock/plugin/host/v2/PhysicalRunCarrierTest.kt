@@ -12,12 +12,34 @@ import com.ghostlock.plugin.api.v2.PluginTypeId
 import com.ghostlock.plugin.api.v2.ReadablePayload
 import com.ghostlock.plugin.core.v2.PluginMetadataCodecV2
 import java.nio.file.Files
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.CancellationException
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 
 class PhysicalRunCarrierTest {
+    @Test
+    fun localeFailureOrCancellationPrecedesSnapshotAcquisitionAndCleanupDelegation() = runBlocking {
+        listOf<Throwable>(
+            IllegalStateException("controlled locale failure"),
+            CancellationException("controlled locale cancellation"),
+        ).forEach { localeFailure ->
+            val snapshotAcquisitions = AtomicInteger()
+            val observed = runCatching {
+                afterCanonicalFrozenLocale(flow { throw localeFailure }) {
+                    snapshotAcquisitions.incrementAndGet()
+                }
+            }.exceptionOrNull()
+            assertTrue(observed === localeFailure)
+            assertEquals(0, snapshotAcquisitions.get())
+        }
+    }
+
     @Test
     fun physicalDescriptorRejectsInvocationAuthorityFields() {
         val descriptor = minimalDescriptor().dropLast(1) + ",\"operation\":{},\"request\":{}}"
@@ -36,6 +58,42 @@ class PhysicalRunCarrierTest {
         assertTrue("request" !in names)
         assertTrue("requestType" !in names)
         assertTrue("successType" !in names)
+    }
+
+    @Test
+    fun physicalDescriptorRequiresCanonicalFrozenLocale() {
+        assertEquals("en-CA", PhysicalRunCarrierCodec.decode(
+            minimalDescriptor(locale = "en-CA").encodeToByteArray(),
+        ).locale)
+        listOf("", "en_ca", "EN-ca", "und").forEach { locale ->
+            assertFailsWith<IllegalArgumentException> {
+                PhysicalRunCarrierCodec.decode(minimalDescriptor(locale = locale).encodeToByteArray())
+            }
+        }
+    }
+
+    @Test
+    fun frozenLocaleSurvivesCarrierAndMaterializationWithoutReadingSystemDefault() {
+        val valid = physicalFixture()
+        val physical = valid.build(locale = "en-CA")
+        val encoded = PhysicalRunCarrierCodec.encode(physical)
+        val priorDefault = Locale.getDefault()
+        Locale.setDefault(Locale.JAPAN)
+        try {
+            val decoded = PhysicalRunCarrierCodec.decode(encoded)
+            val reconstructed = physicalPreparationFromCarrier(
+                physical.runId,
+                decoded,
+                mapOf(valid.manifestFile.id to valid.manifestFile.source),
+                AutoCloseable {},
+            )
+            LocalRunMaterializer(valid.root.resolve("materialized")).materialize(reconstructed).use { workspace ->
+                assertEquals("en-CA", workspace.locale)
+            }
+        } finally {
+            Locale.setDefault(priorDefault)
+            physical.close()
+        }
     }
 
     @Test
@@ -95,8 +153,9 @@ class PhysicalRunCarrierTest {
         assertTrue(Files.notExists(valid.root.resolve("sessions")))
     }
 
-    private fun minimalDescriptor(files: String = "[]"): String = """
+    private fun minimalDescriptor(files: String = "[]", locale: String = "en"): String = """
         {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST",
+         "locale":"$locale",
          "modules":[],"files":$files,"configurations":[],"artifacts":[]}
     """.trimIndent()
 
@@ -129,8 +188,9 @@ class PhysicalRunCarrierTest {
             configurations: List<FrozenRunConfiguration> = emptyList(),
             artifacts: List<ArtifactSnapshot> = emptyList(),
             owner: AutoCloseable = AutoCloseable {},
+            locale: String = "en",
         ) = FrozenPhysicalRunPreparation("9".repeat(32), 2, 0, PluginRunKind.CONSUMER_ROOT,
-            ExecutionDomain.HOST, modules, files, configurations, artifacts, owner)
+            ExecutionDomain.HOST, locale, modules, files, configurations, artifacts, owner)
     }
 
     private class TestArtifact(override val ref: ArtifactRef) : ArtifactSnapshot {

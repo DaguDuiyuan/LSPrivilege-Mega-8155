@@ -50,10 +50,62 @@ import org.robolectric.RuntimeEnvironment
 import com.ghostlock.app.runhost.appuid.AppUidRunHostService
 import com.ghostlock.app.runhost.appuid.committedInputBusiness
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Host-death mapping remains an explicit transport failure, never a product report. */
 @RunWith(RobolectricTestRunner::class)
 class RunHostHostDeathTest {
+    @Test
+    fun abnormalPeerCallbackDeathAndUnbindCommitOneExitWhileOrderlyPeerCloseDoesNot() {
+        val service = Robolectric.buildService(AppUidRunHostService::class.java).create().get()
+        val exits = AtomicInteger()
+        val exited = CountDownLatch(1)
+        service.replaceExitActionForTest {
+            exits.incrementAndGet()
+            exited.countDown()
+        }
+        val host = IRunHost.Stub.asInterface(service.onBind(Intent()))
+        val callbackBinder = ControllableBinder()
+        val callback = object : IRunHostCallback {
+            override fun asBinder(): IBinder = callbackBinder
+            override fun onTerminal(snapshot: com.ghostlock.app.run.RunHostSnapshot) = Unit
+        }
+        assertEquals(RunHostCode.OK.wireValue, host.setCallback("7".repeat(32), 1L, callback))
+        val appEndpoint = inertKrpcEndpoint()
+        val workerEndpoint = requireNotNull(host.openKrpcEndpoint("7".repeat(32), 1L, appEndpoint))
+
+        val executor = java.util.concurrent.Executors.newFixedThreadPool(3)
+        try {
+            val actions = listOf(
+                executor.submit { workerEndpoint.failTransport(com.ghostlock.logging.rpc.AndroidKrpcFailureCode.TRANSPORT_FAILURE) },
+                executor.submit { callbackBinder.die() },
+                executor.submit { service.onUnbind(Intent()) },
+            )
+            actions.forEach { it.get(5, TimeUnit.SECONDS) }
+            assertTrue(exited.await(15, TimeUnit.SECONDS))
+            assertEquals(1, exits.get())
+        } finally {
+            executor.shutdownNow()
+        }
+
+        val orderlyService = Robolectric.buildService(AppUidRunHostService::class.java).create().get()
+        val orderlyExits = AtomicInteger()
+        val orderlyExited = CountDownLatch(1)
+        orderlyService.replaceExitActionForTest {
+            orderlyExits.incrementAndGet()
+            orderlyExited.countDown()
+        }
+        val orderlyHost = IRunHost.Stub.asInterface(orderlyService.onBind(Intent()))
+        val orderlyWorker = requireNotNull(
+            orderlyHost.openKrpcEndpoint("8".repeat(32), 1L, inertKrpcEndpoint()),
+        )
+        orderlyWorker.closeTransport()
+        assertEquals(0, orderlyExits.get())
+        orderlyService.onUnbind(Intent())
+        assertTrue(orderlyExited.await(15, TimeUnit.SECONDS))
+        assertEquals(1, orderlyExits.get())
+    }
+
     @Test
     fun committedAppUidExitRejectsOrdinaryBusinessWithoutReopeningCleanupControl() {
         val service = Robolectric.buildService(AppUidRunHostService::class.java).create().get()
@@ -135,6 +187,12 @@ class RunHostHostDeathTest {
             })
         }
         return TestRequestFixture(request, directory)
+    }
+
+    private fun inertKrpcEndpoint(): IRunHostKrpcEndpoint = object : IRunHostKrpcEndpoint.Stub() {
+        override fun send(message: com.ghostlock.app.run.RunHostKrpcMessage) = Unit
+        override fun closeTransport() = Unit
+        override fun failTransport(stableCode: Int) = Unit
     }
 
     /** Binder death during callback registration maps to HOST_DIED. */

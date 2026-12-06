@@ -20,6 +20,8 @@ import com.ghostlock.app.run.RunExecutionInputParcel
 import com.ghostlock.app.run.RunExecutionPreparation
 import com.ghostlock.plugin.core.v2.PluginMetadataCodecV2
 import com.ghostlock.plugin.host.v2.MaterializedRunWorkspace
+import com.ghostlock.logging.rpc.AndroidKrpcPeer
+import com.ghostlock.logging.rpc.AndroidKrpcPeerMessage
 import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicInteger
@@ -123,6 +125,302 @@ class RunHostBinderEndpointTest {
         }
         assertEquals(RunHostCode.BAD_STATE.wireValue, endpoint.prepareExecution(preparation))
         assertFalse(source.fileDescriptor.valid())
+    }
+
+    @Test
+    fun executionWorkspaceLateBindsExactlyOnceForEndpointFirstAndPrepareFirst() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        listOf(true, false).forEach { endpointFirst ->
+            val session = testSession(context) {}
+            val endpoint = RunHostBinderEndpoint(session)
+            val fixture = validExecutionPreparation(context)
+            val peer = NoopAndroidKrpcPeer()
+            try {
+                if (endpointFirst) assertEquals(RunHostCode.OK, session.openLogging(identity, peer))
+                assertEquals(RunHostCode.OK.wireValue, endpoint.prepareExecution(fixture.first))
+                if (!endpointFirst) assertEquals(RunHostCode.OK, session.openLogging(identity, peer))
+                val boundService = boundExecutionService(session)
+                assertTrue(boundService != null)
+                assertEquals(RunHostCode.BAD_STATE, session.openLogging(identity, NoopAndroidKrpcPeer()))
+                val duplicate = executionPreparation()
+                try {
+                    assertEquals(RunHostCode.BAD_STATE.wireValue, endpoint.prepareExecution(duplicate.first))
+                } finally {
+                    duplicate.second.close()
+                }
+                assertTrue(boundService === boundExecutionService(session))
+            } finally {
+                fixture.second.close()
+            }
+        }
+    }
+
+    @Test
+    fun requestCloseWinningDuringLateBindPreventsServicePublication() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val bindEntered = CountDownLatch(1)
+        val releaseBind = CountDownLatch(1)
+        val session = bindingGateSession(context, beforeBind = {
+            bindEntered.countDown()
+            check(releaseBind.await(5, TimeUnit.SECONDS))
+        })
+        val endpoint = RunHostBinderEndpoint(session)
+        val fixture = validExecutionPreparation(context)
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            assertEquals(RunHostCode.OK.wireValue, endpoint.prepareExecution(fixture.first))
+            val opening = executor.submit<RunHostCode> { session.openLogging(identity, NoopAndroidKrpcPeer()) }
+            assertTrue(bindEntered.await(5, TimeUnit.SECONDS))
+            assertEquals(RunHostCode.OK, session.requestClose(identity))
+            releaseBind.countDown()
+            assertEquals(RunHostCode.IO_FAILURE, opening.get(20, TimeUnit.SECONDS))
+            assertNull(boundExecutionService(session))
+            assertTrue(session.frameworkDestroyAuthorized())
+        } finally {
+            releaseBind.countDown()
+            executor.shutdownNow()
+            fixture.second.close()
+        }
+    }
+
+    @Test
+    fun forcedExitWinningThenBindingConstructorFailureSettlesExactWorkspaceBeforeCallback() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val bindEntered = CountDownLatch(1)
+        val releaseBind = CountDownLatch(1)
+        val workspaceCloses = AtomicInteger()
+        val exitCompleted = CountDownLatch(1)
+        val session = bindingGateSession(
+            context,
+            beforeBind = {
+                bindEntered.countDown()
+                check(releaseBind.await(5, TimeUnit.SECONDS))
+                error("controlled binding construction failure")
+            },
+            closer = { workspaceCloses.incrementAndGet(); it.close() },
+        )
+        val fixture = validExecutionPreparation(context)
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            assertEquals(RunHostCode.OK.wireValue, RunHostBinderEndpoint(session).prepareExecution(fixture.first))
+            val opening = executor.submit<RunHostCode> { session.openLogging(identity, NoopAndroidKrpcPeer()) }
+            assertTrue(bindEntered.await(5, TimeUnit.SECONDS))
+            session.closeOwnedResources { exitCompleted.countDown() }
+            assertEquals(1L, exitCompleted.count)
+            releaseBind.countDown()
+            assertEquals(RunHostCode.IO_FAILURE, opening.get(5, TimeUnit.SECONDS))
+            assertTrue(exitCompleted.await(15, TimeUnit.SECONDS))
+            assertEquals(1, workspaceCloses.get())
+            assertTrue(session.frameworkDestroyAuthorized())
+        } finally {
+            releaseBind.countDown()
+            executor.shutdownNow()
+            fixture.second.close()
+        }
+    }
+
+    @Test
+    fun forcedExitBindingConstructorFailureRetainsWorkspaceAfterBoundedCleanupFailures() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val bindEntered = CountDownLatch(1)
+        val releaseBind = CountDownLatch(1)
+        val twoCloseAttempts = CountDownLatch(2)
+        val workspaceCloses = AtomicInteger()
+        val callbackCount = AtomicInteger()
+        val session = bindingGateSession(
+            context,
+            beforeBind = {
+                bindEntered.countDown()
+                check(releaseBind.await(5, TimeUnit.SECONDS))
+                error("controlled binding construction failure")
+            },
+            closer = {
+                workspaceCloses.incrementAndGet()
+                twoCloseAttempts.countDown()
+                error("controlled workspace close failure")
+            },
+        )
+        val fixture = validExecutionPreparation(context)
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            assertEquals(RunHostCode.OK.wireValue, RunHostBinderEndpoint(session).prepareExecution(fixture.first))
+            val opening = executor.submit<RunHostCode> { session.openLogging(identity, NoopAndroidKrpcPeer()) }
+            assertTrue(bindEntered.await(5, TimeUnit.SECONDS))
+            session.closeOwnedResources { callbackCount.incrementAndGet() }
+            releaseBind.countDown()
+            assertEquals(RunHostCode.IO_FAILURE, opening.get(5, TimeUnit.SECONDS))
+            assertTrue(twoCloseAttempts.await(5, TimeUnit.SECONDS))
+            assertEquals(2, workspaceCloses.get())
+            assertEquals(0, callbackCount.get())
+            assertFalse(session.frameworkDestroyAuthorized())
+        } finally {
+            releaseBind.countDown()
+            executor.shutdownNow()
+            fixture.second.close()
+        }
+    }
+
+    @Test
+    fun mismatchedPreparedAndLoggingIdentitiesRejectBeforePhysicalIo() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val physicalIo = AtomicInteger()
+        val session = testSession(context) { physicalIo.incrementAndGet() }
+        val endpoint = RunHostBinderEndpoint(session)
+        val other = RunHostIdentity("3".repeat(32), identity.generation)
+        val fixture = validExecutionPreparation(context)
+        try {
+            assertEquals(RunHostCode.OK, session.openLogging(identity, NoopAndroidKrpcPeer()))
+            fixture.first.runId = other.runId
+            assertEquals(RunHostCode.RUN_MISMATCH.wireValue, endpoint.prepareExecution(fixture.first))
+            assertEquals(0, physicalIo.get())
+            assertNull(boundExecutionService(session))
+        } finally {
+            fixture.second.close()
+        }
+
+        val reverseSession = testSession(context) {}
+        val reverseFixture = validExecutionPreparation(context)
+        try {
+            assertEquals(
+                RunHostCode.OK.wireValue,
+                RunHostBinderEndpoint(reverseSession).prepareExecution(reverseFixture.first),
+            )
+            assertEquals(RunHostCode.RUN_MISMATCH, reverseSession.openLogging(other, NoopAndroidKrpcPeer()))
+            assertNull(boundExecutionService(reverseSession))
+        } finally {
+            reverseFixture.second.close()
+        }
+    }
+
+    @Test
+    fun executionReservationRejectsDifferentLoggingIdentityBeforeOwnerConstruction() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val executionReserved = CountDownLatch(1)
+        val releaseExecution = CountDownLatch(1)
+        val loggingConstructions = AtomicInteger()
+        val session = identityReservationGateSession(
+            context,
+            beforeExecutionIo = {
+                executionReserved.countDown()
+                check(releaseExecution.await(5, TimeUnit.SECONDS))
+            },
+            beforeLoggingOwnerConstruct = { loggingConstructions.incrementAndGet() },
+        )
+        val fixture = validExecutionPreparation(context)
+        val executor = Executors.newSingleThreadExecutor()
+        val other = RunHostIdentity("3".repeat(32), identity.generation)
+        try {
+            val preparing = executor.submit<Int> {
+                RunHostBinderEndpoint(session).prepareExecution(fixture.first)
+            }
+            assertTrue(executionReserved.await(5, TimeUnit.SECONDS))
+            assertEquals(RunHostCode.RUN_MISMATCH, session.openLogging(other, NoopAndroidKrpcPeer()))
+            assertEquals(0, loggingConstructions.get())
+            releaseExecution.countDown()
+            assertEquals(RunHostCode.OK.wireValue, preparing.get(20, TimeUnit.SECONDS))
+            assertEquals(RunHostCode.OK, session.requestClose(identity))
+        } finally {
+            releaseExecution.countDown()
+            executor.shutdownNow()
+            fixture.second.close()
+        }
+    }
+
+    @Test
+    fun loggingReservationRejectsDifferentExecutionIdentityBeforePhysicalIo() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val loggingReserved = CountDownLatch(1)
+        val releaseLogging = CountDownLatch(1)
+        val physicalIo = AtomicInteger()
+        val session = identityReservationGateSession(
+            context,
+            beforeExecutionIo = { physicalIo.incrementAndGet() },
+            beforeLoggingOwnerConstruct = {
+                loggingReserved.countDown()
+                check(releaseLogging.await(5, TimeUnit.SECONDS))
+            },
+        )
+        val fixture = validExecutionPreparation(context)
+        fixture.first.runId = "3".repeat(32)
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val opening = executor.submit<RunHostCode> {
+                session.openLogging(identity, NoopAndroidKrpcPeer())
+            }
+            assertTrue(loggingReserved.await(5, TimeUnit.SECONDS))
+            assertEquals(
+                RunHostCode.RUN_MISMATCH.wireValue,
+                RunHostBinderEndpoint(session).prepareExecution(fixture.first),
+            )
+            assertEquals(0, physicalIo.get())
+            releaseLogging.countDown()
+            assertEquals(RunHostCode.OK, opening.get(20, TimeUnit.SECONDS))
+        } finally {
+            releaseLogging.countDown()
+            executor.shutdownNow()
+            fixture.second.close()
+        }
+    }
+
+    @Test
+    fun concurrentPrepareAndEndpointBindShareOneConstructionAndOutcome() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val ownerPublished = CountDownLatch(1)
+        val releaseOwnerPublisher = CountDownLatch(1)
+        val constructionEntered = CountDownLatch(1)
+        val releaseConstruction = CountDownLatch(1)
+        val constructions = AtomicInteger()
+        val session = concurrentBindingGateSession(
+            context,
+            afterOwnerPublish = {
+                ownerPublished.countDown()
+                check(releaseOwnerPublisher.await(5, TimeUnit.SECONDS))
+            },
+            beforeBind = {
+                constructions.incrementAndGet()
+                constructionEntered.countDown()
+                check(releaseConstruction.await(5, TimeUnit.SECONDS))
+            },
+        )
+        val fixture = validExecutionPreparation(context)
+        val endpoint = RunHostBinderEndpoint(session)
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            val preparation = executor.submit<Int> { endpoint.prepareExecution(fixture.first) }
+            assertTrue(ownerPublished.await(5, TimeUnit.SECONDS))
+            val opening = executor.submit<RunHostCode> { session.openLogging(identity, NoopAndroidKrpcPeer()) }
+            assertTrue(constructionEntered.await(5, TimeUnit.SECONDS))
+            releaseOwnerPublisher.countDown()
+            assertEquals(1, constructions.get())
+            releaseConstruction.countDown()
+            assertEquals(RunHostCode.OK.wireValue, preparation.get(5, TimeUnit.SECONDS))
+            assertEquals(RunHostCode.OK, opening.get(5, TimeUnit.SECONDS))
+            assertEquals(1, constructions.get())
+            assertTrue(boundExecutionService(session) != null)
+        } finally {
+            releaseOwnerPublisher.countDown()
+            releaseConstruction.countDown()
+            executor.shutdownNow()
+            fixture.second.close()
+        }
+    }
+
+    @Test
+    fun nonemptyI18nFailsClosedBeforeExecutionServiceBinding() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val session = testSession(context) {}
+        val fixture = i18nExecutionPreparation(context)
+        try {
+            assertEquals(
+                RunHostCode.OK.wireValue,
+                RunHostBinderEndpoint(session).prepareExecution(fixture.first),
+            )
+            assertEquals(RunHostCode.IO_FAILURE, session.openLogging(identity, NoopAndroidKrpcPeer()))
+            assertNull(boundExecutionService(session))
+            assertEquals(RunHostCode.OK, session.requestClose(identity))
+        } finally {
+            fixture.second.forEach { descriptor -> runCatching { descriptor.close() } }
+        }
     }
 
     @Test
@@ -635,7 +933,7 @@ class RunHostBinderEndpointTest {
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         val manifestFileId = "dev.ghostlock.preparefixture:1:$root:manifest.json"
         val descriptor = """
-            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST",
+            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST","locale":"en",
              "modules":[{"pluginId":"dev.ghostlock.preparefixture","moduleId":"main","semanticContentRoot":"$root"}],
              "files":[{"id":"$manifestFileId","pluginId":"dev.ghostlock.preparefixture","relativePath":"manifest.json","role":"MANIFEST","size":${bytes.size},"sha256":"$digest"}],
              "configurations":[],"artifacts":[]}
@@ -656,8 +954,54 @@ class RunHostBinderEndpointTest {
         } to source
     }
 
+    private fun i18nExecutionPreparation(context: Context): Pair<RunExecutionPreparation, List<ParcelFileDescriptor>> {
+        Files.createDirectories(context.noBackupFilesDir.toPath())
+        val i18nBytes = "{}".encodeToByteArray()
+        val i18nDigest = MessageDigest.getInstance("SHA-256").digest(i18nBytes)
+            .joinToString("") { "%02x".format(it) }
+        val manifest = """
+            {"format":{"major":2,"minor":0},"plugin":{"id":"dev.ghostlock.preparefixture","versionCode":1,"versionName":"1"},
+             "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},
+             "files":[{"path":"i18n/en.json","sha256":"$i18nDigest"}],
+             "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[],"services":[],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[{"namespace":"dev.ghostlock.preparefixture","path":"i18n/en.json"}]},"content":[]}
+        """.trimIndent()
+        val admitted = PluginMetadataCodecV2.admitManifestClosure(manifest, setOf("main")) { _, _ -> null }
+        val root = PluginMetadataCodecV2.exactPackageObject(admitted.manifest).semanticContentRoot
+        val manifestBytes = manifest.encodeToByteArray()
+        val manifestDigest = MessageDigest.getInstance("SHA-256").digest(manifestBytes)
+            .joinToString("") { "%02x".format(it) }
+        val manifestId = "dev.ghostlock.preparefixture:1:$root:manifest.json"
+        val i18nId = "dev.ghostlock.preparefixture:1:$root:i18n/en.json"
+        val descriptor = """
+            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST","locale":"en-CA",
+             "modules":[{"pluginId":"dev.ghostlock.preparefixture","moduleId":"main","semanticContentRoot":"$root"}],
+             "files":[
+               {"id":"$manifestId","pluginId":"dev.ghostlock.preparefixture","relativePath":"manifest.json","role":"MANIFEST","size":${manifestBytes.size},"sha256":"$manifestDigest"},
+               {"id":"$i18nId","pluginId":"dev.ghostlock.preparefixture","relativePath":"i18n/en.json","role":"I18N","size":${i18nBytes.size},"sha256":"$i18nDigest"}],
+             "configurations":[],"artifacts":[]}
+        """.trimIndent().encodeToByteArray()
+        val values = listOf(manifestId to manifestBytes, i18nId to i18nBytes)
+        val sources = values.mapIndexed { index, (_, bytes) ->
+            val path = Files.write(Files.createTempFile(context.cacheDir.toPath(), "physical-i18n-$index", ".bin"), bytes)
+            ParcelFileDescriptor.open(path.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+        return RunExecutionPreparation().also { wire ->
+            wire.runId = identity.runId
+            wire.generation = identity.generation
+            wire.descriptor = descriptor
+            wire.inputs = values.mapIndexed { index, (fileId, bytes) ->
+                RunExecutionInputParcel().also { input ->
+                    input.fileId = fileId
+                    input.byteCount = bytes.size.toLong()
+                    input.sha256 = if (index == 0) manifestDigest else i18nDigest
+                    input.fd = sources[index]
+                }
+            }
+        } to sources
+    }
+
     private fun minimalPhysicalDescriptor(): String = """
-        {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST",
+        {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST","locale":"en",
          "modules":[],"files":[],"configurations":[],"artifacts":[]}
     """.trimIndent()
 
@@ -666,6 +1010,23 @@ class RunHostBinderEndpointTest {
         assertFalse(fixture.artifact.fileDescriptor.valid())
         assertNull(fixture.request.pluginArchiveFd)
         assertNull(fixture.request.artifacts.single().fd)
+    }
+
+    private fun boundExecutionService(session: RunHostSession): Any? {
+        val ownerField = session.javaClass.getDeclaredField("executionOwner").apply { isAccessible = true }
+        val owner = ownerField.get(session) ?: return null
+        return owner.javaClass.getDeclaredField("service").apply { isAccessible = true }.get(owner)
+    }
+
+    private class NoopAndroidKrpcPeer : AndroidKrpcPeer {
+        override fun send(message: AndroidKrpcPeerMessage) = Unit
+        override fun receiveWith(receiver: (AndroidKrpcPeerMessage) -> Unit) = Unit
+        override fun onDeath(handler: (Throwable?) -> Unit) = Unit
+        override fun onFailure(handler: (Throwable) -> Unit) = Unit
+        override fun onClose(handler: () -> Unit) = Unit
+        override fun close(cause: Throwable?, failureCode: Int) = Unit
+        override fun closeRemote() = Unit
+        override fun parcelSize(message: AndroidKrpcPeerMessage): Int = 1
     }
 
     private data class WireRequestFixture(
@@ -776,5 +1137,45 @@ class RunHostBinderEndpointTest {
             beforeForcedCleanupSchedule,
             beforeDelayedForcedClose,
         ) as RunHostSession
+    }
+
+    private fun bindingGateSession(
+        context: Context,
+        beforeBind: () -> Unit,
+        closer: (MaterializedRunWorkspace) -> Unit = { it.close() },
+    ): RunHostSession {
+        val type = Class.forName("com.ghostlock.app.data.runhost.RunHostSessionTestAccess")
+        val instance = type.getDeclaredField("INSTANCE").get(null)
+        val factory = type.declaredMethods.single { it.name.startsWith("createAppSessionWithBindingGate") }
+        factory.isAccessible = true
+        return factory.invoke(instance, { context }, beforeBind, closer)
+            as RunHostSession
+    }
+
+    private fun concurrentBindingGateSession(
+        context: Context,
+        afterOwnerPublish: () -> Unit,
+        beforeBind: () -> Unit,
+    ): RunHostSession {
+        val type = Class.forName("com.ghostlock.app.data.runhost.RunHostSessionTestAccess")
+        val instance = type.getDeclaredField("INSTANCE").get(null)
+        val factory = type.declaredMethods.single { it.name.startsWith("createAppSessionWithConcurrentBindingGates") }
+        factory.isAccessible = true
+        return factory.invoke(instance, { context }, afterOwnerPublish, beforeBind) as RunHostSession
+    }
+
+    private fun identityReservationGateSession(
+        context: Context,
+        beforeExecutionIo: (List<ExecutionPreparationInput>) -> Unit,
+        beforeLoggingOwnerConstruct: () -> Unit,
+    ): RunHostSession {
+        val type = Class.forName("com.ghostlock.app.data.runhost.RunHostSessionTestAccess")
+        val instance = type.getDeclaredField("INSTANCE").get(null)
+        val factory = type.declaredMethods.single {
+            it.name.startsWith("createAppSessionWithIdentityReservationGates")
+        }
+        factory.isAccessible = true
+        return factory.invoke(instance, { context }, beforeExecutionIo, beforeLoggingOwnerConstruct)
+            as RunHostSession
     }
 }

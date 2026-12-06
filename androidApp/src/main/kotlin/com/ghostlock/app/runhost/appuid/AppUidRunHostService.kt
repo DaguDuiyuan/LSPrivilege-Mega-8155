@@ -25,8 +25,19 @@ class AppUidRunHostService : Service() {
     private val callbackLock = Any()
     private var callbackBinder: IBinder? = null
     private var callbackDeathRecipient: IBinder.DeathRecipient? = null
-    private val session = RunHostSession.forApp { this }
+    private var exitAction: () -> Unit = {
+        Handler(Looper.getMainLooper()).post {
+            stopSelf()
+            Process.killProcess(Process.myPid())
+        }
+    }
+    private val session = RunHostSession.forApp({ this }) { commitExit() }
     private val endpoint = RunHostBinderEndpoint(session)
+
+    internal fun replaceExitActionForTest(action: () -> Unit) {
+        check(!exitCommitted.get())
+        exitAction = action
+    }
 
     /** Typed binder exported only through the non-exported service binding. */
     private val binder = object : IRunHost.Stub() {
@@ -123,10 +134,7 @@ class AppUidRunHostService : Service() {
             callbackDeathRecipient = null
         }
         session.closeOwnedResources {
-            Handler(Looper.getMainLooper()).post {
-                stopSelf()
-                Process.killProcess(Process.myPid())
-            }
+            exitAction()
         }
     }
 }

@@ -43,7 +43,7 @@ class PhysicalExecutionPreparationTest {
         val digest = sha256(manifestBytes)
         val manifestFileId = "dev.ghostlock.preparefixture:1:$root:manifest.json"
         val descriptor = """
-            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST",
+            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST","locale":"en",
              "modules":[{"pluginId":"dev.ghostlock.preparefixture","moduleId":"main","semanticContentRoot":"$root"}],
              "files":[{"id":"$manifestFileId","pluginId":"dev.ghostlock.preparefixture","relativePath":"manifest.json","role":"MANIFEST","size":${manifestBytes.size},"sha256":"$digest"}],
              "configurations":[],"artifacts":[]}

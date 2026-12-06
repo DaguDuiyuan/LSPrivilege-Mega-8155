@@ -150,7 +150,7 @@ class RunExecutionRpcTest {
     fun `snapshot splits once and physical workspace carries no Q authority`() = runBlocking {
         prepared("split-only").use { prepared ->
             assertFailsWith<IllegalStateException> { prepared.snapshot.split() }
-            assertEquals(setOf("runId", "hostApiMajor", "hostApiMinor", "kind", "executionDomain", "root", "modules", "files", "configurations", "artifacts", "plugins", "closed"), prepared.workspaceFieldNames().filterNot { it.startsWith("$") }.toSet())
+            assertEquals(setOf("runId", "hostApiMajor", "hostApiMinor", "kind", "executionDomain", "locale", "root", "modules", "files", "configurations", "artifacts", "plugins", "closed"), prepared.workspaceFieldNames().filterNot { it.startsWith("$") }.toSet())
             assertEquals("run", prepared.invocation.operation.operationId.localId)
             assertEquals(OperationValue.ObjectValue::class, prepared.invocation.request::class)
         }
@@ -386,15 +386,28 @@ class RunExecutionRpcTest {
         System.getProperties().remove(STOP_HANDLER_ENTERED_PROPERTY)
         System.getProperties().remove(STOP_HANDLER_RELEASE_PROPERTY)
         prepared("stop-handler-failure").use { prepared ->
+            lateinit var sealedTerminal: PluginRunTerminal
             prepared.rpc(this).use { rpc ->
                 val commands = Channel<RunHostCommand>(Channel.UNLIMITED)
                 val result = async { rpc.client.execution.execute(prepared.request, commands.receiveAsFlow()).toList() }
                 prepared.awaitEvent("FIXTURE_RUN_WAITING stop-handler-failure")
                 commands.send(RunHostCommand.Cancel)
                 val terminal = RunExecutionWireCodec.terminal(assertIs<WorkerEvent.Terminal>(result.await().last()).terminal)
+                sealedTerminal = terminal
+                assertEquals(
+                    OperationOutcome.Completed(
+                        OperationValue.StringValue("ran:stop-handler-failure"),
+                        ExternalEffectState.NONE,
+                    ),
+                    terminal.primaryOutcome,
+                )
                 assertEquals(PluginRunVerdict.UNKNOWN, terminal.verdict)
                 assertTrue(terminal.cleanupFacts.any { it.owner == "stop-handlers" && !it.succeeded })
             }
+            prepared.closeExecutionService()
+            prepared.closeExecutionService()
+            assertEquals(1, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
+            assertTrue(sealedTerminal.cleanupFacts.any { it.owner == "stop-handlers" && !it.succeeded })
         }
     }
 

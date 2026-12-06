@@ -88,6 +88,7 @@ class FrozenRunSnapshot internal constructor(
     val files: List<FrozenRunFile> = java.util.List.copyOf(files)
     val configurations: List<FrozenRunConfiguration> = java.util.List.copyOf(configurations)
     val artifacts: List<ArtifactSnapshot> = java.util.List.copyOf(artifacts)
+
     private var state = FrozenSnapshotState.AVAILABLE
 
     init {
@@ -177,7 +178,7 @@ internal class FrozenPhysicalRunPreparation(
     files: List<FrozenRunFile>,
     configurations: List<FrozenRunConfiguration>,
     artifacts: List<ArtifactSnapshot>,
-    private var owners: FrozenRunOwners?,
+    private var owners: AutoCloseable?,
 ) : AutoCloseable {
     val modules: List<FrozenRunModule> = java.util.List.copyOf(modules)
     val files: List<FrozenRunFile> = java.util.List.copyOf(files)
@@ -185,8 +186,21 @@ internal class FrozenPhysicalRunPreparation(
     val artifacts: List<ArtifactSnapshot> = java.util.List.copyOf(artifacts)
 
     @Synchronized
-    internal fun transferOwnersToMaterializer(): FrozenRunOwners =
-        requireNotNull(owners).also { owners = null }
+    internal fun transferOwnersToMaterializer(): AutoCloseable {
+        try {
+            validateFrozenPhysicalPreparation(this)
+        } catch (problem: Throwable) {
+            val owned = owners
+            owners = null
+            try {
+                owned?.close()
+            } catch (cleanup: Throwable) {
+                problem.addSuppressed(cleanup)
+            }
+            throw problem
+        }
+        return requireNotNull(owners).also { owners = null }
+    }
 
     @Synchronized
     override fun close() {

@@ -46,8 +46,8 @@ class MaterializedRunWorkspace internal constructor(
     @Synchronized
     override fun close() {
         if (closed) return
-        closed = true
         deleteTree(root)
+        closed = true
     }
 }
 
@@ -203,6 +203,74 @@ class LocalRunMaterializer(private val root: Path) {
 
     private fun pluginPath(base: Path, plugin: PluginPackageIdentity): Path =
         base.resolve("plugins").resolve(plugin.pluginId).resolve(plugin.directoryName)
+}
+
+internal fun validateFrozenPhysicalPreparation(preparation: FrozenPhysicalRunPreparation) {
+    require(preparation.modules.isNotEmpty()) { "run module closure must not be empty" }
+    require(preparation.modules.map { it.id }.toSet().size == preparation.modules.size) {
+        "run module identities must be unique"
+    }
+    require(preparation.files.map { it.id }.toSet().size == preparation.files.size) { "run file ids must be unique" }
+    require(preparation.files.map { it.plugin to it.relativePath }.toSet().size == preparation.files.size) {
+        "run plugin paths must be unique"
+    }
+    preparation.files.forEach { file ->
+        require(file.id == fileId(file.plugin, file.relativePath)) { "run file id differs from its source identity" }
+    }
+    require(preparation.configurations.map { it.snapshot.ref }.toSet().size == preparation.configurations.size) {
+        "run configuration refs must be unique"
+    }
+    require(preparation.configurations.map { it.snapshot.ref.recordId }.toSet().size == preparation.configurations.size) {
+        "run configuration record identities must be unique"
+    }
+    require(preparation.artifacts.map { it.ref }.toSet().size == preparation.artifacts.size) {
+        "run artifact refs must be unique"
+    }
+    require(preparation.artifacts.map { it.ref.id }.toSet().size == preparation.artifacts.size) {
+        "run artifact identities must be unique"
+    }
+    preparation.modules.groupBy { it.plugin }.forEach { (identity, modules) ->
+        val pluginFiles = preparation.files.filter { it.plugin == identity }
+        val manifestFile = pluginFiles.singleOrNull {
+            it.role == FrozenRunFileRole.MANIFEST && it.relativePath == "manifest.json"
+        } ?: throw IllegalArgumentException("run plugin must have exactly one manifest")
+        val manifestSource = Files.readString(manifestFile.source)
+        val decoded = PluginMetadataCodecV2.decodeManifest(manifestSource)
+        val includedIds = modules.mapTo(linkedSetOf()) { it.id.moduleId }
+        val admitted = PluginMetadataCodecV2.admitManifestClosure(manifestSource, includedIds) { moduleId, path ->
+            val module = decoded.modules.singleOrNull { it.id == moduleId } ?: return@admitManifestClosure null
+            module.codeRoots.firstNotNullOfOrNull { root ->
+                val codeRoot = pluginFiles.singleOrNull { it.relativePath == root }
+                    ?: throw IllegalArgumentException("run module code root is missing")
+                zipEntry(Files.readAllBytes(codeRoot.source), path)
+            }
+        }
+        require(PluginPackageIdentity.from(admitted) == identity) { "run manifest identity differs from frozen plugin" }
+        modules.forEach { frozen ->
+            require(frozen.id.pluginId == identity.pluginId) { "run module identity differs from frozen plugin" }
+            require(decoded.modules.singleOrNull { it.id == frozen.id.moduleId } == frozen.model) {
+                "run module declaration differs from manifest"
+            }
+            val expectedPaths = frozen.model.codeRoots +
+                frozen.model.nativeLibraries.map { it.path } +
+                frozen.model.resources.map { it.path } +
+                frozen.model.i18n.map { it.path }
+            val expectedFileIds = expectedPaths.mapTo(linkedSetOf()) { fileId(identity, it) }
+            require(frozen.fileIds.toSet() == expectedFileIds && frozen.fileIds.size == expectedFileIds.size) {
+                "run module file association differs from declaration"
+            }
+        }
+        val expectedPaths = modules.flatMapTo(linkedSetOf()) { frozen ->
+            frozen.model.codeRoots + frozen.model.nativeLibraries.map { it.path } +
+                frozen.model.resources.map { it.path } + frozen.model.i18n.map { it.path }
+        } + "manifest.json"
+        require(pluginFiles.mapTo(linkedSetOf()) { it.relativePath } == expectedPaths) {
+            "run file closure differs from included module declarations"
+        }
+    }
+    require(preparation.files.map { it.plugin }.toSet() == preparation.modules.map { it.plugin }.toSet()) {
+        "run file and module plugin closures differ"
+    }
 }
 
 private fun zipEntry(bytes: ByteArray, expected: String): ByteArray? =

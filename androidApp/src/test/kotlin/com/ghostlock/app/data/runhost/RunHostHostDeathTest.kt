@@ -4,6 +4,7 @@ import android.os.Binder
 import android.os.DeadObjectException
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
+import android.content.Intent
 import com.ghostlock.app.core.runhost.RunHostArtifactKind
 import com.ghostlock.app.core.runhost.RunHostCode
 import com.ghostlock.app.core.runhost.RunHostIdentity
@@ -23,7 +24,10 @@ import com.ghostlock.app.run.IRunHostKrpcEndpoint
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshotReply
 import com.ghostlock.app.run.RunInputArtifactParcel
+import com.ghostlock.app.run.RunExecutionInputParcel
+import com.ghostlock.app.run.RunExecutionPreparation
 import java.io.File
+import java.nio.file.Files
 import com.ghostlock.app.domain.run.LogConnectorEnd
 import com.ghostlock.app.domain.run.RunCapability
 import com.ghostlock.app.domain.run.RunTerminal
@@ -41,11 +45,73 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
+import com.ghostlock.app.runhost.appuid.AppUidRunHostService
+import com.ghostlock.app.runhost.appuid.committedInputBusiness
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Host-death mapping remains an explicit transport failure, never a product report. */
 @RunWith(RobolectricTestRunner::class)
 class RunHostHostDeathTest {
+    @Test
+    fun committedAppUidExitRejectsOrdinaryBusinessWithoutReopeningCleanupControl() {
+        val service = Robolectric.buildService(AppUidRunHostService::class.java).create().get()
+        val field = AppUidRunHostService::class.java.getDeclaredField("exitCommitted").also { it.isAccessible = true }
+        (field.get(service) as AtomicBoolean).set(true)
+        val host = IRunHost.Stub.asInterface(service.onBind(Intent()))
+
+        assertEquals(RunHostCode.HOST_DIED.wireValue, host.cancel("0".repeat(32), 1L))
+        assertEquals(RunHostCode.HOST_DIED.wireValue, host.requestClose("0".repeat(32), 1L))
+        assertEquals(RunHostCode.HOST_DIED.wireValue, host.getSnapshot("0".repeat(32), 1L).code)
+
+        requestFixture().use { fixture ->
+            val archive = fixture.request.pluginArchiveFd
+            val artifact = fixture.request.artifacts.single().fd
+            assertEquals(RunHostCode.HOST_DIED.wireValue, host.prepare(fixture.request))
+            assertFalse(requireNotNull(archive).fileDescriptor.valid())
+            assertFalse(requireNotNull(artifact).fileDescriptor.valid())
+            assertTrue(fixture.request.pluginArchiveFd == null)
+            assertTrue(fixture.request.artifacts.single().fd == null)
+        }
+
+        val inputFiles = List(2) { index -> Files.writeString(Files.createTempFile("committed-v2-$index", ".bin"), "$index") }
+        val descriptors = inputFiles.map { path ->
+            ParcelFileDescriptor.open(path.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+        val runId = "4".repeat(32)
+        val workspace = service.noBackupFilesDir.toPath().resolve("plugin-run-v2/sessions/$runId")
+        workspace.toFile().deleteRecursively()
+        val execution = RunExecutionPreparation().also { preparation ->
+            preparation.runId = runId
+            preparation.generation = 1L
+            preparation.descriptor = byteArrayOf()
+            preparation.inputs = descriptors.mapIndexed { index, descriptor ->
+                RunExecutionInputParcel().also { input ->
+                    input.fileId = "input-$index"
+                    input.byteCount = 1L
+                    input.sha256 = "0".repeat(64)
+                    input.fd = descriptor
+                }
+            }
+        }
+        assertEquals(RunHostCode.HOST_DIED.wireValue, host.prepareExecution(execution))
+        descriptors.forEach { assertFalse(it.fileDescriptor.valid()) }
+        execution.inputs.forEach { assertTrue(it.fd == null) }
+        assertFalse(Files.exists(workspace))
+
+        var businessCalls = 0
+        assertEquals(
+            RunHostCode.HOST_DIED.wireValue,
+            committedInputBusiness(
+                committed = true,
+                closeDecoded = { error("close failure is best-effort") },
+                call = { businessCalls += 1; RunHostCode.OK.wireValue },
+            ),
+        )
+        assertEquals(0, businessCalls)
+    }
+
     private fun requestFixture(): TestRequestFixture {
         val directory = File(RuntimeEnvironment.getApplication().cacheDir, "host-death-test-${System.nanoTime()}")
             .apply { mkdir() }
@@ -92,6 +158,7 @@ class RunHostHostDeathTest {
 
                 override fun cancel(runId: String, generation: Long): Int = RunHostCode.HOST_DIED.wireValue
                 override fun requestClose(runId: String, generation: Long): Int = RunHostCode.HOST_DIED.wireValue
+                override fun prepareExecution(preparation: com.ghostlock.app.run.RunExecutionPreparation): Int = -1
                 override fun destroy() = Unit
             }
             var closed = false
@@ -292,6 +359,7 @@ class RunHostHostDeathTest {
             return RunHostCode.OK.wireValue
         }
 
+        override fun prepareExecution(preparation: com.ghostlock.app.run.RunExecutionPreparation): Int = -1
         override fun destroy() = onDestroy()
     }
 
@@ -325,6 +393,7 @@ class RunHostHostDeathTest {
 
         override fun requestClose(runId: String, generation: Long): Int = RunHostCode.OK.wireValue
 
+        override fun prepareExecution(preparation: com.ghostlock.app.run.RunExecutionPreparation): Int = -1
         override fun destroy() {
             if (dieOnDestroy) binder.die()
         }

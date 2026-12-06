@@ -1,19 +1,32 @@
 package com.ghostlock.app.data.runhost.wire
 
+import android.system.Os
+import android.system.OsConstants
+import android.os.IBinder
 import com.ghostlock.app.core.runhost.RunHostCode
 import com.ghostlock.app.core.runhost.RunHostIdentity
 import com.ghostlock.app.core.runhost.RunHostProtocol
 import com.ghostlock.app.data.runhost.RunHostEvents
 import com.ghostlock.app.data.runhost.RunHostSession
+import com.ghostlock.app.data.runhost.ExecutionPreparationInput
 import com.ghostlock.app.run.IRunHostCallback
 import com.ghostlock.app.run.IRunHostKrpcEndpoint
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshotReply
+import com.ghostlock.app.run.RunExecutionPreparation
+import android.os.ParcelFileDescriptor
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption
 
 /** Shared AIDL/Parcel endpoint that delegates all business state to one controller. */
 internal class RunHostBinderEndpoint(
     private val session: RunHostSession,
+    private val afterExecutionDuplicate: (OwnedExecutionInputs) -> Unit = {},
+    private val beforeExecutionBorrowClose: () -> Unit = {},
 ) {
+    private var mode = SessionMode.UNDECIDED
+
     fun openKrpcEndpoint(
         runId: String,
         generation: Long,
@@ -36,6 +49,10 @@ internal class RunHostBinderEndpoint(
 
     fun prepare(request: RunHostRequest): Int {
         return try {
+            synchronized(this) {
+                if (mode == SessionMode.EXECUTION_V2) return RunHostCode.BAD_STATE.wireValue
+                mode = SessionMode.LEGACY_V1
+            }
             val parcelBytes = runCatching { request.parcelDataSize() }
                 .getOrElse { return RunHostCode.INVALID_REQUEST.wireValue }
             if (parcelBytes > RunHostProtocol.MAX_REQUEST_PARCEL_BYTES) {
@@ -47,6 +64,51 @@ internal class RunHostBinderEndpoint(
         } finally {
             request.closeDecodedDescriptors()
         }
+    }
+
+    fun prepareExecution(request: RunExecutionPreparation): Int = try {
+        if (runCatching { request.parcelDataSize() }.getOrElse { return RunHostCode.INVALID_REQUEST.wireValue } >
+            IBinder.getSuggestedMaxIpcSizeBytes()
+        ) return RunHostCode.LIMIT_EXCEEDED.wireValue
+        val identity = identityOrNull(request.runId, request.generation)
+            ?: return RunHostCode.INVALID_REQUEST.wireValue
+        synchronized(this) {
+            if (mode == SessionMode.LEGACY_V1) return RunHostCode.BAD_STATE.wireValue
+            mode = SessionMode.EXECUTION_V2
+        }
+        val descriptor = request.descriptor ?: return RunHostCode.INVALID_REQUEST.wireValue
+        val decoded = request.inputs ?: return RunHostCode.INVALID_REQUEST.wireValue
+        val owned = ArrayList<OwnedExecutionInput>(decoded.size)
+        try {
+            decoded.forEach { input ->
+                val fd = requireNotNull(input.fd)
+                val flags = Os.fcntlInt(fd.fileDescriptor, OsConstants.F_GETFL, 0)
+                val stat = Os.fstat(fd.fileDescriptor)
+                requireReadOnlyRegularPluginArchiveFacts(flags, stat.st_mode)
+                owned += OwnedExecutionInput(
+                    requireNotNull(input.fileId), input.byteCount, requireNotNull(input.sha256), fd.dup(),
+                )
+            }
+        } catch (_: Throwable) {
+            owned.asReversed().forEach { runCatching { it.descriptor.close() } }
+            return RunHostCode.INVALID_REQUEST.wireValue
+        }
+        val inputs = OwnedExecutionInputs(owned)
+        try {
+            afterExecutionDuplicate(inputs)
+            runCatching { session.prepareExecution(identity, descriptor, inputs.borrowed()) }
+                .getOrElse { RunHostCode.INTERNAL_CONTRACT_FAILURE }
+                .wireValue
+        } finally {
+            try {
+                beforeExecutionBorrowClose()
+            } finally {
+                inputs.close()
+                runCatching { session.executionPreparationCallClosed() }
+            }
+        }
+    } finally {
+        request.closeDecodedExecutionInputs()
     }
 
     fun start(runId: String, generation: Long): Int {
@@ -99,5 +161,45 @@ internal class RunHostBinderEndpoint(
             callback.onTerminal(snapshot.toBoundedWire())
             true
         }.getOrDefault(false)
+    }
+}
+
+internal fun RunExecutionPreparation.closeDecodedExecutionInputs() {
+    inputs.orEmpty().asReversed().forEach { input ->
+        runCatching {
+            val descriptor = input.fd
+            input.fd = null
+            descriptor?.close()
+        }
+    }
+}
+
+private enum class SessionMode { UNDECIDED, LEGACY_V1, EXECUTION_V2 }
+
+internal data class OwnedExecutionInput(
+    val fileId: String,
+    val byteCount: Long,
+    val sha256: String,
+    val descriptor: ParcelFileDescriptor,
+)
+
+internal class OwnedExecutionInputs(val values: List<OwnedExecutionInput>) : AutoCloseable {
+    fun borrowed(): List<ExecutionPreparationInput> = values.map { input ->
+        ExecutionPreparationInput(input.fileId, input.byteCount, input.sha256) { target -> input.copyTo(target) }
+    }
+
+    override fun close() = values.asReversed().forEach { runCatching { it.descriptor.close() } }
+
+    private fun OwnedExecutionInput.copyTo(target: Path) {
+        Files.newOutputStream(target, StandardOpenOption.CREATE_NEW).use { output ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            var offset = 0L
+            while (true) {
+                val read = Os.pread(descriptor.fileDescriptor, buffer, 0, buffer.size, offset)
+                if (read <= 0) break
+                output.write(buffer, 0, read)
+                offset += read
+            }
+        }
     }
 }

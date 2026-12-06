@@ -80,6 +80,20 @@ flowchart TB
   HOSTV2 --> RUNCOORD
   UIAPIV2 -. "Consumer session + selected slot refs" .-> RUNCOORD
 
+  subgraph H6ANDROID3A["H6 Android 3A；physical preparation only，尚不执行Operation"]
+    EXECPARCEL["IRunHost.prepareExecution\nrun identity + physical descriptor + keyed PFDs"]
+    EXECPREP["AppUid one-shot prepared owner\nlock registers attempt/publishes owner; physical I/O stays outside"]
+    EXECQUIESCE["worker-owned async quiescence\nwaits for attempt + Binder borrow + active/closing owner"]
+    EXECFAILED["failed cleanup remains owned\npersistent forced intent/budget claims exact owner at most once\nordinary close cannot steal forced cleanup or reset budget"]
+    EXECTOMB["physical close tombstone\nPREPARING close preserves identity until clean quiescence"]
+    PFDOWNER["Binder endpoint owns duplicated PFDs\nsession synchronously borrows; endpoint finally closes"]
+    EXECPARCEL --> PFDOWNER --> EXECPREP --> RUNMAT
+    EXECPREP --> EXECQUIESCE
+    EXECQUIESCE --> EXECFAILED : close failure
+    EXECFAILED --> EXECQUIESCE : one delayed forced retry or same-identity retry
+    EXECPREP --> EXECTOMB : close during PREPARING
+  end
+
   subgraph MAIN[Android main process]
     direction LR
     ASSET["APK generated asset\nbuiltin index + archive"]
@@ -280,6 +294,9 @@ classDiagram
   LocalRunMaterializer --> MaterializedRunWorkspace
   RunExecutionSessionService *-- MaterializedRunWorkspace
   RunExecutionSessionService --> PluginRunSession
+  IRunHost --> PhysicalRunDescriptor : prepareExecution; no Q
+  IRunHost --> OwnedExecutionInputs : keyed read-only regular PFDs
+  AndroidRunHostSession *-- MaterializedRunWorkspace : prepared owner before execute
   PluginRunRuntime *-- MaterializedRunWorkspace
   PluginRunRuntime *-- FrozenOperationInvocation
   PluginRunRuntime *-- PluginModuleRuntime
@@ -1807,6 +1824,7 @@ classDiagram
     <<AIDL>>
     +setCallback(runId, generation, callback)
     +prepare(RunHostRequest)
+    +prepareExecution(RunExecutionPreparation)
     +start(runId, generation)
     +getSnapshot(runId, generation)
     +cancel(runId, generation)
@@ -1831,6 +1849,7 @@ classDiagram
   class RunHostBinderEndpoint {
     +setCallback(...)
     +prepare(RunHostRequest)
+    +prepareExecution(RunExecutionPreparation)
     +start(...)
     +getSnapshot(...)
     +cancel(...)
@@ -1883,12 +1902,14 @@ classDiagram
   ShizukuRunHostClient --> IRunHost
   AppUidRunHostService ..|> IRunHost : app flowhost process
   ShizukuShellRunHostService ..|> IRunHost : Shizuku shell process
-  AppUidRunHostService --> RunHostBinderEndpoint : six business delegates
+  AppUidRunHostService --> RunHostBinderEndpoint : legacy delegates + physical-only prepareExecution
+  AppUidRunHostService --> IRunHost : committed exit rejects business and closes decoded v1/v2 PFDs
   ShizukuShellRunHostService --> RunHostBinderEndpoint : six business delegates
   RunHostBinderEndpoint --> RunHostController : transport-neutral actions
   RunHostBinderEndpoint --> AndroidRunHostPreparationAdapter : deferred materialization
   RunHostBinderEndpoint --> RunHostRequestWireCodec
   RunHostBinderEndpoint --> RunHostSnapshotWireCodec
+  RunHostBinderEndpoint --> LocalRunMaterializer : ExecutionV2 physical carrier only
   RunHostController *-- RunHostStateMachine : sole lifecycle owner
   RunHostController --> Flow : run and safe stop
   AndroidRunHostPreparationAdapter --> AndroidRunWorkspace

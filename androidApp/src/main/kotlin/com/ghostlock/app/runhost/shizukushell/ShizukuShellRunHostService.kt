@@ -7,11 +7,14 @@ import androidx.annotation.Keep
 import com.ghostlock.app.core.runhost.RunHostCode
 import com.ghostlock.app.data.runhost.RunHostSession
 import com.ghostlock.app.data.runhost.wire.RunHostBinderEndpoint
+import com.ghostlock.app.data.runhost.wire.closeDecodedDescriptors
+import com.ghostlock.app.data.runhost.wire.closeDecodedExecutionInputs
 import com.ghostlock.app.run.IRunHost
 import com.ghostlock.app.run.IRunHostCallback
 import com.ghostlock.app.run.IRunHostKrpcEndpoint
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshotReply
+import com.ghostlock.app.run.RunExecutionPreparation
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Shizuku shell-UID execution-domain framework entry for the shared one-shot RunHost implementation. */
@@ -41,7 +44,17 @@ class ShizukuShellRunHostService() : IRunHost.Stub() {
     ): IRunHostKrpcEndpoint? =
         if (exitCommitted.get()) null else endpoint.openKrpcEndpoint(runId, generation, appEndpoint)
 
-    override fun prepare(request: RunHostRequest): Int = businessCode { endpoint.prepare(request) }
+    override fun prepare(request: RunHostRequest): Int =
+        if (exitCommitted.get()) {
+            request.closeDecodedDescriptors()
+            RunHostCode.HOST_DIED.wireValue
+        } else endpoint.prepare(request)
+
+    override fun prepareExecution(preparation: RunExecutionPreparation): Int = try {
+        businessCode { RunHostCode.EXECUTION_DOMAIN_MISMATCH.wireValue }
+    } finally {
+        preparation.closeDecodedExecutionInputs()
+    }
 
     override fun start(runId: String, generation: Long): Int = businessCode {
         endpoint.start(runId, generation)

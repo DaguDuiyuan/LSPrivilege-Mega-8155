@@ -430,6 +430,9 @@ class PluginRunHostProcessLifecycleTest {
 
         override fun prepare(request: RunHostRequest): Int = RunHostCode.INVALID_REQUEST.wireValue
 
+        override fun prepareExecution(preparation: com.ghostlock.app.run.RunExecutionPreparation): Int =
+            RunHostCode.INVALID_REQUEST.wireValue
+
         override fun start(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
 
         override fun getSnapshot(runId: String, generation: Long): RunHostSnapshotReply =

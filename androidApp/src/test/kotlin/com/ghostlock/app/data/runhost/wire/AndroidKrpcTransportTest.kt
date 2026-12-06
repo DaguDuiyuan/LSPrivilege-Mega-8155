@@ -482,6 +482,7 @@ class AndroidKrpcTransportTest {
             RunHostSnapshotReply().also { it.code = RunHostCode.BAD_STATE.wireValue }
         override fun cancel(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
         override fun requestClose(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
+        override fun prepareExecution(preparation: com.ghostlock.app.run.RunExecutionPreparation): Int = -1
         override fun destroy() = Unit
     }
 
@@ -507,6 +508,7 @@ class AndroidKrpcTransportTest {
             RunHostSnapshotReply().also { it.code = RunHostCode.BAD_STATE.wireValue }
         override fun cancel(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
         override fun requestClose(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
+        override fun prepareExecution(preparation: com.ghostlock.app.run.RunExecutionPreparation): Int = -1
         override fun destroy() = Unit
     }
 
@@ -546,6 +548,7 @@ class AndroidKrpcTransportTest {
             RunHostSnapshotReply().also { it.code = RunHostCode.BAD_STATE.wireValue }
         override fun cancel(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
         override fun requestClose(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
+        override fun prepareExecution(preparation: com.ghostlock.app.run.RunExecutionPreparation): Int = -1
         override fun destroy() = Unit
     }
 

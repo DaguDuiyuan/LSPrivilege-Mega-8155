@@ -9,11 +9,14 @@ import android.os.Process
 import com.ghostlock.app.core.runhost.RunHostCode
 import com.ghostlock.app.data.runhost.RunHostSession
 import com.ghostlock.app.data.runhost.wire.RunHostBinderEndpoint
+import com.ghostlock.app.data.runhost.wire.closeDecodedDescriptors
+import com.ghostlock.app.data.runhost.wire.closeDecodedExecutionInputs
 import com.ghostlock.app.run.IRunHost
 import com.ghostlock.app.run.IRunHostCallback
 import com.ghostlock.app.run.IRunHostKrpcEndpoint
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunHostSnapshotReply
+import com.ghostlock.app.run.RunExecutionPreparation
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** App-UID execution-domain framework entry for the shared one-shot RunHost implementation. */
@@ -45,7 +48,17 @@ class AppUidRunHostService : Service() {
             return code
         }
 
-        override fun prepare(request: RunHostRequest): Int = businessCode { endpoint.prepare(request) }
+        override fun prepare(request: RunHostRequest): Int =
+            committedInputBusiness(
+                committed = exitCommitted.get(),
+                closeDecoded = request::closeDecodedDescriptors,
+            ) { endpoint.prepare(request) }
+
+        override fun prepareExecution(preparation: RunExecutionPreparation): Int =
+            committedInputBusiness(
+                committed = exitCommitted.get(),
+                closeDecoded = preparation::closeDecodedExecutionInputs,
+            ) { endpoint.prepareExecution(preparation) }
 
         override fun start(runId: String, generation: Long): Int =
             businessCode { endpoint.start(runId, generation) }
@@ -109,9 +122,21 @@ class AppUidRunHostService : Service() {
             callbackBinder = null
             callbackDeathRecipient = null
         }
-        Handler(Looper.getMainLooper()).post {
-            stopSelf()
-            Process.killProcess(Process.myPid())
+        session.closeOwnedResources {
+            Handler(Looper.getMainLooper()).post {
+                stopSelf()
+                Process.killProcess(Process.myPid())
+            }
         }
     }
+}
+
+internal inline fun committedInputBusiness(
+    committed: Boolean,
+    closeDecoded: () -> Unit,
+    call: () -> Int,
+): Int {
+    if (!committed) return call()
+    runCatching(closeDecoded)
+    return RunHostCode.HOST_DIED.wireValue
 }

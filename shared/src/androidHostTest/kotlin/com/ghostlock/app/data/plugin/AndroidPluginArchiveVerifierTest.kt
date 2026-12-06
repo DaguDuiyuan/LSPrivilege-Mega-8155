@@ -43,7 +43,6 @@ class AndroidPluginArchiveVerifierTest {
         val verified = verifier.verify(
             archive = File(assetsRoot, record.assetPath),
             scratchDirectory = scratch(),
-            expectedContentRoot = record.pluginContentSha256,
         )
 
         assertEquals(record.publisherId, verified.manifest.publisherId)
@@ -62,7 +61,7 @@ class AndroidPluginArchiveVerifierTest {
     }
 
     @Test
-    fun repackingOrderTimestampCompressionAndCommentDoesNotChangeContentRoot() {
+    fun repackingOrderTimestampCompressionAndCommentPreservesPerFileIntegrity() {
         val payloads = linkedMapOf(
             "code/classes.dex" to dex(),
             "licenses/NOTICE.txt" to "notice\n".encodeToByteArray(),
@@ -88,12 +87,11 @@ class AndroidPluginArchiveVerifierTest {
             directories = listOf("licenses/"),
         )
 
-        val expectedRoot = PluginMetadataCodec.pluginContentSha256(manifest)
-        val firstVerified = verifier.verify(first, scratch(), expectedRoot)
-        val secondVerified = verifier.verify(second, scratch(), expectedRoot)
+        val firstVerified = verifier.verify(first, scratch())
+        val secondVerified = verifier.verify(second, scratch())
 
-        assertEquals(expectedRoot, firstVerified.pluginContentSha256)
-        assertEquals(expectedRoot, secondVerified.pluginContentSha256)
+        assertEquals(manifest.normalized(), firstVerified.manifest)
+        assertEquals(manifest.normalized(), secondVerified.manifest)
         assertEquals(listOf("code/classes.dex"), secondVerified.dexPaths)
     }
 
@@ -238,20 +236,6 @@ class AndroidPluginArchiveVerifierTest {
                     validPayloads,
                 ),
                 scratch(),
-            )
-        }
-    }
-
-    @Test
-    fun wrongExpectedSemanticRootIsRejected() {
-        val payloads = linkedMapOf("code/classes.dex" to dex())
-        val archive = archive("wrong-root.glplugin.zip", manifest(payloads), payloads)
-
-        assertThrows(IllegalArgumentException::class.java) {
-            verifier.verify(
-                archive,
-                scratch(),
-                com.ghostlock.plugin.core.PluginContentSha256("f".repeat(64)),
             )
         }
     }

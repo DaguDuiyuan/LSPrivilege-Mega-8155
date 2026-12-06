@@ -27,18 +27,6 @@ data class PluginComponentIdentity(
     }
 }
 
-@Serializable
-@JvmInline
-value class PluginContentSha256(val value: String) {
-    init {
-        require(sha256Pattern.matches(value)) {
-            "pluginContentSha256 must be 64 lowercase hexadecimal characters"
-        }
-    }
-
-    override fun toString(): String = value
-}
-
 internal fun requirePluginIdentifier(value: String, field: String): String {
     require(pluginIdentifierPattern.matches(value)) {
         "$field must match [a-z0-9][a-z0-9._-]{0,95}"

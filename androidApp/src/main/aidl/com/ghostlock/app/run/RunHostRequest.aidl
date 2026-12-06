@@ -11,7 +11,6 @@ parcelable RunHostRequest {
     long generation;
     String backendKey;
     ParcelFileDescriptor pluginArchiveFd;
-    String pluginContentSha256;
     String profileArtifactId;
     List<PayloadItemParcel> payloadItems;
     List<FinishItemParcel> finishItems;

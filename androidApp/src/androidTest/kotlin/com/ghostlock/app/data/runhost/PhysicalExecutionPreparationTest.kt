@@ -37,14 +37,12 @@ class PhysicalExecutionPreparationTest {
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[],"services":[],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
-        val admitted = PluginMetadataCodecV2.admitManifestClosure(manifest, setOf("main")) { _, _ -> null }
-        val root = PluginMetadataCodecV2.exactPackageObject(admitted.manifest).semanticContentRoot
         val manifestBytes = manifest.encodeToByteArray()
         val digest = sha256(manifestBytes)
-        val manifestFileId = "dev.ghostlock.preparefixture:1:$root:manifest.json"
+        val manifestFileId = "dev.ghostlock.preparefixture:1:manifest.json"
         val descriptor = """
             {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST","locale":"en",
-             "modules":[{"pluginId":"dev.ghostlock.preparefixture","moduleId":"main","semanticContentRoot":"$root"}],
+             "modules":[{"pluginId":"dev.ghostlock.preparefixture","moduleId":"main"}],
              "files":[{"id":"$manifestFileId","pluginId":"dev.ghostlock.preparefixture","relativePath":"manifest.json","role":"MANIFEST","size":${manifestBytes.size},"sha256":"$digest"}],
              "configurations":[],"artifacts":[]}
         """.trimIndent().encodeToByteArray()

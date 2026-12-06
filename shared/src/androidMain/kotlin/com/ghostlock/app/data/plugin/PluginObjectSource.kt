@@ -5,21 +5,17 @@ import android.os.ParcelFileDescriptor
 import android.system.Os
 import android.system.OsConstants
 import com.ghostlock.app.composition.backend.PluginObjectRef
-import com.ghostlock.plugin.core.PluginContentSha256
 import java.nio.file.Files
 import java.nio.file.LinkOption
 
 /** Opaque owner of a verified plugin archive descriptor used by the app run-input boundary. */
 interface PluginObjectArchiveLease : AutoCloseable {
-    val pluginContentSha256: PluginContentSha256
-
     /** Returns a caller-owned descriptor for the same verified archive object. */
     fun duplicate(): ParcelFileDescriptor
 }
 
-/** Main-process PFD lease for one exact immutable catalog object. */
+/** Main-process PFD lease that pins one verified archive opened at its plugin coordinate. */
 internal class PluginObjectPfdLease(
-    override val pluginContentSha256: PluginContentSha256,
     internal val master: ParcelFileDescriptor,
 ) : PluginObjectArchiveLease {
     private val lock = Any()
@@ -45,7 +41,12 @@ internal class PluginObjectSource(
     private val store: AndroidPluginCatalogStore,
 ) {
     fun open(ref: PluginObjectRef): PluginObjectPfdLease {
-        val stored = store.reopenVerifiedObject(ref.pluginContentSha256)
+        val stored = store.reopenVerifiedObject(
+            ref.packageIdentity.publisherId,
+            ref.packageIdentity.packageId,
+            ref.variant,
+            ref.versionCode,
+        )
         val manifest = stored.verified.manifest
         require(manifest.packageIdentity == ref.packageIdentity) {
             "plugin object package identity differs from cutoff"
@@ -53,6 +54,9 @@ internal class PluginObjectSource(
         require(manifest.variant == ref.variant) { "plugin object variant differs from cutoff" }
         require(manifest.versionCode == ref.versionCode) {
             "plugin object version differs from cutoff"
+        }
+        require(manifest.minAndroidSdk == ref.minAndroidSdk) {
+            "plugin object target differs from cutoff"
         }
 
         val raw = Os.open(
@@ -74,7 +78,7 @@ internal class PluginObjectSource(
                 "plugin object descriptor is not a regular file"
             }
             Os.lseek(master.fileDescriptor, 0L, OsConstants.SEEK_SET)
-            return PluginObjectPfdLease(ref.pluginContentSha256, master)
+            return PluginObjectPfdLease(master)
         } catch (problem: Throwable) {
             runCatching { master.close() }
             throw problem

@@ -3,12 +3,14 @@ package com.ghostlock.app.data.plugin
 import com.ghostlock.plugin.core.BuiltinPluginIndex
 import com.ghostlock.plugin.core.BuiltinPluginIndexRecord
 import com.ghostlock.plugin.core.PluginMetadataCodec
+import com.ghostlock.app.composition.backend.PluginObjectRef
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 import java.util.zip.ZipEntry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -37,7 +39,7 @@ class BuiltinPluginSeederTest {
 
         assertEquals("DIAGNOSE", first.defaultBackendKey)
         assertEquals(1, first.snapshot.activeRecords.size)
-        assertEquals(fixture.contentRoot, first.snapshot.activeRecords.single().pluginContentSha256)
+        assertEquals(fixture.manifest, first.snapshot.activeRecords.single().manifest)
         assertEquals(first.snapshot, second.snapshot)
         assertEquals(1L, second.snapshot.revision)
     }
@@ -62,16 +64,16 @@ class BuiltinPluginSeederTest {
         val upgraded = BuiltinPluginSeeder(assetsFor(second), store, apkVersionCode = 101).reconcile()
 
         assertEquals(2L, upgraded.snapshot.activeRecords.single().manifest.versionCode)
-        assertEquals(second.contentRoot, upgraded.snapshot.activeRecords.single().pluginContentSha256)
+        assertEquals(second.manifest, upgraded.snapshot.activeRecords.single().manifest)
         assertEquals(2L, upgraded.snapshot.revision)
-        assertEquals(
-            listOf("${second.contentRoot}.glplugin.zip"),
-            File(root, "objects/sha256").listFiles().orEmpty().map(File::getName),
-        )
+        val packageFiles = File(root, "objects").walkTopDown().filter { it.isFile }.toList()
+        assertEquals(1, packageFiles.size)
+        assertTrue(packageFiles.single().name.endsWith(".glplugin.zip"))
+        assertTrue(packageFiles.single().parentFile.name == second.manifest.versionCode.toString())
     }
 
     @Test
-    fun sameVersionAndRootRepackIsEquivalentButDifferentRootConflicts() {
+    fun sameCoordinateRepackIsEquivalentAndChangedFilesReplaceThatCoordinate() {
         val root = temporaryFolder.newFolder("same-version")
         val store = AndroidPluginCatalogStore(root)
         val first = TestPluginArchiveFactory.create(
@@ -94,16 +96,59 @@ class BuiltinPluginSeederTest {
         ).reconcile()
         assertEquals(firstResult.snapshot, repackedResult.snapshot)
 
-        val conflicting = TestPluginArchiveFactory.create(
+        val changed = TestPluginArchiveFactory.create(
             temporaryFolder,
-            "same-conflict.glplugin.zip",
+            "same-changed.glplugin.zip",
             className = "com.ghostlock.plugin.diagnose.Changed",
         )
+        val changedResult = BuiltinPluginSeeder(assetsFor(changed), store, apkVersionCode = 100).reconcile()
+        assertEquals(2L, changedResult.snapshot.revision)
+        assertEquals(changed.manifest, changedResult.snapshot.activeRecords.single().manifest)
+        assertEquals(1, File(root, "objects").walkTopDown().filter { it.isFile }.count())
+    }
+
+    @Test
+    fun indexMismatchDuringSameCoordinateUpdatePreservesCatalogAndExistingDescriptor() {
+        val root = temporaryFolder.newFolder("index-mismatch-preserves-old")
+        val first = TestPluginArchiveFactory.create(temporaryFolder, "index-first.glplugin.zip")
+        val changed = TestPluginArchiveFactory.create(
+            temporaryFolder,
+            "index-changed.glplugin.zip",
+            className = "com.ghostlock.plugin.diagnose.IndexChanged",
+        )
+        val store = AndroidPluginCatalogStore(root)
+        BuiltinPluginSeeder(assetsFor(first), store, apkVersionCode = 100).reconcile()
+        val ref = PluginObjectRef(
+            packageIdentity = first.manifest.packageIdentity,
+            variant = first.manifest.variant,
+            versionCode = first.manifest.versionCode,
+            minAndroidSdk = first.manifest.minAndroidSdk,
+        )
+        val existingLease = PluginObjectSource(store).open(ref)
+        val oldArchive = first.archive.readBytes()
+        val mismatch = indexRecord(changed).copy(
+            versionCode = 99,
+            assetPath = indexRecord(changed).assetPath.replace("/1.glplugin.zip", "/99.glplugin.zip"),
+        )
+        val wrongIndex = BuiltinPluginIndex(1, 0, listOf(mismatch), "DIAGNOSE")
+        val wrongAssets = MapBuiltinAssets(
+            mapOf(
+                INDEX_PATH to PluginMetadataCodec.encodeBuiltinIndex(wrongIndex).encodeToByteArray(),
+                mismatch.assetPath to changed.archive.readBytes(),
+            ),
+        )
+
         assertThrows(IllegalArgumentException::class.java) {
-            BuiltinPluginSeeder(assetsFor(conflicting), store, apkVersionCode = 100).reconcile()
+            BuiltinPluginSeeder(wrongAssets, store, apkVersionCode = 101).reconcile()
         }
-        assertEquals(first.contentRoot, store.readVerifiedSnapshot().activeRecords.single().pluginContentSha256)
-        assertEquals(2, File(root, "objects/sha256").listFiles().orEmpty().size)
+
+        assertEquals(first.manifest, store.readVerifiedSnapshot().activeRecords.single().manifest)
+        existingLease.duplicate().use { duplicate ->
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(duplicate).use { input ->
+                assertArrayEquals(oldArchive, input.readBytes())
+            }
+        }
+        existingLease.close()
     }
 
     @Test
@@ -116,15 +161,15 @@ class BuiltinPluginSeederTest {
             versionCode = 2,
             packageId = "com.ghostlock.orphan",
         )
-        FileInputStream(orphan.archive).use { store.installObject(it, orphan.contentRoot) }
+        FileInputStream(orphan.archive).use { store.installObject(it) }
         val active = TestPluginArchiveFactory.create(temporaryFolder, "active-after-crash.glplugin.zip")
 
         BuiltinPluginSeeder(assetsFor(active), store, apkVersionCode = 100).reconcile()
 
-        assertEquals(
-            listOf("${active.contentRoot}.glplugin.zip"),
-            File(root, "objects/sha256").listFiles().orEmpty().map(File::getName),
-        )
+        val packageFiles = File(root, "objects").walkTopDown().filter { it.isFile }.toList()
+        assertEquals(1, packageFiles.size)
+        assertTrue(packageFiles.single().name.endsWith(".glplugin.zip"))
+        assertTrue(packageFiles.single().parentFile.name == active.manifest.versionCode.toString())
     }
 
     @Test
@@ -140,7 +185,10 @@ class BuiltinPluginSeederTest {
             ).reconcile()
         }
 
-        val wrongRecord = indexRecord(fixture).copy(versionCode = 99)
+        val wrongRecord = indexRecord(fixture).copy(
+            versionCode = 99,
+            assetPath = indexRecord(fixture).assetPath.replace("/1.glplugin.zip", "/99.glplugin.zip"),
+        )
         val wrongIndex = BuiltinPluginIndex(1, 0, listOf(wrongRecord), "DIAGNOSE")
         val wrongAssets = MapBuiltinAssets(
             mapOf(
@@ -195,8 +243,7 @@ class BuiltinPluginSeederTest {
             packageId = fixture.manifest.packageId,
             versionCode = fixture.manifest.versionCode,
             variant = fixture.manifest.variant,
-            assetPath = "ghostlock-plugins/objects/${fixture.contentRoot}.glplugin.zip",
-            pluginContentSha256 = fixture.contentRoot,
+            assetPath = "ghostlock-plugins/packages/${fixture.manifest.publisherId}/${fixture.manifest.packageId}/${fixture.manifest.variant}/${fixture.manifest.versionCode}.glplugin.zip",
         )
 
     private companion object {

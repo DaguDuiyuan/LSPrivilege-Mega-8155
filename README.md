@@ -63,7 +63,7 @@ The App no longer contains the legacy native backend candidates, profile convert
 
 ## Plugins
 
-The current package format is an ordinary, user-inspectable `.glplugin.zip`. Its typed manifest lists every regular payload file and SHA-256; a normalized semantic content root identifies the package independently of ZIP entry order, timestamps, or compression choices. ZIP CRC remains a container corruption check, not the security identity.
+The current package format is an ordinary, user-inspectable `.glplugin.zip`. Its typed manifest lists every regular payload file and SHA-256, which the Host verifies during installation and workspace materialization. Plugin selection uses publisher/package/version/variant coordinates, and each run holds the archive it opened. ZIP CRC remains a container corruption check.
 
 The APK carries one builtin Diagnose package and index. On first startup the app sends it through the same verified object store, catalog, PFD handoff, and RunHost loader used by the runtime; there is no same-APK backend registry or static execution bypass. Builtin versus future imported packages differs only at admission and policy. External import/update, provider packages, multi-package dependency resolution, Custom/raw-memory components, and non-ARM64 variants remain future work and are not implied by the current loader.
 

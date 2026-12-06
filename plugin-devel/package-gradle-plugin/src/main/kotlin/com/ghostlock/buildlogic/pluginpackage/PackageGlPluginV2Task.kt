@@ -28,7 +28,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
-/** Assembles prepared bytes; admission semantics and content-root identity remain owned by plugin:core. */
+/** Assembles prepared package bytes; plugin:core owns coordinate validation and per-file admission integrity. */
 abstract class PackageGlPluginV2Task : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)

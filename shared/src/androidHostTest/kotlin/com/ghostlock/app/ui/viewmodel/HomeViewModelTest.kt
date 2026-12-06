@@ -90,12 +90,12 @@ class HomeViewModelTest {
             catalog(
                 entries = { emptyList() },
                 selectedKey = { null },
-                failureReason = { "content root mismatch" },
+                failureReason = { "plugin object unavailable" },
             ),
         ).uiState.value.selectedBackend
 
         assertEquals("", state.cveLabel)
-        assertEquals("catalog-failed: content root mismatch", state.statusText)
+        assertEquals("catalog-failed: plugin object unavailable", state.statusText)
         assertFalse(state.isReady)
     }
 

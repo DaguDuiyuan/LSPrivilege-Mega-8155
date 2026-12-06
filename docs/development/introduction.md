@@ -58,9 +58,9 @@ DataStore actor 是每个 aggregate 的唯一写顺序 owner。设置事件提�
 1. UI只提交selected stable backend key。
 2. `RunSessionCoordinator`只读一次terminal READY `BackendCatalogView`，按key取得同一projection的descriptor与exact `PluginObjectRef`，再把privilege snapshot固定为admission与dispatch共同target；显示名称只来自Host presentation。
 3. coordinator同步捕获Operational/Payload/Finish actor cutoff；`AndroidRunInputFreezer`按exact object ref打开read-only plugin archive master PFD，并与其它输入一起组装typed request lease。
-4. coordinator取得未打开storage sinks后调用LogHub；拒绝/pre-commit失败会abort sinks并关闭request lease，accepted commit完整可见后才启动已固定的App或Shizuku client。request只携带archive PFD与semantic content root，不携带catalog、path或重复manifest identity。
+4. coordinator取得未打开storage sinks后调用LogHub；拒绝/pre-commit失败会abort sinks并关闭request lease，accepted commit完整可见后才启动已固定的App或Shizuku client。request只携带已打开archive PFD，不携带catalog、path或聚合内容身份。
 5. thin entry把调用交给`RunHostBinderEndpoint`。endpoint独占实际Parcel预算、AIDL/model转换、callback wire，并在每个prepare出口关闭decode PFD；wire codec先验证archive为read-only ordinary file，再产生validated duplicate holder。
-6. `AndroidRunHostPreparationAdapter`把ordinary PFD一次性转移给staging、把archive PFD一次性转移给loader；descriptor acquisition成功后才创建role-specific workspace。loader复制并关闭archive，重验ZIP、manifest、全部files hash、semantic root、DEX/ELF、API/SDK/ABI/domain/capability，再通过filtered parent和`DelegateLastClassLoader`构造plugin entry/run及generic `PluginBackendFlow`。
+6. `AndroidRunHostPreparationAdapter`把ordinary PFD一次性转移给staging、把archive PFD一次性转移给loader；descriptor acquisition成功后才创建role-specific workspace。loader复制并关闭archive，重验ZIP、manifest、全部逐文件hash、DEX/ELF、API/SDK/ABI/domain/capability，再通过filtered parent和`DelegateLastClassLoader`构造plugin entry/run及generic `PluginBackendFlow`。
 7. `PluginRunResourceOwner`在首次class lookup前标记process taint，登记唯一run handle并管理TCCL/idempotent close。完整candidate返回后，唯一controller在同一mutex临界区原子提交state、candidate与PREPARED snapshot；entry不读取catalog、APK asset、UI或backend-private contract。
 8. plugin Flow返回backend primitive、dispatch、cleanup与diagnostic facts；PRODUCT_ROOT公共路径仍由pure plan mapper、physical publisher与bound result reader组合Payload/Finish item facts。
 9. host发布immutable terminal snapshot；callback只作低延迟通知，client同时轮询`getSnapshot`读取durable authority。terminal或prepare rejection后，client先drain日志，再依次`requestClose → destroy → unbind`并等待business binder death；超时返回transport failure并quarantine旧binder，迟到death才解除。

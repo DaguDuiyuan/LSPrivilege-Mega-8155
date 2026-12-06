@@ -72,7 +72,9 @@ internal class PluginSelectionStore(private val root: Path) {
                 if (pluginId in current.selections || pluginId in current.corruptPluginIds) return@forEach
                 val selected = packages.maxWithOrNull(
                     compareBy<InstalledPluginPackage> { it.identity.versionCode }
-                        .thenBy { it.identity.semanticContentRoot },
+                        .thenBy { it.identity.target.platform.name }
+                        .thenBy { it.identity.target.architecture.name }
+                        .thenBy { it.identity.target.minimumPlatformVersion ?: -1 },
                 ) ?: return@forEach
                 val selection = PluginSelection(
                     pluginId = pluginId,
@@ -175,14 +177,13 @@ private fun encodeIdentity(identity: PluginPackageIdentity): JsonObject = JsonOb
                     ),
             ),
         ),
-        "semanticContentRoot" to JsonPrimitive(identity.semanticContentRoot),
     ),
 )
 
 private fun kotlinx.serialization.json.JsonElement?.identityOrNull(): PluginPackageIdentity? {
     if (this == null || this is JsonNull) return null
     val root = jsonObject
-    require(root.keys == setOf("pluginId", "versionCode", "target", "semanticContentRoot"))
+    require(root.keys == setOf("pluginId", "versionCode", "target"))
     val target = root.getValue("target").jsonObject
     require(target.keys == setOf("platform", "architecture", "minimumPlatformVersion"))
     val minimum = target.getValue("minimumPlatformVersion").let {
@@ -196,7 +197,6 @@ private fun kotlinx.serialization.json.JsonElement?.identityOrNull(): PluginPack
             architecture = ArchitectureModel.valueOf(target.requiredString("architecture")),
             minimumPlatformVersion = minimum,
         ),
-        semanticContentRoot = root.requiredString("semanticContentRoot"),
     )
 }
 

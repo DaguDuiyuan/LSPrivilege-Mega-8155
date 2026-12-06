@@ -10,20 +10,20 @@ class PluginManager(
     private val compatibility: HostCompatibility,
     private val retention: InstalledDirectoryRetention = InstalledDirectoryRetention(root.resolve("plugins")),
 ) {
-    private val installer = PluginPackageInstaller(root, compatibility)
+    private val installer = PluginPackageInstaller(root, compatibility, retention)
     private val scanner = PluginInventoryScanner(root)
     private val selections = PluginSelectionStore(root)
     private val disabled = DisabledPluginsStore(root)
     private val startup = PluginStartupRecovery(root)
     private val stateLock = root.resolve("plugin-state.lock")
 
-    fun installExternal(archive: Path): InstalledPluginPackage {
+    fun installExternal(archive: Path): InstalledPluginPackage = PluginStoreTransactionLock.withLock(root) {
         val installed = installer.install(archive)
         select(installed.identity, PluginSelectionSource.EXTERNAL)
-        return installed
+        installed
     }
 
-    fun installBundled(archives: Collection<Path>): List<InstalledPluginPackage> {
+    fun installBundled(archives: Collection<Path>): List<InstalledPluginPackage> = PluginStoreTransactionLock.withLock(root) {
         val installed = archives.map(installer::install)
         mutateState {
             selections.reconcileBundled(
@@ -33,7 +33,7 @@ class PluginManager(
                 disabled = disabled.read(),
             )
         }
-        return installed
+        installed
     }
 
     fun setDisabled(pluginIds: Set<String>) = mutateState { disabled.replace(pluginIds) }
@@ -86,7 +86,7 @@ class PluginManager(
     }
 
     fun buildPluginSet(): PluginSetBuildResult = mutateState {
-        val cleanupFailures = retention.recoverPendingDeletions()
+        val cleanupFailures = installer.recoverTransactions()
         val crashed = startup.beginStartup()
         PluginSetResolver(compatibility, retention).build(
             inventory = scanner.scan(),
@@ -147,10 +147,9 @@ class PluginManager(
 
     fun disabledSnapshot(): DisabledPluginsSnapshot = disabled.read()
 
-    @Synchronized
-    private fun <T> mutateState(block: () -> T): T {
+    private fun <T> mutateState(block: () -> T): T = PluginStoreTransactionLock.withLock(root) {
         Files.createDirectories(root)
-        return FileChannel.open(stateLock, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
+        FileChannel.open(stateLock, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
             channel.lock().use { block() }
         }
     }

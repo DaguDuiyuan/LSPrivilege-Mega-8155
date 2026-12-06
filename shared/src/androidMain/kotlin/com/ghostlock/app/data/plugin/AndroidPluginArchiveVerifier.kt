@@ -1,6 +1,5 @@
 package com.ghostlock.app.data.plugin
 
-import com.ghostlock.plugin.core.PluginContentSha256
 import com.ghostlock.plugin.core.PluginMetadataCodec
 import com.ghostlock.plugin.core.PluginNativeLibrary
 import com.ghostlock.plugin.core.PluginPackageManifest
@@ -24,7 +23,6 @@ import org.apache.commons.compress.archivers.zip.ZipFile as CommonsZipFile
 /** Immutable result shared by builtin admission and RunHost materialization. */
 internal data class VerifiedPluginArchive(
     val manifest: PluginPackageManifest,
-    val pluginContentSha256: PluginContentSha256,
     val dexPaths: List<String>,
     val nativeLibraryPaths: List<String>,
     val definedClasses: Set<String>,
@@ -41,7 +39,6 @@ internal class AndroidPluginArchiveVerifier {
     fun verify(
         archive: File,
         scratchDirectory: File,
-        expectedContentRoot: PluginContentSha256? = null,
     ): VerifiedPluginArchive {
         require(Files.isRegularFile(archive.toPath(), LinkOption.NOFOLLOW_LINKS)) {
             "plugin archive must be a regular file"
@@ -138,13 +135,8 @@ internal class AndroidPluginArchiveVerifier {
                     }
                 }
 
-                val contentRoot = PluginMetadataCodec.pluginContentSha256(manifest)
-                require(expectedContentRoot == null || expectedContentRoot == contentRoot) {
-                    "plugin semantic content root mismatch"
-                }
                 return VerifiedPluginArchive(
                     manifest = manifest,
-                    pluginContentSha256 = contentRoot,
                     dexPaths = dexPaths,
                     nativeLibraryPaths = nativeByPath.keys.sorted(),
                     definedClasses = seenClasses.toSortedSet(),

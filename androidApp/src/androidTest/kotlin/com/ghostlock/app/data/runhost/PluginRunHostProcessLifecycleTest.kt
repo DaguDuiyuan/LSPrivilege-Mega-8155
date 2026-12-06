@@ -168,7 +168,7 @@ class PluginRunHostProcessLifecycleTest {
             ),
         )
         RunHostRequestFixture.create(context).use { rejected ->
-            rejected.request.pluginContentSha256 = "0".repeat(64)
+            rejected.request.backendKey = "invalid backend key"
             val (outcome, logEnd) = withTimeout(30_000L) {
                 runApp(client, rejected.request)
             }
@@ -233,7 +233,7 @@ class PluginRunHostProcessLifecycleTest {
             ),
         )
         RunHostRequestFixture.create(context).use { rejected ->
-            rejected.request.pluginContentSha256 = "0".repeat(64)
+            rejected.request.backendKey = "invalid backend key"
             val (outcome, logEnd) = withTimeout(30_000L) {
                 runShizuku(client, rejected.request)
             }

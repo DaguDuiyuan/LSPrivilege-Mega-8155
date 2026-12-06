@@ -6,7 +6,7 @@ import kotlin.test.assertFailsWith
 
 class PluginCatalogSnapshotTest {
     @Test
-    fun activateIsStableAndRejectsSameVersionDifferentRoot() {
+    fun activateUsesCoordinateAndReplacesChangedContentAtTheSameVersion() {
         val first = catalogRecord(testManifest())
         val active = PluginCatalogSnapshot.empty().activate(first)
         assertEquals(1, active.revision)
@@ -16,7 +16,9 @@ class PluginCatalogSnapshotTest {
         assertEquals(active.revision, equivalent.revision)
 
         val changed = catalogRecord(testManifest().copy(versionName = "different semantic content"))
-        assertFailsWith<IllegalArgumentException> { active.activate(changed) }
+        val replaced = active.activate(changed)
+        assertEquals(2, replaced.revision)
+        assertEquals("different semantic content", replaced.activeRecords.single().manifest.versionName)
     }
 
     @Test
@@ -57,26 +59,18 @@ class PluginCatalogSnapshotTest {
     }
 
     @Test
-    fun catalogCodecRecomputesManifestRoot() {
+    fun catalogCodecStoresOnlyTheValidatedManifestProjection() {
         val snapshot = PluginCatalogSnapshot.empty().activate(catalogRecord(testManifest()))
         val encoded = PluginMetadataCodec.encodeCatalogSnapshot(snapshot)
         assertEquals(snapshot.normalized(), PluginMetadataCodec.decodeCatalogSnapshot(encoded))
 
-        val wrongRoot = snapshot.copy(
-            activeRecords = snapshot.activeRecords.map {
-                it.copy(pluginContentSha256 = PluginContentSha256("f".repeat(64)))
-            },
-        )
-        assertFailsWith<IllegalArgumentException> {
-            PluginMetadataCodec.encodeCatalogSnapshot(wrongRoot)
-        }
+        assertEquals(snapshot.activeRecords.single().manifest, PluginMetadataCodec.decodeCatalogSnapshot(encoded).activeRecords.single().manifest)
     }
 
     private fun catalogRecord(manifest: PluginPackageManifest): PluginCatalogRecord {
         val normalized = manifest.normalized()
         return PluginCatalogRecord(
             manifest = normalized,
-            pluginContentSha256 = PluginMetadataCodec.pluginContentSha256(normalized),
             provenance = PluginCatalogProvenance(
                 kind = PluginCatalogProvenanceKind.BUILTIN_SEED,
                 apkVersionCode = 100,

@@ -36,11 +36,6 @@ data class PluginCatalogSnapshot(
         val existingVersion = existing.manifest.versionCode
         val candidateVersion = normalizedCandidate.manifest.versionCode
         if (candidateVersion < existingVersion) return current
-        if (candidateVersion == existingVersion &&
-            normalizedCandidate.pluginContentSha256 != existing.pluginContentSha256
-        ) {
-            throw IllegalArgumentException("same plugin version has a different semantic content root")
-        }
         if (normalizedCandidate == existing) return current
         val updated = current.activeRecords.toMutableList().also { it[index] = normalizedCandidate }
         return current.copy(revision = current.revision + 1, activeRecords = updated)
@@ -59,17 +54,12 @@ data class PluginCatalogSnapshot(
 @Serializable
 data class PluginCatalogRecord(
     val manifest: PluginPackageManifest,
-    val pluginContentSha256: PluginContentSha256,
     val provenance: PluginCatalogProvenance,
     val enabled: Boolean,
     val removable: Boolean,
 ) {
     internal fun normalized(): PluginCatalogRecord {
         val normalizedManifest = manifest.normalized()
-        val actualRoot = PluginMetadataCodec.pluginContentSha256(normalizedManifest)
-        require(actualRoot == pluginContentSha256) {
-            "catalog semantic content root does not match validated manifest"
-        }
         return copy(manifest = normalizedManifest, provenance = provenance.normalized())
     }
 

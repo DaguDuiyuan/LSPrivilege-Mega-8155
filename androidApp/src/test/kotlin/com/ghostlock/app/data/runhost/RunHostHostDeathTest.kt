@@ -174,7 +174,6 @@ class RunHostHostDeathTest {
             parcel.generation = 1L
             parcel.backendKey = "DIAGNOSE"
             parcel.pluginArchiveFd = ParcelFileDescriptor.open(archive, ParcelFileDescriptor.MODE_READ_ONLY)
-            parcel.pluginContentSha256 = "a".repeat(64)
             parcel.profileArtifactId = "profile"
             parcel.payloadItems = emptyList()
             parcel.finishItems = emptyList()

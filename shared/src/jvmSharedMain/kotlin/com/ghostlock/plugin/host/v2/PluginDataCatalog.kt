@@ -18,7 +18,6 @@ internal data class StoredPluginIdentity(
     val platform: String,
     val architecture: String,
     val minimumPlatformVersion: Int?,
-    val semanticContentRoot: String,
 )
 
 @Serializable
@@ -67,6 +66,12 @@ internal fun StoredConfiguration.requireRunEligible(ref: com.ghostlock.plugin.ap
     }
     require(available && recordState == com.ghostlock.plugin.api.v2.ConfigurationRecordState.READY.name) {
         "configuration record is not available for a run"
+    }
+}
+
+internal fun StoredArtifact.requireRunEligible(ref: com.ghostlock.plugin.api.v2.ArtifactRef) {
+    require(!deleted && artifactId == ref.id && kind == ref.kind && payloadDigest == ref.digest) {
+        "artifact ref does not match the stored record"
     }
 }
 
@@ -183,6 +188,67 @@ internal class PluginDataCatalog(
         configurations.map { CatalogEvent(kind = "configuration-create", configuration = it) } +
             artifacts.map { CatalogEvent(kind = "artifact-create", artifact = it) },
     )
+
+    @Synchronized
+    fun reconcilePackageRecords(
+        configurationResources: List<StoredConfiguration>,
+        artifactResources: List<StoredArtifact>,
+    ) {
+        val events = ArrayList<CatalogEvent>()
+        configurationResources.forEach { desired ->
+            val current = configurations[desired.recordId]
+            if (current == null) {
+                events += CatalogEvent(kind = "configuration-create", configuration = desired)
+            } else {
+                require(
+                    !current.deleted && current.originKind == "package" && desired.originKind == "package" &&
+                        current.ownerPluginId == desired.ownerPluginId && current.typeLocalId == desired.typeLocalId &&
+                        current.originResource == desired.originResource,
+                ) { "package configuration resource changed its logical identity" }
+                if (current.payloadDigest != desired.payloadDigest) {
+                    val revised = desired.copy(
+                        revision = current.revision + 1,
+                        createdAtEpochMillis = current.createdAtEpochMillis,
+                        updatedAtEpochMillis = System.currentTimeMillis().coerceAtLeast(current.updatedAtEpochMillis),
+                        lastSuccessfulAtEpochMillis = current.lastSuccessfulAtEpochMillis,
+                    )
+                    events += CatalogEvent(
+                        kind = "configuration-update",
+                        configuration = revised,
+                        expectedRevision = current.revision,
+                        expectedDigest = current.payloadDigest,
+                    )
+                } else {
+                    require(current.displayName == desired.displayName) {
+                        "package configuration metadata changed without a resource revision"
+                    }
+                }
+            }
+        }
+        artifactResources.forEach { desired ->
+            val current = artifacts[desired.artifactId]
+            if (current == null) {
+                events += CatalogEvent(kind = "artifact-create", artifact = desired)
+            } else {
+                require(
+                    !current.deleted && current.originKind == "package" && desired.originKind == "package" &&
+                        current.kind == desired.kind && current.originResource == desired.originResource,
+                ) { "package artifact resource changed its logical identity" }
+                if (current.payloadDigest != desired.payloadDigest) {
+                    events += CatalogEvent(
+                        kind = "artifact-update",
+                        artifact = desired,
+                        expectedDigest = current.payloadDigest,
+                    )
+                } else {
+                    require(current.displayName == desired.displayName && current.mediaType == desired.mediaType) {
+                        "package artifact metadata changed without a resource revision"
+                    }
+                }
+            }
+        }
+        if (events.isNotEmpty()) publish(events)
+    }
 
     @Synchronized
     fun deleteConfiguration(recordId: String, expectedDigest: String): Boolean {
@@ -318,6 +384,20 @@ internal class PluginDataCatalog(
                     val value = requireNotNull(event.artifact)
                     require(value.artifactId !in artifactState) { "artifact record already exists" }
                     require(!value.deleted) { "new artifact record is already deleted" }
+                    validateArtifact(value)
+                    artifactState[value.artifactId] = value
+                }
+                "artifact-update" -> {
+                    val value = requireNotNull(event.artifact)
+                    val current = requireNotNull(artifactState[value.artifactId]) { "artifact record is missing" }
+                    require(!current.deleted && current.payloadDigest == event.expectedDigest) {
+                        "artifact revision CAS failed"
+                    }
+                    require(
+                        current.kind == value.kind && current.originKind == "package" &&
+                            value.originKind == "package" && current.originResource == value.originResource &&
+                            !value.deleted,
+                    ) { "package artifact update cannot change logical identity" }
                     validateArtifact(value)
                     artifactState[value.artifactId] = value
                 }

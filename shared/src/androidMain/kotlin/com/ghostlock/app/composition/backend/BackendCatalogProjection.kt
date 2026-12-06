@@ -11,7 +11,6 @@ import com.ghostlock.plugin.core.PluginAbortPolicy
 import com.ghostlock.plugin.core.PluginCatalogSnapshot
 import com.ghostlock.plugin.core.PluginComponentIdentity
 import com.ghostlock.plugin.core.PluginComponentKind
-import com.ghostlock.plugin.core.PluginContentSha256
 import com.ghostlock.plugin.core.PluginExecutionDomain
 import com.ghostlock.plugin.core.PluginPackageIdentity
 import com.ghostlock.plugin.core.PluginRunCapability
@@ -23,7 +22,7 @@ data class PluginObjectRef(
     val packageIdentity: PluginPackageIdentity,
     val variant: String,
     val versionCode: Long,
-    val pluginContentSha256: PluginContentSha256,
+    val minAndroidSdk: Int,
 )
 
 /** Host descriptor and exact package object projected from one authenticated catalog record. */
@@ -86,7 +85,7 @@ object BackendCatalogProjection {
                                 packageIdentity = packageIdentity,
                                 variant = manifest.variant,
                                 versionCode = manifest.versionCode,
-                                pluginContentSha256 = record.pluginContentSha256,
+                                minAndroidSdk = manifest.minAndroidSdk,
                             ),
                             availability = compatibility(
                                 manifest = manifest,

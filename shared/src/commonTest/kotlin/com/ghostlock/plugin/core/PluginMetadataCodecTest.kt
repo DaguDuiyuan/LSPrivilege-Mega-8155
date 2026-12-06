@@ -5,11 +5,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotEquals
 
 class PluginMetadataCodecTest {
     @Test
-    fun sourceWhitespaceAndFieldOrderDoNotChangeSemanticRoot() {
+    fun sourceWhitespaceAndFieldOrderDecodeToTheSameManifest() {
         val manifest = testManifest()
         val canonical = PluginMetadataCodec.encodeManifest(manifest)
         val fields = Json.parseToJsonElement(canonical).jsonObject.entries.reversed()
@@ -20,10 +19,6 @@ class PluginMetadataCodecTest {
         val decodedCanonical = PluginMetadataCodec.decodeManifest(canonical)
         val decodedReordered = PluginMetadataCodec.decodeManifest(reordered)
         assertEquals(decodedCanonical, decodedReordered)
-        assertEquals(
-            PluginMetadataCodec.pluginContentSha256(decodedCanonical),
-            PluginMetadataCodec.pluginContentSha256(decodedReordered),
-        )
     }
 
     @Test
@@ -49,20 +44,12 @@ class PluginMetadataCodecTest {
             decoded.nativeLibraries.first { it.logicalLoadName == "ghostlock_diagnose" }.neededLibraries,
         )
 
-        val changedMetadata = decoded.copy(versionName = "Diagnose 2")
         val changedFile = decoded.copy(
             files = decoded.files.map {
                 if (it.path == "code/classes.dex") it.copy(sha256 = "9".repeat(64)) else it
             },
         )
-        assertNotEquals(
-            PluginMetadataCodec.pluginContentSha256(decoded),
-            PluginMetadataCodec.pluginContentSha256(changedMetadata),
-        )
-        assertNotEquals(
-            PluginMetadataCodec.pluginContentSha256(decoded),
-            PluginMetadataCodec.pluginContentSha256(changedFile),
-        )
+        assertEquals("9".repeat(64), changedFile.files.single { it.path == "code/classes.dex" }.sha256)
     }
 
     @Test
@@ -97,8 +84,7 @@ class PluginMetadataCodecTest {
     }
 
     @Test
-    fun builtinIndexCarriesOnlySemanticObjectIdentity() {
-        val root = PluginMetadataCodec.pluginContentSha256(testManifest())
+    fun builtinIndexUsesThePackageVersionAndTargetCoordinate() {
         val index = BuiltinPluginIndex(
             schemaMajor = 1,
             schemaMinor = 0,
@@ -108,8 +94,7 @@ class PluginMetadataCodecTest {
                     packageId = "com.ghostlock.diagnose",
                     versionCode = 1,
                     variant = "android-arm64-v8a",
-                    assetPath = "ghostlock-plugins/objects/$root.glplugin.zip",
-                    pluginContentSha256 = root,
+                    assetPath = "ghostlock-plugins/packages/com.ghostlock.firstparty/com.ghostlock.diagnose/android-arm64-v8a/1.glplugin.zip",
                 ),
             ),
             defaultBackendKey = "DIAGNOSE",

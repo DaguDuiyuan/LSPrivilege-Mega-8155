@@ -6,76 +6,106 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 class InstalledDirectoryRetention(pluginRoot: Path) {
     private val pluginRoot = pluginRoot.toAbsolutePath().normalize()
     private val markerRoot = this.pluginRoot.parent.resolve("pending-deletions")
-    private val retainCounts = HashMap<Path, Int>()
-    private val pendingDeletion = HashSet<Path>()
+    private val state = states.computeIfAbsent(this.pluginRoot) { RetentionState() }
+    private val retainCounts get() = state.retainCounts
+    private val pendingDeletion get() = state.pendingDeletion
 
-    @Synchronized
-    fun retain(directories: Collection<Path>): RetainedInstalledDirectories {
-        val exact = directories.map { it.toAbsolutePath().normalize() }.distinct()
-        exact.forEach { path -> retainCounts[path] = retainCounts.getOrDefault(path, 0) + 1 }
-        return RetainedInstalledDirectories(this, exact)
-    }
+    fun retain(directories: Collection<Path>): RetainedInstalledDirectories =
+        PluginStoreTransactionLock.withLock(pluginRoot.parent) {
+            synchronized(this) {
+                val exact = directories.map { it.toAbsolutePath().normalize() }.distinct()
+                exact.forEach { path -> retainCounts[path] = retainCounts.getOrDefault(path, 0) + 1 }
+                RetainedInstalledDirectories(this, exact)
+            }
+        }
 
-    @Synchronized
-    fun requestDeletion(directory: Path, identity: PluginPackageIdentity): Boolean {
-        val exact = directory.toAbsolutePath().normalize()
-        require(exact.parent?.parent == pluginRoot && exact.parent.fileName.toString() == identity.pluginId) {
-            "deletion target does not match plugin identity"
+    fun requestDeletion(directory: Path, identity: PluginPackageIdentity): Boolean =
+        PluginStoreTransactionLock.withLock(pluginRoot.parent) {
+            synchronized(this) {
+                val exact = directory.toAbsolutePath().normalize()
+                require(exact.parent?.parent == pluginRoot && exact.parent.fileName.toString() == identity.pluginId) {
+                    "deletion target does not match plugin identity"
+                }
+                require(exact.fileName.toString() == identity.directoryName) {
+                    "deletion target does not match version-target identity"
+                }
+                persistMarker(exact, identity)
+                if (retainCounts.getOrDefault(exact, 0) > 0) {
+                    pendingDeletion.add(exact)
+                    false
+                } else {
+                    cleanupMarker(markerPath(exact))
+                    true
+                }
+            }
         }
-        require(exact.fileName.toString() == identity.directoryName) {
-            "deletion target does not match version-target identity"
-        }
-        persistMarker(exact, identity)
-        if (retainCounts.getOrDefault(exact, 0) > 0) {
-            pendingDeletion.add(exact)
-            return false
-        }
-        cleanupMarker(markerPath(exact))
-        return true
-    }
 
-    @Synchronized
-    fun recoverPendingDeletions(): List<String> {
-        if (Files.notExists(markerRoot, LinkOption.NOFOLLOW_LINKS)) return emptyList()
-        if (!Files.isDirectory(markerRoot, LinkOption.NOFOLLOW_LINKS)) {
-            return listOf("pending deletion state is not a directory")
+    internal fun isRetained(directory: Path): Boolean =
+        PluginStoreTransactionLock.withLock(pluginRoot.parent) {
+            synchronized(this) {
+                retainCounts.getOrDefault(directory.toAbsolutePath().normalize(), 0) > 0
+            }
         }
-        val failures = ArrayList<String>()
-        Files.list(markerRoot).use { markers ->
-            markers.filter { it.fileName.toString().endsWith(".pending") }.sorted().forEach { marker ->
-                try {
-                    val target = markerTarget(marker)
-                    if (retainCounts.getOrDefault(target, 0) == 0) {
-                        cleanupMarker(marker)
-                    } else {
-                        pendingDeletion.add(target)
+
+    fun recoverPendingDeletions(): List<String> =
+        PluginStoreTransactionLock.withLock(pluginRoot.parent) {
+            synchronized(this) {
+                if (Files.notExists(markerRoot, LinkOption.NOFOLLOW_LINKS)) return@synchronized emptyList()
+                if (!Files.isDirectory(markerRoot, LinkOption.NOFOLLOW_LINKS)) {
+                    return@synchronized listOf("pending deletion state is not a directory")
+                }
+                val failures = ArrayList<String>()
+                Files.list(markerRoot).use { markers ->
+                    markers.filter { it.fileName.toString().endsWith(".pending") }.sorted().forEach { marker ->
+                        try {
+                            val target = markerTarget(marker)
+                            if (retainCounts.getOrDefault(target, 0) == 0) {
+                                cleanupMarker(marker)
+                            } else {
+                                pendingDeletion.add(target)
+                            }
+                        } catch (error: Exception) {
+                            failures += "${marker.fileName}: ${error.message ?: error::class.java.simpleName}"
+                        }
                     }
-                } catch (error: Exception) {
-                    failures += "${marker.fileName}: ${error.message ?: error::class.java.simpleName}"
+                }
+                failures
+            }
+        }
+
+    internal fun release(directories: List<Path>) {
+        PluginStoreTransactionLock.withLock(pluginRoot.parent) {
+            synchronized(this) {
+                directories.forEach { path ->
+                    val remaining = requireNotNull(retainCounts[path]) - 1
+                    if (remaining == 0) {
+                        retainCounts.remove(path)
+                        if (path in pendingDeletion) {
+                            val marker = markerPath(path)
+                            if (Files.exists(marker, LinkOption.NOFOLLOW_LINKS)) cleanupMarker(marker)
+                            pendingDeletion.remove(path)
+                        }
+                    } else {
+                        retainCounts[path] = remaining
+                    }
                 }
             }
         }
-        return failures
     }
 
-    @Synchronized
-    internal fun release(directories: List<Path>) {
-        directories.forEach { path ->
-            val remaining = requireNotNull(retainCounts[path]) - 1
-            if (remaining == 0) {
-                retainCounts.remove(path)
-                if (path in pendingDeletion) {
-                    val marker = markerPath(path)
-                    if (Files.exists(marker, LinkOption.NOFOLLOW_LINKS)) cleanupMarker(marker)
-                    pendingDeletion.remove(path)
-                }
-            } else {
-                retainCounts[path] = remaining
-            }
+    internal fun <T> withExclusive(block: () -> T): T =
+        PluginStoreTransactionLock.withLock(pluginRoot.parent, block)
+
+    companion object {
+        private val states = ConcurrentHashMap<Path, RetentionState>()
+
+        internal fun resetForProcessRestartForTest(pluginRoot: Path) {
+            states.remove(pluginRoot.toAbsolutePath().normalize())
         }
     }
 
@@ -85,7 +115,7 @@ class InstalledDirectoryRetention(pluginRoot: Path) {
         }
         atomicWrite(
             markerPath(directory),
-            "${directory.parent.fileName}\n${directory.fileName}\n${identity.semanticContentRoot}\n".encodeToByteArray(),
+            "${directory.parent.fileName}\n${directory.fileName}\n".encodeToByteArray(),
         )
     }
 
@@ -101,7 +131,7 @@ class InstalledDirectoryRetention(pluginRoot: Path) {
             "pending deletion marker is not a regular file"
         }
         val lines = Files.readAllLines(marker)
-        require(lines.size == 3) { "invalid pending deletion marker" }
+        require(lines.size == 2) { "invalid pending deletion marker" }
         val target = pluginRoot.resolve(lines[0]).resolve(lines[1]).normalize()
         require(target.parent?.parent == pluginRoot) { "pending deletion target escapes plugin root" }
         require(marker == markerPath(target)) { "pending deletion marker identity mismatch" }
@@ -132,10 +162,13 @@ class InstalledDirectoryRetention(pluginRoot: Path) {
         val installedIdentity = PluginDirectoryReader.readIdentity(directory)
         require(installedIdentity.pluginId == markerLines[0]) { "pending deletion plugin id mismatch" }
         require(installedIdentity.directoryName == markerLines[1]) { "pending deletion target mismatch" }
-        require(installedIdentity.semanticContentRoot == markerLines[2]) {
-            "pending deletion exact content identity mismatch"
-        }
+        require(markerLines.size == 2) { "pending deletion marker has an unsupported shape" }
     }
+}
+
+private class RetentionState {
+    val retainCounts = HashMap<Path, Int>()
+    val pendingDeletion = HashSet<Path>()
 }
 
 class RetainedInstalledDirectories internal constructor(

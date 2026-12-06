@@ -25,7 +25,6 @@ import com.ghostlock.plugin.api.v1.PluginApi
 import com.ghostlock.plugin.api.v1.PluginException
 import com.ghostlock.plugin.api.v1.PluginFailureCode
 import com.ghostlock.plugin.core.PluginAbortPolicy
-import com.ghostlock.plugin.core.PluginContentSha256
 import com.ghostlock.plugin.core.PluginExecutionDomain
 import com.ghostlock.plugin.core.PluginManifestComponent
 import com.ghostlock.plugin.core.PluginRunCapability
@@ -75,14 +74,9 @@ internal class RunHostPluginLoader(
         processDomainMatches: (ExecutionDomain) -> Boolean,
     ): PluginLoadResult {
         val copied = try {
-            val expectedRoot = PluginContentSha256(model.pluginContentSha256)
-            val packageRoot = File(
-                workspace.pluginPackages,
-                "00-" + expectedRoot.value.take(PACKAGE_ROOT_PREFIX_HEX),
-            )
+            val packageRoot = File(workspace.pluginPackages, SELECTED_PACKAGE_DIRECTORY)
             createDirectory(packageRoot, OWNER_DIRECTORY_MODE)
             CopiedArchive(
-                expectedRoot = expectedRoot,
                 packageRoot = packageRoot,
                 archive = copyArchive(archiveDescriptor, File(packageRoot, ARCHIVE_FILE_NAME)),
             )
@@ -93,14 +87,13 @@ internal class RunHostPluginLoader(
         } finally {
             archiveDescriptor.closeQuietly()
         }
-        val expectedRoot = copied.expectedRoot
         val packageRoot = copied.packageRoot
         val archive = copied.archive
 
         val scratch = File(packageRoot, VERIFY_DIRECTORY)
         val verified = try {
             createDirectory(scratch, OWNER_DIRECTORY_MODE)
-            verifier.verify(archive, scratch, expectedRoot)
+            verifier.verify(archive, scratch)
         } catch (_: IllegalArgumentException) {
             return PluginLoadResult.Rejected(RunHostCode.ARTIFACT_INVALID)
         } catch (_: Throwable) {
@@ -441,7 +434,6 @@ internal class RunHostPluginLoader(
     )
 
     private data class CopiedArchive(
-        val expectedRoot: PluginContentSha256,
         val packageRoot: File,
         val archive: File,
     )
@@ -451,7 +443,7 @@ internal class RunHostPluginLoader(
     private companion object {
         const val ARCHIVE_FILE_NAME = "archive.glplugin.zip"
         const val VERIFY_DIRECTORY = "verify"
-        const val PACKAGE_ROOT_PREFIX_HEX = 16
+        const val SELECTED_PACKAGE_DIRECTORY = "selected"
         const val STREAM_BUFFER_BYTES = 16 * 1024
         const val READ_ONLY_FILE_MODE = 0b100000000
         const val SEARCH_ONLY_DIRECTORY_MODE = 0b101000000

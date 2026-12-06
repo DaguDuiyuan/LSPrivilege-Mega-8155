@@ -24,7 +24,7 @@ import org.junit.Test
 
 class BackendCatalogProjectionTest {
     @Test
-    fun catalogProjectsDescriptorAndExactObjectFromTheSameRecord() {
+    fun catalogProjectsDescriptorAndPackageCoordinateFromTheSameRecord() {
         val record = record(manifest())
         val view = project(snapshot(record))
         val resolved = requireNotNull(view.resolve("DIAGNOSE"))
@@ -32,8 +32,10 @@ class BackendCatalogProjectionTest {
         assertEquals(7, view.revision)
         assertEquals("DIAGNOSE", resolved.descriptor.key)
         assertEquals(RunCapability.DIAGNOSTIC_ONLY, resolved.descriptor.runCapability)
-        assertEquals(record.pluginContentSha256, resolved.objectRef.pluginContentSha256)
         assertEquals(record.manifest.packageIdentity, resolved.objectRef.packageIdentity)
+        assertEquals(record.manifest.versionCode, resolved.objectRef.versionCode)
+        assertEquals(record.manifest.variant, resolved.objectRef.variant)
+        assertEquals(record.manifest.minAndroidSdk, resolved.objectRef.minAndroidSdk)
         assertNull(view.resolve("DEBUG"))
     }
 
@@ -56,9 +58,7 @@ class BackendCatalogProjectionTest {
                 variant = "android-arm64-v8a-alt",
                 components = first.manifest.components.map { it.copy(backendKey = "DIAGNOSE_ALT") },
             ).normalized(),
-        ).let { changed ->
-            changed.copy(pluginContentSha256 = PluginMetadataCodec.pluginContentSha256(changed.manifest))
-        }
+        )
         assertThrows(IllegalArgumentException::class.java) {
             project(snapshot(first, duplicate))
         }
@@ -81,7 +81,7 @@ class BackendCatalogProjectionTest {
 
         assertTrue(resolved.availability is BackendAvailability.NotReady)
         assertEquals("android-sdk-incompatible", resolved.availability.reasons.single().code)
-        assertEquals(incompatible.pluginContentSha256, resolved.objectRef.pluginContentSha256)
+        assertEquals(incompatible.manifest.minAndroidSdk, resolved.objectRef.minAndroidSdk)
     }
 
     private fun project(
@@ -105,7 +105,6 @@ class BackendCatalogProjectionTest {
         val normalized = manifest.normalized()
         return PluginCatalogRecord(
             manifest = normalized,
-            pluginContentSha256 = PluginMetadataCodec.pluginContentSha256(normalized),
             provenance = PluginCatalogProvenance(
                 kind = PluginCatalogProvenanceKind.BUILTIN_SEED,
                 apkVersionCode = 100,

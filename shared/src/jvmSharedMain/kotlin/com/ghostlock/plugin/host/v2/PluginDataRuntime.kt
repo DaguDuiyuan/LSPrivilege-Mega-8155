@@ -249,19 +249,10 @@ class PluginDataRuntime private constructor(
                 val artifacts = moduleContributions
                     .filter { it.model.point == ARTIFACT_RESOURCE_POINT }
                     .map(::projectArtifactResource)
-                val configurationSnapshot = catalog.configurationSnapshot()
-                val artifactSnapshot = catalog.artifactSnapshot()
-                val newConfigurations = configurations.filter { (stored, _) -> stored.recordId !in configurationSnapshot }
-                val newArtifacts = artifacts.filter { (stored, _) -> stored.artifactId !in artifactSnapshot }
-                configurations.filter { (stored, _) -> stored.recordId in configurationSnapshot }.forEach { (stored, _) ->
-                    require(configurationSnapshot.getValue(stored.recordId) == stored) { "package metadata changed" }
-                }
-                artifacts.filter { (stored, _) -> stored.artifactId in artifactSnapshot }.forEach { (stored, _) ->
-                    require(artifactSnapshot.getValue(stored.artifactId) == stored) { "package metadata changed" }
-                }
-                if (newConfigurations.isNotEmpty() || newArtifacts.isNotEmpty()) {
-                    catalog.createPackageRecords(newConfigurations.map { it.first }, newArtifacts.map { it.first })
-                }
+                catalog.reconcilePackageRecords(
+                    configurations.map { it.first },
+                    artifacts.map { it.first },
+                )
                 configurations.forEach { (stored, path) -> packageConfigurations[stored.recordId] = path }
                 artifacts.forEach { (stored, path) -> packageArtifacts[stored.artifactId] = path }
             } catch (error: Throwable) {
@@ -279,7 +270,7 @@ class PluginDataRuntime private constructor(
         val path = packageResourcePath(contribution, resource)
         val bytes = Files.readAllBytes(path)
         val digest = dataSha256(bytes)
-        val ref = ConfigurationRef<Any>(ConfigurationRecordId(packageRecordId(contribution, digest)), typeId, digest, 1)
+        val ref = ConfigurationRef<Any>(ConfigurationRecordId(packageRecordId(contribution)), typeId, digest, 1)
         val decoded = admitted.decode(FrozenConfigurationSnapshot(ref, bytes))
         require(decoded.javaClass === admitted.documentClass.java) {
             "package configuration decoder returned the wrong document class"
@@ -297,7 +288,7 @@ class PluginDataRuntime private constructor(
         val resource = contribution.owner.module.resources.single { it.id == properties.resourceId }
         val path = packageResourcePath(contribution, resource)
         val digest = dataSha256(Files.readAllBytes(path))
-        val id = packageRecordId(contribution, digest)
+        val id = packageRecordId(contribution)
         val resourceRef = PluginResourceRef(contribution.owner.plugin.toApiIdentity(), contribution.owner.module.id, resource.id)
         val stored = StoredArtifact(
             id, properties.kind, digest, properties.displayNameKey, properties.mediaType,
@@ -694,9 +685,7 @@ class PluginDataRuntime private constructor(
 
     private fun requireArtifact(ref: ArtifactRef): StoredArtifact {
         val stored = requireNotNull(catalog.artifact(ref.id)) { "artifact record is missing" }
-        require(!stored.deleted && stored.kind == ref.kind && stored.payloadDigest == ref.digest) {
-            "artifact reference does not match the catalog record"
-        }
+        stored.requireRunEligible(ref)
         val path = artifactPath(stored)
         require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && dataSha256(Files.readAllBytes(path)) == ref.digest) {
             "artifact payload is unavailable or corrupt"
@@ -838,8 +827,30 @@ private fun readAll(input: ArtifactReader): ByteArray {
 
 private fun ConfigurationTypeIdModel.toApi() = ConfigurationTypeId(ownerPluginId, localId)
 private fun LoadedPluginModule.dataRuntimeId() = RuntimeModuleId(plugin.identity.pluginId, module.id)
-private fun packageRecordId(contribution: CoreRuntimeContribution, digest: String) =
-    "pkg-${dataSha256("${contribution.owner.plugin.identity.semanticContentRoot}:${contribution.owner.module.id}:${contribution.model.id}:$digest".encodeToByteArray()).take(32)}"
+private fun packageRecordId(contribution: CoreRuntimeContribution) =
+    packageResourceRecordId(
+        contribution.owner.plugin.toApiIdentity(),
+        contribution.owner.module.id,
+        contribution.model.id,
+    )
+
+internal fun packageResourceRecordId(
+    plugin: PluginIdentity,
+    moduleId: String,
+    contributionId: String,
+): String {
+    val coordinate = listOf(
+        plugin.id,
+        plugin.versionCode.toString(),
+        plugin.target.platform.name,
+        plugin.target.architecture.name,
+        plugin.target.minimumPlatformVersion?.toString() ?: "-",
+        moduleId,
+        contributionId,
+    ).joinToString(":")
+    return "pkg-${dataSha256(coordinate.encodeToByteArray()).take(32)}"
+}
+
 private fun userRecordId(digest: String) = "usr-${digest.take(16)}-${UUID.randomUUID().toString().replace("-", "").take(12)}"
 private fun StoredConfiguration.typeId() = ConfigurationTypeId(ownerPluginId, typeLocalId)
 private fun <T : Any> StoredConfiguration.configurationRef() =
@@ -863,12 +874,11 @@ private fun StoredArtifact.artifactRef() = ArtifactRef(artifactId, kind, payload
 private fun PluginResourceRef.stored() = StoredResourceRef(plugin.stored(), moduleId, resourceId)
 private fun ExactExtensionRef.stored() = StoredExactRef(plugin.stored(), moduleId, extensionPointId, extensionId)
 private fun PluginIdentity.stored() = StoredPluginIdentity(
-    id, versionCode, target.platform.name, target.architecture.name, target.minimumPlatformVersion, semanticContentRoot,
+    id, versionCode, target.platform.name, target.architecture.name, target.minimumPlatformVersion,
 )
 private fun StoredPluginIdentity.toApi() = PluginIdentity(
     id, versionCode,
     PluginRuntimeTarget(PluginPlatform.valueOf(platform), PluginArchitecture.valueOf(architecture), minimumPlatformVersion),
-    semanticContentRoot,
 )
 private fun StoredExactRef.toApi() = ExactExtensionRef(plugin.toApi(), moduleId, extensionPointId, extensionId)
 private fun StoredResourceRef.toApi() = PluginResourceRef(plugin.toApi(), moduleId, resourceId)

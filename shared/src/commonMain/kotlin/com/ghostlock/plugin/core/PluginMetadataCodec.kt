@@ -5,8 +5,6 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 object PluginMetadataCodec {
-    private const val CONTENT_DOMAIN = "GhostLockPluginContent/1"
-
     private val json = Json {
         ignoreUnknownKeys = false
         isLenient = false
@@ -21,16 +19,6 @@ object PluginMetadataCodec {
 
     fun encodeManifest(manifest: PluginPackageManifest): String =
         json.encodeToString(manifest.normalized())
-
-    fun pluginContentSha256(manifest: PluginPackageManifest): PluginContentSha256 {
-        val normalizedBytes = encodeManifest(manifest).encodeToByteArray()
-        val domainBytes = CONTENT_DOMAIN.encodeToByteArray()
-        val input = ByteArray(domainBytes.size + 1 + normalizedBytes.size)
-        domainBytes.copyInto(input)
-        input[domainBytes.size] = 0
-        normalizedBytes.copyInto(input, domainBytes.size + 1)
-        return PluginContentSha256(Sha256.digest(input).toLowerHex())
-    }
 
     fun decodeBuiltinIndex(source: String): BuiltinPluginIndex =
         decodeStrict(BuiltinPluginIndex.serializer(), source).normalized()

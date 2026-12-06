@@ -21,7 +21,6 @@ import com.ghostlock.app.domain.backend.ExecutionDomain
 import com.ghostlock.app.domain.run.RunCapability
 import com.ghostlock.app.ui.UiMode
 import com.ghostlock.app.ui.theme.ColorMode
-import com.ghostlock.plugin.core.PluginContentSha256
 import com.ghostlock.plugin.core.PluginPackageIdentity
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -110,7 +109,7 @@ class BackendUiTest {
                         ),
                         variant = "android-arm64-v8a",
                         versionCode = 1,
-                        pluginContentSha256 = PluginContentSha256("0".repeat(64)),
+                        minAndroidSdk = 31,
                     ),
                 ),
             ),

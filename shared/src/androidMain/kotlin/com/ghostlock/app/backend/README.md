@@ -37,7 +37,7 @@ app/src/main/kotlin/com/ghostlock/app/
 
 ## 3. Package 与执行链
 
-`.glplugin.zip`是普通ZIP/ZIP64。manifest的`files[]`用SHA-256覆盖除manifest本身外的每个regular file，normalized typed manifest产生semantic content root；ZIP entry顺序、timestamp或压缩变化不改变逻辑身份。CRC只检查容器意外损坏。三份JNA许可证是普通`files[]` entry，不存在JNA inventory、AAR/POM hash或许可证专项identity。
+`.glplugin.zip`是普通ZIP/ZIP64。manifest的`files[]`用SHA-256覆盖除manifest本身外的每个regular file，Host在安装和workspace materialization时逐文件校验；这些摘要不构成Plugin identity。选择和存储使用publisher/package/version/variant坐标，运行持有已打开的具体归档。CRC只检查容器意外损坏。三份JNA许可证是普通`files[]` entry，不存在JNA inventory、AAR/POM hash或许可证专项identity。
 
 一次运行按以下owner链执行：
 
@@ -45,7 +45,7 @@ app/src/main/kotlin/com/ghostlock/app/
 2. `AndroidRunInputFreezer`打开catalog object的read-only archive master PFD；dispatch lease拥有request duplicate。
 3. Binder endpoint在每个prepare出口关闭decode PFD。wire codec验证archive是read-only ordinary file，再产生validated duplicates。
 4. preparation adapter把ordinary PFD一次性转移给staging，把archive PFD一次性转移给loader；workspace只在descriptor acquisition成功后创建。
-5. loader复制archive后立即关闭PFD，重验ZIP、manifest、全部file hash、content root、DEX/ELF、API/SDK/ABI/domain/capability，再以filtered parent和`DelegateLastClassLoader`加载entry。
+5. loader复制archive后立即关闭PFD，重验ZIP、manifest、每个声明文件的SHA-256、DEX/ELF、API/SDK/ABI/domain/capability，再以filtered parent和`DelegateLastClassLoader`加载entry。
 6. `PluginRunResourceOwner`在首次class lookup前标记process taint，登记唯一`DiagnosticBackendRun`并管理TCCL与idempotent close。`PluginBackendFlow`把shared API结果转换为Host facts。
 7. controller先终结execution lease，再按retention判据清理workspace；client完成log drain、`requestClose`、`destroy`与unbind后，必须观察business binder death才能接受terminal/rejection。
 

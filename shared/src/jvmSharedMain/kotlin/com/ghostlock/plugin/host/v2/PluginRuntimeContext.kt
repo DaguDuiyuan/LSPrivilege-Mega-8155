@@ -100,5 +100,4 @@ internal fun InstalledPluginPackage.toApiIdentity(): PluginIdentity = PluginIden
         architecture = PluginArchitecture.valueOf(identity.target.architecture.name),
         minimumPlatformVersion = identity.target.minimumPlatformVersion,
     ),
-    semanticContentRoot = identity.semanticContentRoot,
 )

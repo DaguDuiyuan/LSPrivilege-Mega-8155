@@ -2,11 +2,17 @@ package com.ghostlock.plugin.host.v2
 
 import com.ghostlock.plugin.testkit.v2.PluginPackageFixtures
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import java.util.UUID
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -230,6 +236,7 @@ class PluginStateAndRecoveryTest {
         )
         assertTrue(!firstRetention.requestDeletion(installed.directory, installed.identity))
 
+        InstalledDirectoryRetention.resetForProcessRestartForTest(root.resolve("plugins"))
         val restarted = InstalledDirectoryRetention(root.resolve("plugins"))
         assertTrue(restarted.recoverPendingDeletions().isEmpty())
         assertTrue(Files.notExists(installed.directory))
@@ -255,6 +262,7 @@ class PluginStateAndRecoveryTest {
         assertTrue(Files.list(markerRoot).use { paths -> paths.anyMatch { it.fileName.toString().endsWith(".pending") } })
 
         Files.setPosixFilePermissions(markerRoot, PosixFilePermissions.fromString("rwx------"))
+        InstalledDirectoryRetention.resetForProcessRestartForTest(root.resolve("plugins"))
         val restarted = InstalledDirectoryRetention(root.resolve("plugins"))
         assertTrue(restarted.recoverPendingDeletions().isEmpty())
         assertTrue(Files.notExists(installed.directory))
@@ -275,6 +283,7 @@ class PluginStateAndRecoveryTest {
         Files.move(installed.directory, tombstone)
         Files.writeString(tombstone.resolve("manifest.json"), "damaged")
 
+        InstalledDirectoryRetention.resetForProcessRestartForTest(root.resolve("plugins"))
         val failures = InstalledDirectoryRetention(root.resolve("plugins")).recoverPendingDeletions()
         assertEquals(1, failures.size)
         assertTrue(Files.isDirectory(tombstone))
@@ -296,10 +305,129 @@ class PluginStateAndRecoveryTest {
         val tombstone = marker.resolveSibling(marker.fileName.toString().removeSuffix(".pending") + ".payload")
         Files.move(installed.directory, tombstone)
 
+        InstalledDirectoryRetention.resetForProcessRestartForTest(root.resolve("plugins"))
         assertTrue(InstalledDirectoryRetention(root.resolve("plugins")).recoverPendingDeletions().isEmpty())
         assertTrue(Files.notExists(tombstone))
         assertTrue(Files.notExists(marker))
         retained.close()
+    }
+
+    @Test
+    fun `install and inventory build serialize across replacement backup`() {
+        val root = createTempDirectory("plugin-host-replacement-race")
+        val archiveA = dataPluginArchive(root.resolve("a.glplugin.zip"), "dev.fixture.race")
+        val archiveB = dataPluginArchive(
+            root.resolve("b.glplugin.zip"),
+            "dev.fixture.race",
+            mainMinimumPlatformVersion = 32,
+        )
+        val manager = PluginManager(root, ANDROID_ARM64_HOST)
+        val installedA = manager.installExternal(archiveA)
+        val oldSet = manager.buildPluginSet()
+        manager.markReady(oldSet.pluginSet)
+        val oldManifest = oldSet.pluginSet.plugins.single().installed.admitted.manifest
+        oldSet.pluginSet.close()
+
+        val backupMoved = CountDownLatch(1)
+        val allowPublish = CountDownLatch(1)
+        val installer = PluginPackageInstaller(
+            root,
+            ANDROID_ARM64_HOST,
+            InstalledDirectoryRetention(root.resolve("plugins")),
+        )
+        installer.beforeReplacementPublishForTest = {
+            backupMoved.countDown()
+            check(allowPublish.await(5, TimeUnit.SECONDS))
+        }
+        val install = FutureTask { installer.install(archiveB) }
+        Thread(install, "plugin-coordinate-install").start()
+        assertTrue(backupMoved.await(5, TimeUnit.SECONDS))
+
+        val buildStarted = CountDownLatch(1)
+        val build = FutureTask {
+            buildStarted.countDown()
+            manager.buildPluginSet()
+        }
+        Thread(build, "plugin-set-build").start()
+        assertTrue(buildStarted.await(5, TimeUnit.SECONDS))
+        assertFalse(build.isDone)
+        allowPublish.countDown()
+
+        val installedB = install.get(5, TimeUnit.SECONDS)
+        val newSet = build.get(5, TimeUnit.SECONDS)
+        assertEquals(installedA.identity, installedB.identity)
+        assertEquals(oldManifest, installedA.admitted.manifest)
+        assertNull(oldManifest.main.target?.minimumPlatformVersion)
+        assertEquals(
+            32,
+            newSet.pluginSet.plugins.single().installed.admitted.manifest.main.target?.minimumPlatformVersion,
+        )
+        assertEquals(installedB.admitted.manifest, newSet.pluginSet.plugins.single().installed.admitted.manifest)
+        assertTrue(Files.isRegularFile(installedB.directory.resolve("manifest.json")))
+        newSet.pluginSet.close()
+    }
+
+    @Test
+    fun `replacement failure restores A and next install recovers a crash backup`() {
+        val root = createTempDirectory("plugin-host-replacement-recovery")
+        val archiveA = dataPluginArchive(root.resolve("recovery-a.glplugin.zip"), "dev.fixture.recovery")
+        val archiveB = dataPluginArchive(
+            root.resolve("recovery-b.glplugin.zip"),
+            "dev.fixture.recovery",
+            mainMinimumPlatformVersion = 32,
+        )
+        val installer = PluginPackageInstaller(root, ANDROID_ARM64_HOST)
+        val installedA = installer.install(archiveA)
+        installer.beforeReplacementPublishForTest = { error("injected publish failure") }
+
+        assertFailsWith<IllegalStateException> { installer.install(archiveB) }
+        assertEquals(
+            installedA.admitted.manifest,
+            PluginDirectoryReader.read(installedA.directory).admitted.manifest,
+        )
+        assertTrue(Files.isRegularFile(installedA.directory.resolve("manifest.json")))
+
+        installer.beforeReplacementPublishForTest = null
+        val backup = installedA.directory.resolveSibling(
+            "${installedA.directory.fileName}.replace-${UUID.randomUUID()}",
+        )
+        Files.move(installedA.directory, backup, StandardCopyOption.ATOMIC_MOVE)
+        val installedB = installer.install(archiveB)
+
+        assertEquals(installedA.identity, installedB.identity)
+        assertEquals(32, installedB.admitted.manifest.main.target?.minimumPlatformVersion)
+        assertTrue(Files.notExists(backup))
+        assertTrue(Files.isRegularFile(installedB.directory.resolve("manifest.json")))
+    }
+
+    @Test
+    fun `restart consumes pending uninstall marker before same coordinate reinstall`() {
+        val root = createTempDirectory("plugin-host-marker-reinstall")
+        val archiveA = dataPluginArchive(root.resolve("marker-a.glplugin.zip"), "dev.fixture.marker")
+        val archiveB = dataPluginArchive(
+            root.resolve("marker-b.glplugin.zip"),
+            "dev.fixture.marker",
+            mainMinimumPlatformVersion = 32,
+        )
+        val firstManager = PluginManager(root, ANDROID_ARM64_HOST)
+        val installedA = firstManager.installExternal(archiveA)
+        val oldSet = firstManager.buildPluginSet()
+        firstManager.markReady(oldSet.pluginSet)
+        assertFalse(firstManager.requestUninstall(installedA.identity))
+        val markerRoot = root.resolve("pending-deletions")
+        assertTrue(Files.list(markerRoot).use { paths -> paths.anyMatch { it.fileName.toString().endsWith(".pending") } })
+
+        InstalledDirectoryRetention.resetForProcessRestartForTest(root.resolve("plugins"))
+        val restartedManager = PluginManager(root, ANDROID_ARM64_HOST)
+        val installedB = restartedManager.installExternal(archiveB)
+        val result = restartedManager.buildPluginSet()
+
+        assertEquals(installedA.identity, installedB.identity)
+        assertEquals(installedB.admitted.manifest, result.pluginSet.plugins.single().installed.admitted.manifest)
+        assertTrue(Files.list(markerRoot).use { paths -> paths.noneMatch { it.fileName.toString().endsWith(".pending") } })
+        assertEquals(32, result.pluginSet.plugins.single().installed.admitted.manifest.main.target?.minimumPlatformVersion)
+        result.pluginSet.close()
+        oldSet.pluginSet.close()
     }
 
     @Test

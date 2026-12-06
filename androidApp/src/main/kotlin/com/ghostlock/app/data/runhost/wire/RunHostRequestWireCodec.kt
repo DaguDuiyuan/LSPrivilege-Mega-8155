@@ -55,7 +55,6 @@ internal fun FrozenRunInput.toWireRequest(
             request.generation = generation
             request.backendKey = backendKey
             request.pluginArchiveFd = openedPlugin
-            request.pluginContentSha256 = pluginContentSha256
             request.profileArtifactId = profile.artifactId
             request.artifacts = openedArtifacts
             request.payloadItems = payload.enabledItems().map { item ->
@@ -125,7 +124,6 @@ internal fun RunHostRequest.toModel(): RunHostRequestModel = RunHostRequestModel
     runId = runId,
     generation = generation,
     backendKey = backendKey,
-    pluginContentSha256 = pluginContentSha256,
     profileArtifactId = profileArtifactId,
     payloadItems = payloadItems.map(PayloadItemParcel::toModel),
     finishItems = finishItems.map(FinishItemParcel::toModel),

@@ -31,7 +31,6 @@ data class BuiltinPluginIndexRecord(
     val versionCode: Long,
     val variant: String,
     val assetPath: String,
-    val pluginContentSha256: PluginContentSha256,
 ) {
     val packageIdentity: PluginPackageIdentity
         get() = PluginPackageIdentity(publisherId, packageId)
@@ -42,8 +41,8 @@ data class BuiltinPluginIndexRecord(
         require(versionCode > 0) { "versionCode must be positive" }
         requirePluginIdentifier(variant, "variant")
         requireEntryPath(assetPath, "assetPath")
-        require(assetPath == "ghostlock-plugins/objects/$pluginContentSha256.glplugin.zip") {
-            "assetPath must identify its semantic content root"
+        require(assetPath == "ghostlock-plugins/packages/$publisherId/$packageId/$variant/$versionCode.glplugin.zip") {
+            "assetPath must identify its plugin version and target"
         }
         return this
     }

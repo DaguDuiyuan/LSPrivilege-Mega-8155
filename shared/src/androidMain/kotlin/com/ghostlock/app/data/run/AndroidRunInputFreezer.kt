@@ -88,7 +88,6 @@ class AndroidRunInputFreezer constructor(
                 runId = identity.first,
                 generation = identity.second,
                 backendKey = spec.key,
-                pluginContentSha256 = pluginObject.pluginContentSha256.value,
                 pluginSourceToken = pluginSourceToken,
                 profile = ProfileSnapshot(
                     artifactId = PROFILE_ARTIFACT_ID,

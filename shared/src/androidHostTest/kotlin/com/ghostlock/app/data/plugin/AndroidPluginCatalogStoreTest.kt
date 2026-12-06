@@ -50,7 +50,7 @@ class AndroidPluginCatalogStoreTest {
         val store = AndroidPluginCatalogStore(root)
 
         val installed = FileInputStream(fixture.archive).use { source ->
-            store.installObject(source, fixture.contentRoot)
+            store.installObject(source)
         }
         assertTrue(installed.file.isFile)
         assertEquals(
@@ -68,7 +68,7 @@ class AndroidPluginCatalogStoreTest {
             packageIdentity = fixture.manifest.packageIdentity,
             variant = fixture.manifest.variant,
             versionCode = fixture.manifest.versionCode,
-            pluginContentSha256 = fixture.contentRoot,
+            minAndroidSdk = fixture.manifest.minAndroidSdk,
         )
         source.open(ref).use { lease ->
             lease.duplicate().use { duplicate ->
@@ -82,7 +82,7 @@ class AndroidPluginCatalogStoreTest {
     }
 
     @Test
-    fun sameSemanticObjectWithDifferentZipPackingReusesExistingPhysicalBytes() {
+    fun sameCoordinateAndManifestWithDifferentZipPackingReusesExistingPhysicalBytes() {
         val root = temporaryFolder.newFolder("repack-catalog")
         val first = TestPluginArchiveFactory.create(
             temporaryFolder,
@@ -97,16 +97,85 @@ class AndroidPluginCatalogStoreTest {
             timestamp = 1_700_000_000_000L,
             reverseOrder = true,
         )
-        assertEquals(first.contentRoot, second.contentRoot)
         assertFalse(first.archive.readBytes().contentEquals(second.archive.readBytes()))
         val store = AndroidPluginCatalogStore(root)
-        val installed = FileInputStream(first.archive).use { store.installObject(it, first.contentRoot) }
+        val installed = FileInputStream(first.archive).use { store.installObject(it) }
         val retainedBytes = installed.file.readBytes()
 
-        val reused = FileInputStream(second.archive).use { store.installObject(it, second.contentRoot) }
+        val reused = FileInputStream(second.archive).use { store.installObject(it) }
 
         assertEquals(installed.file, reused.file)
         assertArrayEquals(retainedBytes, reused.file.readBytes())
+    }
+
+    @Test
+    fun changedFilesAtTheSameCoordinateReplaceTheCoordinatePathAfterIntegrityChecks() {
+        val root = temporaryFolder.newFolder("same-coordinate-update")
+        val first = TestPluginArchiveFactory.create(temporaryFolder, "coordinate-first.glplugin.zip")
+        val changed = TestPluginArchiveFactory.create(
+            temporaryFolder,
+            "coordinate-changed.glplugin.zip",
+            className = "com.ghostlock.plugin.diagnose.Changed",
+        )
+        val store = AndroidPluginCatalogStore(root)
+        val initial = FileInputStream(first.archive).use(store::installObject)
+        val firstSnapshot = PluginCatalogSnapshot.empty().activate(record(first, apkVersionCode = 1))
+        store.commit(firstSnapshot)
+        val source = PluginObjectSource(store)
+        val ref = PluginObjectRef(
+            packageIdentity = first.manifest.packageIdentity,
+            variant = first.manifest.variant,
+            versionCode = first.manifest.versionCode,
+            minAndroidSdk = first.manifest.minAndroidSdk,
+        )
+        val oldLease = source.open(ref)
+        val oldArchiveBytes = first.archive.readBytes()
+        val replacement = FileInputStream(changed.archive).use(store::installObject)
+
+        assertFalse(initial.file == replacement.file)
+        assertTrue(initial.file.isFile)
+        assertArrayEquals(oldArchiveBytes, readLease(oldLease))
+        assertEquals(first.manifest, store.readVerifiedSnapshot().activeRecords.single().manifest)
+
+        store.commit(PluginCatalogSnapshot.empty().activate(record(changed, apkVersionCode = 1)))
+        val newLease = source.open(ref)
+        assertArrayEquals(changed.archive.readBytes(), readLease(newLease))
+        assertArrayEquals(oldArchiveBytes, readLease(oldLease))
+        oldLease.close()
+        newLease.close()
+        store.deleteUnreferencedObjects(store.readVerifiedSnapshot())
+        assertFalse(initial.file.exists())
+        assertEquals(changed.manifest, replacement.verified.manifest)
+        assertEquals(changed.manifest.files, store.reopenVerifiedObject(changed.manifest).verified.manifest.files)
+    }
+
+    @Test
+    fun catalogCommitFailureKeepsOldGenerationReadableAndCollectsCandidate() {
+        val root = temporaryFolder.newFolder("catalog-commit-failure")
+        val first = TestPluginArchiveFactory.create(temporaryFolder, "commit-first.glplugin.zip")
+        val changed = TestPluginArchiveFactory.create(
+            temporaryFolder,
+            "commit-changed.glplugin.zip",
+            className = "com.ghostlock.plugin.diagnose.CommitChanged",
+        )
+        val store = AndroidPluginCatalogStore(root)
+        FileInputStream(first.archive).use(store::installObject)
+        val oldSnapshot = PluginCatalogSnapshot.empty().activate(record(first, apkVersionCode = 1))
+        store.commit(oldSnapshot)
+        var stagedFile: File? = null
+        store.beforeCatalogCommitForTest = { error("injected catalog commit failure") }
+
+        assertThrows(IllegalStateException::class.java) {
+            store.transaction {
+                stagedFile = FileInputStream(changed.archive).use(store::installObject).file
+                store.commit(PluginCatalogSnapshot.empty().activate(record(changed, apkVersionCode = 1)))
+            }
+        }
+
+        store.beforeCatalogCommitForTest = null
+        assertEquals(first.manifest, store.readVerifiedSnapshot().activeRecords.single().manifest)
+        assertArrayEquals(first.archive.readBytes(), store.reopenVerifiedObject(first.manifest).file.readBytes())
+        assertFalse(requireNotNull(stagedFile).exists())
     }
 
     @Test
@@ -114,7 +183,7 @@ class AndroidPluginCatalogStoreTest {
         val root = temporaryFolder.newFolder("orphan-catalog")
         val fixture = TestPluginArchiveFactory.create(temporaryFolder, "orphan.glplugin.zip")
         val store = AndroidPluginCatalogStore(root)
-        val installed = FileInputStream(fixture.archive).use { store.installObject(it, fixture.contentRoot) }
+        val installed = FileInputStream(fixture.archive).use { store.installObject(it) }
         assertTrue(installed.file.exists())
 
         store.deleteUnreferencedObjects(PluginCatalogSnapshot.empty())
@@ -128,7 +197,7 @@ class AndroidPluginCatalogStoreTest {
         val fixture = TestPluginArchiveFactory.create(temporaryFolder, "corrupt-source.glplugin.zip")
         val objectStore = AndroidPluginCatalogStore(objectRoot)
         val installed = FileInputStream(fixture.archive).use {
-            objectStore.installObject(it, fixture.contentRoot)
+            objectStore.installObject(it)
         }
         Files.setPosixFilePermissions(
             installed.file.toPath(),
@@ -139,7 +208,7 @@ class AndroidPluginCatalogStoreTest {
         installed.file.writeBytes(bytes)
         Files.setPosixFilePermissions(installed.file.toPath(), setOf(PosixFilePermission.OWNER_READ))
         assertThrows(Exception::class.java) {
-            objectStore.reopenVerifiedObject(fixture.contentRoot)
+            objectStore.reopenVerifiedObject(fixture.manifest)
         }
 
         val catalogRoot = temporaryFolder.newFolder("corrupt-catalog")
@@ -162,7 +231,6 @@ class AndroidPluginCatalogStoreTest {
     private fun record(fixture: TestPluginArchive, apkVersionCode: Long): PluginCatalogRecord =
         PluginCatalogRecord(
             manifest = fixture.manifest,
-            pluginContentSha256 = fixture.contentRoot,
             provenance = PluginCatalogProvenance(
                 kind = PluginCatalogProvenanceKind.BUILTIN_SEED,
                 apkVersionCode = apkVersionCode,
@@ -171,12 +239,16 @@ class AndroidPluginCatalogStoreTest {
             enabled = true,
             removable = false,
         )
+
+    private fun readLease(lease: PluginObjectArchiveLease): ByteArray =
+        lease.duplicate().use { duplicate ->
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(duplicate).use { it.readBytes() }
+        }
 }
 
 internal data class TestPluginArchive(
     val archive: File,
     val manifest: PluginPackageManifest,
-    val contentRoot: com.ghostlock.plugin.core.PluginContentSha256,
 )
 
 internal object TestPluginArchiveFactory {
@@ -240,7 +312,6 @@ internal object TestPluginArchiveFactory {
         return TestPluginArchive(
             archive = archive,
             manifest = manifest,
-            contentRoot = PluginMetadataCodec.pluginContentSha256(manifest),
         )
     }
 

@@ -13,7 +13,6 @@ import com.ghostlock.app.domain.payload.PayloadDefinition
 import com.ghostlock.app.domain.run.RunCapability
 import java.io.File
 import java.nio.file.Files
-import com.ghostlock.plugin.core.PluginContentSha256
 import com.ghostlock.plugin.core.PluginPackageIdentity
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
@@ -97,12 +96,11 @@ class AndroidRunInputFreezerTest {
         finish = CompletableDeferred(FinishDefinition()),
     )
 
-    /** Opens one disposable regular object with the exact cutoff content root. */
+    /** Opens one disposable regular object for the frozen cutoff. */
     private fun freezer(context: android.content.Context): AndroidRunInputFreezer =
         AndroidRunInputFreezer(context, RootManagerArtifactResolver(context)) { ref ->
             val file = Files.writeString(Files.createTempFile("freezer-plugin", ".zip"), "plugin")
             InputFreezerTestPluginArchive(
-                ref.pluginContentSha256,
                 ParcelFileDescriptor.open(file.toFile(), ParcelFileDescriptor.MODE_READ_ONLY),
             )
         }
@@ -133,13 +131,12 @@ class AndroidRunInputFreezerTest {
             packageIdentity = PluginPackageIdentity("com.ghostlock.firstparty", "fixture"),
             variant = "android-arm64-v8a",
             versionCode = 1L,
-            pluginContentSha256 = PluginContentSha256("a".repeat(64)),
+            minAndroidSdk = 31,
         )
     }
 }
 
 private class InputFreezerTestPluginArchive(
-    override val pluginContentSha256: PluginContentSha256,
     private val master: ParcelFileDescriptor,
 ) : PluginObjectArchiveLease {
     override fun duplicate(): ParcelFileDescriptor =

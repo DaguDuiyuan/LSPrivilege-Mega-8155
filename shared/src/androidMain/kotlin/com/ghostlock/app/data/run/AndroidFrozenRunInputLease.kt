@@ -126,9 +126,6 @@ class AndroidFrozenRunInputLease constructor(
         require(input.pluginSourceToken == pluginSourceToken) {
             "frozen input and plugin source lease disagree"
         }
-        require(input.pluginContentSha256 == pluginObject.pluginContentSha256.value) {
-            "frozen input and plugin content root disagree"
-        }
     }
 
     /** Duplicates the exact package object fixed by the accepted catalog cutoff. */

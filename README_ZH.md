@@ -63,7 +63,7 @@ Payload 与 Finish 是两份独立的 version-3 document。公共 renderer 只�
 
 ## 插件
 
-当前插件封装是普通、方便用户检查的 `.glplugin.zip`。typed manifest 用 SHA-256 列出每个 regular payload file；normalized semantic content root 独立于 ZIP entry 顺序、timestamp 和压缩方式标识 package。ZIP CRC 只检查容器意外损坏，不承担安全身份。
+当前插件封装是普通、方便用户检查的 `.glplugin.zip`。typed manifest 用 SHA-256 列出每个 regular payload file；Host 在安装与 workspace materialization 时逐文件校验。插件选择使用publisher/package/version/variant坐标，当前运行持有已打开的具体归档。ZIP CRC 只检查容器意外损坏。
 
 APK 当前携带一份内置 Diagnose package 和 index。首次启动时，应用让它经过与运行期相同的 verified object store、catalog、PFD handoff 与 RunHost loader，不保留 same-APK backend registry 或静态执行旁路。内置与未来外部导入的区别只应出现在 admission/policy。外部导入与更新、provider package、多 package 依赖解析、Custom/raw-memory component 以及非 ARM64 variant 仍是后续工作，不能从当前 loader 推断已经支持。
 

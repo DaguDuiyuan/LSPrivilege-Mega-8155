@@ -36,7 +36,6 @@ internal data class PhysicalRunDescriptor(
 @Serializable internal data class PhysicalModuleDescriptor(
     val pluginId: String,
     val moduleId: String,
-    val semanticContentRoot: String,
 )
 @Serializable internal data class PhysicalFileDescriptor(
     val id: String,
@@ -106,13 +105,10 @@ internal fun physicalPreparationFromCarrier(
     require(manifestFiles.map { it.pluginId }.toSet().size == manifestFiles.size) { "duplicate plugin identity" }
     val manifestByPlugin = manifestFiles
         .associate { it.pluginId to PluginMetadataCodecV2.decodeManifest(Files.readString(sources.getValue(it.id))) }
-    val roots = descriptor.modules.groupBy { it.pluginId }.mapValues { (_, modules) ->
-        modules.map { it.semanticContentRoot }.distinct().single()
-    }
     val identities = manifestByPlugin.mapValues { (pluginId, manifest) ->
         require(manifest.plugin.id == pluginId) { "manifest plugin identity differs from descriptor" }
-        PluginPackageIdentity(pluginId, manifest.plugin.versionCode, manifest.target,
-            requireNotNull(roots[pluginId]) { "manifest has no included module" })
+        require(descriptor.modules.any { it.pluginId == pluginId }) { "manifest has no included module" }
+        PluginPackageIdentity(pluginId, manifest.plugin.versionCode, manifest.target)
     }
     val files = descriptor.files.map { file ->
         FrozenRunFile(file.id, identities.getValue(file.pluginId), file.relativePath,
@@ -148,7 +144,7 @@ private fun FrozenPhysicalRunPreparation.toDescriptor(): PhysicalRunDescriptor =
     kind = kind.name,
     executionDomain = executionDomain.name,
     locale = requireCanonicalFrozenLocale(locale),
-    modules = modules.map { PhysicalModuleDescriptor(it.plugin.pluginId, it.id.moduleId, it.plugin.semanticContentRoot) },
+    modules = modules.map { PhysicalModuleDescriptor(it.plugin.pluginId, it.id.moduleId) },
     files = files.map { PhysicalFileDescriptor(it.id, it.plugin.pluginId, it.relativePath, it.role.name, it.size, it.sha256) },
     configurations = configurations.mapIndexed { index, value ->
         PhysicalConfigurationDescriptor(

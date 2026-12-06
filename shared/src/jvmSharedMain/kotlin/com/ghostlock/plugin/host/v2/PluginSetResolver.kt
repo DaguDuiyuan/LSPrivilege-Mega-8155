@@ -59,6 +59,15 @@ class PluginSetResolver(
         selections: SelectionSnapshot,
         disabled: DisabledPluginsSnapshot,
         forceMinimalHostReason: String? = null,
+    ): PluginSetBuildResult = retention.withExclusive {
+        buildLocked(inventory, selections, disabled, forceMinimalHostReason)
+    }
+
+    private fun buildLocked(
+        inventory: InstalledInventory,
+        selections: SelectionSnapshot,
+        disabled: DisabledPluginsSnapshot,
+        forceMinimalHostReason: String?,
     ): PluginSetBuildResult {
         val disabledFailure = (disabled as? DisabledPluginsSnapshot.FailSafe)?.reason
         val minimalReason = listOfNotNull(forceMinimalHostReason, disabledFailure).takeIf { it.isNotEmpty() }?.joinToString("; ")

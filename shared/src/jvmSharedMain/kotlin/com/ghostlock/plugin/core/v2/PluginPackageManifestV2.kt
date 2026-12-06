@@ -15,18 +15,6 @@ data class PluginPackageManifestV2(
     val modules: List<ModuleModel> = listOf(main) + content
 }
 
-data class ExactPackageObjectModel(
-    val plugin: PluginInfoModel,
-    val target: TargetModel,
-    val semanticContentRoot: String,
-)
-
-data class ExactModuleObjectModel(
-    val exactPackage: ExactPackageObjectModel,
-    val moduleId: String,
-    val loading: ModuleLoadingModel,
-)
-
 data class ContractVersionModel(val major: Int, val minor: Int)
 
 data class PluginInfoModel(

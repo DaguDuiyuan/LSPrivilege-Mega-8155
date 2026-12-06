@@ -20,12 +20,10 @@ data class PluginIdentity(
     val id: String,
     val versionCode: Long,
     val target: PluginRuntimeTarget,
-    val semanticContentRoot: String,
 ) {
     init {
         ApiValidation.manifestId(id, "plugin id")
         require(versionCode >= 0) { "versionCode must not be negative" }
-        ApiValidation.sha256(semanticContentRoot)
     }
 }
 

@@ -157,7 +157,6 @@ class RequestSlotBinderGenerationTest {
                 PluginIdentity(
                     "fixture.sdk", 1,
                     PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31),
-                    "0".repeat(64),
                 ),
                 "main", "ghostlock.configurationSource", "interactive",
             )

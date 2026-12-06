@@ -13,8 +13,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 
 object PluginMetadataCodecV2 {
-    private const val CONTENT_DOMAIN = "GhostLockPluginContent/2"
-
     private val json = Json {
         ignoreUnknownKeys = false
         isLenient = false
@@ -65,19 +63,6 @@ object PluginMetadataCodecV2 {
     fun canonicalManifest(manifest: PluginPackageManifestV2): String =
         JcsCanonicalizer.canonicalize(manifest.source)
 
-    fun semanticContentRoot(manifest: PluginPackageManifestV2): String =
-        semanticRoot(canonicalManifest(manifest))
-
-    fun exactPackageObject(manifest: PluginPackageManifestV2): ExactPackageObjectModel =
-        ExactPackageObjectModel(manifest.plugin, manifest.target, semanticContentRoot(manifest))
-
-    fun exactModuleObjects(manifest: PluginPackageManifestV2): List<ExactModuleObjectModel> {
-        val exactPackage = exactPackageObject(manifest)
-        return manifest.modules.map { module ->
-            ExactModuleObjectModel(exactPackage, module.id, module.loading)
-        }
-    }
-
     fun requireIdentifier(value: String): String = requireId(value)
 
     internal fun parseJsonObject(source: String, label: String): JsonObject {
@@ -94,21 +79,8 @@ object PluginMetadataCodecV2 {
     internal fun canonicalizeJson(source: String): String =
         JcsCanonicalizer.canonicalize(parseJsonObject(source, "plugin v2"))
 
-    internal fun semanticRootOfJson(source: String): String =
-        semanticRoot(canonicalizeJson(source))
-
     private fun parseManifest(source: String): PluginPackageManifestV2 =
         ManifestParser.parse(parseJsonObject(source, "plugin v2 manifest"))
-
-    private fun semanticRoot(canonical: String): String {
-        val domain = CONTENT_DOMAIN.encodeToByteArray()
-        val bytes = canonical.encodeToByteArray()
-        return sha256(ByteArray(domain.size + 1 + bytes.size).also { combined ->
-            domain.copyInto(combined)
-            combined[domain.size] = 0
-            bytes.copyInto(combined, domain.size + 1)
-        }).toLowerHex()
-    }
 }
 
 private object ManifestParser {

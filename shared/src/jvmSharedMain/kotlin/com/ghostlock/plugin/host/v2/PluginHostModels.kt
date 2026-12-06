@@ -38,12 +38,10 @@ data class PluginPackageIdentity(
     val pluginId: String,
     val versionCode: Long,
     val target: TargetModel,
-    val semanticContentRoot: String,
 ) {
     init {
         PluginMetadataCodecV2.requireIdentifier(pluginId)
         require(versionCode > 0) { "versionCode must be positive" }
-        require(semanticContentRoot.matches(LOWER_SHA256)) { "invalid semantic content root" }
     }
 
     val directoryName: String
@@ -61,12 +59,10 @@ data class PluginPackageIdentity(
 
     companion object {
         fun from(plugin: AdmittedPluginPackageV2): PluginPackageIdentity {
-            val exact = PluginMetadataCodecV2.exactPackageObject(plugin.manifest)
             return PluginPackageIdentity(
-                pluginId = exact.plugin.id,
-                versionCode = exact.plugin.versionCode,
-                target = exact.target,
-                semanticContentRoot = exact.semanticContentRoot,
+                pluginId = plugin.manifest.plugin.id,
+                versionCode = plugin.manifest.plugin.versionCode,
+                target = plugin.manifest.target,
             )
         }
     }
@@ -116,5 +112,3 @@ sealed interface DisabledPluginsSnapshot {
     data class Available(val pluginIds: Set<String>) : DisabledPluginsSnapshot
     data class FailSafe(val reason: String) : DisabledPluginsSnapshot
 }
-
-private val LOWER_SHA256 = Regex("[0-9a-f]{64}")

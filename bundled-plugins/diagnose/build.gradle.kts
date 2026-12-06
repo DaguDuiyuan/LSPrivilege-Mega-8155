@@ -66,9 +66,6 @@ abstract class PackageGlPluginTask : DefaultTask() {
     @get:OutputFile
     abstract val archiveFile: RegularFileProperty
 
-    @get:OutputFile
-    abstract val contentRootFile: RegularFileProperty
-
     @get:Inject
     abstract val execOperations: ExecOperations
 
@@ -253,10 +250,6 @@ abstract class PackageGlPluginTask : DefaultTask() {
             "components" to components,
         )
         val manifestBytes = JsonOutput.toJson(manifest).toByteArray(Charsets.UTF_8)
-        val contentRoot = sha256(
-            "GhostLockPluginContent/1".toByteArray(Charsets.UTF_8) + byteArrayOf(0) + manifestBytes,
-        )
-
         val output = archiveFile.get().asFile
         output.parentFile.mkdirs()
         ZipOutputStream(output.outputStream()).use { zip ->
@@ -267,10 +260,6 @@ abstract class PackageGlPluginTask : DefaultTask() {
                 .forEach { file ->
                     putZipEntry(zip, file.relativeTo(payload).invariantSeparatorsPath, file)
                 }
-        }
-        contentRootFile.get().asFile.apply {
-            parentFile.mkdirs()
-            writeText("$contentRoot\n")
         }
     }
 
@@ -486,14 +475,9 @@ abstract class VerifyGlPluginZipTask : DefaultTask() {
     @get:InputFile
     abstract val archiveFile: RegularFileProperty
 
-    @get:InputFile
-    abstract val contentRootFile: RegularFileProperty
-
     @TaskAction
     fun verifyArchive() {
         val archive = archiveFile.get().asFile
-        val expectedRoot = contentRootFile.get().asFile.readText(Charsets.UTF_8).trim()
-        require(expectedRoot.matches(Regex("[0-9a-f]{64}"))) { "invalid producer content root" }
         ZipFile(archive).use { zip ->
             val entries = zip.entries().asSequence().toList()
             entries.forEach { entry ->
@@ -570,13 +554,8 @@ abstract class VerifyGlPluginZipTask : DefaultTask() {
                     "lib/arm64-v8a/libjnidispatch.so",
                 ).all(declared::containsKey),
             ) { "required Diagnose native payload is incomplete" }
-            val actualRoot = sha256(
-                "GhostLockPluginContent/1".toByteArray(Charsets.UTF_8) +
-                    byteArrayOf(0) + manifestBytes,
-            )
-            require(actualRoot == expectedRoot) { "semantic content root differs from producer output" }
         }
-        logger.lifecycle("GLPLUGIN_ZIP=PASS ROOT={} ARCHIVE={}", expectedRoot, archive.name)
+        logger.lifecycle("GLPLUGIN_ZIP=PASS ARCHIVE={}", archive.name)
     }
 
     private fun sha256Stream(input: java.io.InputStream): String {
@@ -787,13 +766,11 @@ val packageGlPlugin = tasks.register<PackageGlPluginTask>("packageGlPlugin") {
             "outputs/glplugin/com.ghostlock.diagnose-1-android-arm64-v8a.glplugin.zip",
         ),
     )
-    contentRootFile.set(layout.buildDirectory.file("outputs/glplugin/plugin-content-root.txt"))
 }
 val verifyGlPluginZip = tasks.register<PackageGlPluginTask.VerifyGlPluginZipTask>("verifyGlPluginZip") {
     group = "verification"
     description = "Reopen and verify the final Diagnose .glplugin.zip artifact."
     archiveFile.set(packageGlPlugin.flatMap(PackageGlPluginTask::archiveFile))
-    contentRootFile.set(packageGlPlugin.flatMap(PackageGlPluginTask::contentRootFile))
 }
 androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
     packageGlPlugin.configure {

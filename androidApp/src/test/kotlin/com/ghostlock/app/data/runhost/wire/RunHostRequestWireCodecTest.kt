@@ -61,7 +61,6 @@ class RunHostRequestWireCodecTest {
             assertEquals(frozen.runId, request.runId)
             assertEquals(frozen.generation, request.generation)
             assertEquals(frozen.backendKey, request.backendKey)
-            assertEquals(frozen.pluginContentSha256, request.pluginContentSha256)
             assertEquals("profile", request.profileArtifactId)
             assertEquals(listOf(1, 3), request.artifacts.map { artifact -> artifact.kind })
             assertEquals(3, request.payloadItems.single().kind)
@@ -179,7 +178,6 @@ class RunHostRequestWireCodecTest {
         runId = "1".repeat(32),
         generation = 1L,
         backendKey = "diagnose",
-        pluginContentSha256 = "a".repeat(64),
         profileArtifactId = "artifact-0",
         payloadItems = emptyList(),
         finishItems = emptyList(),
@@ -214,7 +212,6 @@ class RunHostRequestWireCodecTest {
         runId = "0123456789abcdef0123456789abcdef",
         generation = 3L,
         backendKey = "fixture",
-        pluginContentSha256 = "a".repeat(64),
         pluginSourceToken = "f".repeat(32),
         profile = ProfileSnapshot("profile", 3, DIGEST),
         payload = PayloadDefinition(

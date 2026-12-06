@@ -155,7 +155,7 @@ flowchart TB
   CORE -. typed metadata and catalog model .-> SEED
   CORE -. typed manifest verification model .-> LOADER
   API -. parent-classloader runtime ABI .-> LOADER
-  FREEZE -->|"PFD + semantic content root + typed Host inputs"| ENDPOINT
+  FREEZE -->|"opened archive PFD + typed Host inputs"| ENDPOINT
   HOST -->|"terminal snapshot / log callback"| MAIN
 ```
 
@@ -226,7 +226,7 @@ sequenceDiagram
 
   UI->>Main: start(selected backend key)
   Main->>Catalog: resolve same-generation descriptor + PluginObjectRef
-  Catalog-->>Main: DIAGNOSE + exact content root
+  Catalog-->>Main: DIAGNOSE + plugin coordinate; per-file hashes verified at admission
   Main->>Freeze: freeze object, preferences, Payload/Finish cutoff
   Freeze-->>Main: archive PFD + typed request lease
   Main->>Host: prepare(request, PFD)
@@ -1391,7 +1391,7 @@ Shizuku `remove=true` 后，客户端等待 binder-disconnected 回调及其所�
 
 当前 Android native owner 是 `:bundled-plugins:diagnose`，不是 androidApp。该 module 的 package-owned CMake 从 `plugin-devel/native-source/common` 编译私有 Diagnose DSO；release AAR、release runtime closure 与 JNA AAR 由唯一 `packageGlPlugin` producer 组合为 ARM64 `.glplugin.zip`，androidApp 只通过 generated-assets consumer 把同一 archive 放入 debug/release APK。2026-12-02 用户明确要求删除 App 中 43499-Glued、43284-Glued、98260 native source、旧 profile assets/converter 与 Rust extractor。plugin replacement 尚未实现；删除前基线见 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（`23247e414d3b811ea9668ff366396a235a5f43d4`）。
 
-仓库另有独立 included build `plugin-devel/package-gradle-plugin`，提供 `com.ghostlock.plugin-package` convention plugin。它面向后继 format-2 package module：每个待打包thin target只选择一个production KSP task；JVM与Android release有默认选择，KMP必须显式选择target task。构建只从该task的output provider读取generated extension fragment与operation descriptor，不扫描其它variant、test target或旧目录；selected KSP运行前先删除旧merged manifest/archive。随后把fragment合入作者descriptor指定的module，并核对plugin/module identity、同module `RUN_SESSION` service与operation descriptor resource的一一对应；作者手写operation surface、冲突、孤儿或身份漂移在打包前失败。合并完成后，它消费已准备好的单target package directory，以canonical v2 schema检查manifest字段形状，并验证目录安全、逐文件SHA-256与最终ZIP bytes，再产出普通`.glplugin.zip`及`glPluginElements` artifact。`:shared`继续唯一拥有manifest跨字段semantic与semantic root；它现已实现Decision06 module/bean及Operation descriptor静态admission，并要求调用者从已验证module code root提供descriptor resource bytes。真实defined-class/protected namespace/implementation-interface/generated serializer及ELF bytes验证仍归后继Host admission/loader目标，不是当前owner。included build不复制shared权威，也不持有插件native实现，不进入任何runtime namespace。当前Diagnose仍使用下图既有format-1 inline producer；本批没有把v2 convention应用到Diagnose，也没有改变androidApp builtin consumer。
+仓库另有独立 included build `plugin-devel/package-gradle-plugin`，提供 `com.ghostlock.plugin-package` convention plugin。它面向后继 format-2 package module：每个待打包thin target只选择一个production KSP task；JVM与Android release有默认选择，KMP必须显式选择target task。构建只从该task的output provider读取generated extension fragment与operation descriptor，不扫描其它variant、test target或旧目录；selected KSP运行前先删除旧merged manifest/archive。随后把fragment合入作者descriptor指定的module，并核对plugin/module identity、同module `RUN_SESSION` service与operation descriptor resource的一一对应；作者手写operation surface、冲突、孤儿或身份漂移在打包前失败。合并完成后，它消费已准备好的单target package directory，以canonical v2 schema检查manifest字段形状，并验证目录安全、逐文件SHA-256与最终ZIP bytes，再产出普通`.glplugin.zip`及`glPluginElements` artifact。`:shared`继续唯一拥有manifest跨字段semantic与插件坐标校验，并在安装/工作区物化时验证`files[].sha256`；它不计算聚合内容身份。它现已实现Decision06 module/bean及Operation descriptor静态admission，并要求调用者从已验证module code root提供descriptor resource bytes。真实defined-class/protected namespace/implementation-interface/generated serializer及ELF bytes验证仍归后继Host admission/loader目标，不是当前owner。included build不复制shared权威，也不持有插件native实现，不进入任何runtime namespace。当前Diagnose仍使用下图既有format-1 inline producer；本批没有把v2 convention应用到Diagnose，也没有改变androidApp builtin consumer。
 
 ```mermaid
 flowchart LR

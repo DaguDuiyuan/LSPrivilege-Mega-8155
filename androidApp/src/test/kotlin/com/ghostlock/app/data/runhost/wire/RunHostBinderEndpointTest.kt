@@ -889,7 +889,6 @@ class RunHostBinderEndpointTest {
             wire.generation = identity.generation
             wire.backendKey = "diagnose"
             wire.pluginArchiveFd = plugin
-            wire.pluginContentSha256 = "a".repeat(64)
             wire.profileArtifactId = "profile"
             wire.artifacts = listOf(RunInputArtifactParcel().also { item ->
                 item.logicalId = "profile"
@@ -927,14 +926,12 @@ class RunHostBinderEndpointTest {
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[],"services":[],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
-        val admitted = PluginMetadataCodecV2.admitManifestClosure(manifest, setOf("main")) { _, _ -> null }
-        val root = PluginMetadataCodecV2.exactPackageObject(admitted.manifest).semanticContentRoot
         val bytes = manifest.encodeToByteArray()
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        val manifestFileId = "dev.ghostlock.preparefixture:1:$root:manifest.json"
+        val manifestFileId = "dev.ghostlock.preparefixture:1:manifest.json"
         val descriptor = """
             {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST","locale":"en",
-             "modules":[{"pluginId":"dev.ghostlock.preparefixture","moduleId":"main","semanticContentRoot":"$root"}],
+             "modules":[{"pluginId":"dev.ghostlock.preparefixture","moduleId":"main"}],
              "files":[{"id":"$manifestFileId","pluginId":"dev.ghostlock.preparefixture","relativePath":"manifest.json","role":"MANIFEST","size":${bytes.size},"sha256":"$digest"}],
              "configurations":[],"artifacts":[]}
         """.trimIndent().encodeToByteArray()
@@ -965,16 +962,14 @@ class RunHostBinderEndpointTest {
              "files":[{"path":"i18n/en.json","sha256":"$i18nDigest"}],
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[],"services":[],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[{"namespace":"dev.ghostlock.preparefixture","path":"i18n/en.json"}]},"content":[]}
         """.trimIndent()
-        val admitted = PluginMetadataCodecV2.admitManifestClosure(manifest, setOf("main")) { _, _ -> null }
-        val root = PluginMetadataCodecV2.exactPackageObject(admitted.manifest).semanticContentRoot
         val manifestBytes = manifest.encodeToByteArray()
         val manifestDigest = MessageDigest.getInstance("SHA-256").digest(manifestBytes)
             .joinToString("") { "%02x".format(it) }
-        val manifestId = "dev.ghostlock.preparefixture:1:$root:manifest.json"
-        val i18nId = "dev.ghostlock.preparefixture:1:$root:i18n/en.json"
+        val manifestId = "dev.ghostlock.preparefixture:1:manifest.json"
+        val i18nId = "dev.ghostlock.preparefixture:1:i18n/en.json"
         val descriptor = """
             {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST","locale":"en-CA",
-             "modules":[{"pluginId":"dev.ghostlock.preparefixture","moduleId":"main","semanticContentRoot":"$root"}],
+             "modules":[{"pluginId":"dev.ghostlock.preparefixture","moduleId":"main"}],
              "files":[
                {"id":"$manifestId","pluginId":"dev.ghostlock.preparefixture","relativePath":"manifest.json","role":"MANIFEST","size":${manifestBytes.size},"sha256":"$manifestDigest"},
                {"id":"$i18nId","pluginId":"dev.ghostlock.preparefixture","relativePath":"i18n/en.json","role":"I18N","size":${i18nBytes.size},"sha256":"$i18nDigest"}],

@@ -7,6 +7,7 @@ import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
 import android.system.Os
+import org.json.JSONObject
 import com.ghostlock.app.core.runhost.RunHostArtifactKind
 import com.ghostlock.app.run.RunHostRequest
 import com.ghostlock.app.run.RunInputArtifactParcel
@@ -34,12 +35,12 @@ internal class RunHostRequestFixture private constructor(
     companion object {
         fun create(context: Context): RunHostRequestFixture {
             val runId = UUID.randomUUID().toString().replace("-", "")
-            val objectDirectory = "ghostlock-plugins/objects"
-            val assetName = context.assets.list(objectDirectory).orEmpty()
-                .single { name -> name.endsWith(".glplugin.zip") }
-            val archiveRoot = assetName.removeSuffix(".glplugin.zip")
+            val index = context.assets.open("ghostlock-plugins/builtin-index.json").bufferedReader().use {
+                JSONObject(it.readText())
+            }
+            val assetPath = index.getJSONArray("records").getJSONObject(0).getString("assetPath")
             val archive = File(context.cacheDir, "$runId.glplugin.zip")
-            context.assets.open("$objectDirectory/$assetName").use { input ->
+            context.assets.open(assetPath).use { input ->
                 archive.outputStream().use(input::copyTo)
             }
             val profile = File(context.cacheDir, "$runId-profile-v3.json")
@@ -62,7 +63,6 @@ internal class RunHostRequestFixture private constructor(
                 parcel.generation = 1L
                 parcel.backendKey = "DIAGNOSE"
                 parcel.pluginArchiveFd = ParcelFileDescriptor.open(archive, ParcelFileDescriptor.MODE_READ_ONLY)
-                parcel.pluginContentSha256 = archiveRoot
                 parcel.profileArtifactId = "profile"
                 parcel.payloadItems = emptyList()
                 parcel.finishItems = emptyList()
@@ -204,8 +204,7 @@ internal object RunHostProcessMapsProbe {
     ): Set<String> {
         val directory = File(
             context.noBackupFilesDir,
-            "runhost/${request.runId}-${request.generation}/plugin/" +
-                "00-${request.pluginContentSha256.take(CONTENT_ROOT_PREFIX_HEX)}/lib/arm64-v8a",
+            "runhost/${request.runId}-${request.generation}/plugin/selected/lib/arm64-v8a",
         ).absolutePath
         return buildSet {
             add(directory)
@@ -220,8 +219,7 @@ internal object RunHostProcessMapsProbe {
         context: Context,
         request: RunHostRequest,
     ): String = "/data/local/tmp/${context.packageName}-runhost/" +
-        "${request.runId}-${request.generation}/plugin/" +
-        "00-${request.pluginContentSha256.take(CONTENT_ROOT_PREFIX_HEX)}/lib/arm64-v8a"
+        "${request.runId}-${request.generation}/plugin/selected/lib/arm64-v8a"
 
     private inline fun awaitProcessGone(predicate: () -> Boolean): Boolean {
         val deadline = SystemClock.elapsedRealtime() + PROCESS_GONE_TIMEOUT_MS
@@ -271,7 +269,6 @@ internal object RunHostProcessMapsProbe {
         val stderr: String,
     )
 
-    private const val CONTENT_ROOT_PREFIX_HEX = 16
     private const val USER_ZERO_DATA_PREFIX = "/data/user/0/"
     private const val APP_DATA_ALIAS_PREFIX = "/data/data/"
     private const val PROCESS_GONE_TIMEOUT_MS = 3_000L

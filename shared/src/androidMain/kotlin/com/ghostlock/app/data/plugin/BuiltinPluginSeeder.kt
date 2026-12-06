@@ -38,19 +38,19 @@ internal class BuiltinPluginSeeder(
         require(apkVersionCode > 0) { "APK versionCode must be positive" }
     }
 
-    fun reconcile(): BuiltinPluginSeedResult {
+    fun reconcile(): BuiltinPluginSeedResult = store.transaction {
         val rawIndex = assets.open(BUILTIN_INDEX_PATH).use(InputStream::readBytes)
         val indexSha256 = sha256(rawIndex)
         val index = PluginMetadataCodec.decodeBuiltinIndex(rawIndex.decodeToString())
-        var next = store.readVerifiedSnapshot()
+        val current = store.readVerifiedSnapshot()
+        var next = current
         index.records.forEach { indexRecord ->
             val installed = assets.open(indexRecord.assetPath).use { source ->
-                store.installObject(source, indexRecord.pluginContentSha256)
+                store.installObject(source)
             }
             requireMatchesIndex(installed, indexRecord)
             val candidate = PluginCatalogRecord(
                 manifest = installed.verified.manifest,
-                pluginContentSha256 = installed.verified.pluginContentSha256,
                 provenance = PluginCatalogProvenance(
                     kind = PluginCatalogProvenanceKind.BUILTIN_SEED,
                     apkVersionCode = apkVersionCode,
@@ -66,11 +66,10 @@ internal class BuiltinPluginSeeder(
                 .count { it.backendKey == index.defaultBackendKey } == 1,
         ) { "builtin defaultBackendKey does not identify exactly one active component" }
 
-        val current = store.readVerifiedSnapshot()
         if (next != current) store.commit(next)
         val published = store.readVerifiedSnapshot()
         store.deleteUnreferencedObjects(published)
-        return BuiltinPluginSeedResult(
+        BuiltinPluginSeedResult(
             snapshot = published,
             defaultBackendKey = index.defaultBackendKey,
             indexSha256 = indexSha256,
@@ -93,9 +92,6 @@ internal class BuiltinPluginSeeder(
         }
         require(manifest.variant == indexRecord.variant) {
             "builtin manifest variant differs from index"
-        }
-        require(installed.verified.pluginContentSha256 == indexRecord.pluginContentSha256) {
-            "builtin manifest semantic content root differs from index"
         }
     }
 

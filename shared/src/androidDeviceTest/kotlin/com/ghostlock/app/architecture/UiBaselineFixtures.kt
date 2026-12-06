@@ -85,7 +85,6 @@ import com.ghostlock.app.domain.payload.PayloadEditorState
 import androidx.test.platform.app.InstrumentationRegistry
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
-import com.ghostlock.plugin.core.PluginContentSha256
 import com.ghostlock.plugin.core.PluginPackageIdentity
 
 /**
@@ -424,7 +423,7 @@ internal object UiBaselineFixtures {
                         ),
                         variant = "android-arm64-v8a",
                         versionCode = 1,
-                        pluginContentSha256 = PluginContentSha256("0".repeat(64)),
+                        minAndroidSdk = 31,
                     ),
                 ),
             ),

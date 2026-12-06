@@ -657,7 +657,7 @@ private fun OperationRefModel.toApi() = OperationRef(
 )
 
 internal fun fileId(plugin: PluginPackageIdentity, relativePath: String): String =
-    "${plugin.pluginId}:${plugin.versionCode}:${plugin.semanticContentRoot}:$relativePath"
+    "${plugin.pluginId}:${plugin.versionCode}:${plugin.target.platform.name}:${plugin.target.architecture.name}:${plugin.target.minimumPlatformVersion ?: "any"}:$relativePath"
 
 private fun closeRunOwner(owner: AutoCloseable, failures: MutableList<Throwable>) {
     try {

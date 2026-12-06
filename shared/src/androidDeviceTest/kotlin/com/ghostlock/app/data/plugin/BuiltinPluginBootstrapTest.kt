@@ -48,7 +48,7 @@ class BuiltinPluginBootstrapTest {
             assertNotNull(first.readyBackendView()?.resolve("DIAGNOSE"))
             assertEquals(
                 0b100000000,
-                Os.lstat(objectFile(root, firstRecord.pluginContentSha256.value).absolutePath)
+                Os.lstat(objectFile(root, firstRecord.manifest).absolutePath)
                     .st_mode and 0b111111111,
             )
 
@@ -71,14 +71,14 @@ class BuiltinPluginBootstrapTest {
             val upgradedState = upgradeCoordinator.initialize() as PluginCatalogState.Ready
             val upgradedRecord = upgradedState.snapshot.activeRecords.single()
             assertEquals(2L, upgradedRecord.manifest.versionCode)
-            assertEquals(upgraded.contentRoot, upgradedRecord.pluginContentSha256.value)
+            assertEquals(2L, upgradedRecord.manifest.versionCode)
             assertEquals(2L, upgradedState.snapshot.revision)
             assertEquals(
                 0b100000000,
-                Os.lstat(objectFile(root, upgraded.contentRoot).absolutePath)
+                Os.lstat(objectFile(root, upgradedRecord.manifest).absolutePath)
                     .st_mode and 0b111111111,
             )
-            assertTrue(!objectFile(root, firstRecord.pluginContentSha256.value).exists())
+            assertTrue(!objectFile(root, firstRecord.manifest).exists())
         } finally {
             cleanup(root)
         }
@@ -137,13 +137,11 @@ class BuiltinPluginBootstrapTest {
             versionCode = 2,
             versionName = originalManifest.versionName + " device-upgrade",
         ).normalized()
-        val contentRoot = PluginMetadataCodec.pluginContentSha256(upgradedManifest).value
         entries[MANIFEST_PATH] = PluginMetadataCodec.encodeManifest(upgradedManifest).encodeToByteArray()
         val upgradedArchive = writeZip(entries)
         val upgradedRecord = originalRecord.copy(
             versionCode = upgradedManifest.versionCode,
-            assetPath = "ghostlock-plugins/objects/$contentRoot.glplugin.zip",
-            pluginContentSha256 = com.ghostlock.plugin.core.PluginContentSha256(contentRoot),
+            assetPath = "ghostlock-plugins/packages/${upgradedManifest.publisherId}/${upgradedManifest.packageId}/${upgradedManifest.variant}/${upgradedManifest.versionCode}.glplugin.zip",
         )
         val upgradedIndex = PluginMetadataCodec.encodeBuiltinIndex(
             BuiltinPluginIndex(
@@ -154,7 +152,6 @@ class BuiltinPluginBootstrapTest {
             ),
         ).encodeToByteArray()
         return UpgradeFixture(
-            contentRoot = contentRoot,
             assets = BuiltinPluginAssets { path ->
                 when (path) {
                     BUILTIN_INDEX_PATH -> ByteArrayInputStream(upgradedIndex)
@@ -190,8 +187,8 @@ class BuiltinPluginBootstrapTest {
             bytes.toByteArray()
         }
 
-    private fun objectFile(root: File, contentRoot: String): File =
-        File(root, "objects/sha256/$contentRoot.glplugin.zip")
+    private fun objectFile(root: File, manifest: PluginPackageManifest): File =
+        File(root, "objects/${manifest.publisherId}/${manifest.packageId}/${manifest.variant}/${manifest.versionCode}.glplugin.zip")
 
     /** Test-only cleanup after store directories have intentionally been restricted to 0500. */
     private fun cleanup(root: File) {
@@ -205,7 +202,6 @@ class BuiltinPluginBootstrapTest {
     }
 
     private data class UpgradeFixture(
-        val contentRoot: String,
         val assets: BuiltinPluginAssets,
     )
 

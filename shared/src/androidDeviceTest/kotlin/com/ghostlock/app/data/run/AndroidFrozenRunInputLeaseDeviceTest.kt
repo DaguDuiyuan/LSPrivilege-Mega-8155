@@ -13,7 +13,6 @@ import com.ghostlock.app.domain.run.ProfileSnapshot
 import com.ghostlock.app.domain.run.RunInputArtifactKind
 import java.io.File
 import java.nio.file.Files
-import com.ghostlock.plugin.core.PluginContentSha256
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -93,7 +92,6 @@ class AndroidFrozenRunInputLeaseDeviceTest {
         runId = "0123456789abcdef0123456789abcdef",
         generation = 1L,
         backendKey = "fixture",
-        pluginContentSha256 = PLUGIN_CONTENT_ROOT,
         pluginSourceToken = PLUGIN_SOURCE_TOKEN,
         profile = ProfileSnapshot("profile", 3, source.artifact.sha256),
         payload = PayloadDefinition(items = emptyList()),
@@ -103,19 +101,15 @@ class AndroidFrozenRunInputLeaseDeviceTest {
 
     /** Opens a read-only regular package object for the same input identity. */
     private fun pluginLease(file: File): PluginObjectArchiveLease = TestPluginObjectArchiveLease(
-        pluginContentSha256 = PluginContentSha256(PLUGIN_CONTENT_ROOT),
         master = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY),
     )
 
     private companion object {
-        const val PLUGIN_CONTENT_ROOT =
-            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         const val PLUGIN_SOURCE_TOKEN = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     }
 }
 
 private class TestPluginObjectArchiveLease(
-    override val pluginContentSha256: PluginContentSha256,
     private val master: ParcelFileDescriptor,
 ) : PluginObjectArchiveLease {
     override fun duplicate(): ParcelFileDescriptor =

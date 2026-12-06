@@ -2243,29 +2243,25 @@ TYPE com.ghostlock.plugin.api.v2.PluginFailurePhase enum public final
   METHOD public static com.ghostlock.plugin.api.v2.PluginFailurePhase[] values()
 
 TYPE com.ghostlock.plugin.api.v2.PluginIdentity class public final
-  CTOR public PluginIdentity(java.lang.String,long,com.ghostlock.plugin.api.v2.PluginRuntimeTarget,java.lang.String)
+  CTOR public PluginIdentity(java.lang.String,long,com.ghostlock.plugin.api.v2.PluginRuntimeTarget)
   METHOD public final java.lang.String component1()
   METHOD public final long component2()
   METHOD public final com.ghostlock.plugin.api.v2.PluginRuntimeTarget component3()
-  METHOD public final java.lang.String component4()
-  METHOD public final com.ghostlock.plugin.api.v2.PluginIdentity copy(java.lang.String,long,com.ghostlock.plugin.api.v2.PluginRuntimeTarget,java.lang.String)
+  METHOD public final com.ghostlock.plugin.api.v2.PluginIdentity copy(java.lang.String,long,com.ghostlock.plugin.api.v2.PluginRuntimeTarget)
   METHOD public boolean equals(java.lang.Object)
   METHOD public final java.lang.String getId()
-  METHOD public final java.lang.String getSemanticContentRoot()
   METHOD public final com.ghostlock.plugin.api.v2.PluginRuntimeTarget getTarget()
   METHOD public final long getVersionCode()
   METHOD public int hashCode()
   METHOD public java.lang.String toString()
-  KOTLIN_CTOR(VALUE:id:kotlin.String:optional=false:vararg=false,VALUE:versionCode:kotlin.Long:optional=false:vararg=false,VALUE:target:com.ghostlock.plugin.api.v2.PluginRuntimeTarget:optional=false:vararg=false,VALUE:semanticContentRoot:kotlin.String:optional=false:vararg=false):typeParameters=[]
+  KOTLIN_CTOR(VALUE:id:kotlin.String:optional=false:vararg=false,VALUE:versionCode:kotlin.Long:optional=false:vararg=false,VALUE:target:com.ghostlock.plugin.api.v2.PluginRuntimeTarget:optional=false:vararg=false):typeParameters=[]
   KOTLIN_PROPERTY id:kotlin.String
-  KOTLIN_PROPERTY semanticContentRoot:kotlin.String
   KOTLIN_PROPERTY target:com.ghostlock.plugin.api.v2.PluginRuntimeTarget
   KOTLIN_PROPERTY versionCode:kotlin.Long
   KOTLIN_FUNCTION component1():kotlin.String:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component2():kotlin.Long:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component3():com.ghostlock.plugin.api.v2.PluginRuntimeTarget:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION component4():kotlin.String:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION copy(VALUE:id:kotlin.String:optional=true:vararg=false,VALUE:versionCode:kotlin.Long:optional=true:vararg=false,VALUE:target:com.ghostlock.plugin.api.v2.PluginRuntimeTarget:optional=true:vararg=false,VALUE:semanticContentRoot:kotlin.String:optional=true:vararg=false):com.ghostlock.plugin.api.v2.PluginIdentity:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION copy(VALUE:id:kotlin.String:optional=true:vararg=false,VALUE:versionCode:kotlin.Long:optional=true:vararg=false,VALUE:target:com.ghostlock.plugin.api.v2.PluginRuntimeTarget:optional=true:vararg=false):com.ghostlock.plugin.api.v2.PluginIdentity:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION equals(VALUE:other:kotlin.Any?:optional=false:vararg=false):kotlin.Boolean:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]

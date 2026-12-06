@@ -663,7 +663,6 @@ class RunHostControllerTest {
         runId = identity.runId,
         generation = identity.generation,
         backendKey = "diagnose",
-        pluginContentSha256 = "a".repeat(64),
         profileArtifactId = "profile",
         payloadItems = emptyList(),
         finishItems = emptyList(),

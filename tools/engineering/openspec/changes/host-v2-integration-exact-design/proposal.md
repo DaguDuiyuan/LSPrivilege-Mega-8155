@@ -1,20 +1,17 @@
 ## Why
 
-H6's former universal Consumer/full-run-page, RunTransport/StartedAck, worker terminal snapshot and startup/reboot-reconcile model was superseded by the 2026-12-05 Host-owned AttackRun and bounded RunHost Session direction. The existing Host/SDK foundation remains useful, but the run authority and lifecycle contracts need exact alignment before production wiring.
+Host v2 must consume the 2026-12-06 approved SDK contraction without retaining superseded Consumer, aggregate exact-content identity, public Host SPI, cleanup-fact/result rewriting, recovery/slot-fence or Desktop-gate contracts. Existing Host storage, PluginSet, Operation and logging assets remain useful but are implementation details behind the contracted SDK.
 
 ## What Changes
 
-- Preserve Repository, Source, Operation, fixed PluginSet, controlled file storage/leases and logging contracts as independent valid responsibilities.
-- Host owns AttackRun, Payload/Finish, stop/retry policy, per-attempt fact history, cleanup and exactly one product terminal.
-- A Session's Finished seals only its attempt/resource facts. AttackRun publishes product terminal only after deciding no successor Session will be created; retry success may supersede retryable business failure in the final projection without erasing history.
-- Product `SUCCESS` requires one selected complete same-attempt/session cohort containing that attempt's root, required Payload, Finish, cleanup and carrier cutoff facts. Earlier-attempt fragments cannot fill later gaps; cross-attempt composition requires a separately approved explicit protocol.
-- Every carrier must prove worker/plugin safe cleanup followed by worker self-termination, with an owner that can observe exit. On Host loss the worker self-terminates through its safe stop path; external owners observe actual exit/death only. Crash/death observation leaves cleanup UNKNOWN/FAILED. Forced termination, if separately triggered, is abnormal, potentially unsafe and non-success; it does not prove cleanup safety or carrier support. No reconnect or restart recovery.
-- Session reaches Finished only after access cutoff is confirmed and cleanup disposition is sealed; that disposition may be success, failed, unknown or unreachable. Until cutoff is confirmed, Session remains Cleaning and retains resources/file/PluginSet leases/slot. A non-safe cleanup disposition still blocks successor and product `SUCCESS`.
-- App UID, Shizuku and Desktop owner/cutoff proofs are exact-mapping gates. A carrier without proof is a later exact blocker and remains `NOT_RUN`; no current implementation is claimed.
-- Host restart attributes old RunAttempt conservatively as UNKNOWN history and never adopts, resumes or reconciles an old Session.
-- A possibly live old worker fences a distinct AttackRun from the same carrier/domain/resource slot until worker death and old-slot isolation release are proven; this safety admission fence is not Session recovery/reconcile. Unproven slots remain blocked/`NOT_RUN`.
-- Diagnose remains behind an atomic production cutover; `diagnostic-v1` remains the sole production runtime until all applicable mappings and gates pass.
+- Host composes ordinary AttackDefinition UI around one complete Q and owns source flow, Run, AttackRun, outer retry, bounded Session and product terminal.
+- Host invokes the ordinary root `method(Q): OperationOutcome<R>` through Generated SPI. Custom direct calls remain ordinary and do not create AttackRun.
+- Host keeps Registry, dynamic/wire value, binder/dispatcher wiring, frozen resources, physical storage, Session and transport internal.
+- Host runtime cleanup is best-effort/logged and never rewrites a received OperationOutcome. Remove RunCleanupFact, cleanup RPC/assertion/verdict and cleanup-success product cohorts.
+- Remove aggregate semantic content identity while retaining per-file sha256 integrity.
+- Worker-local Host-loss detection, conservative Stop, reachable plugin cleanup and self-exit remain an Android target. Host recovery, restart slot fence, external death owner, force-kill, Desktop/Windows carrier implementation are outside the current target.
+- `diagnostic-v1` remains production until the revised Android path and applicable gates are actually implemented and verified.
 
 ## Impact
 
-The change is design-only. The design and affected OpenSpec requirements, SDK/architecture references, target UML and Beads notes must agree on these contracts. It authorizes no production source, AIDL cutover, carrier implementation, AVD or device success evidence.
+This design-only update changes only Host consumer boundaries. It authorizes no production source, AIDL cutover, 3B-3 changes, carrier implementation, AVD, Desktop or device success evidence.

@@ -1,51 +1,37 @@
 ## ADDED Requirements
 
-### Requirement: Diagnose waits for the revised AttackRun and carrier contract
+### Requirement: Diagnose waits for the contracted Android path
 
-Diagnose SHALL migrate only after Host task entry, AttackRun/Session mapping, applicable configuration repository, carrier liveness/access-cutoff proofs and logging adapters receive exact design, critic closure and user approval.
+Diagnose SHALL migrate only after AttackDefinition, one-Q Generated SPI, Host configuration/artifact consumers, Android stop/decision/progress mapping, worker Host-loss self-exit and applicable gates are implemented and verified. Desktop SHALL not block Android.
 
-#### Scenario: Existing v1 remains production
+#### Scenario: Prerequisites remain NOT_RUN
 
-- **WHEN** replacement prerequisites are incomplete
-- **THEN** diagnostic-v1 remains the sole production runtime and no partial v2 cutover occurs
+- **WHEN** cutover readiness is evaluated
+- **THEN** diagnostic-v1 remains the sole production runtime
 
 ### Requirement: Diagnose is an ordinary trusted plugin contribution
 
-Diagnose SHALL use the same installed-plugin directory, descriptor, dependency resolution, Content Module, ExtensionArea, services, configuration repository, OperationRegistry, native ownership and Host task entry paths as imported trusted plugins. Builtin status SHALL change seed/update/removal policy only. No universal Consumer full-run-page ownership is introduced.
+Diagnose SHALL use the same installer, PluginSet, extensions/services, Operation, plugin-owned native, Host task and AttackRun path as external plugins. Builtin status SHALL change seed/update/removal policy only.
 
-#### Scenario: Diagnose needs plugin native code
+#### Scenario: Diagnose loads native code
 
-- **WHEN** its run enters the native operation
-- **THEN** Diagnose Kotlin/JNA loads its declared library through PluginPaths and Host performs no special native binding
-
-### Requirement: Diagnose uses the common AttackRun and bounded Session lifecycle
-
-Diagnose SHALL use the same frozen configuration/artifact inputs, Host-managed Payload/Finish, AttackRun attempt history, cleanup ordering and applicable App UID/Shizuku/Desktop carriers as other ordinary plugin contributions. Each Session terminal SHALL close only that Session's attempt/resource facts; AttackRun SHALL publish exactly one product terminal only after no successor Session will be created. Diagnose SHALL receive no special callback, result, log or Host-native path.
-
-#### Scenario: Diagnose requests an additional attempt
-
-- **WHEN** the first format-2 Diagnose production caller runs
-- **THEN** it issues no user decision request unless a later approved mapping requires one; no generic Consumer wire or page contract is created
+- **WHEN** its Operation starts
+- **THEN** Diagnose Kotlin/JNA loads its declared SO and Host performs no special binding
 
 ### Requirement: Production cutover is atomic
 
-After all replacement contracts and gates pass, one production cutover SHALL atomically route App bootstrap, format-2 builtin seed/runtime/UI, and Android App UID/Shizuku IRunHost through v2, route Diagnose through the common v2 path, and remove the v1 catalog/UI/execution production owner. Until then, compatibility shims SHALL not create dual production authorities or a user-reachable partial v2 path.
+One cutover SHALL route App bootstrap/task/runtime and Diagnose through v2 and remove reachable v1 catalog/UI/execution authority. No compatibility shim SHALL create dual production authorities.
 
-#### Scenario: Any replacement gate remains NOT_RUN
+#### Scenario: Diagnose v2 becomes selectable
 
-- **WHEN** cutover readiness is evaluated
-- **THEN** v1 stays authoritative and the v2 Diagnose path remains non-production
+- **WHEN** the production build is inspected
+- **THEN** the same build has no reachable diagnostic-v1 production registration or second result authority
 
-#### Scenario: Cutover build is inspected
+### Requirement: Diagnose outcome is not rewritten by Host cleanup
 
-- **WHEN** Diagnose v2 becomes selectable in the App production task list
-- **THEN** the same build has no reachable v1 catalog/UI/execution authority, diagnostic-v1 production registration, Flow/DTO route or second result authority
+Diagnose SHALL return ordinary OperationOutcome. Host runtime close diagnostics SHALL not change a received outcome or create cleanup facts/verdicts.
 
-### Requirement: RunHost logs preserve authenticated plugin context
+#### Scenario: Runtime owner close fails after result
 
-App main, App UID :flowhost, and Shizuku RunHost SHALL use separate process-local Log4j contexts. Host-created plugin Logger events SHALL carry reserved plugin/module identity and, for RUN_SESSION, the exact run identity; UI-session events SHALL omit run fields. RunHost events SHALL reach the App product LoggerContext through the separate logging IPC channel.
-
-#### Scenario: Two plugins use the same logger name during concurrent runs
-
-- **WHEN** both plugins emit asynchronously through their injected PluginContext Logger
-- **THEN** the Host contextual loggerProvider binds each event to its authenticated plugin/module/run ThreadContext and neither the Logger name nor a callback ThreadContext value can override that binding
+- **WHEN** Host already received the Diagnose outcome
+- **THEN** that outcome remains unchanged and the close error is logged separately

@@ -2,78 +2,54 @@
 
 ### Requirement: Host owns the task shell and AttackRun controls
 
-Host SHALL provide the KMP Compose task shell, source picker, existing/import entries, AttackRun submission and Session/product status presentation. An AttackDefinition MAY contribute domain inputs and display content; it SHALL NOT own a universal full run page, Session lifecycle or product terminal. Host SHALL not render a plugin field schema.
+Host SHALL provide the KMP Compose task shell, source picker, existing/import entries, unified Run button, AttackRun/Session status, outer retry and product terminal presentation. AttackDefinition UI SHALL contribute only typed parameters, domain display and run-modal content.
 
 #### Scenario: 43499 renders execution controls
 
-- **WHEN** the user selects the 43499 attack entry
-- **THEN** Host composes its CPU/attempt options within the shared task shell while retaining AttackRun ownership
+- **WHEN** the user selects its AttackDefinition
+- **THEN** Host composes plugin parameter and modal content while retaining run/decision/terminal ownership
 
-### Requirement: Host source flow admits Provider UI
+### Requirement: Plugin UI receives progress and decision presentation without worker control
 
-Host SHALL list compatible source contributions by exact output type/domain. A selectable external source Provider SHALL normally supply its own Compose UI in the Host Load Configuration flow. Only auto-generated, core-hosted and Host builtin sources MAY omit custom UI. AttackDefinition SHALL not enumerate or embed Provider implementations.
+Host SHALL expose observable progress and a narrow Continue/Stop decision projection to the task/modal UI. Plugin UI SHALL NOT receive Registry, Session controller, transport or arbitrary worker RPC.
 
-#### Scenario: 43499 Extractor Provider is installed
+#### Scenario: Plugin modal displays current stage
 
-- **WHEN** its type contract and domain match the selected request slot
-- **THEN** Host offers it in Load Configuration and opens its UI only when selected
+- **WHEN** the root reports progress and requests Continue/Stop
+- **THEN** Host projects both into the modal shell without giving the Composition worker ownership
 
-### Requirement: Tool exposes no UI
+### Requirement: Host source flow admits typed Provider UI
 
-Tool SHALL publish only functional Operations and necessary catalogs. A distribution requiring direct user interaction SHALL contribute a Provider source UI or other composable plugin UI according to its responsibility.
+Host SHALL list compatible Provider contributions by generated slot type/kind/domain. An external Provider SHALL use one source-session instance for Compose state and `produce()`. AttackDefinition SHALL not enumerate Providers; Tool SHALL have no UI.
 
-#### Scenario: Extractor accepts an external symbol request
+#### Scenario: Extractor Provider is selected
 
-- **WHEN** a user chooses an Extractor source
-- **THEN** its Provider UI collects input and invokes the UI-free Extractor Tool
+- **WHEN** the generated Profile slot admits it
+- **THEN** Host opens one exact source session, renders its Content and invokes produce on that same state
 
-### Requirement: Persistent plugin state follows plugin-owned semantics
+### Requirement: Provider output is published only by its owner path
 
-Plugins SHALL define state type, defaults, validation and controls while Host owns namespaced atomic persistence, restore and observation. Ordinary settings SHALL not be duplicated as configuration Documents.
+A Provider SHALL return a typed ConfigurationDocument or read-only ArtifactOutput. Host SHALL send Document to its type-owner repository and ArtifactOutput to Host-internal ingest. Provider SHALL receive neither raw configuration storage/catalog transactions nor ArtifactManager.
 
-#### Scenario: Application restarts
+#### Scenario: Provider artifact copy fails
 
-- **WHEN** plugin settings were saved
-- **THEN** the plugin restores them through Host state storage without creating a configuration revision; no old AttackRun or Session is resumed
+- **WHEN** Host ingest cannot atomically publish bytes and metadata
+- **THEN** no ArtifactRef is selected and the Provider cannot publish one itself
 
-### Requirement: Configuration repository is distinct from settings and Artifact
+### Requirement: Persistent state and configuration remain separate
 
-Importable/extracted/shared/editable configuration SHALL use its type owner's repository over Host file/catalog primitives. KO, firmware, raw inputs, scripts and WebUI bundles SHALL use Artifact storage. Data-only plugins MAY contribute package-backed configuration resources without executable code.
+Plugin settings SHALL use Host-stored namespaced state with plugin-owned type/default/validation. Importable/editable configuration SHALL use its type owner repository; ordinary parameters SHALL not become configuration authority unless that type defines them as content.
 
-#### Scenario: Extractor produces a valid profile
+#### Scenario: CPU preference changes
 
-- **WHEN** Host receives the Provider result
-- **THEN** the owning repository serializes authoritative bytes and publishes one catalog record rather than storing the Document in plugin state
+- **WHEN** the user edits it
+- **THEN** plugin state changes without creating a configuration revision
 
-### Requirement: Session and product status have separate meanings
+### Requirement: UI and run leases are independent
 
-Host UI SHALL show Session Finished as the end of that attempt's resource/terminal facts only. AttackRun SHALL publish exactly one product terminal only after deciding no successor Session will be created. UI close SHALL NOT release the Session owner or imply success.
+Closing or replacing a Compose session SHALL stop/close its own Provider/UI work and discard late output, but SHALL NOT release or terminate an accepted AttackRun. A later PluginSet SHALL not silently rebind an open UI session.
 
-#### Scenario: Retry follows an attempt
+#### Scenario: Page closes after Run acceptance
 
-- **WHEN** an attempt reaches Finished and retry policy permits a successor
-- **THEN** its history remains visible/retained, and no AttackRun product terminal is published yet
-
-### Requirement: Host owns the narrow running decision UI
-
-The application-scoped AttackRun coordinator SHALL own each pending inner decision while the same Operation invocation and Session remain Running. RunPage SHALL only render the typed request and return Continue or Stop. Dismiss, unavailable UI or deadline SHALL resolve the pending decision conservatively to Stop. This control SHALL NOT expose arbitrary plugin UI RPC, generic routes, snapshots or logging transport.
-
-
-#### Scenario: User leaves RunPage during a pending decision
-
-- **WHEN** no interactive UI can return Continue before the decision deadline
-- **THEN** the coordinator resolves Stop; Composition lifetime does not own or leak the worker wait
-
-### Requirement: AttackRun Cancel keeps the Session result call open
-
-User Cancel SHALL travel over the existing Session Transport request while Host keeps the call open for plugin cleanup and result. Transport or Host loss before a result SHALL leave cleanup UNKNOWN or FAILED until access cutoff is proven.
-
-#### Scenario: User cancels a running AttackRun
-
-- **WHEN** a user cancels while the Session Transport remains available
-- **THEN** the plugin handles the stop at its safe point, cleans native/domain resources, and returns its existing Operation result before the call closes
-
-#### Scenario: Transport is lost during cancellation
-
-- **WHEN** the worker disappears before returning its result
-- **THEN** cleanup remains UNKNOWN or FAILED, and no successor starts before access cutoff is proven
+- **WHEN** the run owner already holds frozen Q and PluginSet
+- **THEN** the run/modal remains Host-owned until its normal terminal independently of page Composition

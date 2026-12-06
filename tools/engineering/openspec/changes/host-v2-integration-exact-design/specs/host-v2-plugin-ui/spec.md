@@ -1,64 +1,46 @@
 ## ADDED Requirements
 
-### Requirement: Host composes plugin UI contributions around AttackRun
+### Requirement: Host composes AttackDefinition UI
 
-Host SHALL own the attack task entry, unified task shell, AttackRun controls, Session status and product-terminal presentation. An ordinary plugin contribution MAY provide domain-specific inputs and display content; it SHALL NOT own a universal full run page, product terminal or Session lifecycle. Host SHALL compose admitted contribution UI with shared theme, navigation, platform services and MessageRegistry without interpreting plugin fields.
+Host SHALL own task entry, unified shell, source flow, Run button, progress/decision shell, AttackRun controls and product terminal. Plugin SHALL contribute typed parameters, domain display and run-modal content only.
 
-#### Scenario: Diagnose contributes inputs and domain display
+#### Scenario: 43499 task opens
 
-- **WHEN** Host presents a selected attack contribution
-- **THEN** Host composes its admitted UI contributions inside the task shell while retaining AttackRun and Session ownership
+- **WHEN** Host selects its AttackDefinition
+- **THEN** Host composes plugin content without transferring run ownership
 
-### Requirement: Host displays compatible source UI
+### Requirement: Host displays compatible Provider UI
 
-Host SHALL filter admitted Source Providers by the selected input slot's output type and domain. A selectable external Source Provider SHALL contribute its own Compose UI to the Host source flow; only Host/KSP-generated internal and Host builtin existing/import sources MAY omit custom UI. The attack contribution SHALL NOT enumerate Providers. Tool SHALL expose no UI.
+Host SHALL match Provider contributions by generated slot type/kind/domain. One source session SHALL own Content and produce. AttackDefinition SHALL not enumerate Providers; Tool SHALL expose no UI.
 
-#### Scenario: 43499 chooses an extraction source
+#### Scenario: Extractor is selected
 
-- **WHEN** the user opens the source flow with no matching existing profile
-- **THEN** Host offers compatible Source Providers and renders the selected provider's UI
+- **WHEN** it matches the Profile slot
+- **THEN** Host opens its exact session and invokes produce on that same state
 
-### Requirement: Host status does not own product terminal
+### Requirement: Run modal sees progress and Continue Stop only
 
-Host UI SHALL observe AttackRun and bounded Session state. A Session's Finished state SHALL describe only that attempt/session and its resource facts. The UI SHALL present one AttackRun product terminal only after Host determines no successor Session will be created; logs or progress SHALL NOT drive control flow or create product facts.
+Host SHALL project progress and pending Continue/Stop to modal content. Plugin UI SHALL not receive Registry, Session controller, transport or arbitrary worker RPC.
 
-#### Scenario: An attempt finishes before retry policy resolves
+#### Scenario: Modal is dismissed
 
-- **WHEN** one Session reaches Finished but AttackRun may still create a successor
-- **THEN** the UI shows attempt/session completion without presenting it as the AttackRun product terminal
+- **WHEN** a decision remains unanswered
+- **THEN** Host resolves Stop while transport remains internal
 
-### Requirement: One Host owner controls exact UI sessions
+### Requirement: UI session and run owner are independent
 
-Host SHALL resolve UI by exact loaded plugin/module/extension identity, open a UI_SESSION service scope and hold the matching PluginSet generation until Composition detaches and all session work is closed. A later reload SHALL not silently rebind an open session. Closing UI SHALL NOT transfer or terminate an accepted AttackRun owner.
+Host SHALL retain exact loaded UI contribution until its session closes. Closing UI SHALL discard late source output but SHALL not close an accepted AttackRun.
 
-#### Scenario: Plugin updates while its page is open
+#### Scenario: Page closes after Run
 
-- **WHEN** a later PluginSet selects the new version
-- **THEN** the old page retains its exact generation until close and new navigation opens the new contribution
+- **WHEN** the run already owns frozen Q
+- **THEN** AttackRun and modal continue under application coordinator ownership
 
-### Requirement: Plugin settings are state, not configuration authority
+### Requirement: Consumer UI is not admitted
 
-Plugins SHALL own setting type, defaults, validation and Compose controls while Host supplies namespaced atomic persistence and observation. CPU, retry count and similar execution preferences SHALL not be duplicated as authoritative configuration files unless the owning configuration repository explicitly defines them as content.
+Host SHALL not load Consumer options/full-page/modal contracts. Only AttackDefinition UI contributions are valid replacement UI.
 
-#### Scenario: Retry count changes
+#### Scenario: Manifest declares Consumer UI
 
-- **WHEN** the user edits an execution preference
-- **THEN** validated namespaced state updates without creating a configuration revision
-
-### Requirement: H3 UI contracts are migration facts only
-
-The implemented H3 KMP shell, session owner, PluginContext and i18n mechanisms SHALL remain reusable. Historical Backend/Custom enumeration, Tool pages and fixed Host attack-result layout are migration facts; production H6 SHALL use Host-owned task entry and AttackRun/Session presentation with composable plugin contributions.
-
-#### Scenario: H6 opens an attack task
-
-- **WHEN** production integration is requested
-- **THEN** it waits for approved AttackRun/Session UI mapping; no universal Consumer-owned full run page is required or permitted
-
-### Requirement: RunPage separates inner decision, outer successor and new run
-
-RunPage SHALL project coordinator-owned states rather than own retry lifecycle. An inner pending decision is shown while the same Session remains Running and returns only Continue or Stop. An outer overall decision is shown only after Session Finished and before AttackRun terminal; Continue creates a successor with frozen Q. A post-terminal Run again action creates a new AttackRun and reassembles Q. These states SHALL NOT share tokens, counters, deadlines or terminal semantics.
-
-#### Scenario: Inner decision dialog is dismissed
-
-- **WHEN** the user dismisses the dialog or UI becomes unavailable
-- **THEN** the coordinator resolves Stop and cleanup for the current invocation; it does not create a successor
+- **WHEN** Host validates it
+- **THEN** admission fails before constructing UI code

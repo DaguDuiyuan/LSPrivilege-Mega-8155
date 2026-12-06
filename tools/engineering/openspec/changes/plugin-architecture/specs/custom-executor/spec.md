@@ -1,55 +1,28 @@
 ## ADDED Requirements
 
-### Requirement: Custom is an ordinary Operation caller
+### Requirement: Custom uses the Advanced dynamic Operation API
 
-Custom SHALL invoke only published Operations through OperationRegistry. An attack-root call SHALL provide its complete Q and MAY use empty Payload/Finish only when Q permits. It SHALL return only OperationOutcome, create no AttackRun/product terminal, and require no per-call permission for a trusted plugin. Host SHALL explicitly select among multiple Custom plugins.
+Lua, JavaScript and WebUI Custom plugins SHALL discover only published Operation descriptors and invoke them through the Host-provided registry-mediated dynamic invoker. Dynamic values SHALL be validated against generated owner/type/domain/ref guards.
 
-#### Scenario: More than one Custom plugin is installed
+#### Scenario: Script invokes an Extractor algorithm
 
-- **WHEN** the user opens Custom execution
-- **THEN** Host presents an explicit stable selection rather than silently selecting by installation order
+- **WHEN** it selects a published OperationRef and supplies a valid request
+- **THEN** the generated adapter and Registry reach the same provider implementation as a typed caller
 
-### Requirement: Custom calls the same public operations as plugins
+### Requirement: Custom has no bypass
 
-Custom SHALL enumerate admitted `ghostlock.operationSurface` contributions and invoke their generated dispatchers. It SHALL receive no script-only implementation, `scriptVisible` flag, arbitrary JVM reflection or Host-private native object.
+Custom SHALL NOT receive reflection access, provider implementation classes, ServiceContainer, Dispatcher, RunResources, Host native handles or script-only bindings.
 
-#### Scenario: Plugin publishes a JNA-backed address write
+#### Scenario: Script names a private helper
 
-- **WHEN** Custom invokes its OperationRef
-- **THEN** the provider plugin owns the native call and lifecycle while Host routes typed values and preserves outcome uncertainty
+- **WHEN** no generated public Operation exists
+- **THEN** the call is unavailable before provider/native entry
 
-### Requirement: Custom freezes its exact callable closure
+### Requirement: Direct attack invocation is not AttackRun
 
-`AllCompatible` SHALL freeze every compatible active surface for the selected execution domain. `Explicit` SHALL only reduce that closure and SHALL NOT represent a separate permission grant. Plugin-visible domains SHALL be platform-neutral `HOST` and Android-only `SHIZUKU_SHELL`.
+Custom MAY call a published attack root only with its complete Q. The call SHALL return ordinary OperationOutcome and SHALL NOT create AttackRun, outer retry or product terminal.
 
-#### Scenario: Plugin is installed during a Custom call
+#### Scenario: Script calls attack root directly
 
-- **WHEN** the current closure has already been frozen
-- **THEN** the new surface is available only to a later invocation
-
-### Requirement: Custom preserves exact dynamic values and effects
-
-Generated Operation types SHALL preserve signed/unsigned 64-bit values, bytes, nested DTOs and typed refs without floating-point coercion. Outcomes SHALL preserve completed/refused/failed/cancelled terminals and NONE/POSSIBLE/CONFIRMED/UNKNOWN effects; entered UNKNOWN effects SHALL not be retried or described as rolled back.
-
-#### Scenario: Script calls an operation with ULong address
-
-- **WHEN** the dynamic request is converted to the typed DTO
-- **THEN** the exact unsigned value reaches the provider or conversion refuses before service entry
-
-### Requirement: WebUI uses the ordinary Operation bridge
-
-WebUI SHALL submit the same OperationCall through its Host-managed bridge. It SHALL not receive service instances, JNA objects, filesystem paths or reflection handles.
-
-#### Scenario: WebUI chains two operations
-
-- **WHEN** it passes the first declared result into a compatible second request
-- **THEN** both calls use OperationRegistry and normal generated type validation
-
-### Requirement: Custom can inspect Extractor catalogs
-
-Custom SHALL read the frozen ExtractionCatalog and invoke the exact OperationRef declared for a selected content/algorithm entry. Catalog access SHALL not implicitly persist a configuration.
-
-#### Scenario: Custom invokes extraction directly
-
-- **WHEN** the operation returns a Document value
-- **THEN** no normal configuration record exists unless Custom explicitly calls the owning repository workflow
+- **WHEN** all Q and domain guards pass
+- **THEN** Registry executes the Operation as an ordinary call and Host does not promote it to product execution

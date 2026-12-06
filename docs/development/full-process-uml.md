@@ -71,9 +71,12 @@ flowchart TB
     RUNRUNTIME["independent PluginRunRuntime\nnew loaders/contexts/services/extensions"]
     RUNREG["OperationRegistry\nRUN_SESSION + generated dispatcher"]
     RUNTERM["PluginRunSession\nstate/facts/cleanup/terminal"]
+    RUNKRPC["RunHostKrpc shared connector\none transport/client/server; registers logging + execution"]
     RUNRPC["RunExecutionRpc JVM slice\none execute + Cancel + Started/Terminal"]
     RUNCOORD --> RUNSNAP --> RUNPARTS
     RUNPARTS --> RUNMAT --> RUNRPC --> RUNRUNTIME --> RUNREG --> RUNTERM
+    RUNKRPC --> RUNRPC
+    RUNKRPC --> LOGRT : independent logging RPC
     RUNPARTS -. "OperationRef + Q; not materialized" .-> RUNRUNTIME
   end
 
@@ -294,6 +297,10 @@ classDiagram
   LocalRunMaterializer --> MaterializedRunWorkspace
   RunExecutionSessionService *-- MaterializedRunWorkspace
   RunExecutionSessionService --> PluginRunSession
+  RunHostKrpcClient --> RunHostLoggingRpc
+  RunHostKrpcClient --> RunExecutionRpc
+  RunHostKrpcServer --> RunHostLoggingRpc
+  RunHostKrpcServer --> RunExecutionRpc
   IRunHost --> PhysicalRunDescriptor : prepareExecution; no Q
   IRunHost --> OwnedExecutionInputs : keyed read-only regular PFDs
   AndroidRunHostSession *-- MaterializedRunWorkspace : prepared owner before execute

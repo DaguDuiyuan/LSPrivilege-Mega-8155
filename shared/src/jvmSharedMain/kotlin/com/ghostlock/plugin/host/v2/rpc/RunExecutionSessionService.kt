@@ -6,6 +6,7 @@ import com.ghostlock.plugin.host.v2.ModuleClassLoaderFactory
 import com.ghostlock.plugin.host.v2.PluginRunRuntime
 import com.ghostlock.plugin.host.v2.PluginRunSession
 import com.ghostlock.plugin.host.v2.PluginRuntimeEnvironment
+import java.util.concurrent.CompletableFuture
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
@@ -23,8 +24,11 @@ internal class RunExecutionSessionService(
 ) : AutoCloseable {
     private var executeClaimed = false
     private var closed = false
+    private var stopRequested = false
+    private var openingSettled: CompletableFuture<Unit>? = null
     private var session: PluginRunSession? = null
     private var workspaceOwned = true
+    private var workspaceCloseInFlight: CompletableFuture<Throwable?>? = null
 
     val rpc: RunExecutionRpc = object : RunExecutionRpc {
         override fun execute(
@@ -62,19 +66,19 @@ internal class RunExecutionSessionService(
         }
     }
 
-    @Synchronized
     private fun openSession(request: RunExecuteRequest): PluginRunSession {
-        synchronized(this) {
+        val openingCompletion = synchronized(this) {
             check(!closed) { "run execution service is closed" }
             check(!executeClaimed) { "run execution service accepts exactly one execute call" }
             executeClaimed = true
+            CompletableFuture<Unit>().also { openingSettled = it }
         }
-        require(request.runId == workspace.runId) { "run execution RPC runId mismatch" }
-        val invocation = FrozenOperationInvocation(
-            RunExecutionWireCodec.operationRef(request.operation),
-            RunExecutionWireCodec.operationValue(request.request),
-        )
         val opened = try {
+            require(request.runId == workspace.runId) { "run execution RPC runId mismatch" }
+            val invocation = FrozenOperationInvocation(
+                RunExecutionWireCodec.operationRef(request.operation),
+                RunExecutionWireCodec.operationValue(request.request),
+            )
             val runtime = PluginRunRuntime.open(workspace, invocation, classLoaders, environment)
             if (
                 testHooks.beforeSessionCloseTerminalAwait != null ||
@@ -90,31 +94,95 @@ internal class RunExecutionSessionService(
                 runtime.start()
             }
         } catch (error: Throwable) {
-            synchronized(this) { workspaceOwned = false }
-            try {
-                workspace.close()
-            } catch (cleanup: Throwable) {
-                error.addSuppressed(cleanup)
+            synchronized(this) {
+                openingSettled = null
             }
+            openingCompletion.complete(Unit)
+            closeWorkspaceOwnedOnce()?.let(error::addSuppressed)
             throw error
         }
-        synchronized(this) {
+        val deliverStop = synchronized(this) {
             workspaceOwned = false
             session = opened
+            openingSettled = null
+            stopRequested || closed
         }
+        openingCompletion.complete(Unit)
+        if (deliverStop) opened.requestStop()
         return opened
     }
 
+    fun requestStop() {
+        val active = synchronized(this) {
+            if (stopRequested) return
+            stopRequested = true
+            session
+        }
+        active?.requestStop()
+    }
+
     override fun close() {
-        val (active, closeWorkspace) = synchronized(this) {
-            if (closed) return
-            closed = true
-            session to workspaceOwned.also { workspaceOwned = false }
+        while (true) {
+            val action = synchronized(this) {
+                closed = true
+                stopRequested = true
+                session?.let { return@synchronized CloseAction.Active(it) }
+                openingSettled?.let { return@synchronized CloseAction.WaitOpening(it) }
+                if (!workspaceOwned) return
+                workspaceCloseInFlight?.let { return@synchronized CloseAction.WaitWorkspaceClose(it) }
+                val completion = CompletableFuture<Throwable?>()
+                workspaceCloseInFlight = completion
+                CloseAction.CloseWorkspace(completion)
+            }
+            when (action) {
+                is CloseAction.Active -> {
+                    action.session.requestStop()
+                    action.session.close()
+                    return
+                }
+                is CloseAction.WaitOpening -> action.completion.join()
+                is CloseAction.WaitWorkspaceClose -> {
+                    testHooks.onWorkspaceCloseAction(false)
+                    action.completion.join()?.let { throw it }
+                    return
+                }
+                is CloseAction.CloseWorkspace -> {
+                    testHooks.onWorkspaceCloseAction(true)
+                    val failure = runCatching { testHooks.closeWorkspace(workspace) }.exceptionOrNull()
+                    synchronized(this) {
+                        check(workspaceCloseInFlight === action.completion)
+                        if (failure == null) workspaceOwned = false
+                        workspaceCloseInFlight = null
+                    }
+                    action.completion.complete(failure)
+                    if (failure != null) throw failure
+                    return
+                }
+            }
         }
-        if (active != null) {
-            active.close()
+    }
+
+    private fun closeWorkspaceOwnedOnce(): Throwable? {
+        val (completion, ownsAttempt) = synchronized(this) {
+            if (!workspaceOwned) return null
+            workspaceCloseInFlight?.let { return@synchronized it to false }
+            CompletableFuture<Throwable?>().also { workspaceCloseInFlight = it } to true
         }
-        if (closeWorkspace) workspace.close()
+        if (!ownsAttempt) return completion.join()
+        val failure = runCatching { testHooks.closeWorkspace(workspace) }.exceptionOrNull()
+        synchronized(this) {
+            if (failure == null) workspaceOwned = false
+            workspaceCloseInFlight = null
+        }
+        completion.complete(failure)
+        return failure
+    }
+
+    private sealed interface CloseAction {
+        data class Active(val session: PluginRunSession) : CloseAction
+        data class WaitOpening(val completion: CompletableFuture<Unit>) : CloseAction
+        data class WaitWorkspaceClose(val completion: CompletableFuture<Throwable?>) : CloseAction
+        data class CloseWorkspace(val completion: CompletableFuture<Throwable?>) : CloseAction
     }
 }
 
@@ -123,4 +191,6 @@ internal data class RunExecutionSessionTestHooks(
     val beforeSessionCloseTerminalAwait: (() -> Unit)? = null,
     val afterTerminalReadyBeforePublish: (suspend () -> Unit)? = null,
     val afterCloseReadyDecisionBeforeAwait: ((Boolean) -> Unit)? = null,
+    val onWorkspaceCloseAction: (ownsAttempt: Boolean) -> Unit = {},
+    val closeWorkspace: (MaterializedRunWorkspace) -> Unit = MaterializedRunWorkspace::close,
 )

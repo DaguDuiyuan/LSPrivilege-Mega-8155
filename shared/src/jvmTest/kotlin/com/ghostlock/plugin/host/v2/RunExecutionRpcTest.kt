@@ -1,6 +1,10 @@
 package com.ghostlock.plugin.host.v2
 
 import com.ghostlock.logging.rpc.ChannelKrpcTransport
+import com.ghostlock.logging.rpc.BarrierResult
+import com.ghostlock.logging.rpc.RunHostLoggingSession
+import com.ghostlock.logging.rpc.RunLoggingIdentity
+import com.ghostlock.logging.rpc.WorkerLogItem
 import com.ghostlock.logging.runtime.Log4jRuntime
 import com.ghostlock.plugin.api.v2.ArtifactWriter
 import com.ghostlock.plugin.api.v2.ExecutionDomain
@@ -25,6 +29,8 @@ import com.ghostlock.plugin.host.v2.rpc.RunExecutionSessionService
 import com.ghostlock.plugin.host.v2.rpc.RunExecutionSessionTestHooks
 import com.ghostlock.plugin.host.v2.rpc.RunExecutionWireCodec
 import com.ghostlock.plugin.host.v2.rpc.RunHostCommand
+import com.ghostlock.plugin.host.v2.rpc.RunHostKrpcClient
+import com.ghostlock.plugin.host.v2.rpc.RunHostKrpcServer
 import com.ghostlock.plugin.host.v2.rpc.WorkerEvent
 import com.ghostlock.plugin.ui.v2.PluginNavigation
 import dev.ghostlock.hostfixture.HostFixtureProfile
@@ -35,6 +41,7 @@ import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.concurrent.thread
@@ -47,6 +54,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -54,6 +62,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.rpc.krpc.KrpcTransportMessage
@@ -159,6 +168,186 @@ class RunExecutionRpcTest {
                 assertEquals(OperationOutcome.Completed(OperationValue.StringValue("ran:rpc-happy"), ExternalEffectState.NONE), terminal.primaryOutcome)
                 assertEquals(PluginRunVerdict.COMPLETED, terminal.verdict)
                 assertEquals(0, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
+            }
+        }
+    }
+
+    @Test
+    fun `one composite kRPC connector keeps logging and execution independent`() = runBlocking {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        System.getProperties()[STOP_HANDLER_ENTERED_PROPERTY] = entered
+        System.getProperties()[STOP_HANDLER_RELEASE_PROPERTY] = release
+        prepared("gated-stop-handler").use { prepared ->
+            val identity = RunLoggingIdentity(prepared.runId, 1)
+            RunHostLoggingSession(identity).use { logging ->
+                prepared.compositeRpc(this, logging).use { rpc ->
+                    val replies = Channel<BarrierResult>(Channel.UNLIMITED)
+                    val records = Collections.synchronizedList(mutableListOf<String>())
+                    val loggingCall = launch {
+                        rpc.client.logging.connect(identity, replies.receiveAsFlow()).collect { item ->
+                            when (item) {
+                                is WorkerLogItem.Record -> records += item.value.message
+                                is WorkerLogItem.Barrier -> replies.send(BarrierResult(item.value.id, complete = true))
+                            }
+                        }
+                    }
+                    val commands = Channel<RunHostCommand>(Channel.UNLIMITED)
+                    val execution = async { rpc.client.execution.execute(prepared.request, commands.receiveAsFlow()).toList() }
+                    try {
+                        prepared.awaitEvent("FIXTURE_RUN_WAITING gated-stop-handler")
+                        logging.logger("ghostlock.test.composite").info("composite-record")
+                        assertTrue(logging.awaitFlushed().complete)
+                        assertEquals(listOf("composite-record"), records)
+                        logging.close()
+                        loggingCall.join()
+                        assertFalse(execution.isCompleted, "logging EOS terminated the active execution call")
+                        commands.send(RunHostCommand.Cancel)
+                        awaitLatch(entered, "composite cancel did not enter the stop handler")
+                        assertFalse(execution.isCompleted)
+                    } finally {
+                        release.countDown()
+                    }
+                    val terminal = RunExecutionWireCodec.terminal(
+                        assertIs<WorkerEvent.Terminal>(withTimeout(5_000) { execution.await() }.last()).terminal,
+                    )
+                    assertEquals(
+                        OperationOutcome.Completed(OperationValue.StringValue("ran:gated-stop-handler"), ExternalEffectState.NONE),
+                        terminal.primaryOutcome,
+                    )
+                    assertEquals(terminal.primaryOutcome, RunExecutionWireCodec.terminal(
+                        assertIs<WorkerEvent.Terminal>(execution.await().last()).terminal,
+                    ).primaryOutcome)
+                    assertEquals(1, rpc.connectorCount)
+                    assertEquals(1, rpc.serverCount)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `pre-execute workspace close failure retains owner for retry`() {
+        val attempts = AtomicInteger()
+        prepared(
+            "rpc-happy",
+            RunExecutionSessionTestHooks(
+                closeWorkspace = { workspace ->
+                    if (attempts.incrementAndGet() == 1) error("injected workspace close failure")
+                    workspace.close()
+                },
+            ),
+        ).use { prepared ->
+            assertFailsWith<IllegalStateException> { prepared.closeExecutionService() }
+            assertTrue(Files.exists(prepared.workspace.root), "failed close discarded the workspace owner")
+            prepared.closeExecutionService()
+            assertEquals(2, attempts.get())
+            assertFalse(Files.exists(prepared.workspace.root))
+            assertFailsWith<IllegalStateException> {
+                runBlocking {
+                    prepared.service.rpc.execute(
+                        prepared.request,
+                        Channel<RunHostCommand>(1).receiveAsFlow(),
+                    ).toList()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `concurrent pre-execute close shares one failed attempt before retry`() {
+        val attempts = AtomicInteger()
+        val start = CountDownLatch(1)
+        val actionsEntered = CountDownLatch(2)
+        val physicalCloseEntered = CountDownLatch(1)
+        val releasePhysicalClose = CountDownLatch(1)
+        val sharedFailure = IllegalStateException("shared workspace close failure")
+        prepared(
+            "rpc-happy",
+            RunExecutionSessionTestHooks(
+                onWorkspaceCloseAction = { actionsEntered.countDown() },
+                closeWorkspace = { workspace ->
+                    if (attempts.incrementAndGet() == 1) {
+                        physicalCloseEntered.countDown()
+                        check(releasePhysicalClose.await(5, TimeUnit.SECONDS))
+                        throw sharedFailure
+                    }
+                    workspace.close()
+                },
+            ),
+        ).use { prepared ->
+            val executor = java.util.concurrent.Executors.newFixedThreadPool(2)
+            try {
+                val closes = List(2) {
+                    executor.submit<Throwable?> {
+                        check(start.await(5, TimeUnit.SECONDS))
+                        runCatching { prepared.closeExecutionService() }.exceptionOrNull()
+                    }
+                }
+                start.countDown()
+                assertTrue(physicalCloseEntered.await(5, TimeUnit.SECONDS))
+                assertTrue(actionsEntered.await(5, TimeUnit.SECONDS), "both close calls did not join the same in-flight attempt")
+                assertEquals(1, attempts.get(), "concurrent close started a second physical attempt")
+                releasePhysicalClose.countDown()
+                closes.forEach { close -> assertSame(sharedFailure, close.get(5, TimeUnit.SECONDS)) }
+                assertEquals(1, attempts.get())
+                assertTrue(Files.exists(prepared.workspace.root), "shared failure discarded the workspace owner")
+
+                prepared.closeExecutionService()
+                assertEquals(2, attempts.get())
+                assertFalse(Files.exists(prepared.workspace.root))
+            } finally {
+                start.countDown()
+                releasePhysicalClose.countDown()
+                executor.shutdownNow()
+            }
+        }
+    }
+
+    @Test
+    fun `worker requestStop is nonblocking and active close waits for cooperative terminal`() = runBlocking {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val stopReturned = CountDownLatch(1)
+        val closeWaitEntered = CountDownLatch(1)
+        val closeReturned = CountDownLatch(1)
+        System.getProperties()[STOP_HANDLER_ENTERED_PROPERTY] = entered
+        System.getProperties()[STOP_HANDLER_RELEASE_PROPERTY] = release
+        prepared(
+            "gated-stop-handler",
+            RunExecutionSessionTestHooks(beforeSessionCloseTerminalAwait = closeWaitEntered::countDown),
+        ).use { prepared ->
+            prepared.rpc(this).use { rpc ->
+                val events = async {
+                    rpc.client.execution.execute(prepared.request, Channel<RunHostCommand>(1).receiveAsFlow()).toList()
+                }
+                var closer: Thread? = null
+                try {
+                    prepared.awaitEvent("FIXTURE_RUN_WAITING gated-stop-handler")
+                    val stopper = thread {
+                        prepared.service.requestStop()
+                        stopReturned.countDown()
+                    }
+                    awaitLatch(stopReturned, "worker requestStop blocked on the stop handler")
+                    awaitLatch(entered, "worker requestStop did not deliver the stop handler")
+                    stopper.join()
+                    closer = thread {
+                        prepared.closeExecutionService()
+                        closeReturned.countDown()
+                    }
+                    awaitLatch(closeWaitEntered, "active close did not enter terminal wait")
+                    assertEquals(1L, closeReturned.count, "active close returned before cooperative cleanup")
+                    assertFalse(events.isCompleted, "worker requestStop cancelled the operation job")
+                } finally {
+                    release.countDown()
+                    closer?.let { settleThread(it) }
+                }
+                assertEquals(0L, closeReturned.count)
+                val terminal = RunExecutionWireCodec.terminal(assertIs<WorkerEvent.Terminal>(events.await().last()).terminal)
+                assertEquals(
+                    OperationOutcome.Completed(OperationValue.StringValue("ran:gated-stop-handler"), ExternalEffectState.NONE),
+                    terminal.primaryOutcome,
+                )
+                assertEquals(1, prepared.messages().count { it == "FIXTURE_STOP_REQUESTED" })
             }
         }
     }
@@ -301,10 +490,12 @@ class RunExecutionRpcTest {
                 collection.cancel(kotlinx.coroutines.CancellationException("host collector gone"))
                 runCatching { collection.await() }
                 awaitLatch(entered, "stop handler did not enter")
+                val stopper = thread { repeat(16) { prepared.service.requestStop() } }
                 closer = thread {
                     prepared.closeExecutionService()
                     closeReturned.countDown()
                 }
+                stopper.join()
                 awaitLatch(closeWaitEntered, "close did not enter the active-session wait path")
                 assertEquals(1L, closeReturned.count, "close returned before the stop handler was released")
             } finally {
@@ -505,6 +696,22 @@ class RunExecutionRpcTest {
             )
         }
 
+        fun compositeRpc(
+            scope: kotlinx.coroutines.CoroutineScope,
+            logging: RunHostLoggingSession,
+        ): CompositeRpcPair {
+            val hostToWorker = Channel<KrpcTransportMessage>(Channel.UNLIMITED)
+            val workerToHost = Channel<KrpcTransportMessage>(Channel.UNLIMITED)
+            val hostTransport = ChannelKrpcTransport(workerToHost, hostToWorker, scope.coroutineContext)
+            val workerTransport = ChannelKrpcTransport(hostToWorker, workerToHost, scope.coroutineContext)
+            return CompositeRpcPair(
+                RunHostKrpcClient(hostTransport),
+                RunHostKrpcServer(workerTransport, logging.service, service.rpc),
+                hostTransport,
+                workerTransport,
+            )
+        }
+
         fun messages(): List<String> = synchronized(events) { events.map { it.message.formattedMessage } }
         fun closeExecutionService() = service.close()
         suspend fun awaitEvent(message: String) = withTimeout(5_000) {
@@ -528,6 +735,20 @@ class RunExecutionRpcTest {
         private val hostTransport: ChannelKrpcTransport,
         private val workerTransport: ChannelKrpcTransport,
     ) : AutoCloseable {
+        override fun close() {
+            client.close(); server.close(); hostTransport.close(); workerTransport.close()
+        }
+    }
+
+    private class CompositeRpcPair(
+        val client: RunHostKrpcClient,
+        private val server: RunHostKrpcServer,
+        private val hostTransport: ChannelKrpcTransport,
+        private val workerTransport: ChannelKrpcTransport,
+    ) : AutoCloseable {
+        val connectorCount: Int = 1
+        val serverCount: Int = 1
+
         override fun close() {
             client.close(); server.close(); hostTransport.close(); workerTransport.close()
         }

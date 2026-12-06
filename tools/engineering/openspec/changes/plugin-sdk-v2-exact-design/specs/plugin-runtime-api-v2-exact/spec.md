@@ -81,14 +81,23 @@ Custom or another ordinary caller MAY invoke a public attack root with complete 
 - **WHEN** the dynamic request is valid
 - **THEN** the call completes ordinarily and creates no AttackRun
 
-### Requirement: Plugin owns native execution
+### Requirement: One-shot worker prepares native search paths
 
-Plugin Kotlin/JNA SHALL declare/load/call/close its SO from verified module paths. Host SHALL NOT bind symbols or own pointers. Public native capabilities SHALL be formal Operations.
+Only a one-shot worker for one attempt/frozen set SHALL call `NativeLibrary.addSearchPath`. Before plugin code, it SHALL check unique logicalName, matching file SHA/target/ELF facts and complete dependency closure. Non-platform `DT_NEEDED` dependencies must resolve in the same-target materialized search set. App/long-lived Host/RunHost SHALL NOT mutate process-global JNA state.
+
+#### Scenario: Worker sees incomplete dependency closure
+
+- **WHEN** a non-platform `DT_NEEDED` dependency is missing or ambiguous
+- **THEN** preparation fails before plugin construction
+
+### Requirement: Plugin owns native binding and load outcome
+
+Plugin code SHALL call `Native.load(logicalName, Binding::class.java)`. Actual linker/symbol/version errors follow existing Operation failure semantics. Android JNA fallback through `System.loadLibrary` cannot locate arbitrary materialized directories, and plugin authors add no fallback. Host SHALL NOT bind symbols or own pointers. Public native capabilities SHALL be formal Operations.
 
 #### Scenario: Plugin requests undeclared native library
 
 - **WHEN** the logical name is absent from its module declaration
-- **THEN** path resolution fails before native entry
+- **THEN** worker rejects preparation before plugin code runs; no PluginPaths API or Host symbol binding is exposed
 
 ### Requirement: Generated SPI is not author API
 

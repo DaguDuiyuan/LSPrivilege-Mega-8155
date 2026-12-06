@@ -12,6 +12,8 @@
 
 2026-12-06 用户明确认可 SDK 收缩：四层 API、普通 `AttackDefinition`、完整单一 Q、Configuration type owner、plugin-owned native、Host-owned task/AttackRun，以及删除 Consumer、public Host SPI、aggregate exact-content identity 和 cleanup-fact verdict。该裁定取代本文和后继 exact design 中仍冲突的旧合同，包括：万能 Consumer/full run page、`semanticContentRoot`、`RunCleanupFact`、cleanup cohort 改写产品结果、Host restart recovery/slot fence、外部 death owner/强杀系统和 Desktop gate。
 
+2026-12-06 当前对话中用户确认“继续吧”，据此将 native loading 与 mixed-language package build contract 写回本文、SDK exact design、Host exact design、package/runtime specs 和目标 UML：Host 只为 verified/materialized native entries 配置 JNA per-library search path，插件仍以 `Native.load(logicalName, Binding::class.java)` 加载；每 target 的构建输出派生 final manifest 与 `.glplugin.zip`。这是获准的目标设计修订，不表示实现、Android fallback、production cutover 或设备验证已经完成。
+
 现行约束：
 
 - production 仍是 `diagnostic-v1`；v2 replacement implementation 与 Android 真机均 `NOT_RUN`。
@@ -69,7 +71,7 @@ Artifact 优先由 generated hydration 变成当前 run 的只读 handle/派生�
 - C 使用的 `OperationRef`、只读 operation catalog、dynamic value 与 registry-mediated invoker；
 - configuration type owner 的 codec/validation/CRUD/import/export/edit/fork 语义；
 - 自定义 Extension Point/Service；
-- `PluginPaths.nativeLibrary()` 与 `NativeLoggerBridge`。
+- `NativeLoggerBridge`。插件通过 JNA `Native.load(logicalName, Binding::class.java)` 加载声明的 native library；Host 不向插件作者 API 暴露物理路径。
 
 Dynamic invoker 只能到达 manifest/KSP 明确发布的 Operation。它不公开实现类、Dispatcher、ServiceContainer、JNA pointer 或反射后门。调用 attack root 仍只返回 `OperationOutcome`。
 
@@ -83,9 +85,20 @@ Registry、dispatcher wiring、encoded/wire value、frozen resource cache、fact
 
 ## 3. Plugin、Content Module、包与身份
 
-Plugin descriptor 保留 id、整数 `versionCode`、展示 `versionName`、Host API range、target variant、main/content modules、dependency、code/native/resource/i18n declarations。Content Module 是同一 Plugin 内完整 fragment，不是独立安装子插件； REQUIRED closure 全有或全无，OPTIONAL fragment 整体装载或跳过。
+Plugin descriptor 的作者输入与构建派生的 runtime manifest 是不同文档。Content Module 是同一 Plugin 内完整 fragment，不是独立安装子插件； REQUIRED closure 全有或全无，OPTIONAL fragment 整体装载或跳过。字段权威如下；重复或冲突必须报错，不得静默覆盖或合并：
 
-`.glplugin.zip` 是可手工修改的安装事务包。Host 校验路径、descriptor、目标、依赖及每个 `files[].sha256`，展开到不可原地覆盖的 installed directory。`files[].sha256` 只证明单文件完整性和 workspace materialization，不参与 Plugin/Module/Extension/Run identity。
+| Authority | 唯一拥有的字段/事实 |
+| --- | --- |
+| Source authoring manifest | `plugin id/version/hostApi`；`module id/loading/dependencies` 与作者语义声明。它不是 runtime schema，且不声明 native `logicalName`。 |
+| Gradle target variant | Requested `platform/architecture/minPlatform`; package outputs are inspected and must match this selection. |
+| Gradle artifact binding | artifact 的 `module` 归属、`role`、provider，以及 native `logicalName`。每个 native artifact 只在这里声明一次。 |
+| KSP output | generated Operation descriptors、adapters 与 registration facts。 |
+| 本 target staging 的实际 outputs | 派生 `codeRoots`、native physical payload/resource paths、observed platform/architecture and ELF facts、resource paths、`files[]` 与逐文件 SHA；observed target facts must match the selected Gradle variant. |
+| Canonical runtime schema | 只验证从本 target staging 派生的 final manifest；不重新拥有、补写或合并上游字段。 |
+
+`.glplugin.zip` 是按 target 构建的安装事务包。Gradle package task 通过 `Provider`/task dependency 连接 Kotlin/JAR、selected production KSP、CMake/NDK、resource/data 与 prebuilt provider producers；clean tree 上应自动运行这些 producer。每 target 使用隔离 staging、临时 final manifest 和 outgoing artifact。Final manifest 与 hashes 只读本轮本 target outputs；`.so` 是构建输出，不放入源码。Prebuilt/data-only 输入也必须进入同一 staging，不提供 `packageDirectory` 旁路。ZIP 先写不可消费的临时文件，schema/ELF/hash/archive 校验全部成功后才原子发布 final artifact。`glPluginElements` 与 target variants 通过 `builtBy(packageTask)` 连接；任一 producer、merge、ELF、schema、hash 或 ZIP 阶段失败，Gradle 下游不得消费旧 archive，不能读取旧 staging，final path 不留半成品。
+
+Host 校验路径、descriptor、目标、依赖及每个 `files[].sha256`，展开到不可原地覆盖的 installed directory。`files[].sha256` 只证明单文件完整性和 workspace materialization，不参与 Plugin/Module/Extension/Run identity。
 
 删除 `semanticContentRoot` 及其在 selection、排序、state、retention marker、RPC、physical carrier 与 ref 中的传播。运行期由固定 PluginSet 和进程内 retained installed-directory handle 保持已装版本；该 handle 不是新的内容 identity，也不持久化为跨层合同。
 
@@ -150,7 +163,9 @@ Run admission 冻结 Q 内 refs。Generated hydration 将 Artifact 变为只读 
 
 `PluginContext.logger(name)` 继续返回原生 `org.apache.logging.log4j.Logger`。Host 绑定可信 plugin/module/run context；Logger name 或 callback ThreadContext 不能覆盖身份。`NativeLoggerBridge` 只把 caller-owned callback/FD 输入送入该 Logger。
 
-Plugin Kotlin/JNA 自行 declare/load/call/close 自己的 SO。Host 只验证并解析声明 module 的 native path，不绑定 symbol、不持有 JNA object/pointer。要给其它插件或 C 使用的 native 能力必须成为正式 Operation。
+JNA `NativeLibrary.addSearchPath` 写入进程级、per-library-name 搜索路径状态。因此只有生命周期限定为一次 attempt/frozen set、并在 attempt 结束时退出的 one-shot worker execution process 可以调用它；App、长寿命 Host 或可复用 RunHost 不得写这项全局状态。worker 在构造任何插件 class、service 或 operation 前，先做结构/preparation 检查：拒绝同一 frozen set 中不唯一的 `logicalName`；确认所有 materialized native entries 存在且逐文件 SHA、target 与 ELF facts 仍匹配；确认 manifest 声明的 native dependency closure 完整。最小 closure 按 `DT_NEEDED` 检查：平台 allowlist 依赖可由平台提供；其它依赖必须由同 target package/实际 dependency closure 提供，并能在本次物化 search set 中解析，否则 preparation 拒绝。
+
+随后 one-shot worker 以 `NativeLibrary.addSearchPath(logicalName, directory)` 登记已验证目录，再加载插件代码。该 API 只登记 per-name search path，不验证文件、ELF、linker 结果或 symbol 可用性。Android JNA 内部可能 fallback 到 `System.loadLibrary`；该 fallback 不能定位任意 materialized directory，也不要求插件作者另写 fallback。插件作者使用 `Native.load(logicalName, Binding::class.java)`。实际 linker、symbol 或版本失败仍可能在该调用发生，并沿现有 Operation failure 语义处理；不能宣称 preparation 预检能保证 native load 成功。Host 不调用插件 binding 的 `Native.load`、不绑定 symbol、不保存 JNA object/pointer，也不向插件返回地址。worker 进程退出清除其进程内 JNA state；不承诺显式 DSO unload。见 [JNA NativeLibrary.addSearchPath](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/NativeLibrary.java)、[JNA Native.load(String, Class)](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/Native.java) 与 [Android System.loadLibrary](https://developer.android.com/reference/java/lang/System#loadLibrary(java.lang.String))。
 
 ## 8. Bounded Session 与失败边界
 
@@ -164,7 +179,7 @@ Host 失联时，目标 worker 自行检测、触发保守 Stop、执行可达�
 
 ### 9.1 A / 43499
 
-参数 UI、source selection 与 Host Payload/Finish 生成一个完整 Q。Generated SPI 水合 Profile Document 和 Artifact handles。插件 Kotlin/JNA 调自己的 SO；内层 retry 通过 Continue/Stop，stop 在安全点生效；Operation 执行 Payload/Finish/领域 cleanup 后返回自己选择的 `OperationOutcome<R>`。Host outer retry/terminal 不得因 runtime close failure 改写该 outcome。
+参数 UI、source selection 与 Host Payload/Finish 生成一个完整 Q。Generated SPI 水合 Profile Document 和 Artifact handles。一次 attempt/frozen set 对应的 one-shot worker 先核对 native entries/hash/target/ELF/`DT_NEEDED` closure，再登记 JNA 搜索目录并加载插件代码；插件 Kotlin/JNA 用 `Native.load(logicalName, Binding::class.java)` 调自己的 SO。内层 retry 通过 Continue/Stop，stop 在安全点生效；Operation 执行 Payload/Finish/领域 cleanup 后返回自己选择的 `OperationOutcome<R>`。Host outer retry/terminal 不得因 runtime close failure 改写该 outcome。真实 linker/symbol/version error 仍可能在 Native.load 出现，并沿既有 Operation failure 处理。
 
 ### 9.2 B / Provider
 
@@ -197,7 +212,7 @@ Lua/JavaScript/WebUI 读取 Advanced operation catalog，把脚本值转换成 d
 - Custom：公开 Operation 全经 Registry；reflection/private helper/direct dispatcher/unfrozen ref/wrong domain 均拒绝；direct attack call 不创建 AttackRun。
 - Artifact：Q 内 ref 可 generated-hydrate 为只读 handle；Q 外 ref 不可打开；不新增通用 attack artifact service。
 - UI：参数、modal、progress 与 Continue/Stop 可见；Composition 不拥有 worker suspension 或 AttackRun。
-- native：Host API/实现无 plugin JNA pointer/symbol binding；插件只能解析声明的 logical native name。
+- native：仅 one-shot worker 对一次 attempt/frozen set 登记 per-name JNA search path；结构检查覆盖 entry 存在、逐文件 SHA、target/ELF facts、唯一 logicalName 与 `DT_NEEDED` closure。App/长寿命 Host/可复用 RunHost 不写进程级 JNA state；实际 linker/symbol/version 结果只由插件的 `Native.load` 观察，失败沿 Operation failure。
 - Host-loss Android gate：worker 检测失联、保守 Stop、插件 cleanup、自退出须获实际 instrumentation/真机证据；设计和主机测试不得声称通过。
 
 ## 12. 仍待实现细化的未知

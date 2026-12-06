@@ -2,7 +2,7 @@
 
 ### Requirement: H5 mechanisms remain internal migration assets
 
-Dependency closure, materializer, PluginPaths, loaders, scoped services, internal Registry and finite run session MAY be reused. They SHALL NOT remain public SDK interfaces or preserve Consumer/semantic-root/cleanup-fact contracts.
+Dependency closure, materializer, loaders, scoped services, internal Registry and finite run session MAY be reused. `PluginPaths` SHALL NOT remain a public SDK interface. These mechanisms SHALL NOT preserve Consumer/semantic-root/cleanup-fact contracts.
 
 #### Scenario: H6 implementation starts
 
@@ -17,6 +17,43 @@ Host SHALL invoke the selected root once with AttackRun's frozen complete Q. The
 
 - **WHEN** every ref matches the frozen owner/type/revision/digest
 - **THEN** Generated SPI hydrates once and dispatcher enters root once
+
+### Requirement: One-shot worker owns JNA search-path setup
+
+Only a worker process whose lifetime is limited to exactly one attempt/frozen set and that terminates when the attempt ends SHALL call `NativeLibrary.addSearchPath`. App, long-lived Host and reusable RunHost SHALL NOT mutate process-global JNA state. Setup SHALL occur before any plugin class, service or operation construction.
+
+#### Scenario: Native library is prepared
+
+- **WHEN** a materialized PluginSet declares one verified path for a logicalName
+- **THEN** the one-shot worker registers that per-name path before plugin code loads; the API registers a path but does not prove ELF/linker/symbol load success
+
+#### Scenario: Frozen set has ambiguous native logicalName
+
+- **WHEN** two materialized entries claim the same logicalName without a unique resolution
+- **THEN** preparation fails before any plugin class, service, or operation executes
+
+### Requirement: Preparation validates native package structure and closure
+
+Before plugin code, worker SHALL verify each materialized native entry exists, its per-file SHA/target/ELF facts match, names are unambiguous, and manifest dependency closure is complete. For `DT_NEEDED`, platform-allowlist dependencies may be provided by the platform; other dependencies SHALL be provided by the same-target package/actual closure and resolvable in the same materialized search set. Failure SHALL reject preparation.
+
+#### Scenario: Declared dependency is missing or conflicts
+
+- **WHEN** a non-platform `DT_NEEDED` entry is absent or cannot resolve uniquely in the materialized search set
+- **THEN** preparation rejects before plugin class, service, or operation construction
+
+### Requirement: Plugin performs native load and owns its failure
+
+Plugin code SHALL call `Native.load(logicalName, Binding::class.java)`. Android JNA may internally fall back to `System.loadLibrary`, which cannot locate an arbitrary materialized directory and does not require plugin-authored fallback code. Actual linker, symbol or version errors may still occur at `Native.load` and SHALL follow existing Operation failure semantics. Host SHALL NOT bind symbols, retain pointers or return addresses.
+
+#### Scenario: Real linker failure remains observable at load
+
+- **WHEN** structural preparation passes but the actual linker cannot load the plugin library or a symbol/version
+- **THEN** `Native.load` fails inside plugin execution and the existing Operation failure path reports it; preparation does not claim successful linking
+
+#### Scenario: Android one-shot worker loads a private package dependency
+
+- **WHEN** a one-shot worker prepares an Android materialized target containing a primary library and its private dependency
+- **THEN** the worker calls two-argument `Native.load(logicalName, Binding::class.java)` and the platform resolves the primary plus same-package dependency from that materialized search set; this feasibility result remains NOT_RUN until executed
 
 ### Requirement: Host preserves a received OperationOutcome
 

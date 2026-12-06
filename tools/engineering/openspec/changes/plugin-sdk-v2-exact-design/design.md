@@ -20,7 +20,7 @@ production、source migration、API dump、carrier、AVD 与真机均 `NOT_RUN`�
 - ExtensionArea、ServiceContainer、PersistentState、PluginContext/messages；
 - typed Operation annotation/KSP 的单 Q 基础；
 - Repository/Source 的业务需求与 Host physical storage 能力；
-- verified module native paths 与 plugin-owned JNA；
+- verified module native artifacts、Host-owned JNA search-path setup 与 plugin-owned JNA binding；
 - KMP Compose Host shell、UI session/generation ownership；
 - Host-internal logging RPC implementation。
 
@@ -106,7 +106,9 @@ Host 可以提供 opt-in default repository helper；type owner 仍负责格式�
 
 ### 3.3 Native
 
-Advanced 保留 `PluginPaths.nativeLibrary(logicalName)` 和 `NativeLoggerBridge`。Host 不绑定 symbol、不加载或保存 plugin pointer。公开 native 能力必须包装为 Operation。
+不提供 `PluginPaths` 或 `PluginContext.paths`。JNA per-library search path 是进程级状态，只能由设置后必退出的 one-shot worker execution process 为一次 attempt/frozen set 调用 `NativeLibrary.addSearchPath`；App、长寿命 Host 和可复用 RunHost 不得写该状态。插件通过 `Native.load(logicalName, Binding::class.java)` 加载自己的 binding。Android JNA 内部可能使用 `System.loadLibrary` fallback，但该 fallback 不能定位任意 materialized directory，也不要求插件作者另写 fallback。
+
+插件代码之前只执行结构/preparation 检查：logicalName 必须唯一；materialized entry 必须存在且 per-file SHA、target、ELF facts 匹配；manifest native dependency closure 必须完整。按 `DT_NEEDED`，平台 allowlist 之外的依赖必须由同 target package/实际 dependency closure 提供并可在本次物化 search set 中解析，否则拒绝。`addSearchPath` 只登记 per-name 路径，不证明 ELF 或实际 load 成功；实际 linker/symbol/version 错误仍可在插件 `Native.load` 时出现，并沿既有 Operation failure 处理。Host 不加载插件 binding、不绑定 symbol、不保留 pointer/address。JNA API 见 [NativeLibrary.addSearchPath](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/NativeLibrary.java)、[Native.load(String, Class)](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/Native.java) 和 [Android System.loadLibrary](https://developer.android.com/reference/java/lang/System#loadLibrary(java.lang.String))。公开 native 能力必须包装为 Operation。
 
 ## 4. Generated SPI
 
@@ -195,6 +197,8 @@ Host loss target：worker 本地检测、保守 Stop、可达的领域 cleanup�
 ## 10. Manifest 与迁移
 
 Manifest 删除 `ghostlock.consumer` 及旧 Backend/Preparation/Extractor/Custom business beans。保留 ordinary points：operation surface、configuration source、configuration repository、configuration/artifact resource、extraction catalog，以及新的 AttackDefinition contribution。
+
+源码 manifest 只包含稳定语义；native artifact 的 logicalName 由 package Gradle binding 单处声明。构建按 target 分别 staging Kotlin/JAR、merged KSP、CMake/NDK、resource/data 和 prebuilt provider outputs，派生 final runtime manifest（target、codeRoots、native payload path、available ELF facts、自动生成的 `files[]` SHA）并产出 target-specific `.glplugin.zip`。`.so` 是构建输出；prebuilt/data-only 也使用该 staging 流程，不允许 prepared-directory 旁路。
 
 迁移无 compatibility period：
 

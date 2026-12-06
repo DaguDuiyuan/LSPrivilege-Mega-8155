@@ -14,7 +14,7 @@
 - ExtensionArea、ServiceContainer、PersistentState；
 - KMP Compose Host shell、UI session/generation ownership、MessageRegistry；
 - physical configuration/artifact storage、staging、digest、atomic commit、package projection；
-- Operation admission/runtime、workspace、PluginPaths；
+- Operation admission/runtime、workspace、verified native artifacts 与 Host-internal JNA search-path setup；
 - Host-internal Log4j/logging RPC。
 
 复用时必须隐藏其 internal API，不保留旧 public Registry/Dispatcher/Binder/RunResources/storage/cleanup facts。
@@ -58,6 +58,10 @@ Generated SPI 提供 JVM-public descriptor/codec/typed client/dynamic adapter/re
 - physical cleanup/diagnostics。
 
 Configuration 预解码和 Artifact read-only handle hydration 在 Operation service/native 构造前完成。Host 不向 author code提供 RunResources、ArtifactManager 或 live catalog。
+
+Materializer 输出进入 one-shot worker 内的 Host-internal native preparation。只有一次 attempt/frozen set 对应且 search setup 后必退出的 worker process 才能调用 JNA `NativeLibrary.addSearchPath`；App、长寿命 Host、可复用 RunHost 不得修改进程级 JNA state。此步骤先于 `PluginModuleRuntime` 及任何插件 class、service、operation 构造。
+
+在写 JNA search path 前，worker 只做可确定的 preparation 检查：拒绝 logicalName 歧义；检查 materialized entry 存在且逐文件 SHA、target、ELF facts 匹配；检查 manifest native dependency closure 完整。`DT_NEEDED` 的平台 allowlist 外依赖必须由同 target package/实际 closure 提供并能在本次物化 search set 解析，否则拒绝。`addSearchPath` 只登记 per-name 路径，不验证最终 linker/symbol/version 成功。Android JNA 内部可能 fallback 到 `System.loadLibrary`，但不能定位 arbitrary materialized directory；插件作者无需编写 fallback。插件仍调用 `Native.load(logicalName, Binding::class.java)`；真实 linker/symbol/version 失败沿现有 Operation failure 语义处理。Host 不 load binding、不绑定 symbol、不返回/保存 pointer。进程退出回收 process-local JNA state，不承诺 DSO unload。JNA API 见 [NativeLibrary.addSearchPath](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/NativeLibrary.java)、[Native.load(String, Class)](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/Native.java) 与 [Android System.loadLibrary](https://developer.android.com/reference/java/lang/System#loadLibrary(java.lang.String))。
 
 ## 5. Operation outcome 与 cleanup
 

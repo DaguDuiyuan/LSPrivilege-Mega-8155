@@ -68,14 +68,32 @@ Before any Provider/service/native construction, Generated SPI SHALL validate ev
 - **WHEN** a ref was not collected from Q
 - **THEN** Host/generated admission refuses before service or native construction
 
-### Requirement: Plugin owns native execution and Logger remains native Log4j
+### Requirement: One-shot worker configures native search paths before plugin code
 
-Plugin Kotlin/JNA SHALL load, call and close its declared SO through verified PluginPaths. Host SHALL not bind symbols or hold pointers. PluginContext SHALL continue returning `org.apache.logging.log4j.Logger`; NativeLoggerBridge MAY feed caller-owned native sources into that Logger.
+Only a one-shot worker process for one attempt/frozen set SHALL call `NativeLibrary.addSearchPath` before plugin code. Preparation SHALL reject ambiguous logicalName and invalid materialized file SHA/target/ELF facts or incomplete native dependency closure. Non-platform-allowlist `DT_NEEDED` dependencies must resolve in the same-target materialized search set. `addSearchPath` only registers a path.
+
+#### Scenario: Native logicalName is ambiguous
+
+- **WHEN** more than one materialized native entry claims the same logicalName without unique resolution
+- **THEN** Host fails preparation before loading plugin code
+
+### Requirement: Plugin owns native execution
+
+Plugin code SHALL load its declared binding with JNA `Native.load(logicalName, Binding::class.java)`. Actual linker/symbol/version errors may occur there and follow existing Operation failure semantics. Android JNA may internally fall back to [`System.loadLibrary`](https://developer.android.com/reference/java/lang/System#loadLibrary(java.lang.String)), which cannot locate arbitrary materialized directories; authors add no fallback. Host SHALL NOT bind symbols or own pointers.
 
 #### Scenario: Custom calls a published native-backed operation
 
 - **WHEN** Registry admits the formal Operation
 - **THEN** the provider plugin owns JNA/native lifetime and Host owns neither its pointer nor symbol mapping
+
+### Requirement: Logger remains native Log4j
+
+PluginContext SHALL return `org.apache.logging.log4j.Logger`; NativeLoggerBridge MAY feed caller-owned native sources into that Logger.
+
+#### Scenario: Plugin receives its logger
+
+- **WHEN** a plugin requests its logger from PluginContext
+- **THEN** it receives the native Log4j Logger API
 
 ### Requirement: Host loss is worker-local termination, not recovery
 

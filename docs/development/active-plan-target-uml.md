@@ -6,9 +6,9 @@
 >
 > **导航**：本图是唯一的活跃计划目标全局 UML；现行开发入口见[开发环境与规划工具](development-environment.md#planning-tools)。
 >
-> **状态边界（2026-12-06）**：用户已认可 SDK 四层收缩、普通 AttackDefinition、完整单一 Q、Configuration type owner、plugin-owned native、Host-owned task/AttackRun，以及删除 Consumer、public Host SPI、aggregate exact-content identity、RunCleanupFact/cleanup verdict。root 保持 `OperationOutcome<R>`；SDK Logger 保持原生 Log4j Logger；Artifact 优先 generated hydration 为只读 run handle。implementation、Android Host-loss self-exit、production cutover、AVD/真机仍 `NOT_RUN`。Desktop/Windows 仅 TODO，不阻断 Android。
+> **状态边界（2026-12-06）**：用户已认可 SDK 四层收缩、普通 AttackDefinition、完整单一 Q、Configuration type owner、plugin-owned native、Host-owned task/AttackRun，以及删除 Consumer、public Host SPI、aggregate exact-content identity、RunCleanupFact/cleanup verdict；当前对话进一步认可 JNA search-path setup 与按 target 派生 package manifest 的目标设计。root 保持 `OperationOutcome<R>`；SDK Logger 保持原生 Log4j Logger；Artifact 优先 generated hydration 为只读 run handle。implementation、Android Host-loss self-exit、native loading 接线、package build 接线、production cutover、AVD/真机仍 `NOT_RUN`。Desktop/Windows 仅 TODO，不阻断 Android。
 
-**构建边界（目标，不是当前接线）**：`:androidApp` 唯一出产品 APK，依赖 KMP 库 `:shared`；`plugin-devel/` 提供 Public Core、Public Advanced 和 Generated SPI。Host Internal 不成为插件作者 ABI。
+**构建边界（目标，不是当前接线）**：`:androidApp` 唯一出产品 APK，依赖 KMP 库 `:shared`；Public Core、Public Advanced、Generated SPI 是 `plugin-devel/api` 内的逻辑 API surfaces，KSP processor 位于 `plugin-devel/operation-ksp`，不新增 `advanced/` 或 `generated-spi/` Gradle module。Host Internal 不成为插件作者 ABI。
 
 ## 1. 最终目标与四层 SDK
 
@@ -33,8 +33,13 @@ flowchart LR
   Q --> GEN
   INTERNAL --> RUN[Host-owned AttackRun<br/>outer retry + product terminal]
   RUN --> SESSION[Bounded Session<br/>Starting -> Running -> Cleaning -> Finished]
-  SESSION --> ROOT[ordinary method Q<br/>OperationOutcome R]
-  ROOT --> NATIVE[Plugin Kotlin JNA own SO]
+  SESSION --> MAT[Verified materialized frozen set]
+  MAT --> CHECK[One-shot worker checks<br/>hash target ELF DT_NEEDED closure]
+  CHECK --> SEARCH[One-shot worker JNA per-library search setup<br/>one attempt then process exit]
+  SEARCH --> LOAD[Load plugin class / service / operation]
+  LOAD --> ROOT[ordinary method Q<br/>OperationOutcome R]
+  ROOT --> NATIVE[Plugin Native.load<br/>logicalName, Binding::class.java]
+  NATIVE -. actual linker / symbol / version failure .-> OPFAIL[Existing Operation failure path]
   ROOT --> OUTCOME[Received OperationOutcome R]
   SESSION --> CLOSE[Host runtime close<br/>best effort + diagnostic only]
   OUTCOME --> TERMINAL[Host product handling<br/>outcome is not rewritten by CLOSE]
@@ -44,6 +49,8 @@ flowchart LR
   INTERNAL --> ROOT
   OUTCOME --> CUSTOMOUT[ordinary direct result<br/>no AttackRun]
 ```
+
+Package build flow: source-authoring fields + target variant + Gradle artifact bindings + KSP facts have single owners → Gradle Provider/task graph runs Kotlin/JAR, selected production KSP, CMake/NDK, resource/data and prebuilt producers from a clean tree → isolated per-target staging → derived final manifest and `files[]` SHA → ZIP to unconsumable temp → validate then atomically publish per-target `.glplugin.zip`. `glPluginElements`/target variants are `builtBy(packageTask)`; any producer/merge/ELF/schema/hash/ZIP failure prevents downstream use of old output and publishes no partial final artifact. `.so` remains a build output; prebuilt/data-only inputs use the same staging path without `packageDirectory`.
 
 目标不变量：
 
@@ -138,9 +145,17 @@ flowchart LR
   LOCAL --> APPENDER[Host-owned appenders / internal logging RPC]
   APPENDER --> SINKS[UI / private file / logcat]
 
-  PATH[PluginPaths.nativeLibrary] --> JNA[Plugin Kotlin JNA]
+  MAT[Verified materialized native entries] --> UNIQUE[One-shot worker resolves unique logicalName mapping]
+  UNIQUE --> PATH[One-shot worker registers per-name JNA path]
+  PLUGIN[Plugin code] --> LOAD[Native.load logicalName, Binding::class.java]
+  LOAD --> JNA[Plugin Kotlin JNA]
   JNA --> SO[Plugin-owned SO]
   HOST[Host] -. no symbol pointer ownership .-> SO
+  PATH --> JNA
+  LIMIT[App / long-lived Host / reusable RunHost] -. must not write process-global JNA state .-> PATH
+  AMBIG[Ambiguous logicalName / setup failure] --> FAIL[Preparation fails before plugin code]
+  CHECK[SHA / target / ELF / DT_NEEDED checks] --> FAIL
+  JNA -. Android internal fallback: System.loadLibrary<br/>cannot locate arbitrary materialized path .-> LOADFAIL[Actual linker failure may occur at Native.load]
 
   HOSTLOSS[Host loss] --> DETECT[Worker local detection]
   DETECT --> STOP[Conservative Stop]

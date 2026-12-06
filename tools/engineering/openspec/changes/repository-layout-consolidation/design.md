@@ -70,6 +70,7 @@ ghostlock-app/
 - **产品。** 原 `:app` 的 APK 入口、资源装配与打包职责迁至 `:androidApp`；非入口代码按实际平台依赖进入 `:shared`。原 `:plugin:core` 的包模型不对插件作者发布，进入共享库；平台专属实现不降入 common。库不反向引用 APK 的生成类或资源。原 KSP/testkit 对模型的使用仍限测试，不能把整个产品库暴露为 SDK 生产依赖。
 - **宿主边界。** 当前 APK 仅通过 `androidTestImplementation(project(":plugin:host"))` 使用该宿主。目标库中的宿主必须遵守[既有宿主设计与批准边界](../host-v2-integration-exact-design/design.md)：移动到由 APK 依赖的库本身就可能把类带入产品，不能只检查入口有没有调用。若原测试隔离仍需要，保留原测试依赖和独立构件，宿主退役项待原条件满足；不复制实现、不启用或催办已暂停的业务，不把中间布局标成最终完成。
 - **对外与对内。** SDK、UI API、KSP 从 `plugin/` 切到 `plugin-devel/`，目标 Gradle 项目为 `:plugin-devel:{api,ui-api,operation-ksp}`；随模块原样迁移 API 基线，不重生成以过门。`native-source/common` 迁到同名新根下，修正实际源码消费者。原 testkit、host-fixture 在 `tools/tests/` 下独立构建；原 packages/diagnose 变为 `:bundled-plugins:diagnose`，交付现有插件包，由 APK 装配，不进产品编译/运行类路径。
+- SDK 四层是 `plugin-devel/api` 内的逻辑 API surfaces/namespaces；不新增 `advanced/` 或 `generated-spi/` Gradle module，KSP processor 仍留在 `operation-ksp`。
 - **打包插件。** 将根 `build-logic/` 迁至 `plugin-devel/package-gradle-plugin/`，仍由根 settings 的 `pluginManagement.includeBuild("plugin-devel/package-gradle-plugin")` 引入；保留插件 ID `com.ghostlock.plugin-package`，不变成 SDK 或产品的运行时依赖。根 `clean` 按迁后的 included build 身份找到其清理任务。KSP 测试的打包器源码输入及测试工程引用改指新目录；打包插件查找处理器改用 `:plugin-devel:operation-ksp`。TestKit 仍读取真实仓库根，不把新目录的父目录当仓库根；从新位置运行原消费者测试，确认仍能用原 ID 打包。不要求 Diagnose 更换打包实现。
 - **直接消费者同批切。** 核对根 settings、CI 的版本/构件定位、构建逻辑、architecture 检查器及其回归、打包输入和活跃文档。SDK 移动当批即修复日志 JVM 测试的 `../plugin/api`：从新 API 项目的 projectDirectory 声明输入；日志模块合并前也要可运行。第一批仍从现有日志构件取得运行时，下一批再退役它。不留软链接、旧 Gradle 工程别名或双份权威源码。
 

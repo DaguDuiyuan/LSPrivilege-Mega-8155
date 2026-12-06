@@ -79,6 +79,9 @@ class PluginRunSession internal constructor(
     private val runtime: PluginRunRuntime,
     private val beforeOperationAdmission: (() -> Unit)? = null,
     private val onOperationAdmission: ((Boolean) -> Unit)? = null,
+    private val beforeCloseTerminalAwait: (() -> Unit)? = null,
+    private val afterTerminalReadyBeforePublish: (suspend () -> Unit)? = null,
+    private val afterCloseReadyDecisionBeforeAwait: ((Boolean) -> Unit)? = null,
 ) : AutoCloseable {
     private val mutableState = MutableStateFlow<PluginRunSessionState>(PluginRunSessionState.Starting)
     private val terminal = CompletableDeferred<PluginRunTerminal>()
@@ -86,6 +89,7 @@ class PluginRunSession internal constructor(
     private var stopRequested = false
     private var closing = false
     private var stopDelivery: CompletableFuture<List<Throwable>>? = null
+    private var terminalReadyToPublish = false
 
     val state: StateFlow<PluginRunSessionState> = mutableState.asStateFlow()
 
@@ -102,7 +106,7 @@ class PluginRunSession internal constructor(
                 }
                 onOperationAdmission?.invoke(operationAdmitted)
                 if (operationAdmitted) {
-                    outcome = runtime.registry.invoke(OperationCall(runtime.workspace.operation, runtime.workspace.request))
+                    outcome = runtime.registry.invoke(OperationCall(runtime.invocation.operation, runtime.invocation.request))
                 }
             } catch (error: Throwable) {
                 runtimeFailure = safeRunDetail(error)
@@ -129,7 +133,15 @@ class PluginRunSession internal constructor(
                     verdict,
                 )
                 mutableState.value = PluginRunSessionState.Closed(completed)
-                terminal.complete(completed)
+                synchronized(this@PluginRunSession) {
+                    check(!terminalReadyToPublish) { "plugin run terminal is already ready for publication" }
+                    terminalReadyToPublish = true
+                }
+                try {
+                    afterTerminalReadyBeforePublish?.invoke()
+                } finally {
+                    terminal.complete(completed)
+                }
                 scope.cancel()
             }
         }
@@ -153,7 +165,13 @@ class PluginRunSession internal constructor(
 
     override fun close() {
         requestStop()
-        runBlocking { await() }
+        val readyToPublish = synchronized(this) {
+            terminalReadyToPublish.also { ready ->
+                if (!ready) beforeCloseTerminalAwait?.invoke()
+            }
+        }
+        afterCloseReadyDecisionBeforeAwait?.invoke(readyToPublish)
+        runBlocking { terminal.await() }
     }
 
     private fun verdict(
@@ -174,6 +192,7 @@ class PluginRunSession internal constructor(
 
 class PluginRunRuntime private constructor(
     internal val workspace: MaterializedRunWorkspace,
+    internal val invocation: FrozenOperationInvocation,
     private val pluginSet: PluginSet,
     private val modules: PluginModuleRuntime,
     private val services: PluginServiceRuntime,
@@ -199,13 +218,36 @@ class PluginRunRuntime private constructor(
         return startSession(beforeOperationAdmission, onOperationAdmission)
     }
 
+    @Synchronized
+    internal fun startWithTerminalHooksForTest(
+        beforeCloseTerminalAwait: (() -> Unit)? = null,
+        afterTerminalReadyBeforePublish: (suspend () -> Unit)? = null,
+        afterCloseReadyDecisionBeforeAwait: ((Boolean) -> Unit)? = null,
+    ): PluginRunSession {
+        return startSession(
+            beforeCloseTerminalAwait = beforeCloseTerminalAwait,
+            afterTerminalReadyBeforePublish = afterTerminalReadyBeforePublish,
+            afterCloseReadyDecisionBeforeAwait = afterCloseReadyDecisionBeforeAwait,
+        )
+    }
+
     private fun startSession(
         beforeOperationAdmission: (() -> Unit)? = null,
         onOperationAdmission: ((Boolean) -> Unit)? = null,
+        beforeCloseTerminalAwait: (() -> Unit)? = null,
+        afterTerminalReadyBeforePublish: (suspend () -> Unit)? = null,
+        afterCloseReadyDecisionBeforeAwait: ((Boolean) -> Unit)? = null,
     ): PluginRunSession {
         check(!started && !closed) { "plugin run runtime can be started exactly once" }
         started = true
-        return PluginRunSession(this, beforeOperationAdmission, onOperationAdmission)
+        return PluginRunSession(
+            this,
+            beforeOperationAdmission,
+            onOperationAdmission,
+            beforeCloseTerminalAwait,
+            afterTerminalReadyBeforePublish,
+            afterCloseReadyDecisionBeforeAwait,
+        )
     }
 
     internal fun recordedFacts(): List<OperationFact> = registry.facts()
@@ -235,6 +277,7 @@ class PluginRunRuntime private constructor(
     companion object {
         internal fun open(
             workspace: MaterializedRunWorkspace,
+            invocation: FrozenOperationInvocation,
             classLoaders: ModuleClassLoaderFactory,
             environment: PluginRuntimeEnvironment,
         ): PluginRunRuntime {
@@ -264,15 +307,12 @@ class PluginRunRuntime private constructor(
                 contexts.extensions = extensions::view
                 contexts.services = services::view
                 val admission = OperationRuntimeAdmission(modules, services, extensions, contexts)
-                val expected = admission.runtime(workspace.operation.surfaceId)
+                val expected = admission.runtime(invocation.operation.surfaceId)
                 val operation = requireNotNull(expected.descriptor.operations.singleOrNull {
-                    it.ref == workspace.operation
+                    it.ref == invocation.operation
                 }) { "materialized primary operation is not admitted" }
-                require(operation.requestType == workspace.requestType) {
-                    "materialized request type differs from the frozen run"
-                }
-                require(operation.successValueType == workspace.successValueType) {
-                    "materialized success type differs from the frozen run"
+                require(operationValueMatches(operation.requestType, invocation.request)) {
+                    "frozen operation request differs from the admitted request type"
                 }
                 val runScope = services.openScope(ServiceScope.RUN_SESSION).also(opened::add)
                 val decoderOwner = ConfigurationDecoderOwner(admitConfigurationDecoders(
@@ -288,6 +328,7 @@ class PluginRunRuntime private constructor(
                 opened.remove(decoderOwner)
                 return PluginRunRuntime(
                     workspace,
+                    invocation,
                     pluginSet,
                     modules,
                     services,

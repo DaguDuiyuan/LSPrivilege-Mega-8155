@@ -3,9 +3,6 @@ package com.ghostlock.plugin.host.v2
 import com.ghostlock.plugin.api.v2.ArtifactRef
 import com.ghostlock.plugin.api.v2.ConfigurationRef
 import com.ghostlock.plugin.api.v2.ExecutionDomain
-import com.ghostlock.plugin.api.v2.OperationRef
-import com.ghostlock.plugin.api.v2.OperationType
-import com.ghostlock.plugin.api.v2.OperationValue
 import com.ghostlock.plugin.core.v2.PluginMetadataCodecV2
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
@@ -37,10 +34,6 @@ class MaterializedRunWorkspace internal constructor(
     val hostApiMinor: Int,
     val kind: PluginRunKind,
     val executionDomain: ExecutionDomain,
-    val operation: OperationRef,
-    val requestType: OperationType,
-    val successValueType: OperationType,
-    val request: OperationValue,
     val root: Path,
     val modules: List<FrozenRunModule>,
     val files: Map<String, Path>,
@@ -59,26 +52,26 @@ class MaterializedRunWorkspace internal constructor(
 }
 
 class LocalRunMaterializer(private val root: Path) {
-    fun materialize(snapshot: FrozenRunSnapshot): MaterializedRunWorkspace {
-        require(snapshot.executionDomain == ExecutionDomain.HOST) {
-            "local run materializer does not provide ${snapshot.executionDomain}"
+    internal fun materialize(preparation: FrozenPhysicalRunPreparation): MaterializedRunWorkspace {
+        require(preparation.executionDomain == ExecutionDomain.HOST) {
+            "local run materializer does not provide ${preparation.executionDomain}"
         }
-        val owners = snapshot.transferToMaterializer()
+        val owners = preparation.transferOwnersToMaterializer()
         val base = root.toAbsolutePath().normalize()
         val stagingRoot = base.resolve("staging")
         val sessionsRoot = base.resolve("sessions")
-        val destination = sessionsRoot.resolve(snapshot.runId)
+        val destination = sessionsRoot.resolve(preparation.runId)
         var staging: Path? = null
         var moved = false
         try {
             Files.createDirectories(stagingRoot)
             Files.createDirectories(sessionsRoot)
             val stagingDirectory = Files.createDirectory(
-                stagingRoot.resolve("${snapshot.runId}-${UUID.randomUUID()}"),
+                stagingRoot.resolve("${preparation.runId}-${UUID.randomUUID()}"),
             ).also { staging = it }
             require(Files.notExists(destination, LinkOption.NOFOLLOW_LINKS)) { "run workspace already exists" }
             val stagingFiles = linkedMapOf<String, Path>()
-            snapshot.files.forEach { file ->
+            preparation.files.forEach { file ->
                 verifySource(file.source, file.size, file.sha256)
                 val target = pluginPath(stagingDirectory, file.plugin).resolve(file.relativePath).normalize()
                 require(target.startsWith(pluginPath(stagingDirectory, file.plugin))) {
@@ -91,7 +84,7 @@ class LocalRunMaterializer(private val root: Path) {
                 stagingFiles[file.id] = target
             }
 
-            val configurations = snapshot.configurations.mapIndexed { index, frozen ->
+            val configurations = preparation.configurations.mapIndexed { index, frozen ->
                 val target = stagingDirectory.resolve("inputs/configurations/$index.json")
                 Files.createDirectories(target.parent)
                 Files.write(target, frozen.snapshot.bytes, StandardOpenOption.CREATE_NEW)
@@ -106,7 +99,7 @@ class LocalRunMaterializer(private val root: Path) {
                 )
             }
 
-            val artifacts = snapshot.artifacts.mapIndexed { index, frozen ->
+            val artifacts = preparation.artifacts.mapIndexed { index, frozen ->
                 val target = stagingDirectory.resolve("inputs/artifacts/$index.bin")
                 Files.createDirectories(target.parent)
                 frozen.source.open().use { input ->
@@ -146,11 +139,11 @@ class LocalRunMaterializer(private val root: Path) {
             val finalArtifacts = artifacts.map { value ->
                 value.copy(path = destination.resolve(stagingDirectory.relativize(value.path)))
             }
-            val plugins = snapshot.modules.map(FrozenRunModule::plugin).distinct().map { identity ->
+            val plugins = preparation.modules.map(FrozenRunModule::plugin).distinct().map { identity ->
                 val directory = pluginPath(destination, identity)
                 val manifestSource = Files.readString(directory.resolve("manifest.json"))
                 val decoded = PluginMetadataCodecV2.decodeManifest(manifestSource)
-                val included = snapshot.modules.filter { it.plugin == identity }
+                val included = preparation.modules.filter { it.plugin == identity }
                 val includedIds = included.mapTo(linkedSetOf()) { it.id.moduleId }
                 val admitted = PluginMetadataCodecV2.admitManifestClosure(manifestSource, includedIds) { moduleId, path ->
                     val module = decoded.modules.singleOrNull { it.id == moduleId }
@@ -172,7 +165,7 @@ class LocalRunMaterializer(private val root: Path) {
                         frozen.model.resources.map { it.path } +
                         frozen.model.i18n.map { it.path }
                 } + "manifest.json"
-                val actualPaths = snapshot.files.asSequence()
+                val actualPaths = preparation.files.asSequence()
                     .filter { it.plugin == identity }
                     .mapTo(linkedSetOf(), FrozenRunFile::relativePath)
                 require(actualPaths == expectedPaths) {
@@ -181,17 +174,13 @@ class LocalRunMaterializer(private val root: Path) {
                 InstalledPluginPackage(identity, directory, admitted)
             }
             return MaterializedRunWorkspace(
-                snapshot.runId,
-                snapshot.hostApiMajor,
-                snapshot.hostApiMinor,
-                snapshot.kind,
-                snapshot.executionDomain,
-                snapshot.operation,
-                snapshot.requestType,
-                snapshot.successValueType,
-                snapshot.request,
+                preparation.runId,
+                preparation.hostApiMajor,
+                preparation.hostApiMinor,
+                preparation.kind,
+                preparation.executionDomain,
                 destination,
-                java.util.List.copyOf(snapshot.modules),
+                java.util.List.copyOf(preparation.modules),
                 Collections.unmodifiableMap(finalFiles),
                 java.util.List.copyOf(finalConfigurations),
                 java.util.List.copyOf(finalArtifacts),

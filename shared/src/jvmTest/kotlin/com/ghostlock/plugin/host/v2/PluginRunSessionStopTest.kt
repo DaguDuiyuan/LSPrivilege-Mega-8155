@@ -339,7 +339,7 @@ class PluginRunSessionStopTest {
         suspend fun invokeAgain(session: PluginRunSession) {
             val runtimeField = PluginRunSession::class.java.getDeclaredField("runtime").apply { isAccessible = true }
             val runtime = runtimeField.get(session) as PluginRunRuntime
-            runtime.registry.invoke(OperationCall(runtime.workspace.operation, runtime.workspace.request))
+            runtime.registry.invoke(OperationCall(runtime.invocation.operation, runtime.invocation.request))
         }
 
         override fun close() {

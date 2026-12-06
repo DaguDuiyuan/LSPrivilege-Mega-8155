@@ -77,8 +77,6 @@ class FrozenRunSnapshot internal constructor(
     val caller: ExactExtensionRef,
     val executionDomain: ExecutionDomain,
     val operation: OperationRef,
-    val requestType: OperationType,
-    val successValueType: OperationType,
     val request: OperationValue,
     modules: List<FrozenRunModule>,
     files: List<FrozenRunFile>,
@@ -107,12 +105,26 @@ class FrozenRunSnapshot internal constructor(
     }
 
     @Synchronized
-    internal fun transferToMaterializer(): FrozenRunOwners {
+    internal fun split(): FrozenRunParts {
         check(state == FrozenSnapshotState.AVAILABLE) { "run snapshot is no longer available" }
-        state = FrozenSnapshotState.TRANSFERRED
-        return FrozenRunOwners(
-            requireNotNull(directoryRetention).also { directoryRetention = null },
-            artifacts,
+        state = FrozenSnapshotState.SPLIT
+        return FrozenRunParts(
+            physical = FrozenPhysicalRunPreparation(
+                runId,
+                hostApiMajor,
+                hostApiMinor,
+                kind,
+                executionDomain,
+                modules,
+                files,
+                configurations,
+                artifacts,
+                FrozenRunOwners(
+                    requireNotNull(directoryRetention).also { directoryRetention = null },
+                    artifacts,
+                ),
+            ),
+            invocation = FrozenOperationInvocation(operation, request),
         )
     }
 
@@ -145,7 +157,46 @@ internal class FrozenRunOwners(
     }
 }
 
-private enum class FrozenSnapshotState { AVAILABLE, TRANSFERRED, CLOSED }
+internal data class FrozenRunParts(
+    val physical: FrozenPhysicalRunPreparation,
+    val invocation: FrozenOperationInvocation,
+)
+
+internal data class FrozenOperationInvocation(
+    val operation: OperationRef,
+    val request: OperationValue,
+)
+
+internal class FrozenPhysicalRunPreparation(
+    val runId: String,
+    val hostApiMajor: Int,
+    val hostApiMinor: Int,
+    val kind: PluginRunKind,
+    val executionDomain: ExecutionDomain,
+    modules: List<FrozenRunModule>,
+    files: List<FrozenRunFile>,
+    configurations: List<FrozenRunConfiguration>,
+    artifacts: List<ArtifactSnapshot>,
+    private var owners: FrozenRunOwners?,
+) : AutoCloseable {
+    val modules: List<FrozenRunModule> = java.util.List.copyOf(modules)
+    val files: List<FrozenRunFile> = java.util.List.copyOf(files)
+    val configurations: List<FrozenRunConfiguration> = java.util.List.copyOf(configurations)
+    val artifacts: List<ArtifactSnapshot> = java.util.List.copyOf(artifacts)
+
+    @Synchronized
+    internal fun transferOwnersToMaterializer(): FrozenRunOwners =
+        requireNotNull(owners).also { owners = null }
+
+    @Synchronized
+    override fun close() {
+        val owned = owners ?: return
+        owners = null
+        owned.close()
+    }
+}
+
+private enum class FrozenSnapshotState { AVAILABLE, SPLIT, CLOSED }
 
 class PluginRunCoordinator internal constructor(
     private val source: PluginRuntimeSet,
@@ -197,8 +248,6 @@ class PluginRunCoordinator internal constructor(
             caller = session.entry.exactRef,
             executionDomain = executionDomain,
             operation = operation,
-            requestType = operationDescriptor.requestType,
-            successValueType = operationDescriptor.successValueType,
             request = encoded.value,
             root = admitted.owner,
             configurationRefs = encoded.configurationRefs,
@@ -268,9 +317,10 @@ class PluginRunCoordinator internal constructor(
         beforeOperationAdmission: (() -> Unit)? = null,
         onOperationAdmission: ((Boolean) -> Unit)? = null,
     ): PluginRunSession {
-        val workspace = materializer().materialize(snapshot)
+        val parts = snapshot.split()
+        val workspace = materializer().materialize(parts.physical)
         return try {
-            val runtime = PluginRunRuntime.open(workspace, classLoaders, environment)
+            val runtime = PluginRunRuntime.open(workspace, parts.invocation, classLoaders, environment)
             if (beforeOperationAdmission == null) {
                 runtime.start()
             } else {
@@ -350,8 +400,6 @@ class PluginRunCoordinator internal constructor(
                     source,
                     executionDomain,
                     operation,
-                    descriptor.requestType,
-                    descriptor.successValueType,
                     encoded.value,
                     admitted.owner,
                     encoded.configurationRefs,
@@ -401,8 +449,6 @@ class PluginRunCoordinator internal constructor(
         caller: ExactExtensionRef,
         executionDomain: ExecutionDomain,
         operation: OperationRef,
-        requestType: OperationType,
-        successValueType: OperationType,
         request: OperationValue,
         root: RuntimeModuleId,
         configurationRefs: List<ConfigurationRef<*>>,
@@ -421,8 +467,6 @@ class PluginRunCoordinator internal constructor(
                 caller,
                 executionDomain,
                 operation,
-                requestType,
-                successValueType,
                 request,
                 root,
                 configurations,
@@ -447,8 +491,6 @@ class PluginRunCoordinator internal constructor(
         caller: ExactExtensionRef,
         executionDomain: ExecutionDomain,
         operation: OperationRef,
-        requestType: OperationType,
-        successValueType: OperationType,
         request: OperationValue,
         root: RuntimeModuleId,
         configurations: List<FrozenRunConfiguration>,
@@ -467,8 +509,6 @@ class PluginRunCoordinator internal constructor(
                 caller = caller,
                 executionDomain = executionDomain,
                 operation = operation,
-                requestType = requestType,
-                successValueType = successValueType,
                 request = request,
                 modules = modules,
                 files = files,

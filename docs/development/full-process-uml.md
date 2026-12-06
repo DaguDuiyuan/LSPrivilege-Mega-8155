@@ -6,7 +6,7 @@
 >
 > **导航**：开发环境、Beads / OpenSpec 日常用法与工程工具职责见[开发环境与规划工具](development-environment.md#planning-tools)和[规划工具职责分工](documentation-standards.md#planning-tool-authority)。历史旧图只在[归档快照](../archive/20261203-1934-old-full-process-uml.md)保留。
 >
-> **当前截面（2026-12-05）**：Host H1–H5 runtime、Log4j runtime 与 Android Host 产品链均位于 `:shared` 对应 source sets。`:plugin-devel:api` 提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:shared` commonMain 保留 manifest/catalog model，jvmSharedMain 承载静态 admission、Host、Compose UI API 消费及 Log4j runtime，Android/JVM loader 分别在 androidMain/jvmMain。H5 本地 `PluginRunSession` 的 stop 已改为非阻塞、幂等的协作终结：先停止新 Operation admission，向既有 `RUN_SESSION` handler 至多投递一次 stop，不取消正在执行的 Operation；等待其原始 outcome、stop delivery 和全部 runtime owner cleanup 收束后才发布唯一 terminal。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。本批在现有 Android RunHost lifecycle 外新增 Host internal per-run `RunHostLoggingRpc`，由 App/Shizuku client 在 prepare 前 bootstrap 对称 one-way AIDL `KrpcTransport` endpoint；worker Log4j appender 将 `LogRecord` 与有序 `BarrierRequest` 放在同一 Flow，App reader 以原生 Log4j 重投并将 barrier 投入所有产品 sink，run-private sink 完成 flush+fsync 后回传 `BarrierResult`。worker 在 requestClose 时等待该 barrier，再关闭 logging session；日志失败不改变 typed run result。worker/App 对记录截断、队列投递失败或 sink barrier 失败保留 incomplete 结果；source category 随每条 record 明确传递并用于 UI projection。旧 AIDL 日志 callback、sequence/cursor 和 shared 自研 RunHostLogTransport 已删除；终端仍由现有 snapshot callback/polling合同承载。`kotlinx-rpc` 只在 shared Host 实现依赖，不进入 plugin SDK/ABI；future UI↔worker SDK能力仍未实现。验证包含 KRPC定点测试、`:shared:jvmTest` 与 `:androidApp:testDebugUnitTest`、shared Android 与 androidApp debug/androidTest 编译、D0 inventory/architecture 与其 Python 单测；API 35 `emulator-5554` 的 App UID worker→App sink/barrier、service-death→incomplete、quarantine exact method 均通过；final-barrier修复后重建 APK 并重跑 normal App UID logging/barrier exact method 也通过。此前整类报告为9 tests/0 failed/0 ignored，但其中两个真实 Shizuku运行方法因`AssumptionViolatedException: Shizuku shell domain is not ready`未执行，两个external kill gate也因缺少shell参数被assumption跳过；不能把类级报告计作Shizuku或external-gate证据。Shizuku实际运行、Desktop Ktor child carrier及具名真机保持`NOT_RUN`。
+> **当前截面（2026-12-05）**：Host H1–H5 runtime、Log4j runtime 与 Android Host 产品链均位于 `:shared` 对应 source sets。`:plugin-devel:api` 提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:shared` commonMain 保留 manifest/catalog model，jvmSharedMain 承载静态 admission、Host、Compose UI API 消费及 Log4j runtime，Android/JVM loader 分别在 androidMain/jvmMain。H5 本地 `PluginRunSession` 的 stop 已改为非阻塞、幂等的协作终结：先停止新 Operation admission，向既有 `RUN_SESSION` handler 至多投递一次 stop，不取消正在执行的 Operation；等待其原始 outcome、stop delivery 和全部 runtime owner cleanup 收束后才发布唯一 terminal。冻结结果现在一次性拆成 physical-only preparation 与 `OperationRef + Q` invocation；`LocalRunMaterializer` 和 materialized workspace 不持有 Q authority。Host internal execution kRPC 已有最小 JVM 垂直切片：一 prepared workspace 只接受一次 `execute(request, hostCommands)`，真实 generated dispatcher/H5 session 发出 `Started` 与唯一 `Terminal`，`Cancel` 映射到 cooperative stop，caller/command collector 异常只请求 worker-local stop。该切片尚未接入 Android/AIDL/App/Shizuku/Desktop production caller。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。本批在现有 Android RunHost lifecycle 外新增 Host internal per-run `RunHostLoggingRpc`，由 App/Shizuku client 在 prepare 前 bootstrap 对称 one-way AIDL `KrpcTransport` endpoint；worker Log4j appender将 `LogRecord` 与有序 `BarrierRequest` 放在同一 Flow，App reader以原生 Log4j重投并将 barrier投入所有产品 sink，run-private sink完成 flush+fsync后回传 `BarrierResult`。worker 在 requestClose 时等待该 barrier，再关闭 logging session；日志失败不改变 typed run result。worker/App 对记录截断、队列投递失败或 sink barrier 失败保留 incomplete 结果；source category 随每条 record 明确传递并用于 UI projection。旧 AIDL 日志 callback、sequence/cursor 和 shared 自研 RunHostLogTransport 已删除；Android production终端仍由现有 snapshot callback/polling合同承载。`kotlinx-rpc` 只在 shared Host 实现依赖，不进入 plugin SDK/ABI；future UI↔worker SDK能力仍未实现。既有日志验证包含 KRPC定点测试、`:shared:jvmTest` 与 `:androidApp:testDebugUnitTest`、shared Android 与 androidApp debug/androidTest编译、D0 inventory/architecture 与其 Python单测；API 35 `emulator-5554` 的 App UID worker→App sink/barrier、service-death→incomplete、quarantine exact method均通过；final-barrier修复后重建 APK并重跑 normal App UID logging/barrier exact method也通过。此前整类报告为9 tests/0 failed/0 ignored，但其中两个真实 Shizuku运行方法因`AssumptionViolatedException: Shizuku shell domain is not ready`未执行，两个external kill gate也因缺少shell参数被assumption跳过；不能把类级报告计作Shizuku或external-gate证据。Shizuku实际运行、Desktop Ktor child carrier及具名真机保持`NOT_RUN`。
 >
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-03 当前截面。
 
@@ -65,12 +65,16 @@ flowchart TB
   subgraph H5LOCAL["H5 JVM进程内 HOST fixture；尚非App production"]
     direction LR
     RUNCOORD["PluginRunCoordinator\nConsumer session内Q encode + freeze"]
-    RUNSNAP["FrozenRunSnapshot\nrequest + exact module/file/input closure"]
-    RUNMAT["LocalRunMaterializer\ncopy + size/SHA-256 recheck"]
+    RUNSNAP["FrozenRunSnapshot\none-shot split"]
+    RUNPARTS["FrozenRunParts\nphysical preparation + OperationRef/Q invocation"]
+    RUNMAT["LocalRunMaterializer\nphysical only; copy + size/SHA-256 recheck"]
     RUNRUNTIME["independent PluginRunRuntime\nnew loaders/contexts/services/extensions"]
     RUNREG["OperationRegistry\nRUN_SESSION + generated dispatcher"]
     RUNTERM["PluginRunSession\nstate/facts/cleanup/terminal"]
-    RUNCOORD --> RUNSNAP --> RUNMAT --> RUNRUNTIME --> RUNREG --> RUNTERM
+    RUNRPC["RunExecutionRpc JVM slice\none execute + Cancel + Started/Terminal"]
+    RUNCOORD --> RUNSNAP --> RUNPARTS
+    RUNPARTS --> RUNMAT --> RUNRPC --> RUNRUNTIME --> RUNREG --> RUNTERM
+    RUNPARTS -. "OperationRef + Q; not materialized" .-> RUNRUNTIME
   end
 
   HOSTV2 --> RUNCOORD
@@ -244,9 +248,10 @@ sequenceDiagram
   Encoder-->>Coord: OperationValue + every nested ref
   Coord->>Data: snapshot exact configuration/artifact refs
   Coord->>Coord: dependency-first module/file closure
-  Coord-->>Mat: FrozenRunSnapshot(owner transfer)
+  Coord->>Coord: FrozenRunSnapshot.split() exactly once
+  Coord-->>Mat: physical-only FrozenPhysicalRunPreparation(owner transfer)
   Mat->>Mat: regular/no-symlink + size/SHA-256；copy read-only workspace
-  Mat->>Runtime: materialized HOST workspace
+  Mat->>Runtime: materialized HOST workspace + separate frozen invocation
   Runtime->>Runtime: new loaders→contexts→services→extensions→admission→RUN_SESSION
   Runtime->>Registry: primary/child OperationCall exactly once
   Registry->>Service: generated guard then lazy exact service
@@ -266,11 +271,17 @@ classDiagram
   PluginRuntimeSet *-- PluginDataRuntime
   PluginRuntimeSet --> PluginRunCoordinator
   PluginRunCoordinator --> FrozenRunSnapshot
-  FrozenRunSnapshot *-- RetainedInstalledDirectories
-  FrozenRunSnapshot *-- ArtifactSnapshot
-  LocalRunMaterializer --> FrozenRunSnapshot
+  FrozenRunSnapshot --> FrozenRunParts
+  FrozenRunParts *-- FrozenPhysicalRunPreparation
+  FrozenRunParts *-- FrozenOperationInvocation
+  FrozenPhysicalRunPreparation *-- RetainedInstalledDirectories
+  FrozenPhysicalRunPreparation *-- ArtifactSnapshot
+  LocalRunMaterializer --> FrozenPhysicalRunPreparation
   LocalRunMaterializer --> MaterializedRunWorkspace
+  RunExecutionSessionService *-- MaterializedRunWorkspace
+  RunExecutionSessionService --> PluginRunSession
   PluginRunRuntime *-- MaterializedRunWorkspace
+  PluginRunRuntime *-- FrozenOperationInvocation
   PluginRunRuntime *-- PluginModuleRuntime
   PluginRunRuntime *-- PluginServiceRuntime
   PluginRunRuntime *-- PluginExtensionRuntime

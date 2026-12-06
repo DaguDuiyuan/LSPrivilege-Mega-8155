@@ -35,11 +35,12 @@ flowchart LR
   RUN --> SESSION[Bounded Session<br/>Starting -> Running -> Cleaning -> Finished]
   SESSION --> MAT[Verified materialized frozen set]
   MAT --> CHECK[One-shot worker checks<br/>hash target ELF DT_NEEDED closure]
-  CHECK --> SEARCH[One-shot worker JNA per-library search setup<br/>one attempt then process exit]
-  SEARCH --> LOAD[Load plugin class / service / operation]
+  CHECK --> SEARCH[One-shot worker sets preferred jna.library.path<br/>verified packaged dirs; standard JNA fallback remains]
+  SEARCH --> LOAD[Load plugin/JNA class / service / operation]
   LOAD --> ROOT[ordinary method Q<br/>OperationOutcome R]
   ROOT --> NATIVE[Plugin Native.load<br/>logicalName, Binding::class.java]
   NATIVE -. actual linker / symbol / version failure .-> OPFAIL[Existing Operation failure path]
+  NATIVE -. standard resolution may use platform/system/Android/classpath .-> JNAFALLBACK[Resolved bytes are not tracked by Host]
   ROOT --> OUTCOME[Received OperationOutcome R]
   SESSION --> CLOSE[Host runtime close<br/>best effort + diagnostic only]
   OUTCOME --> TERMINAL[Host product handling<br/>outcome is not rewritten by CLOSE]
@@ -146,16 +147,17 @@ flowchart LR
   APPENDER --> SINKS[UI / private file / logcat]
 
   MAT[Verified materialized native entries] --> UNIQUE[One-shot worker resolves unique logicalName mapping]
-  UNIQUE --> PATH[One-shot worker registers per-name JNA path]
+  UNIQUE --> PATH[One-shot worker sets preferred all-name jna.library.path<br/>verified packaged dirs; no restore/reuse]
   PLUGIN[Plugin code] --> LOAD[Native.load logicalName, Binding::class.java]
-  LOAD --> JNA[Plugin Kotlin JNA]
+  LOAD --> JNA[Plugin-supplied JNA<br/>uncached lookup reads all-name property]
   JNA --> SO[Plugin-owned SO]
   HOST[Host] -. no symbol pointer ownership .-> SO
   PATH --> JNA
-  LIMIT[App / long-lived Host / reusable RunHost] -. must not write process-global JNA state .-> PATH
-  AMBIG[Ambiguous logicalName / setup failure] --> FAIL[Preparation fails before plugin code]
+  LIMIT[APK/Host has no JNA dependency<br/>App / long-lived Host / reusable RunHost do not set property] -. boundary .-> PATH
+  AMBIG[Ambiguous packaged logicalName / SONAME or setup failure] --> FAIL[Preparation fails before plugin code]
   CHECK[SHA / target / ELF / DT_NEEDED checks] --> FAIL
-  JNA -. Android internal fallback: System.loadLibrary<br/>cannot locate arbitrary materialized path .-> LOADFAIL[Actual linker failure may occur at Native.load]
+  JNA --> FALLBACK[Standard JNA may resolve platform/system/Android/classpath library<br/>Host does not inspect final file]
+  JNA -. final linker / symbol / version failure .-> LOADFAIL[Operation failure path]
 
   HOSTLOSS[Host loss] --> DETECT[Worker local detection]
   DETECT --> STOP[Conservative Stop]

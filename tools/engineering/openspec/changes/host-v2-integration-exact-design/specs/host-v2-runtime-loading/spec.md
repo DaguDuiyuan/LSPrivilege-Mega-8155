@@ -20,25 +20,30 @@ Host SHALL invoke the selected root once with AttackRun's frozen complete Q. The
 
 ### Requirement: One-shot worker owns JNA search-path setup
 
-Only a worker process whose lifetime is limited to exactly one attempt/frozen set and that terminates when the attempt ends SHALL call `NativeLibrary.addSearchPath`. App, long-lived Host and reusable RunHost SHALL NOT mutate process-global JNA state. Setup SHALL occur before any plugin class, service or operation construction.
+Only a worker process limited to one attempt/frozen set SHALL set process `jna.library.path` before plugin/JNA class loading, then terminate. APK/Host runtime SHALL omit JNA; App, long-lived Host and reusable RunHost SHALL NOT set the property. Its value SHALL contain only verified/materialized packaged-native directories from the actual closure, prioritized by ordinary JNA lookup without disabling fallback. Plugin-supplied JNA SHALL read it on uncached library lookup.
+
+#### Scenario: Worker sets exact materialized all-name path
+
+- **WHEN** native preparation succeeds for the actual materialized frozen closure
+- **THEN** the worker calls `System.setProperty("jna.library.path", exactMaterializedDirsJoinedByFilePathSeparator)` with only unique verified/materialized packaged-native directories; standard JNA lookup remains able to fall back, and the process exits without restoring/reusing the value
 
 #### Scenario: Native library is prepared
 
 - **WHEN** a materialized PluginSet declares one verified path for a logicalName
-- **THEN** the one-shot worker registers that per-name path before plugin code loads; the API registers a path but does not prove ELF/linker/symbol load success
+- **THEN** the one-shot worker sets the exact materialized all-name path before plugin/JNA classes load; setting the property does not prove ELF/linker/symbol load success
 
-#### Scenario: Frozen set has ambiguous native logicalName
+#### Scenario: Packaged frozen set has ambiguous native logicalName
 
-- **WHEN** two materialized entries claim the same logicalName without a unique resolution
+- **WHEN** two packaged materialized entries claim the same logicalName without a unique resolution
 - **THEN** preparation fails before any plugin class, service, or operation executes
 
 ### Requirement: Preparation validates native package structure and closure
 
-Before plugin code, worker SHALL verify each materialized native entry exists, its per-file SHA/target/ELF facts match, names are unambiguous, and manifest dependency closure is complete. For `DT_NEEDED`, platform-allowlist dependencies may be provided by the platform; other dependencies SHALL be provided by the same-target package/actual closure and resolvable in the same materialized search set. Failure SHALL reject preparation.
+Before plugin/JNA code, worker SHALL validate packaged native entries: each exists and its SHA/target/ELF facts match, packaged logicalName/SONAME names are unique, and declared package-private `DT_NEEDED` closure is complete. Non-platform private dependencies SHALL exist uniquely in the same-target packaged closure and preferred directories. These checks SHALL NOT restrict other JNA lookup names or prove final resolved bytes.
 
 #### Scenario: Declared dependency is missing or conflicts
 
-- **WHEN** a non-platform `DT_NEEDED` entry is absent or cannot resolve uniquely in the materialized search set
+- **WHEN** a packaged native entry's non-platform private `DT_NEEDED` is absent or ambiguous in its same-target packaged closure
 - **THEN** preparation rejects before plugin class, service, or operation construction
 
 ### Requirement: Plugin performs native load and owns its failure
@@ -50,10 +55,15 @@ Plugin code SHALL call `Native.load(logicalName, Binding::class.java)`. Android 
 - **WHEN** structural preparation passes but the actual linker cannot load the plugin library or a symbol/version
 - **THEN** `Native.load` fails inside plugin execution and the existing Operation failure path reports it; preparation does not claim successful linking
 
-#### Scenario: Android one-shot worker loads a private package dependency
+#### Scenario: Android one-shot worker uses packaged preference and standard fallback
 
 - **WHEN** a one-shot worker prepares an Android materialized target containing a primary library and its private dependency
-- **THEN** the worker calls two-argument `Native.load(logicalName, Binding::class.java)` and the platform resolves the primary plus same-package dependency from that materialized search set; this feasibility result remains NOT_RUN until executed
+- **THEN** the worker's property prioritizes the verified packaged directories and plugin code calls two-argument `Native.load(logicalName, Binding::class.java)`; standard JNA fallback remains possible, Host does not verify final resolved bytes, and Android behavior remains NOT_RUN until executed
+
+#### Scenario: Same-name ambient fallback is allowed
+
+- **WHEN** a trusted plugin's packaged main library fails to load but ordinary JNA resolution finds a compatible platform/system/classpath library with the requested name
+- **THEN** execution follows standard JNA behavior without Host post-load path or byte-identity checks; if all resolution fails, the existing Operation failure path reports it
 
 ### Requirement: Host preserves a received OperationOutcome
 

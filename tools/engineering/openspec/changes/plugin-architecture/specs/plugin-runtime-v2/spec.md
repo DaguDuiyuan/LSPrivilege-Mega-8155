@@ -70,21 +70,41 @@ Before any Provider/service/native construction, Generated SPI SHALL validate ev
 
 ### Requirement: One-shot worker configures native search paths before plugin code
 
-Only a one-shot worker process for one attempt/frozen set SHALL call `NativeLibrary.addSearchPath` before plugin code. Preparation SHALL reject ambiguous logicalName and invalid materialized file SHA/target/ELF facts or incomplete native dependency closure. Non-platform-allowlist `DT_NEEDED` dependencies must resolve in the same-target materialized search set. `addSearchPath` only registers a path.
+Only a one-shot worker for one attempt/frozen set SHALL set process `jna.library.path` before plugin/JNA class loading and exit after the attempt. APK/Host runtime SHALL omit JNA; App, long-lived Host and reusable RunHost SHALL NOT set the property. Its value SHALL contain only verified/materialized packaged-native directories from the actual frozen closure, which standard JNA resolution prioritizes without disabling ordinary fallback.
 
-#### Scenario: Native logicalName is ambiguous
+#### Scenario: Worker configures exact materialized directories
 
-- **WHEN** more than one materialized native entry claims the same logicalName without unique resolution
+- **WHEN** preparation succeeds for a frozen closure whose verified native entries occupy unique materialized directories
+- **THEN** the worker calls `System.setProperty("jna.library.path", exactMaterializedDirsJoinedByFilePathSeparator)`; plugin-supplied JNA reads it on uncached lookup and prioritizes those packaged dirs, then may use ordinary platform/system/Android/classpath lookup; the property contains only those packaged dirs, is not restored/reused, and does not prove final resolved bytes or linker/symbol success
+
+#### Scenario: Worker rejects incomplete packaged native preparation
+
+- **WHEN** a materialized entry has a mismatched file SHA/target/ELF fact, logicalName/SONAME is ambiguous, or a non-platform `DT_NEEDED` dependency is missing or ambiguous
+- **THEN** preparation fails before plugin/JNA class loading
+
+#### Scenario: Standard JNA fallback remains available
+
+- **WHEN** a trusted plugin calls `Native.load` for a platform/system library or classpath resource that is not a packaged native binding
+- **THEN** Host does not reject the name during preparation; standard JNA resolution may load it, while any final load failure follows existing Operation failure semantics and Host does not inspect resolved bytes
+
+#### Scenario: Packaged native logicalName is ambiguous
+
+- **WHEN** more than one packaged materialized native entry claims the same logicalName without unique resolution
 - **THEN** Host fails preparation before loading plugin code
 
 ### Requirement: Plugin owns native execution
 
-Plugin code SHALL load its declared binding with JNA `Native.load(logicalName, Binding::class.java)`. Actual linker/symbol/version errors may occur there and follow existing Operation failure semantics. Android JNA may internally fall back to [`System.loadLibrary`](https://developer.android.com/reference/java/lang/System#loadLibrary(java.lang.String)), which cannot locate arbitrary materialized directories; authors add no fallback. Host SHALL NOT bind symbols or own pointers.
+Plugin code SHALL use standard JNA `Native.load`. Final linker/symbol/version failures follow existing Operation failure semantics. Android JNA may internally fall back to [`System.loadLibrary`](https://developer.android.com/reference/java/lang/System#loadLibrary(java.lang.String)); authors add no fallback. Host SHALL NOT bind symbols or own pointers.
 
 #### Scenario: Custom calls a published native-backed operation
 
 - **WHEN** Registry admits the formal Operation
 - **THEN** the provider plugin owns JNA/native lifetime and Host owns neither its pointer nor symbol mapping
+
+#### Scenario: Plugin loads a platform or classpath library
+
+- **WHEN** a trusted plugin calls `Native.load(logicalName, Binding::class.java)` for a name absent from packaged native bindings
+- **THEN** standard JNA resolution may load a platform/system/classpath library; Host does not reject or inspect the final resolved bytes
 
 ### Requirement: Logger remains native Log4j
 

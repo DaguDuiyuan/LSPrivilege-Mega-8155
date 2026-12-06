@@ -12,7 +12,7 @@
 
 2026-12-06 用户明确认可 SDK 收缩：四层 API、普通 `AttackDefinition`、完整单一 Q、Configuration type owner、plugin-owned native、Host-owned task/AttackRun，以及删除 Consumer、public Host SPI、aggregate exact-content identity 和 cleanup-fact verdict。该裁定取代本文和后继 exact design 中仍冲突的旧合同，包括：万能 Consumer/full run page、`semanticContentRoot`、`RunCleanupFact`、cleanup cohort 改写产品结果、Host restart recovery/slot fence、外部 death owner/强杀系统和 Desktop gate。
 
-2026-12-06 当前对话中用户确认“继续吧”，据此将 native loading 与 mixed-language package build contract 写回本文、SDK exact design、Host exact design、package/runtime specs 和目标 UML：Host 只为 verified/materialized native entries 配置 JNA per-library search path，插件仍以 `Native.load(logicalName, Binding::class.java)` 加载；每 target 的构建输出派生 final manifest 与 `.glplugin.zip`。这是获准的目标设计修订，不表示实现、Android fallback、production cutover 或设备验证已经完成。
+2026-12-06 当前对话中用户确认“继续吧”，据此将 native loading 与 mixed-language package build contract 写回本文、SDK exact design、Host exact design、package/runtime specs 和目标 UML：one-shot worker 为 verified/materialized native entries 设置进程 `jna.library.path`，插件仍以 `Native.load(logicalName, Binding::class.java)` 加载；每 target 的构建输出派生 final manifest 与 `.glplugin.zip`。随后按 APK/Host 不含 JNA class/dependency 的既有边界，将先前 `NativeLibrary.addSearchPath` 目标方案修订为 all-name property adapter；这仍是获准的目标设计修订，不表示实现、Android fallback、production cutover 或设备验证已经完成。
 
 现行约束：
 
@@ -163,9 +163,11 @@ Run admission 冻结 Q 内 refs。Generated hydration 将 Artifact 变为只读 
 
 `PluginContext.logger(name)` 继续返回原生 `org.apache.logging.log4j.Logger`。Host 绑定可信 plugin/module/run context；Logger name 或 callback ThreadContext 不能覆盖身份。`NativeLoggerBridge` 只把 caller-owned callback/FD 输入送入该 Logger。
 
-JNA `NativeLibrary.addSearchPath` 写入进程级、per-library-name 搜索路径状态。因此只有生命周期限定为一次 attempt/frozen set、并在 attempt 结束时退出的 one-shot worker execution process 可以调用它；App、长寿命 Host 或可复用 RunHost 不得写这项全局状态。worker 在构造任何插件 class、service 或 operation 前，先做结构/preparation 检查：拒绝同一 frozen set 中不唯一的 `logicalName`；确认所有 materialized native entries 存在且逐文件 SHA、target 与 ELF facts 仍匹配；确认 manifest 声明的 native dependency closure 完整。最小 closure 按 `DT_NEEDED` 检查：平台 allowlist 依赖可由平台提供；其它依赖必须由同 target package/实际 dependency closure 提供，并能在本次物化 search set 中解析，否则 preparation 拒绝。
+JNA 由插件提供；APK 与 Host runtime 不引入 JNA class 或 dependency。为避免在 Host 中加载 JNA class，只有生命周期限定为一次 attempt/frozen set、并在 attempt 结束时退出的 one-shot worker execution process 可以在任何插件或 JNA class load 前设置 `jna.library.path`。App、长寿命 Host、可复用 RunHost 不得设置该进程级属性。property input 仅由本次 actual frozen closure 中已验证并物化的 packaged native entry 实际父目录组成，并用 `File.pathSeparator` 拼接；这些目录由标准 JNA 搜索算法优先搜索，但不限制其后续解析范围。该属性是 all-name 搜索路径，不是 per-library 路径。
 
-随后 one-shot worker 以 `NativeLibrary.addSearchPath(logicalName, directory)` 登记已验证目录，再加载插件代码。该 API 只登记 per-name search path，不验证文件、ELF、linker 结果或 symbol 可用性。Android JNA 内部可能 fallback 到 `System.loadLibrary`；该 fallback 不能定位任意 materialized directory，也不要求插件作者另写 fallback。插件作者使用 `Native.load(logicalName, Binding::class.java)`。实际 linker、symbol 或版本失败仍可能在该调用发生，并沿现有 Operation failure 语义处理；不能宣称 preparation 预检能保证 native load 成功。Host 不调用插件 binding 的 `Native.load`、不绑定 symbol、不保存 JNA object/pointer，也不向插件返回地址。worker 进程退出清除其进程内 JNA state；不承诺显式 DSO unload。见 [JNA NativeLibrary.addSearchPath](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/NativeLibrary.java)、[JNA Native.load(String, Class)](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/Native.java) 与 [Android System.loadLibrary](https://developer.android.com/reference/java/lang/System#loadLibrary(java.lang.String))。
+worker 在设置属性前、构造任何插件 class、service 或 operation 前，先做对 packaged entries 的结构/preparation 检查：同一 frozen set 的 packaged `logicalName` 与 SONAME 不得歧义；materialized packaged entry 必须存在且逐文件 SHA、target 与 ELF facts 仍匹配；manifest 声明的 package native dependency closure 必须完整。最小 closure 按 `DT_NEEDED` 检查：平台 allowlist 依赖可由平台提供；其它 packaged-private 依赖必须由同 target package/实际 dependency closure 唯一提供，并能在本次物化 preferred search set 中解析，否则拒绝 preparation。这些检查证明随包 payload 与声明完整性、减少缺失私有依赖；不证明稍后 JNA 最终解析出的 bytes 身份。`nativeLibraries` 与 Gradle native binding 描述随包交付的 artifact，不是插件可调用 native name 的 allowlist；可信插件仍可按普通 JNA 语义请求平台/system library 或 classpath resource。
+
+完成检查后，Host-internal platform adapter 调用 `System.setProperty("jna.library.path", exactMaterializedDirsJoinedByFilePathSeparator)` 写入这些 preferred materialized directory，随后才允许插件/JNA class loading。插件自带的 JNA `NativeLibrary` 在每次尚未缓存的首次 library lookup 中读取该属性并先搜索这些目录；此后仍可按标准 JNA 算法搜索 platform/system 路径、Android `System.loadLibrary` fallback 或 classpath resource。若 packaged library load 失败而标准 fallback 成功，按标准 JNA 行为继续；若最终解析/符号/版本失败，则沿现有 Operation failure 语义处理。Host 不追踪或证明最终 resolved file/bytes，不做 post-load 检查；逐文件 SHA、target、ELF 与 `DT_NEEDED` 只验证随包 payload/声明，不构成 resolved-byte identity。插件作者通过 `Native.load(logicalName, Binding::class.java)` 加载；Host 不调用插件 binding 的 `Native.load`、不加载/绑定 symbol、不保存 JNA object/pointer，也不向插件返回地址。worker 进程退出收走进程级 property 与 JNA state；不承诺显式 DSO unload。JNA 对 `jna.library.path` 的读取见 [NativeLibrary.java](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/NativeLibrary.java)，插件加载入口见 [JNA Native.load(String, Class)](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/Native.java) 与 [Android System.loadLibrary](https://developer.android.com/reference/java/lang/System#loadLibrary(java.lang.String))。
 
 ## 8. Bounded Session 与失败边界
 
@@ -179,7 +181,7 @@ Host 失联时，目标 worker 自行检测、触发保守 Stop、执行可达�
 
 ### 9.1 A / 43499
 
-参数 UI、source selection 与 Host Payload/Finish 生成一个完整 Q。Generated SPI 水合 Profile Document 和 Artifact handles。一次 attempt/frozen set 对应的 one-shot worker 先核对 native entries/hash/target/ELF/`DT_NEEDED` closure，再登记 JNA 搜索目录并加载插件代码；插件 Kotlin/JNA 用 `Native.load(logicalName, Binding::class.java)` 调自己的 SO。内层 retry 通过 Continue/Stop，stop 在安全点生效；Operation 执行 Payload/Finish/领域 cleanup 后返回自己选择的 `OperationOutcome<R>`。Host outer retry/terminal 不得因 runtime close failure 改写该 outcome。真实 linker/symbol/version error 仍可能在 Native.load 出现，并沿既有 Operation failure 处理。
+参数 UI、source selection 与 Host Payload/Finish 生成一个完整 Q。Generated SPI 水合 Profile Document 和 Artifact handles。一次 attempt/frozen set 对应的 one-shot worker 先核对 packaged native entries/hash/target/ELF/`DT_NEEDED` closure，再把实际 materialized package dirs 写为 JNA 优先搜索路径并加载插件代码；插件 Kotlin/JNA 可用 `Native.load(logicalName, Binding::class.java)` 加载随包库，也可按标准 JNA 解析请求 platform/system/classpath 库。最终 resolved bytes 不由 Host 追踪；真实 linker/symbol/version error 沿既有 Operation failure 处理。
 
 ### 9.2 B / Provider
 
@@ -212,7 +214,7 @@ Lua/JavaScript/WebUI 读取 Advanced operation catalog，把脚本值转换成 d
 - Custom：公开 Operation 全经 Registry；reflection/private helper/direct dispatcher/unfrozen ref/wrong domain 均拒绝；direct attack call 不创建 AttackRun。
 - Artifact：Q 内 ref 可 generated-hydrate 为只读 handle；Q 外 ref 不可打开；不新增通用 attack artifact service。
 - UI：参数、modal、progress 与 Continue/Stop 可见；Composition 不拥有 worker suspension 或 AttackRun。
-- native：仅 one-shot worker 对一次 attempt/frozen set 登记 per-name JNA search path；结构检查覆盖 entry 存在、逐文件 SHA、target/ELF facts、唯一 logicalName 与 `DT_NEEDED` closure。App/长寿命 Host/可复用 RunHost 不写进程级 JNA state；实际 linker/symbol/version 结果只由插件的 `Native.load` 观察，失败沿 Operation failure。
+- native：仅 one-shot worker 对一次 attempt/frozen set，在任何 plugin/JNA class load 前设置 `jna.library.path` 为 packaged native entries 的唯一 verified/materialized 目录 all-name 列表；这些目录由标准 JNA 算法优先搜索，随后仍可 fallback 到 platform/system/Android/classpath。结构检查覆盖 packaged entry payload/hash/target/ELF、包内 logicalName/SONAME 唯一性与私有 `DT_NEEDED` closure；这些不证明最终 resolved bytes。APK/Host不含 JNA class/dependency，App/长寿命 Host/可复用 RunHost不设置 property；Host不追踪resolved file，失败沿Operation failure。
 - Host-loss Android gate：worker 检测失联、保守 Stop、插件 cleanup、自退出须获实际 instrumentation/真机证据；设计和主机测试不得声称通过。
 
 ## 12. 仍待实现细化的未知

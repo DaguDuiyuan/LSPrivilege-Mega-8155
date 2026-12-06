@@ -83,21 +83,31 @@ Custom or another ordinary caller MAY invoke a public attack root with complete 
 
 ### Requirement: One-shot worker prepares native search paths
 
-Only a one-shot worker for one attempt/frozen set SHALL call `NativeLibrary.addSearchPath`. Before plugin code, it SHALL check unique logicalName, matching file SHA/target/ELF facts and complete dependency closure. Non-platform `DT_NEEDED` dependencies must resolve in the same-target materialized search set. App/long-lived Host/RunHost SHALL NOT mutate process-global JNA state.
+Only a one-shot worker SHALL set `jna.library.path` from verified packaged-native directories before plugin/JNA loading, then exit after one attempt. APK/Host omit JNA; App, long-lived Host and reusable RunHost do not set the property. Standard JNA prioritizes those dirs but retains fallback. Preparation checks packaged artifact integrity/closure only, not all names plugin code may load or final resolved bytes.
+
+#### Scenario: Worker sets an exact all-name search path
+
+- **WHEN** preparation succeeds for the actual materialized native closure
+- **THEN** the worker calls `System.setProperty("jna.library.path", exactMaterializedDirsJoinedByFilePathSeparator)` with only unique verified/materialized packaged-native directories, and does not restore or reuse the property; JNA may still resolve platform/system/Android/classpath libraries normally
 
 #### Scenario: Worker sees incomplete dependency closure
 
-- **WHEN** a non-platform `DT_NEEDED` dependency is missing or ambiguous
+- **WHEN** a packaged entry has mismatched SHA/target/ELF facts, a packaged logicalName/SONAME conflict, or a non-platform private `DT_NEEDED` dependency is missing or ambiguous
 - **THEN** preparation fails before plugin construction
 
 ### Requirement: Plugin owns native binding and load outcome
 
 Plugin code SHALL call `Native.load(logicalName, Binding::class.java)`. Actual linker/symbol/version errors follow existing Operation failure semantics. Android JNA fallback through `System.loadLibrary` cannot locate arbitrary materialized directories, and plugin authors add no fallback. Host SHALL NOT bind symbols or own pointers. Public native capabilities SHALL be formal Operations.
 
-#### Scenario: Plugin requests undeclared native library
+#### Scenario: Plugin requests a platform or classpath library
 
-- **WHEN** the logical name is absent from its module declaration
-- **THEN** worker rejects preparation before plugin code runs; no PluginPaths API or Host symbol binding is exposed
+- **WHEN** a trusted plugin calls `Native.load` for a platform/system library or classpath resource absent from packaged `nativeLibraries`
+- **THEN** Host does not reject the name during preparation; ordinary JNA resolution applies, and Host does not inspect the final resolved bytes
+
+#### Scenario: Packaged library falls back after preferred load fails
+
+- **WHEN** a packaged library is tried first but its load fails and standard JNA fallback finds a compatible same-name library
+- **THEN** execution follows ordinary JNA behavior without Host post-load identity checks; if all resolution fails, the existing Operation failure path reports it
 
 ### Requirement: Generated SPI is not author API
 

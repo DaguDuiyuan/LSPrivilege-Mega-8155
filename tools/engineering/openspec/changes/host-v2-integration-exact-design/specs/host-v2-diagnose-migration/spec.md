@@ -11,12 +11,12 @@ Diagnose SHALL migrate only after AttackDefinition, one-Q Generated SPI, Host co
 
 ### Requirement: Diagnose is an ordinary trusted plugin contribution
 
-Diagnose SHALL use the same installer, PluginSet, extensions/services, Operation, plugin-owned native, Host task and AttackRun path as external plugins. Builtin status SHALL change seed/update/removal policy only.
+Diagnose SHALL use the same installer, PluginSet, extensions/services, Operation, plugin-owned native, Host task and AttackRun path as external plugins. The SDK/Host SHALL provide the shared JNA classes and Android Host target's matching `jnidispatch`; Diagnose remains free to use JNA/JNI/other FFI within its trusted plugin owner. Builtin status SHALL change seed/update/removal policy only.
 
 #### Scenario: Diagnose loads native code
 
 - **WHEN** its Operation starts
-- **THEN** Diagnose Kotlin/JNA loads its declared SO and Host performs no special binding
+- **THEN** Diagnose plugin code uses the shared SDK JNA identity to load its packaged binding, while Host validates/materializes packaged artifacts and does not load/bind Diagnose symbols or impose the retired v1 APK/Host JNA isolation gate
 
 ### Requirement: Production cutover is atomic
 

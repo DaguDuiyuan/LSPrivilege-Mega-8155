@@ -6,7 +6,7 @@
 >
 > **导航**：本图是唯一的活跃计划目标全局 UML；现行开发入口见[开发环境与规划工具](development-environment.md#planning-tools)。
 >
-> **状态边界（2026-12-06）**：用户已认可 SDK 四层收缩、普通 AttackDefinition、完整单一 Q、Configuration type owner、plugin-owned native、Host-owned task/AttackRun，以及删除 Consumer、public Host SPI、aggregate exact-content identity、RunCleanupFact/cleanup verdict；当前对话进一步认可 JNA search-path setup 与按 target 派生 package manifest 的目标设计。root 保持 `OperationOutcome<R>`；SDK Logger 保持原生 Log4j Logger；Artifact 优先 generated hydration 为只读 run handle。implementation、Android Host-loss self-exit、native loading 接线、package build 接线、production cutover、AVD/真机仍 `NOT_RUN`。Desktop/Windows 仅 TODO，不阻断 Android。
+> **状态边界（2026-12-06）**：用户已认可 SDK 四层收缩、普通 AttackDefinition、完整单一 Q、Configuration type owner、plugin-owned native、Host-owned task/AttackRun，以及删除 Consumer、public Host SPI、aggregate exact-content identity、RunCleanupFact/cleanup verdict；用户后续明确推翻 plugin-supplied JNA/property 方案及 diagnostic-v1 APK/Host JNA exclusion gate。目标 SDK Maven artifact 传递提供固定 JNA `5.19.1`；Android Host/RunHost 使用同一 SDK/runtime 和匹配 `jnidispatch`，parent loader 给 plugin modules 提供共享 `com.sun.jna` identity。默认 plugin package 是 thin project outputs，但 Host 不禁止 trusted plugin 自带/relocated JNA、Pointer/Structure/Callback、JNI 或其它 FFI；同进程 local contracts 可传 native references，RPC 仅受不能直接传对象引用的物理限制。Host 验证/物化随包 native artifacts 并配置标准 search path，不是 sandbox。root 保持 `OperationOutcome<R>`；SDK Logger 保持原生 Log4j Logger；Artifact 优先 generated hydration 为只读 run handle。实现、production cutover、Android Host target 运行与 AVD/真机仍 `NOT_RUN`。diagnostic-v1 JNA isolation gate 是待删遗留，不是目标兼容条件。Desktop/Windows 仅 TODO，不阻断 Android。
 
 **构建边界（目标，不是当前接线）**：`:androidApp` 唯一出产品 APK，依赖 KMP 库 `:shared`；Public Core、Public Advanced、Generated SPI 是 `plugin-devel/api` 内的逻辑 API surfaces，KSP processor 位于 `plugin-devel/operation-ksp`，不新增 `advanced/` 或 `generated-spi/` Gradle module。Host Internal 不成为插件作者 ABI。
 
@@ -34,13 +34,13 @@ flowchart LR
   INTERNAL --> RUN[Host-owned AttackRun<br/>outer retry + product terminal]
   RUN --> SESSION[Bounded Session<br/>Starting -> Running -> Cleaning -> Finished]
   SESSION --> MAT[Verified materialized frozen set]
-  MAT --> CHECK[One-shot worker checks<br/>hash target ELF DT_NEEDED closure]
-  CHECK --> SEARCH[One-shot worker sets preferred jna.library.path<br/>verified packaged dirs; standard JNA fallback remains]
+  MAT --> CHECK[Host checks declared packaged artifacts<br/>hash target ELF and declared dependency closure]
+  CHECK --> SEARCH[Host configures standard JNA native search path<br/>from verified/materialized package artifacts]
   SEARCH --> LOAD[Load plugin/JNA class / service / operation]
   LOAD --> ROOT[ordinary method Q<br/>OperationOutcome R]
   ROOT --> NATIVE[Plugin Native.load<br/>logicalName, Binding::class.java]
   NATIVE -. actual linker / symbol / version failure .-> OPFAIL[Existing Operation failure path]
-  NATIVE -. standard resolution may use platform/system/Android/classpath .-> JNAFALLBACK[Resolved bytes are not tracked by Host]
+  NATIVE -. standard JNA resolution .-> JNAFALLBACK[Host does not own plugin binding]
   ROOT --> OUTCOME[Received OperationOutcome R]
   SESSION --> CLOSE[Host runtime close<br/>best effort + diagnostic only]
   OUTCOME --> TERMINAL[Host product handling<br/>outcome is not rewritten by CLOSE]
@@ -133,7 +133,7 @@ sequenceDiagram
   Gen->>Provider: invoke same typed implementation
   Provider-->>Gen: OperationOutcome
   Gen-->>Script: dynamic result
-  Note over Script,Provider: no reflection direct Dispatcher RunResources JNA handle or Host native path
+  Note over Script,Provider: Dynamic calls use published operations; same-process local contracts may carry native references; RPC needs transportable values
   Note over Script,Provider: direct attack root call creates no AttackRun
 ```
 
@@ -146,17 +146,23 @@ flowchart LR
   LOCAL --> APPENDER[Host-owned appenders / internal logging RPC]
   APPENDER --> SINKS[UI / private file / logcat]
 
-  MAT[Verified materialized native entries] --> UNIQUE[One-shot worker resolves unique logicalName mapping]
-  UNIQUE --> PATH[One-shot worker sets preferred all-name jna.library.path<br/>verified packaged dirs; no restore/reuse]
-  PLUGIN[Plugin code] --> LOAD[Native.load logicalName, Binding::class.java]
-  LOAD --> JNA[Plugin-supplied JNA<br/>uncached lookup reads all-name property]
-  JNA --> SO[Plugin-owned SO]
+  SDK[GhostLock SDK Maven artifact<br/>api / compile-transitive JNA 5.19.1] --> JNA[Shared com.sun.jna classes]
+  HOSTRT[Android Host/RunHost SDK runtime<br/>matching jnidispatch target artifact] --> JNA
+  JNA --> PARENT[Host parent classloader<br/>one com.sun.jna identity]
+  PARENT --> MODULE[Plugin module classloader]
+
+  MAT[Verified materialized package-native artifacts] --> CHECK[Host validates declared payload facts<br/>SHA / target / ELF / declared closure]
+  CHECK --> PATH[Host configures standard JNA native search path<br/>physical paths remain Host internal]
+  MODULE --> LOAD[Plugin code calls Native.load or another FFI]
+  LOAD --> JNA
+  JNA --> SO[Plugin-owned binding / business SO]
   HOST[Host] -. no symbol pointer ownership .-> SO
   PATH --> JNA
-  LIMIT[APK/Host has no JNA dependency<br/>App / long-lived Host / reusable RunHost do not set property] -. boundary .-> PATH
-  AMBIG[Ambiguous packaged logicalName / SONAME or setup failure] --> FAIL[Preparation fails before plugin code]
-  CHECK[SHA / target / ELF / DT_NEEDED checks] --> FAIL
-  JNA --> FALLBACK[Standard JNA may resolve platform/system/Android/classpath library<br/>Host does not inspect final file]
+  ALLOW[Trusted plugin may also use own/relocated JNA, JNI, System.loadLibrary/System.load, bootstrap/dlopen or other FFI] -. no global sandbox/allowlist .-> LOAD
+  GROUP[Same-process Operation / Extension / Service / Plugin group / Generated SPI may pass Pointer/Memory/Structure/Callback/native refs] --> LOAD
+  RPC[Cross-process RPC cannot directly carry object references] --> WIRE[Use transportable representation at that boundary]
+  V1[Diagnostic-v1 APK/Host JNA exclusion gate<br/>deprecated residue / to remove<br/>not a v2 target or compatibility condition]
+  JNA --> FALLBACK[Shared SDK JNA resolves packaged or ordinary platform/system/classpath library]
   JNA -. final linker / symbol / version failure .-> LOADFAIL[Operation failure path]
 
   HOSTLOSS[Host loss] --> DETECT[Worker local detection]

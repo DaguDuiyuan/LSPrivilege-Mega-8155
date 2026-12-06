@@ -18,52 +18,57 @@ Host SHALL invoke the selected root once with AttackRun's frozen complete Q. The
 - **WHEN** every ref matches the frozen owner/type/revision/digest
 - **THEN** Generated SPI hydrates once and dispatcher enters root once
 
-### Requirement: One-shot worker owns JNA search-path setup
+### Requirement: Host and SDK share the JNA runtime
 
-Only a worker process limited to one attempt/frozen set SHALL set process `jna.library.path` before plugin/JNA class loading, then terminate. APK/Host runtime SHALL omit JNA; App, long-lived Host and reusable RunHost SHALL NOT set the property. Its value SHALL contain only verified/materialized packaged-native directories from the actual closure, prioritized by ordinary JNA lookup without disabling fallback. Plugin-supplied JNA SHALL read it on uncached library lookup.
+The GhostLock SDK artifact SHALL expose fixed JNA `5.19.1` transitively for plugin compilation (`java-library` `api` / Maven compile scope). Android Host/RunHost SHALL depend on that same SDK/runtime and provide matching `jnidispatch` for the Android target. Plugin module parent loading SHALL resolve the shared Host/SDK `com.sun.jna` classes. No separate JNA module, `platformRuntime` DSL, or manifest capability SHALL be introduced.
 
-#### Scenario: Worker sets exact materialized all-name path
+#### Scenario: Plugin compiles using SDK alone
 
-- **WHEN** native preparation succeeds for the actual materialized frozen closure
-- **THEN** the worker calls `System.setProperty("jna.library.path", exactMaterializedDirsJoinedByFilePathSeparator)` with only unique verified/materialized packaged-native directories; standard JNA lookup remains able to fall back, and the process exits without restoring/reusing the value
+- **WHEN** a plugin module declares only the GhostLock SDK dependency and uses JNA binding types
+- **THEN** JNA's fixed API version is available transitively at compile time
 
-#### Scenario: Native library is prepared
+#### Scenario: Host loads plugin module
 
-- **WHEN** a materialized PluginSet declares one verified path for a logicalName
-- **THEN** the one-shot worker sets the exact materialized all-name path before plugin/JNA classes load; setting the property does not prove ELF/linker/symbol load success
+- **WHEN** a module uses the ordinary Host parent classloader
+- **THEN** its ordinary `com.sun.jna` references resolve to the Host/SDK class identity, and Android Host packages its matching `jnidispatch` runtime artifact
 
-#### Scenario: Packaged frozen set has ambiguous native logicalName
+### Requirement: Host supports packaged native artifacts without sandboxing plugins
 
-- **WHEN** two packaged materialized entries claim the same logicalName without a unique resolution
-- **THEN** preparation fails before any plugin class, service, or operation executes
+Host SHALL validate/materialize declared package-native artifacts and make them available through standard JNA search-path behavior. `nativeLibraries` SHALL describe delivered artifacts, not allowed call names. Host SHALL NOT sandbox trusted plugins or globally reject JNA/JNI/other FFI. The default producer SHALL package project outputs without fat-jarring Maven dependencies; plugin authors own conflicts they introduce.
 
-### Requirement: Preparation validates native package structure and closure
+#### Scenario: Packaged native entry is materialized
 
-Before plugin/JNA code, worker SHALL validate packaged native entries: each exists and its SHA/target/ELF facts match, packaged logicalName/SONAME names are unique, and declared package-private `DT_NEEDED` closure is complete. Non-platform private dependencies SHALL exist uniquely in the same-target packaged closure and preferred directories. These checks SHALL NOT restrict other JNA lookup names or prove final resolved bytes.
+- **WHEN** a PluginSet contains a verified native artifact declared by its package
+- **THEN** Host validates its declared bytes/facts, materializes it and makes it available through standard search-path setup; physical paths remain Host internal
 
-#### Scenario: Declared dependency is missing or conflicts
+#### Scenario: Plugin calls an unlisted native name
 
-- **WHEN** a packaged native entry's non-platform private `DT_NEEDED` is absent or ambiguous in its same-target packaged closure
-- **THEN** preparation rejects before plugin class, service, or operation construction
+- **WHEN** trusted plugin code uses any JNA/JNI/FFI path for a library name absent from `nativeLibraries`
+- **THEN** Host does not reject the name through a package allowlist; resulting load failures follow plugin/Operation failure semantics
 
-### Requirement: Plugin performs native load and owns its failure
+#### Scenario: Plugin supplies or relocates JNA
 
-Plugin code SHALL call `Native.load(logicalName, Binding::class.java)`. Android JNA may internally fall back to `System.loadLibrary`, which cannot locate an arbitrary materialized directory and does not require plugin-authored fallback code. Actual linker, symbol or version errors may still occur at `Native.load` and SHALL follow existing Operation failure semantics. Host SHALL NOT bind symbols, retain pointers or return addresses.
+- **WHEN** a trusted package deliberately contains or relocates JNA, or uses JNA `Pointer`, `Structure` or `Callback`
+- **THEN** Host adds no global package scan rejecting those choices; duplicate identity/version behavior is the plugin author's responsibility
 
-#### Scenario: Real linker failure remains observable at load
+#### Scenario: Same-process native reference is passed
 
-- **WHEN** structural preparation passes but the actual linker cannot load the plugin library or a symbol/version
-- **THEN** `Native.load` fails inside plugin execution and the existing Operation failure path reports it; preparation does not claim successful linking
+- **WHEN** a local Operation, Extension Point, Service, Plugin group or Generated SPI exchanges a native reference
+- **THEN** its same-process contract may pass that reference and the owning plugin/module manages it
 
-#### Scenario: Android one-shot worker uses packaged preference and standard fallback
+#### Scenario: Transport crosses a process boundary
 
-- **WHEN** a one-shot worker prepares an Android materialized target containing a primary library and its private dependency
-- **THEN** the worker's property prioritizes the verified packaged directories and plugin code calls two-argument `Native.load(logicalName, Binding::class.java)`; standard JNA fallback remains possible, Host does not verify final resolved bytes, and Android behavior remains NOT_RUN until executed
+- **WHEN** an RPC transports data between processes
+- **THEN** it uses a transportable representation because an in-process object reference cannot cross directly; this does not constrain same-process plugin contracts
 
-#### Scenario: Same-name ambient fallback is allowed
+### Requirement: Plugin owns native bindings; Host does not bind symbols
 
-- **WHEN** a trusted plugin's packaged main library fails to load but ordinary JNA resolution finds a compatible platform/system/classpath library with the requested name
-- **THEN** execution follows standard JNA behavior without Host post-load path or byte-identity checks; if all resolution fails, the existing Operation failure path reports it
+Plugin code MAY use standard JNA `Native.load` or any other native interface. Host SHALL NOT call plugin `Native.load`, bind plugin symbols, retain plugin pointers/native references, or return addresses. Actual linker/symbol/version failures follow existing Operation failure semantics.
+
+#### Scenario: Plugin-owned binding executes
+
+- **WHEN** plugin code loads or invokes its native binding
+- **THEN** plugin/module code owns the binding and native lifetime while Host does not bind symbols or retain native references
 
 ### Requirement: Host preserves a received OperationOutcome
 

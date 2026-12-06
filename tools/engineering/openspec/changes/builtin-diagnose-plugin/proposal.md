@@ -1,16 +1,20 @@
+## Deprecated current authority
+
+2026-12-06 用户裁定：BXP3-B1 的 diagnostic-v1 APK/Host JNA 隔离设计与门禁是待删除遗留，不是 v2 兼容目标。其要求 APK DEX/runtimeClasspath/`lib/` 不含 JNA 的验收已退役；不得用它约束 SDK Maven 传递 JNA、Android Host `jnidispatch` packaging 或 trusted plugin 的 JNA/JNI/FFI 使用。本文后续内容只保留原 v1 设计和运行记录；后续架构以 `plugin-architecture`、`plugin-sdk-v2-exact-design` 与 `host-v2-integration-exact-design` 为准。生产当前仍 `diagnostic-v1` 是实现事实，不会把该 v1 边界续成目标。
+
 ## Why
 
-BXP3-B1 builtin Diagnose vertical。完整迁入的有效设计/范围与验收正文；不是新增实施批。原批准/历史结果按原Beads记录，工具工件齐备不代表实现或门禁通过。
+BXP3-B1 builtin Diagnose vertical 的原批准设计与验收沿革。本文不再是当前有效目标或 production gate；既有结果只按原 Beads 历史记录解释。
 
 ## What Changes
 
-本次只改变旧计划的管理载体，不改变原产品内容、批准、任务依赖或门禁。当前承诺、非目标、候选与后继触发见同目录design；旧纯Markdown计划只保留历史。
+此 change 的原批准范围、任务依赖与门禁仅作为 v1 历史保存，不继承为 v2 产品限制；后继有效合同见当前 Plugin architecture/SDK/Host authorities。
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- runhost-wire：保留B1已批准的archive PFD＋semantic content root增量，尚未完成，不提前同步到主spec。
+- runhost-wire：B1 v1 archive-PFD wire 与 semantic content root 是 deprecated residue/to-remove，不是 v2 wire compatibility target。
 
 ## Impact
 

@@ -65,7 +65,7 @@ Generated SPI SHALL validate Q refs before service/native construction, predecod
 
 ### Requirement: Public Advanced contains dynamic operation access
 
-Advanced SHALL add a read-only dynamic catalog, dynamic descriptor/value and a registry-mediated invoker, reusing the Public Core `OperationRef<Q,R>` without defining a second Operation/ref authority. It SHALL not expose Dispatcher, provider service, reflection or JNA object.
+Advanced SHALL add a read-only dynamic catalog, dynamic descriptor/value and a registry-mediated invoker, reusing the Public Core `OperationRef<Q,R>` without defining a second Operation/ref authority. It SHALL not expose Dispatcher, provider service or reflection. Same-process Operation/extension/service contracts MAY use JNA/native values according to their local owner contract.
 
 #### Scenario: Custom invokes a public native-backed operation
 
@@ -81,33 +81,47 @@ Custom or another ordinary caller MAY invoke a public attack root with complete 
 - **WHEN** the dynamic request is valid
 - **THEN** the call completes ordinarily and creates no AttackRun
 
-### Requirement: One-shot worker prepares native search paths
+### Requirement: SDK supplies a shared JNA dependency
 
-Only a one-shot worker SHALL set `jna.library.path` from verified packaged-native directories before plugin/JNA loading, then exit after one attempt. APK/Host omit JNA; App, long-lived Host and reusable RunHost do not set the property. Standard JNA prioritizes those dirs but retains fallback. Preparation checks packaged artifact integrity/closure only, not all names plugin code may load or final resolved bytes.
+The GhostLock SDK Maven artifact SHALL expose fixed JNA `5.19.1` through Java-library `api` / Maven compile scope. Android Host/RunHost SHALL depend on the same SDK/runtime and package matching `jnidispatch`. The module parent SHALL supply the shared Host/SDK `com.sun.jna` identity. No `platformRuntime` DSL, manifest capability or separate JNA module is required.
 
-#### Scenario: Worker sets an exact all-name search path
+#### Scenario: Plugin compiles binding through SDK dependency
 
-- **WHEN** preparation succeeds for the actual materialized native closure
-- **THEN** the worker calls `System.setProperty("jna.library.path", exactMaterializedDirsJoinedByFilePathSeparator)` with only unique verified/materialized packaged-native directories, and does not restore or reuse the property; JNA may still resolve platform/system/Android/classpath libraries normally
+- **WHEN** a plugin module depends only on the GhostLock SDK and refers to JNA APIs in its binding
+- **THEN** the fixed JNA compile API is available transitively
 
-#### Scenario: Worker sees incomplete dependency closure
+#### Scenario: Android Host provides matching runtime
 
-- **WHEN** a packaged entry has mismatched SHA/target/ELF facts, a packaged logicalName/SONAME conflict, or a non-platform private `DT_NEEDED` dependency is missing or ambiguous
-- **THEN** preparation fails before plugin construction
+- **WHEN** the Android Host target resolves SDK runtime dependencies
+- **THEN** Host packages the matching-version `jnidispatch` artifact and plugin modules resolve the shared `com.sun.jna` identity from their parent loader
 
-### Requirement: Plugin owns native binding and load outcome
+### Requirement: Trusted native usage is not restricted to manifest names
 
-Plugin code SHALL call `Native.load(logicalName, Binding::class.java)`. Actual linker/symbol/version errors follow existing Operation failure semantics. Android JNA fallback through `System.loadLibrary` cannot locate arbitrary materialized directories, and plugin authors add no fallback. Host SHALL NOT bind symbols or own pointers. Public native capabilities SHALL be formal Operations.
+The default package producer SHALL package project outputs and SHALL NOT fat-jar Maven dependencies. `nativeLibraries` and Gradle bindings SHALL describe delivered artifacts, not callable names. Host MAY validate/materialize declared artifacts and configure standard JNA search paths; it SHALL NOT sandbox trusted plugins or globally reject JNA/JNI/other FFI. Plugin authors own duplicate, relocation and version conflicts.
 
-#### Scenario: Plugin requests a platform or classpath library
+#### Scenario: Plugin uses a platform or private library
 
-- **WHEN** a trusted plugin calls `Native.load` for a platform/system library or classpath resource absent from packaged `nativeLibraries`
-- **THEN** Host does not reject the name during preparation; ordinary JNA resolution applies, and Host does not inspect the final resolved bytes
+- **WHEN** trusted plugin code uses standard JNA or another FFI for a platform/system, classpath, or plugin-owned library not listed in `nativeLibraries`
+- **THEN** manifest metadata does not reject the call; native load errors follow the selected interface and existing Operation failure behavior
 
-#### Scenario: Packaged library falls back after preferred load fails
+#### Scenario: Same-process contract carries native values
 
-- **WHEN** a packaged library is tried first but its load fails and standard JNA fallback finds a compatible same-name library
-- **THEN** execution follows ordinary JNA behavior without Host post-load identity checks; if all resolution fails, the existing Operation failure path reports it
+- **WHEN** same-process Operation, Extension Point, Service, Plugin group or Generated SPI code passes a Pointer, Memory, Structure, Callback, binding or native reference
+- **THEN** its local contract may carry that value and the owning plugin/module manages its lifetime
+
+#### Scenario: Reference reaches RPC
+
+- **WHEN** a value crosses a process/RPC boundary
+- **THEN** the concrete transport uses a representation it can carry because an object reference cannot cross processes directly; this limitation does not prohibit native references in same-process contracts
+
+### Requirement: Plugin owns native binding; Host does not bind symbols
+
+Plugin code MAY use standard JNA or another FFI. Host SHALL NOT invoke plugin `Native.load`, bind plugin symbols, retain plugin pointers/native references, or return addresses. Host supports packaged native artifacts through build, validation, materialization, and standard search-path setup; linker/symbol/version failures follow existing Operation failure semantics.
+
+#### Scenario: Plugin-owned binding executes
+
+- **WHEN** plugin code calls a packaged native binding
+- **THEN** plugin/module owns the binding and native lifetime while Host does not bind symbols or retain the reference
 
 ### Requirement: Generated SPI is not author API
 

@@ -1,14 +1,16 @@
 # BXP3-B1 builtin Diagnose vertical
 
+> **Deprecated v1 residue / to remove (2026-12-06)**：本设计及其 B1 acceptance matrix 只记录 diagnostic-v1 的原设计、实现和历史证据，不是后续架构目标或兼容合同。用户已退役本设计中的 APK/Host JNA isolation gate：不得要求 APK DEX/runtimeClasspath/ordinary `lib/` 排除 JNA 或 `jnidispatch`，不得要求目标 RunHost 只能从插件解压目录加载 JNA。v2 目标由 `plugin-architecture`、`plugin-sdk-v2-exact-design` 与 `host-v2-integration-exact-design` 定义：SDK 传递提供固定 JNA，Android Host 提供同版 JNA runtime，trusted plugin 不受全局 JNA/JNI/FFI guard 限制。生产代码尚为 diagnostic-v1 是当前事实，不使本 v1 gate 成为未来验收目标。
+
 > **用户强制裁定（2026-12-02 America/Toronto）**：本设计其余章节中称 legacy 43499/43284/98260 native source、common AES/HMAC source、profile 与 fixture 当前仍物理位于 App 的描述，仅反映设计基线，不再是当前树事实。用户指定从只读备份 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（`23247e414d3b811ea9668ff366396a235a5f43d4`）参考并直接从 App 删除所列残留，跳过独立审查与构建/测试；已知当前产品/门禁可能无法构建或运行。删除不是插件迁移完成或真实 backend 支持证据。后续重建由 `gl-aww` 跟踪，须来自备份/上游并经新的授权批次设计与恢复门禁。
 
 > **2026-12-02 用户后续确认**：旧Rust extractor及其fixtures整体删除，不迁移到新的 extractor owner；同批移除仅服务已删除 App native/profile 源码的Python工具。此项不改变 B1 的 Diagnose Host/RunHost/插件实现事实，也不表示其它 plugin profile/provider 已实现。
 
-> **2026-11-28后继边界**：BXP3-B1证明并保留`.glplugin.zip`、插件Kotlin/JNA/native owner及现有App UID/Shizuku carrier的当前实现基线；其format-1 `BackendDefinition/Flow`、旧request/result/log callback和Diagnose专用装配不是未来目标。未来Diagnose迁移为普通builtin attack Consumer，统一使用configuration repository、OperationRegistry、Host Payload/Finish、RunTransport、RunAttempt和日志adapter；该后继尚未获批准，当前`diagnostic-v1`仍是production truth。
+> **2026-11-28后继边界（历史 v1 记录）**：BXP3-B1曾记录`.glplugin.zip`、插件Kotlin/JNA/native owner及现有App UID/Shizuku carrier的基线；其format-1 `BackendDefinition/Flow`、旧request/result/log callback和Diagnose专用装配不是未来目标。后续 v2 不继承该批对 JNA ownership 的隔离约束；当前生产代码仍是`diagnostic-v1`这一事实不构成兼容目标。
 
 ## Context and scope
 
-完整迁入的有效设计/范围与验收正文；不是新增实施批。原批准/历史结果按原Beads记录，工具工件齐备不代表实现或门禁通过。
+本文件是 BXP3-B1 diagnostic-v1 的历史设计、范围与验收快照，不是当前或未来设计/验收合同；不是新增实施批。原批准/历史结果按原 Beads 记录，工具工件齐备不代表实现或门禁通过。
 
 来源：`043fdf6a:tools/engineering/.beads/issues.jsonl`；保留语义代号和原锚点。本文中的历史进度/门结果文字仅是其具名输入的沿革，当前状态从proposal列出的Beads读取。旧机制由正文已注明的后继差异取代；基线不重新授权实施。
 
@@ -19,8 +21,8 @@
 ## P-BACKEND-X-002：BXP3-B1 剩余 source implementation
 
 <!-- migrated-source: 043fdf6a Beads gl-dek description -->
-本节是迁入OpenSpec的现行设计/验收正文；Beads只保存执行状态、原批准和实际证据。历史来源仅作追溯。
-2026-11-20生产批准保留；scope仅§19.5.70补正后的150行。2026-11-21用户明确把AGP现行唯一版本固定为`9.1.0`，旧AGP `9.4.1` P0只保留为历史证据，不能作为当前门PASS；现有source不回退成空模块重演旧实验，改在当前树执行同命令的`9.1.0`工具链复验。当前执行状态与依赖只读Beads。不接provider/import/Custom/真实backend，不用旧240行。
+本节是迁入 OpenSpec 的 B1 v1 历史设计/验收正文，不是当前或未来的设计/验收合同；Beads 保存原批准、执行状态与证据，历史来源仅作追溯。
+历史沿革：2026-11-20 曾批准该实现范围；2026-11-21 曾将当时的 AGP 版本固定为 `9.1.0`。相关工具链复验计划及批准只属于当时的 B1 v1 批次，不构成当前或未来门禁；其状态按原 Beads 历史记录理解。
 原始来源（已归档/承接）：docs/archive/20261121-1301-backend-root-execution-unification-plan.md#p-backend-x-002-decision-03-batch-01
 
 ### 提交基线与 build hunk owner 修订（2026-11-21）
@@ -35,7 +37,7 @@
 <!-- source: f882e670:docs/plan/backend-root-execution-unification-plan.md:L4408-L4838 -->
 <a id="p-backend-x-002-decision-03-batch-01"></a>
 
-###### P-BACKEND-X-002/决策03/批次01：builtin Diagnose package/catalog 最小纵切（L级 exact design；production已批准；当前状态只读Beads）
+###### P-BACKEND-X-002/决策03/批次01：builtin Diagnose package/catalog 最小纵切（L级 exact design；历史记录：production曾批准；不构成当前/未来授权，历史状态只读Beads）
 
 > 状态沿革：本节只细化决策03获认可后的第一个真实vertical。目标不是一次实现完全体，而是把现有release-visible Diagnose从same-APK静态`BackendRegistry`搬成一个由APK携带、首次启动安装到唯一catalog、经PFD传给App／Shizuku RunHost、在one-shot进程内动态加载、由插件Kotlin直接拥有JNA／private DSO的builtin `.glplugin.zip`。用户在production批准前纠正封装合同：扩展名必须明示ZIP；普通ZIP重排／改timestamp／改压缩级别不得改变plugin逻辑身份；manifest改为除自身外全部regular file共用SHA-256表并允许multidex；删除64 MiB／64 entry／128 KiB等格式级固定上限；whole-ZIP SHA-256与byteCount不再进入index、catalog或wire，ZIP CRC只负责容器意外损坏，安全完整性仍由APK认证的semantic content root与manifest逐文件SHA-256承担。该差异不引入Merkle tree、第二installer或第二identity authority，但实质改变manifest、catalog identity、wire及验收，故旧`BXP3-B1-C`结论不覆盖。作者差异自检和同一非作者critic定点复审均已完成，critic最终阻断／重要／建议／新增finding均为0；用户随后于2026-11-20明确批准本批production implementation。旧`BXP3-B1-P0`曾在Gradle 9.8.1／Kotlin 2.4.20／AGP 9.4.1的空API／最小core输入上通过，只作为当时输入的历史证据。用户于2026-11-21明确把AGP现行唯一版本固定为`9.1.0`；由于补正后的150行source已经存在，当前不删除或掏空模块重演旧实验，而是在已恢复runtime前驱的候选树用同一命令复验Gradle 9.8.1／Kotlin 2.4.20／AGP 9.1.0的Android＋JVM＋App consumer与configuration-cache闭包。复验前保持`NOT_RUN`，其余产品门也不得提前记为PASS。
 
@@ -76,12 +78,12 @@ flowchart LR
 **本批承诺**只有以下闭包：
 
 - 建立`:plugin:api` Java-only shared ABI、`:plugin:core` Android/JVM KMP纯模型、`:plugin:packages:diagnose` Android code/native叶和`plugin/native-source/common` source-only公共源码authority；模块都位于统一`plugin/`子树，`.so`、DEX、staging与`.glplugin.zip`只出现在各module `build/`。
-- 生成一个thin `android-arm64-v8a` Diagnose archive；APK只携带generated asset/index，`:app`的compile/runtime classpath不得包含Diagnose实现、JNA或Diagnose DSO。
+- 原 B1 v1 thin archive 与 APK isolation 目标已退役；此处不定义 v2 APK/Host JNA 排除要求。
 - 首次可用启动由main process把builtin archive经同一strict verifier与immutable installer写入唯一catalog；catalog READY后才恢复backend selection与开放run。
 - main只读manifest descriptor与Host presentation mapping，不加载plugin code；run cutoff冻结exact object并用read-only PFD传给两种RunHost。
 - RunHost独立重验、只读提取、动态加载一个root BACKEND component；Diagnose entry直接构造同包binding，插件Kotlin而非Host调用JNA／DSO并返回typed diagnostic facts。
 - 每个run结束、prepare拒绝或main/client死亡后都物理终止相应RunHost process；下一run不得复用装过plugin code／DSO的PID。
-- 保持现行Diagnose status、uid/pid/nonce、native/shell两路日志、handoff、cleanup与`PASS/FAIL/UNKNOWN`派生语义，不把诊断成功冒充root产品成功。
+- 当时的 B1 v1 设计拟保持 Diagnose status、uid/pid/nonce、native/shell 两路日志、handoff、cleanup 与 `PASS/FAIL/UNKNOWN` 派生语义，不把诊断成功冒充 root 产品成功；这是历史设计描述，不定义当前或未来合同。
 
 **本批明确不承诺**：
 
@@ -124,13 +126,13 @@ app/                           :app Android application + Host/RunHost
 | `DiagnosticBackendEntryPoint` | interface只含`DiagnosticBackendRun createRun() throws PluginException`；manifest entry class必须有public无参constructor，constructor本身resource-free。 |
 | `DiagnosticBackendRun` | interface只含blocking one-shot `DiagnosticRunResult execute(DiagnosticRunContext context) throws PluginException`与`void close() throws PluginException`；不继承`AutoCloseable`，首批没有`requestStop`，因为Diagnose的abort policy仍为`BEFORE_START_ONLY`。 |
 | `DiagnosticRunContext` | interface只含`String runId()`、`long generation()`、`int processUid()`、`int processPid()`、`boolean cancellationRequested()`、`void emit(PluginLogOrigin origin, PluginLogLevel level, String message)`；`emit`不抛checked exception，delivery失败只由Host记drop；不暴露Android `Context`、filesystem path、classloader、registry、JNA或Host object。 |
-| `DiagnosticRunResult` | final；只公开`DiagnosticRunResult(PluginStageResult backendPrimitive, PluginStageResult rootScriptDispatch)`、`PluginStageResult backendPrimitive()`、`PluginStageResult rootScriptDispatch()`；两值非null。cleanup由Host根据`close()`事实产生，outcome由Host按现行优先级派生。 |
+| `DiagnosticRunResult` | B1 v1 历史模型：只公开 `DiagnosticRunResult(PluginStageResult backendPrimitive, PluginStageResult rootScriptDispatch)`、`PluginStageResult backendPrimitive()`、`PluginStageResult rootScriptDispatch()`；两值非 null。该旧设计由 Host 根据 `close()` 事实产生 cleanup，并按当时优先级派生 outcome；不是当前或未来合同。 |
 | `PluginStageResult` | final；只公开`PluginStageResult(PluginStageState state, PluginResultReason reason, PluginExitKind exitKind, int exitValue)`及同名四个accessor；constructor拒绝下述表外tuple。 |
 | enums | `PluginStageState={SUCCESS,FAILED,CANCELLED,UNKNOWN,SKIPPED}`；`PluginResultReason={NONE,NOT_STARTED,REJECTED,NOT_READY,IO_FAILURE,PROCESS_EXIT_NONZERO,SIGNALLED,CANCELLED,MALFORMED_RESULT,ARTIFACT_IDENTITY_MISMATCH,INTERNAL_CONTRACT_FAILURE}`；`PluginExitKind={NONE,PROCESS_EXIT,NATIVE_STATUS}`；`PluginLogOrigin={KOTLIN,NATIVE,SHELL}`；`PluginLogLevel={DEBUG,INFO,WARN,ERROR}`。 |
 
-允许的stage tuple为：`SUCCESS/NONE/(NONE,0|PROCESS_EXIT,0)`；`FAILED/REJECTED/(NONE,0|NATIVE_STATUS,非0)`；`FAILED/NOT_READY/NONE,0`；`FAILED/IO_FAILURE/(NONE,0|NATIVE_STATUS,非0)`；`FAILED/PROCESS_EXIT_NONZERO/PROCESS_EXIT,1..255`；`FAILED/SIGNALLED/NATIVE_STATUS,非0`；`FAILED/ARTIFACT_IDENTITY_MISMATCH/NATIVE_STATUS,非0`；`CANCELLED/CANCELLED/NONE,0`；`UNKNOWN/(MALFORMED_RESULT|INTERNAL_CONTRACT_FAILURE)/(NONE,0|NATIVE_STATUS,非0)`；`SKIPPED/NOT_STARTED/NONE,0`。null统一`NullPointerException`，grammar/range/tuple统一`IllegalArgumentException`。log message同样single-line printable UTF-8且`<=4096` bytes；Host v1仍以现行printable ASCII＋approved SGR grammar决定是否发布，超出者只增加Host dropped-log事实，不抛回plugin也不改变plugin result，不能把“API允许调用”误写成“所有Unicode已可见”。
+当时记录的 stage tuple 为：`SUCCESS/NONE/(NONE,0|PROCESS_EXIT,0)`；`FAILED/REJECTED/(NONE,0|NATIVE_STATUS,非0)`；`FAILED/NOT_READY/NONE,0`；`FAILED/IO_FAILURE/(NONE,0|NATIVE_STATUS,非0)`；`FAILED/PROCESS_EXIT_NONZERO/PROCESS_EXIT,1..255`；`FAILED/SIGNALLED/NATIVE_STATUS,非0`；`FAILED/ARTIFACT_IDENTITY_MISMATCH/NATIVE_STATUS,非0`；`CANCELLED/CANCELLED/NONE,0`；`UNKNOWN/(MALFORMED_RESULT|INTERNAL_CONTRACT_FAILURE)/(NONE,0|NATIVE_STATUS,非0)`；`SKIPPED/NOT_STARTED/NONE,0`。该历史模型中 null 统一 `NullPointerException`，grammar/range/tuple 统一 `IllegalArgumentException`。历史文本记录的 log message 同样为 single-line printable UTF-8 且 `<=4096` bytes；B1 v1 Host 当时以 printable ASCII＋approved SGR grammar 决定是否发布，超出者只增加 Host dropped-log 事实，不抛回 plugin 也不改变 plugin result。这些是旧模型描述，不定义当前/未来验收。
 
-`DiagnosticBackendRun.execute`异常的Host映射只有一个adapter：`INVALID_INPUT→primitive FAILED/REJECTED + dispatch SKIPPED`，`NOT_READY→FAILED/NOT_READY + SKIPPED`，`IO_FAILURE→FAILED/IO_FAILURE + SKIPPED`，`CANCELLED→两个CANCELLED`，`CONTRACT_FAILURE`、其它`Throwable`、null／非法DTO→两个`UNKNOWN/INTERNAL_CONTRACT_FAILURE`。`close()`成功产生现行Host `StageResult.SUCCESS`；任意close异常产生Host `StageState.FAILED/ResultReason.CLEANUP_INCOMPLETE`，不要求也不允许把`CLEANUP_INCOMPLETE`加进plugin API reason enum，且不覆盖已经返回的两个stage。entry constructor／`createRun()`异常发生在prepare期并映射为`NOT_READY`、`IO_FAILURE`或`INTERNAL_CONTRACT_FAILURE`；一旦开始class load，本RunHost即标为plugin-tainted且只能走进程终结，不能在同进程重试。
+`DiagnosticBackendRun.execute` 异常的 Host 映射在 B1 v1 历史设计中只有一个 adapter：`INVALID_INPUT→primitive FAILED/REJECTED + dispatch SKIPPED`，`NOT_READY→FAILED/NOT_READY + SKIPPED`，`IO_FAILURE→FAILED/IO_FAILURE + SKIPPED`，`CANCELLED→两个CANCELLED`，`CONTRACT_FAILURE`、其它 `Throwable`、null／非法 DTO→两个 `UNKNOWN/INTERNAL_CONTRACT_FAILURE`。该设计记录 `close()` 成功产生 Host `StageResult.SUCCESS`，任意 close 异常产生 Host `StageState.FAILED/ResultReason.CLEANUP_INCOMPLETE`，且不覆盖已经返回的两个 stage；entry constructor／`createRun()` 异常发生在 prepare 期并映射为 `NOT_READY`、`IO_FAILURE` 或 `INTERNAL_CONTRACT_FAILURE`，开始 class load 后不在同进程重试。以上仅描述历史模型，不作为当前或未来合同。
 
 **`.glplugin.zip` format 1.0**就是普通、case-sensitive ZIP／ZIP64；扩展名不隐藏容器类型，用户可用常规ZIP工具解包、修改和重打包。entry顺序、timestamp、压缩级别、ZIP comment、data descriptor及不改变文件内容的safe extra metadata都不属于plugin身份。安全路径检查后允许常见工具产生的directory entry并忽略它们；所有regular-file entry则必须逐一进入manifest。verifier拒绝duplicate regular path、绝对路径、反斜杠、空／`.`／`..`segment、symlink／special file、encryption、非`STORED`／`DEFLATED`method、未声明或缺失文件、矛盾的local／central metadata以及尾随第二archive。ZIP parser负责结构检查并校验每个entry自带CRC；CRC只处理偶发传输／存储损坏，不承担真实性或抗篡改。
 
@@ -394,9 +396,9 @@ RunHost在复制前只校验request grammar／fingerprint、read-only regular PF
 
 workspace cleanup只有现有`AndroidRunWorkspace`一个物理owner。workspace创建时捕获root的`st_dev/st_ino/st_uid`；cleanup只能在`PluginRunResourceOwner` execution lease终结且现有terminal retention判据决定“不保留”后开始，retained terminal完全不chmod也不删除。删除使用no-follow walk：先以`lstat/fstat`复核root仍是所捕获的ordinary directory及owner，再对每个将遍历的directory（含完整0500 package tree与partial extraction留下的混合mode目录）复核owner／device／inode／非symlink边界，并仅把该directory暂改owner-only `0700`；0400 archive／DEX／DSO无需改mode。随后按已记录entry的逆序再次no-follow复核并unlink，最后删root。materialize、classload或`createRun`任一失败以及normal close都汇入这一路径；复核、chmod或unlink任何一步失败即返回false并保留剩余证据，不把cleanup写成成功。这样只修复0500目录不可删的现有缺口，不增加第二cleanup journal、retry worker或rollback机制。
 
-classloader固定为公开`DelegateLastClassLoader(dexPath,nativeSearchPath,parent)`，其中`dexPath`按`classes.dex, classes2.dex, ...`数字顺序连接；boot classpath先于plugin，plugin DEX先于filtered parent。`PluginApiParentClassLoader`只把`com.ghostlock.plugin.api.v1.*`委托给Host API loader，其余Host implementation namespace拒绝；plugin DEX自身携带Kotlin runtime和JNA Java classes。verified package门负责在全部DEX中禁止shared API／Host／platform定义及重复class；RunHost再以`Class.forName(entryClass,false,packageLoader)`得到未初始化的entry class，核它的名称在package namespace、defining loader正是package loader且可转为Host-owned `DiagnosticBackendEntryPoint`。误打shared API副本会在load前的DEX扫描拒绝；若仍在type check失败，不运行constructor或static initializer，该已load DEX的进程标为tainted并物理终止。
+v1 历史 loader 采用公开`DelegateLastClassLoader(dexPath,nativeSearchPath,parent)`，plugin DEX携带自己的 Kotlin runtime/JNA classes，并按旧 package verifier 对 shared API/Host/platform definitions 做隔离检查；这不是 v2 的 class identity 目标。v2 Host parent 提供 SDK JNA shared classes 的身份由当前 Host/SDK authority 定义；B1 原 classloader/package-scan 约束不得被当作新架构的 JNA 或 native API 禁令。
 
-Host在任何plugin class initialization前完成archive、verified manifest、API、SDK、ABI、domain、capability与entry type检查，并在第一次`loadClass`前标记process `pluginTainted=true`。entry、`createRun`、`execute`、`close`期间临时把TCCL设为package loader并在`finally`恢复。插件的`DiagnoseNativeBinding`在首次触及JNA `Native`前设置`jna.nounpack=true`／`jna.noclasspath=true`；JNA 5.19.1自己的[加载说明](https://raw.githubusercontent.com/java-native-access/jna/5.19.1/src/com/sun/jna/Native.java#L77-L90)表明这两项禁止class-path临时解包，Android仍由JNA／ART的`System.loadLibrary`从调用类所属loader的native search path解析`jnidispatch`，故不能误设会禁掉该必要路径的`jna.nosys=true`。binding再以mapping interface的plugin classloader作为`Library.OPTION_CLASSLOADER`，由plugin代码调用`Native.load("ghostlock_diagnose", …)`；JNA在Android的[target library fallback](https://raw.githubusercontent.com/java-native-access/jna/5.19.1/src/com/sun/jna/NativeLibrary.java#L217-L224)同样会走`System.loadLibrary`。Host不import JNA、不调用`System.load*`／`dlopen`、不读取symbol、不持有mapping／pointer／native handle。App与Shizuku gate必须读取目标RunHost自己的`/proc/self/maps`或等价PID maps，证明`libjnidispatch.so`与`libghostlock_diagnose.so`都来自本run extracted `lib/arm64-v8a/`，且没有APK普通`lib/`、JNA temp或system同名fallback；源码推理本身不记兼容PASS。
+v1 原实现由插件 binding 设置`jna.nounpack`/`jna.noclasspath`并以自己的 classloader 调用 JNA；APK/Shizuku maps gate要求 JNA 与 Diagnose DSO 只来自本 run extracted directory。这些是 deprecated v1 implementation/isolation details，全部不作为 v2 acceptance 或 loader policy。v2 使用 SDK/Host shared JNA classes，并允许 trusted plugin 的其它 JNA/JNI/FFI 使用；当前 Android Host target packaging 与搜索路径由新 authority 定义。
 
 App域workspace位于app-private目录；Shizuku域沿现有owner使用shell-owned `/data/local/tmp/<package>-runhost` 0700随机run目录。后者只能防其它UID与意外路径替换，不能声称隔离同为shell UID的并发peer；取得Shizuku／ADB shell的同UID主体本来就具有等价执行权。本批威胁模型是APK-authenticated builtin content、传输／stale／路径替换和Host UI隔离，不是对恶意shell peer做沙箱。即便如此，Shizuku loader仍须用`O_EXCL|O_NOFOLLOW`、0400重开、load前最后一次inode／逐文件SHA-256／content-root核对并在one-shot PID内立即加载；若未来要把不受信任imported code送入shell域，trust与同UID TOCTOU必须在该批重新审查，不能外推B1结论。
 
@@ -504,21 +506,20 @@ App域workspace位于app-private目录；Shizuku域沿现有owner使用shell-own
 | B1-P0 / AGP 9.1.0 current-tree toolchain复验 | 不回退现有source；固定AGP `9.1.0`，先以`:plugin:core:tasks --all`保存Android单variant compilation实际task identity，再串行执行`./gradlew :plugin:api:test :plugin:core:assemble :plugin:core:jvmTest :app:compileDebugKotlin --configuration-cache --console=plain`并原命令复跑；`assemble`必须消费Android与JVM产物而非只构建JVM | Gradle 9.8.1＋Kotlin 2.4.20＋AGP 9.1.0的当前source组合在本工程实际成立；Android/JVM都真实编译，第二次复用configuration cache；无legacy `androidTarget`、只跑JVM、擅自改离AGP 9.1.0或其它toolchain旁路；结果不冒充旧空模块单变量P0重演 | Beads `gl-dek`（旧9.4.1结果保留为历史；当前9.1.0结果另行记录） |
 | API／core／package unit | `./gradlew :plugin:api:test :plugin:core:jvmTest :plugin:packages:diagnose:testDebugUnitTest :plugin:packages:diagnose:testReleaseUnitTest --console=plain` | API inventory逐member一致；manifest/catalog/content-root、JSON编辑自由度、multidex全矩阵；Diagnose raw→stage、异常与close组合全通过，0 failure/error/skip/unknown | Beads `gl-3ki`（原运行记录保留于gl-dek notes） |
 | App full unit | `./gradlew :app:verifyDebugUnitTestXml :app:verifyReleaseUnitTestXml --console=plain` | catalog seed/crash/selection、wire PFD owner、loader、Flow adapter、controller lease/client teardown及现有全部unit两variant全量通过 | Beads `gl-3ki`（原运行记录保留于gl-dek notes） |
-| source architecture | `python3 tools/tests/test_kotlin_architecture_d0.py`后执行`python3 tools/kotlin_architecture_d0.py verify --repo . --fixtures app/src/test/resources/architecture --section all` | `:app` active build/runtime的Diagnose/JNA/native owner=0，且legacy断图native source只允许本节具名旧目录；static BackendRegistry/runtime=0；App→Diagnose implementation edge=0；API→Kotlin/Android/JNA=0；plugin→Host implementation=0；唯一catalog writer／presentation projection／loader成立；`UNCLASSIFIED=0` | Beads `gl-3ki`（原运行记录保留于gl-dek notes） |
+| source architecture | `python3 tools/tests/test_kotlin_architecture_d0.py`后执行`python3 tools/kotlin_architecture_d0.py verify --repo . --fixtures app/src/test/resources/architecture --section all` | B1 原 architecture gate 仅属 v1 历史证据；其中 App/JNA/native owner=0 与 API→JNA=0 断言退役。v2 architecture 应允许 SDK→JNA 与 Android Host JNA runtime，并按其当前 authority 检查真实结构 | Beads `gl-3ki`（原运行记录保留于gl-dek notes） |
 | native host contracts | `./gradlew nativeTestHost --console=plain` | 搬迁后的`gl_log/run_handoff/diagnose_api`当前host contract全量通过；source-only 43284没有进入产品build | Beads `gl-3ki`（原运行记录保留于gl-dek notes） |
-| Android build | `./gradlew nativeBuildAndroid --console=plain`，其现行说明同批改为“verified plugin native/package + debug/release App总入口” | leaf package只产一份Diagnose DSO与`.glplugin.zip`，两个App variant消费同一package artifact与content root；任务不再意味着`:app`持有native/JNA distribution | Beads `gl-3ki`（原运行记录保留于gl-dek notes） |
+| Android build | `./gradlew nativeBuildAndroid --console=plain` | B1 v1 build result is historical only. v2 Android Host target may package the SDK-matched JNA runtime and `jnidispatch`; no APK JNA exclusion is an acceptance condition | Beads `gl-3ki`（原运行记录保留于gl-dek notes） |
 | plugin ZIP package | `:plugin:packages:diagnose:verifyGlPluginZip` | ZIP结构／CRC、strict semantic manifest、全部regular files通用hash、multidex与ELF通过；JNA许可证只作为随包再分发文本，不设inventory或AAR／POM／license字节专项身份门。把同一内容用不同entry order／timestamp／compression重打包后ZIP bytes可不同但content root必须相同；任一文件内容或manifest语义变化必须改变root或因hash不符被拒绝；debug/release APK index都指向该content root，不要求reproducible ZIP bytes | Beads `gl-3ki`（原运行记录保留于gl-dek notes） |
-| APK boundary | `:app:verifyDebugBuiltinPluginBoundary`与`:app:verifyReleaseBuiltinPluginBoundary` | APK asset/index各恰一个匹配archive；App DEX无`com.ghostlock.plugin.diagnose`／JNA，普通APK `lib/`无`libghostlock_diagnose.so`／`libjnidispatch.so`；plugin DEX无API／Host classes；App classpath无Diagnose project runtime edge | Beads `gl-3ki`（原运行记录保留于gl-dek notes） |
 | assemble／AIDL | `./gradlew :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest --console=plain`并核generated AIDL schema | 两variant和test APK成功；AIDL只新增archive PFD＋semantic content root两个字段且没有ZIP byteCount／byte hash，profile形状与现有business method set都不变 | Beads `gl-3ki`（原运行记录保留于gl-dek notes） |
 | Android bootstrap | 6.6 arm64 AVD fresh install、same-APK restart、模拟higher plugin version upgrade与corrupt/index mismatch negative instrumentation | fresh显式选择DIAGNOSE；restart不重复安装；upgrade object-before-catalog原子；无选择不高亮第一项；FAILED reason在路径页和主页可见且无synthetic membership；run NOT_READY；installed/archive/extracted DCL文件mode符合0400/0500，normal／partial failure cleanup可删除完整0500 tree而retained terminal不改mode | Beads `gl-bvj`（原运行记录保留于gl-dek notes） |
-| App／Shizuku DCL smoke | 同一current-tree app/test APK分别执行pluginized Diagnose App和Shizuku exact class，并采集main及目标RunHost maps | 两域均从catalog asset→PFD→RunHost loader→plugin JNA/DSO，status/uid/pid/nonce/双log/handoff/cleanup与diagnostic PASS保持；两个DSO只映射本run extracted path，main PID从未映射plugin/JNA DSO | Beads `gl-bvj`（原运行记录保留于gl-dek notes） |
+| App／Shizuku DCL smoke | 原 B1 v1 instrumentation 与 process evidence（历史） | B1 要求 JNA/DSO 只能来自本 run extracted path、main APK process 不映射 JNA 的 isolation assertions 已退役，不作为 v2 cutover gate。其它 process/carrier 事实只按其自身仍有效的 authority 判断 | Beads `gl-bvj`（原运行记录保留于gl-dek notes） |
 | process death | 普通instrumentation覆盖连续两次App/Shizuku run、prepare archive reject→下一run、teardown timeout→quarantine→迟到death解除；另用专用exact class分别在internal latch的“bind后callback前”和“terminal drain后requestClose前”调用`Process.killProcess(mainPid)`。这两次`am instrument`连接中断是预期trigger，外部shell随后轮询已记录的RunHost PID消失并再启动下一run | normal/reject每次都观察旧binder death、旧PID消失且下一run PID不同；两个client-death trigger不能被误计JUnit PASS，必须各自由后续PID absence＋fresh run共同判定；death timeout产生transport failure＋quarantine而非Completed；无cached old DSO/classloader复用 | Beads `gl-bvj`（原运行记录保留于gl-dek notes） |
-| physical arm64 device | 同一具名ARM64真机、同一current-tree app/test APK分别执行App域和Shizuku域正常Diagnose；各域记录APK SHA-256、plugin semantic content root、manifest逐文件DEX／ELF SHA-256、ABI/page size、PID序列、maps、typed result及destroy后的business binder death／PID absence，不记录或要求整包ZIP SHA-256 | 两域都必须各自证明catalog→PFD→DCL→plugin-owned JNA/private DSO→close/destroy→physical death；两个DSO只来自本run extracted path且下一run PID不同。Shizuku不可用时该域与B1-V3／B1总关闭保持`NOT_RUN`／open，不以App域代替，也不新增callback/watchdog；只证明Diagnose，不证明root product | Beads `gl-xme`（原运行记录保留于gl-dek notes） |
+| physical arm64 device | 原 B1 v1 device evidence（历史） | B1 的 plugin-private JNA/DSO-only-from-extracted-path 和 APK/main PID 不含 JNA mapping 断言已退役；此旧 gate 不构成 v2 device acceptance | Beads `gl-xme`（原运行记录保留于gl-dek notes） |
 | deferred matrix | external import trust、provider/profile独立更新、Custom/raw memory、ARMv7/x86/x86_64、Desktop、43499/43284/98260 | 本批不得执行假fixture并宣称支持；各自在后继真实consumer批补门 | Beads 后续任务：`gl-dt8/gl-9lz/gl-tz3/gl-75t/gl-m0f/gl-2u2/gl-2ot`；仅在对应真实consumer批执行，未细化项保持后续范围 |
 
-`:app`本批目标态“零native owner”严格指active build/runtime：没有App-owned C/C++ task/input、JNA/JNI dependency、project DSO或普通APK native entry。原设计称 root `nativeTestHost`及legacy App native tree仍存在，是基线事实；2026-12-02起 43499／43284／98260 source、caller-zero AES/HMAC common source及其门禁源码已按用户裁定从App删除。B1未迁移/重建这些候选；当前文件缺席不代表插件owner、迁移或真机支持完成，后续由 `gl-aww` 重建。JNA第三方bytecode内部调用`System.loadLibrary`不是Host source调用，但必须只在plugin classloader／nativeSearchPath内成功；缺库、错ABI和APK fallback负例都要失败。
+原 B1 `:app` “零 JNA/JNI/native owner”、APK DEX/classpath/lib 排除 JNA、以及 JNA 只能从本次插件 extracted path 加载，均为 deprecated v1 boundary，待实现批删除对应 gate。v2 目标允许 SDK/Android Host 持有同版 JNA classes 与 `jnidispatch`；plugin native binding 仍由 plugin owner 调用。该迁移尚未实现，不把当前 v1 APK 事实改画为目标兼容要求。
 
-设备证据必须同时记录source checkout、APK SHA-256、plugin semantic content root、manifest逐文件DEX／ELF SHA-256和PID；整包ZIP SHA-256不是证据项。“assemble成功”“service stop”“unbind返回”或“terminal收到”均不能替代物理process death。App与Shizuku是B1已经承诺的两个execution domain，V3必须在同一具名ARM64真机逐域关闭；若设备上Shizuku尚不可用，则Shizuku行、B1-V3和B1总关闭继续`NOT_RUN`／open，除非用户以后明确把production scope改成App-only并重新处理该实质范围变更。这里仍只依赖Shizuku `daemon(false)`合同，不增加callback-death owner或watchdog。因本批不改真实攻击primitive，不要求root exploit成功判据，但DCL／plugin-owned native与process lifecycle本身是设备依赖行为，必须有上述双域真机证据后才能关闭B1-V3。
+上列旧 device evidence 是 diagnostic-v1 的历史记录，不再要求 APK/main process 不包含 JNA 或 JNA/DSO 只来自 plugin extraction。任何后续 v2 设备门应由其当前 Host/SDK/native owner authority 定义；当前仍未实现或执行的设备行为继续标为 `NOT_RUN`，不得由本历史记录推定通过。
 
 
 
@@ -529,8 +530,8 @@ App域workspace位于app-private目录；Shizuku域沿现有owner使用shell-own
 ## P-BACKEND-X-002：BXP3-B1 普通与包边界验证
 
 <!-- migrated-source: 043fdf6a Beads gl-3ki description -->
-本节是迁入OpenSpec的现行设计/验收正文；Beads只保存执行状态、原批准和实际证据。历史来源仅作追溯。
-NOT_RUN：API/core/package/App unit、architecture、native、ZIP/APK边界和assemble，按[本批验证矩阵](#b1-validation-matrix)逐项真实执行；构建不冒充合同验收。
+本节记录 B1 v1 原设计/验收范围与历史证据，不再是现行设计/验收正文；Beads 保留原批准和运行记录。
+v1 当时 NOT_RUN 的矩阵不再是当前 gate；其中 APK/Host JNA isolation/DEX/runtimeClasspath/lib exclusion 与 plugin-extracted-only JNA assertions 已退役。v2 验收按当前 SDK/Host authorities 定义。
 原始来源（已归档/承接）：docs/archive/20261121-1301-backend-root-execution-unification-plan.md#p-backend-x-002-decision-03-batch-01
 
 <!-- migrated-source: design gl-3ki -->
@@ -542,7 +543,7 @@ NOT_RUN：API/core/package/App unit、architecture、native、ZIP/APK边界和as
 ### 验收定义与原边界：gl-3ki
 
 <!-- migrated-source: acceptance_criteria gl-3ki -->
-NOT_RUN：API/core/package/App unit、architecture、native、ZIP/APK边界和assemble，按[本批验证矩阵](#b1-validation-matrix)逐项真实执行；构建不冒充合同验收。
+v1 原矩阵状态为 NOT_RUN；它不要求在 v2 重跑已退役的 APK/Host JNA isolation checks。后续实现与设备状态仍须按各自当前 Beads/OpenSpec 记录判断。
 
 批准/审核/实际结果：Beads `gl-3ki` notes；本段不维护实时勾选或新PASS。
 
@@ -551,8 +552,8 @@ NOT_RUN：API/core/package/App unit、architecture、native、ZIP/APK边界和as
 ## P-BACKEND-X-002：BXP3-B1 AVD 双域与进程死亡验证
 
 <!-- migrated-source: 043fdf6a Beads gl-bvj description -->
-本节是迁入OpenSpec的现行设计/验收正文；Beads只保存执行状态、原批准和实际证据。历史来源仅作追溯。
-NOT_RUN：AVD bootstrap、App/Shizuku DCL与process-death matrix；原前提/判据不变，不外推真机。
+本节保存 B1 v1 的历史设计/验收记录；不是当前或未来设计/验收合同。Beads 保存原批准、执行状态与证据。
+历史状态记录为 NOT_RUN：AVD bootstrap、App/Shizuku DCL 与 process-death matrix。该旧状态不定义当前或未来验收项。
 原始来源（已归档/承接）：docs/archive/20261121-1301-backend-root-execution-unification-plan.md#p-backend-x-002-decision-03-batch-01
 
 <!-- migrated-source: design gl-bvj -->
@@ -564,7 +565,7 @@ NOT_RUN：AVD bootstrap、App/Shizuku DCL与process-death matrix；原前提/判
 ### 验收定义与原边界：gl-bvj
 
 <!-- migrated-source: acceptance_criteria gl-bvj -->
-NOT_RUN：AVD bootstrap、App/Shizuku DCL与process-death matrix；原前提/判据不变，不外推真机。
+历史状态记录为 NOT_RUN：AVD bootstrap、App/Shizuku DCL 与 process-death matrix。该旧状态不定义当前或未来验收项。
 
 批准/审核/实际结果：Beads `gl-bvj` notes；本段不维护实时勾选或新PASS。
 
@@ -573,8 +574,8 @@ NOT_RUN：AVD bootstrap、App/Shizuku DCL与process-death matrix；原前提/判
 ## P-BACKEND-X-002：BXP3-B1 ARM64 真机验证
 
 <!-- migrated-source: 043fdf6a Beads gl-xme description -->
-本节是迁入OpenSpec的现行设计/验收正文；Beads只保存执行状态、原批准和实际证据。历史来源仅作追溯。
-NOT_RUN：具名ARM64真机DCL/native/process-lifecycle，保留原设备和门禁判据；不包含root产品成功。
+本节保存 B1 v1 的历史设计/验收记录；不是当前或未来设计/验收合同。Beads 保存原批准、执行状态与证据。
+历史状态记录为 NOT_RUN：具名 ARM64 真机 DCL/native/process-lifecycle。该旧记录不定义当前或未来设备、门禁或验收要求，也不表示 root 产品成功。
 原始来源（已归档/承接）：docs/archive/20261121-1301-backend-root-execution-unification-plan.md#p-backend-x-002-decision-03-batch-01
 
 <!-- migrated-source: design gl-xme -->
@@ -586,6 +587,6 @@ NOT_RUN：具名ARM64真机DCL/native/process-lifecycle，保留原设备和门�
 ### 验收定义与原边界：gl-xme
 
 <!-- migrated-source: acceptance_criteria gl-xme -->
-NOT_RUN：具名ARM64真机DCL/native/process-lifecycle，保留原设备和门禁判据；不包含root产品成功。
+历史状态记录为 NOT_RUN：具名 ARM64 真机 DCL/native/process-lifecycle。该旧记录不定义当前或未来设备、门禁或验收要求，也不表示 root 产品成功。
 
 批准/审核/实际结果：Beads `gl-xme` notes；本段不维护实时勾选或新PASS。

@@ -1,8 +1,8 @@
-## ADDED Requirements
+## REMOVED Requirements
 
 ### Requirement: Builtin plugin archive handoff
 
-The system SHALL extend the existing RunHost request only with the plugin archive PFD and semantic content root, preserving the existing business method set and profile shape. BXP3-B1's approved exact contract, scope and original device gates remain defined once in [design](../../design.md#record-gl-dek); this delta does not publish it as already implemented.
+Historical BXP3-B1 v1 contract (removed): the design described extending the RunHost request with a plugin archive PFD and semantic content root while preserving the business method set and profile shape. This description is retained only to explain the removed v1 shape; it is not a current or future wire contract or acceptance gate.
 
 #### Scenario: Equivalent content is repacked
 
@@ -19,7 +19,6 @@ The system SHALL extend the existing RunHost request only with the plugin archiv
 - **WHEN** the same `runId` and generation are retried with a different semantic content root or backend key
 - **THEN** request matching returns `RUN_MISMATCH`; the request fingerprint includes the semantic content root but excludes file-descriptor numbers, ZIP byte count, whole-archive SHA-256 and Parcel bytes.
 
-#### Scenario: Both execution domains must retain their original evidence gate
+#### Historical note: device evidence
 
-- **WHEN** B1 is assessed for its ARM64 device closure
-- **THEN** App and Shizuku each require their original plugin/native/process-lifecycle evidence; absent Shizuku evidence does not close B1-V3, and package/build success is not process-death evidence.
+The B1 v1 record described App and Shizuku plugin/native/process-lifecycle evidence for a named ARM64 device. This past shape is retained as historical context only; it does not define a current or future device requirement, gate, or acceptance criterion.

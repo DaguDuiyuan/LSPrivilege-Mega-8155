@@ -12,7 +12,7 @@
 
 2026-12-06 用户明确认可 SDK 收缩：四层 API、普通 `AttackDefinition`、完整单一 Q、Configuration type owner、plugin-owned native、Host-owned task/AttackRun，以及删除 Consumer、public Host SPI、aggregate exact-content identity 和 cleanup-fact verdict。该裁定取代本文和后继 exact design 中仍冲突的旧合同，包括：万能 Consumer/full run page、`semanticContentRoot`、`RunCleanupFact`、cleanup cohort 改写产品结果、Host restart recovery/slot fence、外部 death owner/强杀系统和 Desktop gate。
 
-2026-12-06 当前对话中用户确认“继续吧”，据此将 native loading 与 mixed-language package build contract 写回本文、SDK exact design、Host exact design、package/runtime specs 和目标 UML：one-shot worker 为 verified/materialized native entries 设置进程 `jna.library.path`，插件仍以 `Native.load(logicalName, Binding::class.java)` 加载；每 target 的构建输出派生 final manifest 与 `.glplugin.zip`。随后按 APK/Host 不含 JNA class/dependency 的既有边界，将先前 `NativeLibrary.addSearchPath` 目标方案修订为 all-name property adapter；这仍是获准的目标设计修订，不表示实现、Android fallback、production cutover 或设备验证已经完成。
+2026-12-06 后续用户裁定明确取代 commit `d104535e` 中 plugin-supplied JNA 与 `jna.library.path` property 目标方案，以及沿用的 APK/Host JNA 排除门禁。v2 中 GhostLock plugin SDK Maven artifact 以固定 JNA 版本提供传递依赖；插件作者只需依赖 SDK 即可编译 JNA binding，Host/RunHost 依赖同一 SDK/runtime，并通过 plugin module 的 parent classloader 提供唯一 `com.sun.jna` 类型身份。Android Host target 负责同版本 `jnidispatch` 的 runtime packaging。普通 plugin package task 默认只打项目 outputs，不把 Maven dependencies fat-jar 进去；但不增加 validator 去禁止 plugin 自带/relocated JNA 或其 Pointer/Structure/Callback 用法。Host 只支持随包 native artifact 的打包、验证、物化及标准 JNA 搜索路径，不是 sandbox/allowlist；可信 plugin 可使用普通 JNA、JNI、`System.loadLibrary`/`System.load`、bootstrap/dlopen 或其它 FFI。此修订不改变 strict repo layout、B1 Provider package graph、per-target thin packages、无 `PluginPaths`/absolute-path SDK API、plugin-owned binding/native object 与 Host 不 load/bind/pointer ownership；Consumer→AttackDefinition 仍为后续批次。旧 B1 APK/Host JNA 隔离门禁退役为待删除 v1 residue。implementation、production cutover、Android Host target 实测与 AVD/真机仍 `NOT_RUN`；这不是兼容目标。
 
 现行约束：
 
@@ -71,9 +71,9 @@ Artifact 优先由 generated hydration 变成当前 run 的只读 handle/派生�
 - C 使用的 `OperationRef`、只读 operation catalog、dynamic value 与 registry-mediated invoker；
 - configuration type owner 的 codec/validation/CRUD/import/export/edit/fork 语义；
 - 自定义 Extension Point/Service；
-- `NativeLoggerBridge`。插件通过 JNA `Native.load(logicalName, Binding::class.java)` 加载声明的 native library；Host 不向插件作者 API 暴露物理路径。
+- `NativeLoggerBridge`。SDK Maven artifact 以 `api`/compile-transitive 语义提供固定 JNA 版本；插件通过普通 JNA API 编译和调用 binding，Host 不向插件作者 API 暴露物理路径。
 
-Dynamic invoker 只能到达 manifest/KSP 明确发布的 Operation。它不公开实现类、Dispatcher、ServiceContainer、JNA pointer 或反射后门。调用 attack root 仍只返回 `OperationOutcome`。
+Dynamic invoker 只能到达 manifest/KSP 明确发布的 Operation。它不公开实现类、Dispatcher、ServiceContainer 或反射后门；同一进程内的 operation、extension、service 与 generated SPI 可按 owner 合同传递 JNA/native 引用。调用 attack root 仍只返回 `OperationOutcome`。
 
 ### 2.3 Generated SPI
 
@@ -163,11 +163,11 @@ Run admission 冻结 Q 内 refs。Generated hydration 将 Artifact 变为只读 
 
 `PluginContext.logger(name)` 继续返回原生 `org.apache.logging.log4j.Logger`。Host 绑定可信 plugin/module/run context；Logger name 或 callback ThreadContext 不能覆盖身份。`NativeLoggerBridge` 只把 caller-owned callback/FD 输入送入该 Logger。
 
-JNA 由插件提供；APK 与 Host runtime 不引入 JNA class 或 dependency。为避免在 Host 中加载 JNA class，只有生命周期限定为一次 attempt/frozen set、并在 attempt 结束时退出的 one-shot worker execution process 可以在任何插件或 JNA class load 前设置 `jna.library.path`。App、长寿命 Host、可复用 RunHost 不得设置该进程级属性。property input 仅由本次 actual frozen closure 中已验证并物化的 packaged native entry 实际父目录组成，并用 `File.pathSeparator` 拼接；这些目录由标准 JNA 搜索算法优先搜索，但不限制其后续解析范围。该属性是 all-name 搜索路径，不是 per-library 路径。
+SDK Maven artifact 以 Java library `api` 或 Maven compile-transitive dependency 发布固定 JNA 版本 `5.19.1`；插件只依赖 GhostLock SDK 即可编译 JNA binding。SDK 不新增 platform-runtime DSL、JNA capability、Advanced/JNA module 或 manifest 字段。Host/RunHost 同样依赖该 SDK/runtime；plugin module 的 parent classloader 提供 Host 侧唯一 `com.sun.jna` classes identity。Android Host target 用匹配版本配置 `jnidispatch` runtime artifact；未来 Desktop target 可适配自己的 Host packaging，当前不构成 Android 阻断。JNA 按 ordinary third-party notice 在 SDK/Host distribution 中集中记录一次，不建立 runtime inventory、SBOM 或 manifest notice system。标准 plugin package producer 只包含项目 outputs，不把 Maven dependencies fat-jar 进去；作者仍可选择打包或 relocate 自己的 JNA/native 支持，Host 不用全局 validator 拒绝。类重复、版本分歧或 loader 冲突由作出该选择的 plugin author 负责。
 
-worker 在设置属性前、构造任何插件 class、service 或 operation 前，先做对 packaged entries 的结构/preparation 检查：同一 frozen set 的 packaged `logicalName` 与 SONAME 不得歧义；materialized packaged entry 必须存在且逐文件 SHA、target 与 ELF facts 仍匹配；manifest 声明的 package native dependency closure 必须完整。最小 closure 按 `DT_NEEDED` 检查：平台 allowlist 依赖可由平台提供；其它 packaged-private 依赖必须由同 target package/实际 dependency closure 唯一提供，并能在本次物化 preferred search set 中解析，否则拒绝 preparation。这些检查证明随包 payload 与声明完整性、减少缺失私有依赖；不证明稍后 JNA 最终解析出的 bytes 身份。`nativeLibraries` 与 Gradle native binding 描述随包交付的 artifact，不是插件可调用 native name 的 allowlist；可信插件仍可按普通 JNA 语义请求平台/system library 或 classpath resource。
+Host 对随包 native artifacts 负责 package validation、materialization，并通过 Host 持有的同版标准 JNA runtime 配置可用的 native search path；具体 Android artifact variant/path 是 Host build/runtime 细节，不进入 manifest 或 SDK absolute-path API。`nativeLibraries`/Gradle binding 只描述随包交付的 artifacts，不是可调用 library name allowlist。逐文件 SHA、target、ELF facts 与已声明 private `DT_NEEDED` closure 检验随包 bytes/声明完整性；它们不限制 plugin 使用平台或系统库，也不约束 plugin 内 JNA/JNI/FFI。Host 不调用 plugin 的 `Native.load`，不 bind symbol、不持有或返回 Pointer/native reference；plugin binding、Structure/Callback 和业务 DSO 由 plugin/module owner 管理。
 
-完成检查后，Host-internal platform adapter 调用 `System.setProperty("jna.library.path", exactMaterializedDirsJoinedByFilePathSeparator)` 写入这些 preferred materialized directory，随后才允许插件/JNA class loading。插件自带的 JNA `NativeLibrary` 在每次尚未缓存的首次 library lookup 中读取该属性并先搜索这些目录；此后仍可按标准 JNA 算法搜索 platform/system 路径、Android `System.loadLibrary` fallback 或 classpath resource。若 packaged library load 失败而标准 fallback 成功，按标准 JNA 行为继续；若最终解析/符号/版本失败，则沿现有 Operation failure 语义处理。Host 不追踪或证明最终 resolved file/bytes，不做 post-load 检查；逐文件 SHA、target、ELF 与 `DT_NEEDED` 只验证随包 payload/声明，不构成 resolved-byte identity。插件作者通过 `Native.load(logicalName, Binding::class.java)` 加载；Host 不调用插件 binding 的 `Native.load`、不加载/绑定 symbol、不保存 JNA object/pointer，也不向插件返回地址。worker 进程退出收走进程级 property 与 JNA state；不承诺显式 DSO unload。JNA 对 `jna.library.path` 的读取见 [NativeLibrary.java](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/NativeLibrary.java)，插件加载入口见 [JNA Native.load(String, Class)](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/Native.java) 与 [Android System.loadLibrary](https://developer.android.com/reference/java/lang/System#loadLibrary(java.lang.String))。
+可信 plugin 可通过 JNA、external/native method、`System.loadLibrary`/`System.load`、bootstrap/dlopen 或其它 FFI 调用库；Host 提供的是 packaged artifact 的构建/验证/物化与标准搜索路径支持，不是 sandbox。相同进程内的 Operation、Extension Point、Service、Plugin group 与 Generated SPI 可按各自合同传递 `Pointer`、`Memory`、`Structure`、`Callback`、binding 或 native references。只有跨进程/RPC 边界本身不能直接传对象引用；需要跨越时由该 transport 使用其可承载的表示，不因此推出全局 native-type 禁令。
 
 ## 8. Bounded Session 与失败边界
 
@@ -181,7 +181,7 @@ Host 失联时，目标 worker 自行检测、触发保守 Stop、执行可达�
 
 ### 9.1 A / 43499
 
-参数 UI、source selection 与 Host Payload/Finish 生成一个完整 Q。Generated SPI 水合 Profile Document 和 Artifact handles。一次 attempt/frozen set 对应的 one-shot worker 先核对 packaged native entries/hash/target/ELF/`DT_NEEDED` closure，再把实际 materialized package dirs 写为 JNA 优先搜索路径并加载插件代码；插件 Kotlin/JNA 可用 `Native.load(logicalName, Binding::class.java)` 加载随包库，也可按标准 JNA 解析请求 platform/system/classpath 库。最终 resolved bytes 不由 Host 追踪；真实 linker/symbol/version error 沿既有 Operation failure 处理。
+参数 UI、source selection 与 Host Payload/Finish 生成一个完整 Q。Generated SPI 水合 Profile Document 和 Artifact handles。Host SDK/runtime 提供统一 JNA class identity；Host 验证并物化声明的 packaged native artifacts，将它们接入标准 JNA native search path 后再加载 plugin modules。插件 Kotlin/JNA 可 `Native.load(logicalName, Binding::class.java)` 加载 package binding；trusted plugin 也可使用自己的 JNA/JNI/FFI 或平台库。Host 不检查未声明的调用名或最终 resolved bytes；实际 linker/symbol/version error 沿既有 Operation failure 处理。
 
 ### 9.2 B / Provider
 
@@ -189,7 +189,7 @@ Host 打开一个 source session；同一实例持有 Compose state 和 `produce
 
 ### 9.3 C / Custom
 
-Lua/JavaScript/WebUI 读取 Advanced operation catalog，把脚本值转换成 dynamic value，并通过 registry-mediated invoker 调用。owner/type/domain/frozen-ref/publication guard 在 provider/native 前执行。私有 helper、反射、直接 Dispatcher、JNA object 和 Host native 后门不可达。直接 attack-root call 只返回 OperationOutcome，不创建 AttackRun。
+Lua/JavaScript/WebUI 读取 Advanced operation catalog，把脚本值转换成 dynamic value，并通过 registry-mediated invoker 调用。owner/type/domain/frozen-ref/publication guard 在 provider/native 前执行。私有 helper、反射与直接 Dispatcher 不可达；同进程 typed operation 或 local service 可按定义携带 native references。直接 attack-root call 只返回 OperationOutcome，不创建 AttackRun。
 
 ## 10. 迁移与批次
 
@@ -214,7 +214,7 @@ Lua/JavaScript/WebUI 读取 Advanced operation catalog，把脚本值转换成 d
 - Custom：公开 Operation 全经 Registry；reflection/private helper/direct dispatcher/unfrozen ref/wrong domain 均拒绝；direct attack call 不创建 AttackRun。
 - Artifact：Q 内 ref 可 generated-hydrate 为只读 handle；Q 外 ref 不可打开；不新增通用 attack artifact service。
 - UI：参数、modal、progress 与 Continue/Stop 可见；Composition 不拥有 worker suspension 或 AttackRun。
-- native：仅 one-shot worker 对一次 attempt/frozen set，在任何 plugin/JNA class load 前设置 `jna.library.path` 为 packaged native entries 的唯一 verified/materialized 目录 all-name 列表；这些目录由标准 JNA 算法优先搜索，随后仍可 fallback 到 platform/system/Android/classpath。结构检查覆盖 packaged entry payload/hash/target/ELF、包内 logicalName/SONAME 唯一性与私有 `DT_NEEDED` closure；这些不证明最终 resolved bytes。APK/Host不含 JNA class/dependency，App/长寿命 Host/可复用 RunHost不设置 property；Host不追踪resolved file，失败沿Operation failure。
+- native：SDK Maven artifact 以 `api`/compile-transitive 提供固定 JNA 版本；Android Host target 用相同版本提供 JNA classes 与 `jnidispatch`，parent classloader 向 plugin modules 提供共享 `com.sun.jna` identity。默认 package 不 fat-jar Maven dependencies，但没有禁止 plugin 自带或 relocated JNA/native types 的全局 guard。Host 验证、物化已声明 native artifacts 并配置标准 JNA search path；plugin/同进程 group 可使用和传递 JNA/JNI/FFI 类型与引用，Host 不 load/bind plugin binding、不持有 pointers。只有 RPC 跨进程边界不能直传对象引用。v1 APK/Host JNA isolation verifier 是 deprecated residue/to-remove，不列为 v2 acceptance。
 - Host-loss Android gate：worker 检测失联、保守 Stop、插件 cleanup、自退出须获实际 instrumentation/真机证据；设计和主机测试不得声称通过。
 
 ## 12. 仍待实现细化的未知

@@ -14,7 +14,7 @@
 - ExtensionArea、ServiceContainer、PersistentState；
 - KMP Compose Host shell、UI session/generation ownership、MessageRegistry；
 - physical configuration/artifact storage、staging、digest、atomic commit、package projection；
-- Operation admission/runtime、workspace、verified native artifacts 与 Host-internal JNA search-path setup；
+- Operation admission/runtime、workspace、verified native artifacts、shared SDK JNA runtime 与 Host-internal standard native search-path setup；
 - Host-internal Log4j/logging RPC。
 
 复用时必须隐藏其 internal API，不保留旧 public Registry/Dispatcher/Binder/RunResources/storage/cleanup facts。
@@ -59,9 +59,9 @@ Generated SPI 提供 JVM-public descriptor/codec/typed client/dynamic adapter/re
 
 Configuration 预解码和 Artifact read-only handle hydration 在 Operation service/native 构造前完成。Host 不向 author code提供 RunResources、ArtifactManager 或 live catalog。
 
-Materializer 输出进入 one-shot worker 内的 Host-internal native preparation。APK 与 Host runtime 不含 JNA class/dependency；插件自带 JNA。只有一次 attempt/frozen set 对应且设置属性后必退出的 worker process 才能在任何 plugin/JNA class load 前设置 `jna.library.path`；App、长寿命 Host、可复用 RunHost 不得修改该进程属性。此步骤先于 `PluginModuleRuntime` 及任何插件 class、service、operation 构造。
+GhostLock SDK Maven artifact 通过 Java library `api` / Maven compile-transitive dependency 提供固定 JNA `5.19.1`；Host/RunHost 依赖同一 SDK/runtime，Android Host target 负责同版本 `jnidispatch` runtime packaging。Plugin module 的 parent classloader 提供 Host/SDK 的共享 `com.sun.jna` class identity；普通 package producer 只收集本项目 outputs，不默认 fat-jar Maven dependencies。插件可以自己打包/relocate JNA 或以 JNA、JNI、`System.loadLibrary`、`System.load`、bootstrap/dlopen 等方式加载 native code；Host 不加全局包扫描/validator 去禁止这些 trusted plugin 行为。
 
-设置属性前，worker 只做对 packaged entries 的 preparation 检查：本 frozen closure 中 packaged logicalName/SONAME 不得歧义；materialized entry 存在且逐文件 SHA、target、ELF facts 匹配；声明的 package-private native dependency closure 完整。非平台 `DT_NEEDED` 私有依赖必须由同 target packaged closure 唯一提供并可在 preferred dirs 中解析，否则拒绝。此处检查随包 payload/声明，`nativeLibraries`/Gradle binding 不是插件可调用 native name allowlist，也不保证稍后 JNA 最终 resolved bytes 与 packaged SHA 相同。随后 adapter 调用 `System.setProperty("jna.library.path", exactMaterializedDirsJoinedByFilePathSeparator)`，目录只来自本次 actual frozen closure 中已验证 packaged native entries；标准 JNA 优先搜索这些 all-name dirs，随后仍可按正常算法搜索 platform/system、Android `System.loadLibrary` fallback 或 classpath resource。plugin call 未列入 manifest 的 platform/system/classpath name 不在 preparation 阶段拒绝。插件提供的 JNA `NativeLibrary` 在每次未缓存的首次 lookup 读取该属性；设置属性不验证最终 linker/symbol/version 成功。若 packaged main 失败但标准 JNA fallback 成功则按标准行为继续；若最终失败沿现有 Operation failure 处理。Host 不追踪/证明 resolved file，不 post-load 检查、不 load binding、不绑定 symbol、不返回/保存 pointer。worker attempt 结束后进程必须退出，不 restore/reuse property，不承诺 DSO unload。JNA 属性读取见 [NativeLibrary.java](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/NativeLibrary.java)、插件入口见 [Native.load(String, Class)](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/Native.java) 与 [Android System.loadLibrary](https://developer.android.com/reference/java/lang/System#loadLibrary(java.lang.String))。
+Materializer 输出的声明 native artifacts 由 Host 验证、物化并加入标准 JNA native search path，使 plugin binding 按常规 JNA 调用可找到它们；具体 Android target artifact/path 属于 Host build/runtime，不进入 manifest 或 SDK absolute-path API。`nativeLibraries` 是随包交付 artifact 的声明，不是可调用 name allowlist。逐文件 SHA/target/ELF/已声明 private `DT_NEEDED` closure 检查覆盖 packaged payload，不限制其它 FFI，也不宣称 sandbox。plugin binding、Pointer/Structure/Callback 与业务 native library 仍归 plugin/module owner。Host 不调用 plugin `Native.load`、不绑定 symbol、不持有/返回 native reference；same-process Operation/Extension/Service/Plugin group/Generated SPI 可按 local contract 传 native values。只有 RPC 物理边界不能直接承载对象引用，需要 transport 可表示的值时由该 transport 负责。
 
 ## 5. Operation outcome 与 cleanup
 
@@ -122,7 +122,7 @@ Desktop 仅 TODO，不阻断 Android。真实 Host-loss 行为必须由适用 in
 
 ### A / 43499
 
-Host source flow得到 Profile ref；参数/Host Payload/Finish生成Q；Generated SPI预解码Document、水合Artifact handles。plugin JNA执行，Stop/Decision/Progress走高层 entry；Operation完成领域cleanup并返回Outcome。Host outer retry/terminal保留Outcome，runtime close failure只记诊断。
+Host source flow得到 Profile ref；参数/Host Payload/Finish生成Q；Generated SPI预解码Document、水合Artifact handles。SDK parent 提供 plugin 所用 JNA 的共享 class identity，Host standard search path 指向已物化 packaged native artifacts；plugin JNA执行，Stop/Decision/Progress走高层 entry；Operation完成领域cleanup并返回Outcome。Host outer retry/terminal保留Outcome，runtime close failure只记诊断。
 
 ### B / Extractor Provider
 

@@ -84,7 +84,7 @@ Artifact 不走通用 context service：generated hydration 根据 Q 内 `Artifa
 
 ### 3.1 Dynamic Operation for C
 
-Advanced 稳定 API 只增加 read-only dynamic catalog、descriptor/value 和 `DynamicOperationInvoker`；它复用 Public Core 的 `OperationRef<Q,R>`，不声明第二种 Operation/ref authority。Invoker 是唯一 dynamic call path，并总是进入 Host Registry/generated guard。它不公开 Dispatcher、implementation class、ServiceContainer、reflection 或 JNA handle。
+Advanced 稳定 API 只增加 read-only dynamic catalog、descriptor/value 和 `DynamicOperationInvoker`；它复用 Public Core 的 `OperationRef<Q,R>`，不声明第二种 Operation/ref authority。Invoker 是唯一 dynamic Operation call path，并总是进入 Host Registry/generated guard。它不公开 Dispatcher、implementation class、ServiceContainer 或 reflection。SDK 以传递依赖提供固定 JNA 版本，typed same-process Operation/extension/service 契约可按 owner 使用 JNA/native 类型和值；Advanced 不另包一套 JNA handle abstraction。
 
 Custom 调 attack root 时必须提供完整 Q 的 dynamic representation，只获得 `OperationOutcome<DynamicValue>`；不创建 AttackRun。
 
@@ -106,9 +106,11 @@ Host 可以提供 opt-in default repository helper；type owner 仍负责格式�
 
 ### 3.3 Native
 
-不提供 `PluginPaths` 或 `PluginContext.paths`。APK 与 Host runtime 不含 JNA class/dependency；插件自带 JNA。只有设置后必退出的 one-shot worker execution process 才能在任何 plugin/JNA class load 前设置进程属性 `jna.library.path`，其输入仅为本次 materialized frozen closure 中已验证 packaged-native entry 的实际目录并按 `File.pathSeparator` 拼接。该属性是 all-name 优先搜索路径，不是 per-library 路径，也不是允许调用的 native name allowlist；标准 JNA 算法仍可继续搜索 platform/system、Android fallback 与 classpath。App、长寿命 Host、可复用 RunHost 不得设置，worker也不得恢复/复用前一 attempt 的值。插件通过 `Native.load(logicalName, Binding::class.java)` 加载 package binding，也可按普通 JNA 语义加载 platform/system/classpath 库。JNA `NativeLibrary` 在每次未缓存的首次 library lookup 中读取该属性；Host 不追踪或证明最后解析的文件/bytes。Android JNA 内部可能使用 `System.loadLibrary` fallback，但不要求插件作者另写 fallback。
+不提供 `PluginPaths` 或 `PluginContext.paths`，不暴露绝对路径 SDK API。GhostLock SDK Maven artifact 以 Java library `api` / Maven compile-transitive dependency 提供固定 JNA `5.19.1`，插件作者只依赖 SDK 即可编译 JNA binding；不新增 `platformRuntime` DSL、manifest capability 或单独 Advanced/JNA module。Android Host/RunHost 依赖同一 SDK/runtime，并由 Host target 配置匹配版本 `jnidispatch`。Plugin module 经 Host parent classloader 使用同一 `com.sun.jna` class identity；binding、JNA references 与业务 native library 仍由 plugin/module owner 管理。
 
-插件代码之前只执行对随包 native artifacts 的结构/preparation 检查：本 frozen closure 中 packaged logicalName 与 SONAME 必须唯一；每个 materialized packaged entry 必须存在且 per-file SHA、target、ELF facts 匹配；声明的 package-private `DT_NEEDED` closure 必须完整。平台 allowlist 依赖由平台提供；其它随包私有依赖由同 target packaged closure 唯一提供并可在优先目录中解析。`nativeLibraries`/Gradle binding 只声明随包 artifact，不枚举插件可调用的所有名字；未随包的 system/platform/classpath library 不因缺少 manifest binding 而被拒绝。上述 hash/target/ELF/closure 检查证明 packaged payload 与声明完整性，不证明 JNA 最终 resolved bytes。随后 Host-internal adapter 才调用 `System.setProperty("jna.library.path", exactMaterializedDirsJoinedByFilePathSeparator)` 设置精确的优先物化目录；标准 JNA 仍可 fallback 到 platform/system、Android `System.loadLibrary` 或 classpath resource。它不会加载/验证最终 library。linker/symbol/version 错误若最终未能解析仍沿既有 Operation failure 处理；若 fallback 成功则按标准 JNA 行为继续。Host 不加载插件 binding、不绑定 symbol、不保留 pointer/address，也不 post-load 检查实际文件。JNA 属性读取见 [NativeLibrary.java](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/NativeLibrary.java)，插件入口见 [Native.load(String, Class)](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/Native.java) 和 [Android System.loadLibrary](https://developer.android.com/reference/java/lang/System#loadLibrary(java.lang.String))。公开 native 能力必须包装为 Operation。
+默认 `.glplugin.zip` producer 只打项目 outputs，不 fat-jar Maven dependencies。作者仍可选择在包内携带或 relocate JNA；Host 不增加全局 validator 拒绝 JNA class、`Pointer`、`Structure`、`Callback`、重复/relocated JNA 或特殊 native 优化，冲突风险由 plugin author 承担。`nativeLibraries`/Gradle binding 描述随包 artifact，不是所有可调用 library name 的 allowlist。Host 可验证、物化这些声明的 payload 并为它们配置标准 JNA search path； per-file SHA/target/ELF/声明的 `DT_NEEDED` closure 证明包内 artifact 的完整性，不限制可信 plugin 的 JNI、`System.loadLibrary`、`System.load`、bootstrap/dlopen 或其它 FFI。Android JNA 与 `jnidispatch` 的版本和 target 由 Host build 适配；路径不进入 manifest。Host 不调用 plugin binding 的 `Native.load`、不 bind symbol、不保存/返回 pointer/native reference。
+
+同进程的 Operation、Extension Point、Service、Plugin group 与 Generated SPI 可以按自身 owner contract 传递 `Pointer`、`Memory`、`Structure`、`Callback`、binding 或 native references。只有跨进程/RPC 的 transport 无法直接传递进程内对象引用；跨越该边界时由具体 transport 使用它能承载的表示，不推导为全系统的 native type 禁令。
 
 ## 4. Generated SPI
 
@@ -176,7 +178,7 @@ Normal stop 通过 high-level StopToken 到达插件安全点。DecisionPort 只
 
 ### 8.1 A / 43499
 
-Host 取得 profile ref、参数、Payload/Finish 后调用 request factory 一次。Generated binding 收集所有 refs 并 freeze。worker 预解码 Profile Document、水合 Artifact handles，再构造 Operation service。插件使用原生 Logger、StopToken、DecisionPort、ProgressSink 与自己的 JNA SO。Operation 完成 Payload/Finish/领域 cleanup并返回 OperationOutcome。Host outer retry/terminal 保留该 outcome；Host close failure只记诊断。
+Host 取得 profile ref、参数、Payload/Finish 后调用 request factory 一次。Generated binding 收集所有 refs 并 freeze。worker 预解码 Profile Document、水合 Artifact handles，再构造 Operation service。插件使用 SDK 提供的共享 JNA classes、原生 Logger、StopToken、DecisionPort、ProgressSink 与自己拥有的 binding/SO；同进程 Q 和其它 typed local contracts 可携带 native references。Operation 完成 Payload/Finish/领域 cleanup并返回 OperationOutcome。Host outer retry/terminal 保留该 outcome；Host close failure只记诊断。
 
 ### 8.2 B / Extractor Provider
 

@@ -173,7 +173,7 @@ The application-scoped AttackRun coordinator SHALL own inner Running decisions a
 
 ### Requirement: Session lease release requires confirmed carrier cutoff
 
-Every carrier SHALL prove a surviving owner and confirmed worker access cutoff. Host loss requires worker self-termination or termination by an external owner. Unproven App UID, Shizuku or Desktop mapping remains blocked/NOT_RUN.
+Every carrier SHALL prove plugin safe cleanup followed by worker self-termination, a surviving owner that observes exit, and confirmed access cutoff. Host loss requires the worker to safely stop through the plugin handler and self-terminate; external owners observe actual exit/death only. Forced termination is abnormal, potentially unsafe and non-success; it does not prove cleanup safety or carrier support. Unproven App UID, Shizuku or Desktop mapping remains blocked/NOT_RUN.
 
 #### Scenario: Host loses contact with worker
 

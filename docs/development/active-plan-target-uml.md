@@ -6,7 +6,7 @@
 >
 > **导航**：本图是唯一的活跃计划目标全局 UML；现行开发入口见[开发环境与规划工具](development-environment.md#planning-tools)，当前工作树事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> **状态边界（2026-12-05）**：Daybreak Blue已对P-BACKEND-X-002/决策06 AttackRun/bounded Session顶层authority revision独立评审PASS，用户已批准；该批准不覆盖本次exact mapping、production source或设备证据。本图现投影待审的SDK/H6 exact mapping：普通Plugin贡献`AttackDefinition`并引用普通Operation；Q是一次execution的完整唯一业务输入，插件参数、Configuration/Artifact refs、Payload与Finish均在Q内，由同一generated binder一次encode/collect/freeze。Custom提供同一完整Q并只得OperationOutcome，不创建AttackRun。Operation内部编排core、内层step/race retry、Running期Continue/Stop、Payload、Finish与domain cleanup；外层overall rerun仅在前一Session Finished后创建successor并复用冻结Q。旧AttackRun terminal、Q变化、新boot auto attack或新调度均创建新AttackRun。Host-owned AttackRun拥有Session安全收束、attempt history与唯一产品terminal；产品SUCCESS仍要求同attempt完整cohort。App UID当前直接kill缺cleanup attempt，Shizuku缺Host-death cleanup/absence proof，Desktop只留TODO；攻击carrier、Shizuku/Desktop、AVD/真机均`NOT_RUN`。本exact mapping已完成作者自检但尚未送独立critic或获用户批准。已实施`RunHostLoggingRpc`独立保留；当前事实图不因本批纯设计改变。
+> **状态边界（2026-12-05）**：Daybreak Blue已对P-BACKEND-X-002/决策06 AttackRun/bounded Session顶层authority revision独立评审PASS，用户已批准；该批准不覆盖本次exact mapping、production source或设备证据。本图现投影已完成非作者critic、等待用户批准的SDK/H6 exact mapping：普通Plugin贡献`AttackDefinition`并引用普通Operation；Q是一次execution的完整唯一业务输入，插件参数、Configuration/Artifact refs、Payload与Finish均在Q内，由同一generated binder一次encode/collect/freeze。Custom提供同一完整Q并只得OperationOutcome，不创建AttackRun。Operation内部编排core、内层step/race retry、Running期Continue/Stop、Payload、Finish与domain cleanup；外层overall rerun仅在前一Session Finished后创建successor并复用冻结Q。旧AttackRun terminal、Q变化、新boot auto attack或新调度均创建新AttackRun。Host-owned AttackRun拥有Session安全收束、attempt history与唯一产品terminal；产品SUCCESS仍要求同attempt完整cohort。App UID当前直接kill不证明安全cleanup，Shizuku缺Host-death cleanup/absence proof，Desktop只留TODO；攻击carrier、Shizuku/Desktop、AVD/真机均`NOT_RUN`。本exact mapping已完成作者自检和非作者critic；H6-EXACT-CRITIC-01/02均CLOSED，新增阻断0；用户批准仍PENDING，production/source/carrier/device实现及证据未获批准。已实施`RunHostLoggingRpc`独立保留；当前事实图不因本批纯设计改变。
 
 **构建边界（目标，不是当前接线）**：`:androidApp` 唯一出产品 APK，依赖 KMP 库 `:shared`；`plugin-devel/` 只提供插件作者直接使用的入口。具体构件、源码集和测试隔离只在[目录归位目标树](../../tools/engineering/openspec/changes/repository-layout-consolidation/design.md#layout-target)维护；下图的产品职责与原批准边界不变。
 
@@ -125,22 +125,45 @@ sequenceDiagram
   opt inner step/race decision while Running
     Worker-->>Host: WorkerEvent.DecisionRequest
     Host-->>Worker: HostCommand.DecisionResponse on the same Session call
+    Note over Worker,Host: Target flow only, current H5 method(Q) has no reachable plugin-side decision request entry, exact mapping blocker, NOT_RUN
   end
-  Worker-->>Host: existing OperationOutcome / minimum Session result or terminal event
-  Host->>Host: enter Cleaning then stop new work and attempt domain cleanup at most once
-  Host->>Carrier: stop logging then confirm worker access cutoff or retain Session in Cleaning
-  Host->>Host: seal this Session's attempt/resource facts as Finished
-  Host->>Host: decide retry, stop, or finalization for AttackRun
-  alt successor Session will be created
-    Host->>Host: retain history, create successor with same frozen Q only after Finished
-  else no successor Session
-    Host->>Host: evaluate selected attempt and full history including missing, failed, and safety facts
-    alt projected terminal is SUCCESS
-      Host->>Host: require complete same-Session root/Payload/Finish/cleanup/cutoff cohort
-    else projected terminal is non-SUCCESS
-      Host->>Host: select conservative failure/cancelled/unknown terminal from facts
+  alt Session Transport remains connected
+    Host->>Host: enter Cleaning and reject new dangerous work
+    opt normal Cancel while Transport remains connected
+      Host->>Worker: HostCommand.Cancel on the same Session call, keep call open
+      Worker->>Worker: existing RUN_SESSION stop hook reaches plugin safe point
     end
-    Host->>Host: publish exactly one AttackRun product terminal
+    Worker->>Worker: at-most-once domain cleanup, record result and self-exit
+    Worker-->>Host: existing OperationOutcome and sealed cleanup disposition
+    Host->>Host: record plugin cleanup result and close Host-side producers/resources
+    Host->>Carrier: observe worker safe self-exit
+  else Host loss reaches worker-local stop handler
+    Host->>Host: enter Cleaning and reject new dangerous work
+    Worker->>Worker: observe Host callback death, plugin safe cleanup, record result and self-exit
+    Host->>Carrier: observe actual worker death only
+    Host->>Host: seal cleanup UNKNOWN if its disposition was not directly observed
+  else worker/stop handler unreachable, crashed or dead
+    Host->>Host: enter Cleaning, reject new dangerous work, mark cleanup UNKNOWN/FAILED/UNREACHABLE
+    Host->>Host: send no stop or cleanup request to the unavailable worker
+    Host->>Host: stop reachable logging, close only Host-side resources and retain worker-accessible resources
+    Host->>Carrier: observe actual death or trusted OS absence, never terminate to release fence
+  end
+  alt access cutoff is unconfirmed
+    Host->>Host: remain Cleaning, retain leases/resources/slot and forbid successor
+  else cutoff confirmed and cleanup disposition sealed
+    Host->>Host: seal this Session's attempt/resource facts as Finished
+    Host->>Host: decide retry, stop, or finalization for AttackRun
+    alt successor Session will be created and cleanup safety permits it
+      Host->>Host: retain history, create successor with same frozen Q only after Finished
+    else no successor Session
+      Host->>Host: evaluate selected attempt and full history including missing, failed, and safety facts
+      alt projected terminal is SUCCESS
+        Host->>Host: require complete same-Session root/Payload/Finish/cleanup/cutoff cohort
+      else projected terminal is non-SUCCESS
+        Host->>Host: select conservative failure/cancelled/unknown terminal from facts
+      end
+      Host->>Host: publish exactly one AttackRun product terminal
+    end
   end
 ```
 
@@ -197,29 +220,51 @@ sequenceDiagram
   opt inner decision while Session stays Running
     Worker-->>Session: WorkerEvent.DecisionRequest
     Session-->>Worker: HostCommand.DecisionResponse on the same execute call
+    Note over Worker,Session: Target flow only, current H5 method(Q) has no reachable plugin-side decision request entry, exact mapping blocker, NOT_RUN
   end
-  Worker-->>Session: existing OperationOutcome / minimum Session result or terminal event / loss
-  Session->>Session: enter Cleaning and reject new dangerous work
-  Session->>Worker: attempt domain cleanup through one gate
-  Session->>LogRpc: stop producers and settle applicable barrier
-  Session->>Carrier: natural exit or terminate and observe death
+  alt Session Transport remains connected
+    Session->>Session: enter Cleaning and reject new dangerous work
+    opt normal Cancel
+      Session->>Worker: HostCommand.Cancel on the existing Session call
+    end
+    Worker->>Worker: plugin safe point, at-most-once cleanup, record result and self-exit
+    Worker-->>Session: existing OperationOutcome and cleanup disposition
+    Session->>LogRpc: stop producers and settle applicable barrier
+    Session->>Carrier: observe actual worker self-exit
+  else Host loss reaches worker-local stop handler
+    Session->>Session: enter Cleaning and reject new dangerous work
+    Worker->>Worker: observe callback death, plugin safe cleanup, record result and self-exit
+    Session->>Carrier: observe actual worker death only
+    Session->>Session: seal cleanup UNKNOWN if its disposition was not directly observed
+  else Transport lost, worker crashed, dead or unreachable
+    Session->>Session: enter Cleaning, reject new dangerous work and seal cleanup UNKNOWN/FAILED/UNREACHABLE
+    Session->>Session: send no stop/cleanup request to the unavailable worker
+    Session->>LogRpc: stop reachable producers and settle Host-side barrier
+    Session->>Session: close only Host-side resources, retain worker-accessible resources
+    Session->>Carrier: observe actual death or trusted OS absence, never terminate worker
+  end
   alt access cutoff is unconfirmed
     Session->>Session: remain Cleaning and retain leases resources and slot while forbidding successor
   else access cutoff is confirmed
-  Session->>LogRpc: close logging
-  Session->>Session: release Host resources and retained leases
-  Session->>Session: seal attempt and resource facts as Finished while retaining prior history
-  Session-->>Host: root + Payload + Finish + cleanup + carrier facts
-  Host->>Host: choose successor or finalize AttackRun
-  alt successor
-    Host->>Session: create next bounded Session with same frozen Q after Finished
-  else no successor
-    Host->>Host: project and publish exactly one product terminal
-  end
+    Session->>LogRpc: close logging
+    Session->>Session: seal cleanup disposition and release safe Host resources/leases
+    Session->>Session: seal attempt/resource facts as Finished, retaining prior history
+    Session-->>Host: root + Payload + Finish + cleanup disposition + carrier cutoff
+    alt cleanup disposition permits a safe successor
+      Host->>Host: choose successor or finalize AttackRun
+      opt successor
+        Host->>Session: create next bounded Session with same frozen Q after Finished
+      end
+    else cleanup failed or remains unknown/unreachable
+      Host->>Host: forbid successor and project only conservative non-SUCCESS terminal
+    end
+    opt no successor
+      Host->>Host: project and publish exactly one product terminal
+    end
   end
 ```
 
-Run control只冻结语义，不冻结最终wire：启动一次root、Stop/cancel、root-entered、typed invocation facts、worker decision request、Host Continue/Stop、Cleaning/close与process-death observation。它不是通用RunTransport、snapshot或logging bus。每个平台都须证明仍存活owner能等待worker自然终结，或权威terminate并观察死亡；Host失联时worker须默认Stop、尝试domain cleanup并自终止，或由外部owner终止。未确认access cutoff时Session保持Cleaning并保留资源、file/PluginSet lease和slot隔离，不能Finished、释放或创建successor。App UID当前直接kill缺cleanup attempt；Shizuku缺callback-death cleanup与跨App absence proof；Desktop只留TODO，均不得冒充已实现。产品SUCCESS必须基于同attempt的root、required Payload、Finish、decision、cleanup与cutoff完整cohort。successor复用AttackRun冻结Q；terminal后、Q变化、新boot或新调度创建新AttackRun。Host重启不恢复旧Session，旧worker/slot未证明释放则fence。`RunHostLoggingRpc`独立建立/关闭，日志失败不改写typed facts或产品terminal。当前图不代表攻击carrier实现或设备通过。
+正常Cancel沿现有每Session Transport发送HostCommand.Cancel，保持同一调用以接收插件返回的Operation结果；插件通过既有RUN_SESSION `RunSessionStopHandler.requestStop()`入口，在自身安全点停止危险步骤、执行native/domain cleanup一次后返回。该at-most-once插件清理结果由Session记录；Host只收束Host-side资源、logging producer/barrier与cutoff，不再次调用domain cleanup。Host不得把取消Transport调用或直接kill当作正常Cancel/cleanup成功。异常失联或worker已崩溃/死亡时cleanup记UNKNOWN/FAILED；安全终结优先要求worker/plugin stop handler完成清理后自退出，外部owner只观察并确认实际退出/死亡。强杀若被明确触发，属于独立、非正常、非成功且可能不安全的处置，不证明cleanup安全，也不足以证明carrier受支持。cutoff/absence proof前Session保留Cleaning、资源与slot，禁止Finished/释放/successor。只有实际death/可信OS absence及slot isolation release都确认，restart admission fence才解除。Session Finished要求cutoff confirmed且cleanup disposition sealed；sealed的FAILED/UNKNOWN/UNREACHABLE虽可封存该attempt，仍阻止successor与product SUCCESS。当前真实H5接入点是`OperationRegistry.invoke(OperationCall)`→generated dispatcher→单参数`method(Q)`及RUN_SESSION stop handler；当前KRPC实际只有logging call，HostCommand.Cancel尚未桥接到H5运行期，这仍是exact mapping blocker而不是已实现能力。当前H5 `method(Q)`/插件没有可触达的DecisionRequest发起入口；DecisionRequest/Response虽保留为既有每Session Transport目标语义，此入口是独立exact blocker/NOT_RUN，不新增插件接口、Operation参数或Transport。其余carrier要求不变：App UID直接kill不证明安全cleanup，Shizuku缺callback-death cleanup与跨App absence proof，Desktop只留TODO，均不得冒充已实现。产品SUCCESS必须基于同attempt的root、required Payload、Finish、decision、cleanup与cutoff完整cohort。successor复用AttackRun冻结Q；terminal后、Q变化、新boot或新调度创建新AttackRun。Host重启不恢复旧Session，旧worker/slot未证明释放则fence。`RunHostLoggingRpc`独立建立/关闭，日志失败不改写typed facts或产品terminal。当前图不代表攻击carrier实现或设备通过。
 
 ### 4.1 Host restart safety admission fence
 
@@ -228,13 +273,13 @@ sequenceDiagram
   actor NewHost as Restarted Host
   participant History as Attempt history
   participant Admission as Slot admission
-  participant Owner as Worker or still-living external owner / OS
+  participant Owner as Worker / death observer / OS
   NewHost->>History: observe old RunAttempt
   History-->>NewHost: classify old attempt as UNKNOWN with no Session owner
   NewHost->>Admission: request distinct AttackRun for same carrier/domain/resource slot
   Admission->>Owner: establish old-worker death and old-slot isolation release
-  alt worker death is proven by self-termination, observed external termination, or trusted OS absence AND slot isolation release is confirmed
-    Owner-->>Admission: death and isolation-release proof
+  alt actual worker death is observed, or trusted OS absence proves death AND slot isolation release is confirmed
+    Owner-->>Admission: actual-death/absence and isolation-release proof
     Admission-->>NewHost: admit distinct AttackRun with old Session unrecovered
   else death or isolation release is unproven
     Admission-->>NewHost: block this carrier/slot as NOT_RUN

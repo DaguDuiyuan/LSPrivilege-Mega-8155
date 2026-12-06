@@ -81,16 +81,16 @@ stateDiagram-v2
   Starting --> Running: worker/resources ready and root begins
   Starting --> Cleaning: admission after allocation fails / cancel / carrier loss
   Running --> Cleaning: return / failure / stop / timeout / carrier loss
-  Cleaning --> Finished: access cutoff confirmed, cleanup attempted, session facts sealed
+  Cleaning --> Finished: access cutoff confirmed and cleanup disposition sealed, session facts sealed
   Finished --> [*]
 ```
 
 - `Starting`：Host 已创建 Session owner，并开始取得 worker、文件 lease、PluginSet/module closure、logging ownership 与运行资源；尚未把 root Operation 的结果当作产品结果。
 - `Running`：root Operation已实际进入，所有在途调用和native/resource使用均登记在同一Session owner下。内层step/race retry及pending decision都是Running子状态，不改变attempt/Session identity。
-- `Cleaning`：禁止启动新的危险动作；先让可达Operation在同一个at-most-once gate下尝试domain cleanup，再停止日志producer并完成适用barrier，随后等待自然退出或权威terminate并观察worker access cutoff，最后释放Host-side run resources、文件与PluginSet lease。正常返回、失败、取消、超时、worker崩溃和失联都必须经过此状态。未确认cutoff时保持Cleaning并保留slot/lease/resource隔离，禁止创建successor；worker已不可达时仍尝试Host可达cleanup并把domain cleanup记为unknown/failed，不伪造成功。
-- `Finished`：只封存该Session/attempt可观察到的root Operation、Payload、Finish、cleanup、carrier和资源事实；不发布、不暗示AttackRun产品terminal。它保证Session无仍可访问其资源的worker owner。
+- `Cleaning`：禁止启动新的危险动作。若worker及插件stop handler可达，正常完成或Cancel都由插件在安全点通过at-most-once gate执行domain cleanup、返回结果并安全自退出，Session记录结果；Host停止日志producer并完成适用barrier，只观察实际退出。若worker不可达、崩溃或已死亡，Host不发送stop/cleanup请求，cleanup记为UNKNOWN/FAILED/UNREACHABLE，仅收束Host-side资源并等待实际death/可信OS absence。cutoff未确认时保留slot/lease/resource隔离，不得Finished或创建successor。
+- `Finished`：只有在worker access cutoff confirmed且cleanup disposition已sealed后，才封存该Session/attempt的root Operation、Payload、Finish、cleanup、carrier和资源事实；cleanup disposition可记录success、failed、unknown或unreachable。Finished不发布、不暗示AttackRun产品terminal。cleanup不安全或未知仍按既有规则阻止successor与product SUCCESS。
 
-“一定尝试”不等于“cleanup一定执行成功”。worker已死亡或失联时，Host仍执行其实际可达的本地/平台cleanup，并把不可到达的worker cleanup记录为未知或失败；不得把无法确认清理改写为成功。每个平台必须有仍存活owner能等待worker自然终结，或权威terminate并观察死亡。Host失联时worker必须自终止，或由外部仍存活owner终止并观察死亡；不恢复/reconnect旧Session。App UID必须证明进程/服务owner的存活与worker cutoff；Shizuku必须证明service/process owner可达并可观察worker死亡；Desktop必须证明child owner在Host失联时仍存活并可等待退出或terminate及观察死亡。这些都是carrier exact mapping前置证明，不代表现状已实现。任何平台当前能力不足，就记录为exact blocker并保持该carrier`NOT_RUN`。资源释放遵守：停止新的Continue/危险工作 → 尝试一次Operation domain cleanup → 停止日志producer并完成适用barrier → 自然退出或权威terminate并观察access cutoff → 释放Host-side run resources、文件与PluginSet lease → Session Finished。若崩溃使前两步不可达，保留其unknown/failed事实并直接完成仍可达的终止/cutoff；cutoff未确认则保持Cleaning且不释放、不successor。
+cleanup disposition sealed不等于cleanup成功。worker及插件stop handler可达时，插件必须在安全点至多一次执行domain cleanup、报告结果并自退出；owner只观察实际退出/死亡。worker不可达、崩溃或已死亡时，Host不得向其发送stop/cleanup请求或补做插件domain cleanup，只将cleanup记为UNKNOWN/FAILED/UNREACHABLE，收束自身可达的平台资源与logging，并等待实际death或可信OS absence。实际死亡/absence证明access cutoff，但不把cleanup改写为成功。强杀若被单独触发属非正常、可能不安全、非成功处置；强杀动作本身不证明cutoff，不证明cleanup安全，也不支持carrier。Restart admission fence只在实际worker death或可信OS absence和旧slot隔离释放都确认后解除，不采取外部terminate worker的正常路径。App UID、Shizuku及Desktop都必须证明活着的worker/stop handler能安全清理并自退出，以及owner能观察退出；不具备该路径或证据时为exact blocker/NOT_RUN。Session只在cutoff confirmed且cleanup disposition sealed后Finished，即使cleanup为failed/unknown/unreachable也可封存attempt；但这些非安全结果仍阻止successor与product SUCCESS。资源收束顺序为：插件安全点domain cleanup及结果 → Host停止logging producer/完成适用barrier → worker安全自退出与owner观察cutoff，或不可达时只等待实际death/OS absence → cutoff确认后释放Host-side resources、文件与PluginSet lease并seal cleanup disposition → Session Finished。cutoff未确认时仍Cleaning且不释放、不successor。
 
 ## 5. Payload、Finish、重试与产品终态
 
@@ -102,24 +102,26 @@ Host product projector可保留并评估同一AttackRun各attempt的root、Paylo
 
 两类retry严格分离：
 
-- **内层step/race retry与用户decision**由同一次Operation invocation拥有，发生在同一attempt/Session Running期间，可继续持有native上下文。worker在该Session的WorkerEvent流发出DecisionRequest，Host沿同一双向调用返回HostCommand.DecisionResponse；不增加Operation参数、OperationControl或替代控制框架。dismiss、UI不可用、deadline、Host cancel或Host失联一律按Stop并进入同一Operation cleanup。每个request在同一invocation内只有一个terminal decision；它不得使用外层attempt counter或产品terminal。
+- **内层step/race retry与用户decision**由同一次Operation invocation拥有，发生在同一attempt/Session Running期间，可继续持有native上下文。目标消息语义是在同一Session调用内由WorkerEvent.DecisionRequest与HostCommand.DecisionResponse往返，不增加Operation参数、OperationControl或替代控制框架；但当前H5 `method(Q)`/插件侧没有可触达的DecisionRequest发起入口，该映射是独立exact blocker/NOT_RUN。dismiss、UI不可用、deadline、Host cancel或Host失联一律按Stop并进入同一Operation cleanup。每个request在同一invocation内只有一个terminal decision；它不得使用外层attempt counter或产品terminal。
 - **外层overall Operation rerun**由AttackRun policy拥有。只有前一Session Finished后，Host才能为同一AttackRun创建successor attempt/worker/Session/root invocation；successor复用该AttackRun冻结的完整Q，不重新读UI/catalog。旧AttackRun已terminal、Q任一字段改变、新boot auto attack或新外部调度都创建新AttackRun并重新组装/冻结Q。boot auto AttackRun内部仍可按policy有successor。worker崩溃、失联、cutoff未知或cleanup安全失败不触发自动重放。
 
 AttackRun最小状态固定为`Active`、`AwaitingOverallDecision`与`Terminal`；创建后直接进入首个active attempt。attempt只关联一个Session并在Finished后封存facts，不另建可漂移的业务状态机。Session仍只有四态；`PendingDecision`只是Running期间的关联记录。外层Continue创建successor，Stop/dismiss/deadline发布保守terminal；产品terminal后任何“再次运行”都是新AttackRun。
 
 ## 6. 崩溃、进程死亡与明确非目标
 
-Host owns 收束：worker 崩溃、Binder/KRPC 断开或 child death 都使当前 Session 转入 `Cleaning`。Host先阻止新 work，使用已证明的carrier owner确认或终结仍可能执行的worker，再做可达cleanup；没有足够产品事实时以保守非成功终态结束。Host不能证明某个平台仍有存活owner和access cutoff前，不得把Session标为Finished。Host/app重启后旧RunAttempt只保守归因为UNKNOWN历史，不重新取得旧Session owner，不恢复旧执行、不从worker snapshot或reboot handoff reconcile产品结果。若该历史attempt可能仍有worker存活且cutoff未确认，新Host不得在同一carrier/domain/resource slot接受新的AttackRun；只有worker自终止、外部仍存活owner终止并观察死亡，或可信OS absence proof确认worker死亡且旧slot隔离已释放，才可解除该slot的admission fence。无法证明则该carrier/slot保持blocked/NOT_RUN。此为防止跨distinct AttackRun并发触碰旧资源的安全admission fence，不恢复、接管、重连、replay或reconcile旧Session；不同slot只有在其资源隔离已得到证明时才不受该slot fence影响。
+Host owns 收束：worker崩溃、Binder/KRPC断开或child death都使当前Session转入`Cleaning`。Host先阻止新work。Session Transport仍连接时，Host经该Transport请求合作Stop，插件安全cleanup、报告结果并自退出，owner只观察；Host loss时若worker内callback-death路径仍能触达插件stop handler，则worker本地执行安全cleanup、记录结果并自退出，owner只观察实际退出。worker/stop handler不可达、崩溃或已死亡时不向worker发stop/cleanup请求，cleanup记UNKNOWN/FAILED/UNREACHABLE，Host仅收束Host-side资源/logging并等待实际death或可信OS absence。若Session owner未直接取得插件结果，sealed cleanup disposition保持UNKNOWN。强杀可能不安全、非正常且非成功，不能证明cleanup安全或carrier支持。没有足够产品事实时以保守非成功终态结束。Host不能证明access cutoff前不得把Session标为Finished。Host/app重启后旧RunAttempt只保守归因为UNKNOWN历史，不重新取得旧Session owner，不恢复旧执行、不从worker snapshot或reboot handoff reconcile产品结果。若该历史attempt可能仍有worker存活且cutoff未确认，新Host不得在同一carrier/domain/resource slot接受新的AttackRun；只有观察到worker实际死亡或可信OS absence proof确认worker死亡，且旧slot隔离已释放，才可解除该slot的admission fence；外部owner不主动terminate worker作为解封路径。无法证明则该carrier/slot保持blocked/NOT_RUN。此为防止跨distinct AttackRun并发触碰旧资源的安全admission fence，不恢复、接管、重连、replay或reconcile旧Session；不同slot只有在其资源隔离已得到证明时才不受该slot fence影响。
 
 明确不做：设备/应用重启恢复、后台 daemon、worker pool、并发 root、任意 UI RPC、自动重连、旧调用 replay、跨 Session native 状态共享。进程重启后可以读取历史记录用于展示或诊断，但不得把旧 Session 恢复为活跃 owner，也不得从旧日志、marker 或 partial file 推断成功。旧v1 durable handoff/snapshot/reconcile仅为历史/当前实现事实，不进入本目标合同。
 
 ## 7. Carrier、execution 与 logging 边界
 
-Android `IRunHost.prepare`继续只做App UID/Shizuku service bootstrap、权限/执行域核验、PFD/平台文件托管与物理资源准备，不执行Provider或插件prepare。每Session的execute调用承载已冻结request与反向HostCommand流；WorkerEvent包含Started、必要Progress、DecisionRequest和本Session最小结果/terminal。HostCommand仅含Cancel与DecisionResponse，kRPC负责调用关联、取消和返回既有Operation结果。它不包括StartedAck、snapshot poll/reconcile、任意route或logging bus。
+Android `IRunHost.prepare`继续只做App UID/Shizuku service bootstrap、权限/执行域核验、PFD/平台文件托管与物理资源准备，不执行Provider或插件prepare。H5已有的真实插件调用链是`PluginRunSession` → `OperationRegistry.invoke(OperationCall)` → generated `OperationDispatcher` → 单参数`method(Q)`；同一RUN_SESSION可由插件贡献既有`RunSessionStopHandler.requestStop()`。历史H6已批准的HostCommand.Cancel/DecisionResponse与WorkerEvent仍可使用每Session execute调用承载，不增加Operation参数或新wire/transport。当前Android `IRunHost`只实现旧prepare/start/cancel/requestClose/destroy生命周期，现有KRPC `KrpcTransport`接入的是logging RPC；尚无run execute service把该双向调用连到H5 `PluginRunSession`/OperationRegistry。因此“existing Transport → Session stop entry → method(Q)”是exact mapping blocker：须在已批准的Transport与现有H5调用链之间完成映射，不能把它描述为已经接通，也不得据此增造插件接口或第二控制框架。
 
-App UID首版由`:flowhost` worker内Session controller在App callback Binder death后默认Stop、尝试Operation domain cleanup、结束logging并自终止；App存活时service connection/Binder death让Host观察worker死亡。当前`AppUidRunHostService`在callback death/unbind直接`killProcess`只能证明快速cutoff，不能证明cleanup一定尝试，故production mapping必须改造并在AVD/process-kill门验证。Host自身重启后只可凭可信OS process/service absence解除同slot fence，不接管旧Session。
+正常Cancel是Host经每Session Transport发送既有`HostCommand.Cancel`并保持调用可用，等待WorkerEvent中的现有Operation结果/最小Session terminal；它不是取消底层kRPC调用或直接kill worker。Session stop须走现有RUN_SESSION插件停止入口，让插件在自身安全点停止启动危险步骤、执行native/domain cleanup，再返回结果。当前`PluginRunSession.requestStop()`虽通知`RunSessionStopHandler`，同时立即cancel Operation job，因此不能证明正常Cancel已等到插件cleanup并取得结果；此调用时序也属于exact mapping blocker，当前不得宣称该能力已实现。Host loss时若worker内callback-death路径仍能触达插件stop handler，则该handler安全cleanup、记录结果并让worker自退出，owner只观察实际退出；若Session owner收不到结果，cleanup disposition保持UNKNOWN。worker/stop handler不可达、崩溃或已死亡时不向worker发stop/cleanup请求，cleanup记UNKNOWN/FAILED/UNREACHABLE，仅收束Host-side资源/logging并等待实际death/可信OS absence。强杀若被单独触发属非正常、可能不安全、非成功处置，不能证明cleanup安全或支持carrier；在cutoff/absence proof前Session保持Cleaning并保留资源与slot，禁止successor。
 
-Shizuku worker同样必须link Host callback death并本地Stop/cleanup/self-exit；App存活时Host观察UserService Binder death。当前`ShizukuShellRunHostService`没有等价callback-death cleanup owner，client的in-memory quarantine也不能跨App死亡，且`.daemon(false)`是否提供可靠Host-loss termination/absence proof尚无真机证据。因此Shizuku是明确exact blocker：实现和设备门完成前保持NOT_RUN，不假设Shizuku manager会代为收束。Desktop只保留“Host child owner + child Host-loss self-stop/外部terminate并观察死亡”的TODO，不在Android exact mapping中细化。
+App UID首版由`:flowhost` worker内Session controller在App callback Binder death后请求插件Stop；若worker/stop handler仍可达，则在安全点cleanup、报告结果并自退出，owner观察实际死亡。当前`AppUidRunHostService`在callback death/unbind直接`killProcess`不证明安全cleanup；只有实际死亡观察或可信OS absence可证明cutoff，cleanup仍UNKNOWN/FAILED。该强杀路径可能不安全且不能支持carrier，production mapping必须改造并在AVD/process-death门验证。Host自身重启后须等实际死亡/absence与slot释放后才解除同slot fence，不接管旧Session。
+
+Shizuku worker须证明Host callback death时可在worker内触发插件stop handler、安全cleanup并自退出；App存活时Host只观察UserService Binder death。当前`ShizukuShellRunHostService`没有等价callback-death cleanup owner，client的in-memory quarantine也不能跨App死亡，且`.daemon(false)`的安全自退出/absence proof尚无真机证据。因此Shizuku保持exact blocker/NOT_RUN；不得假定Shizuku manager会代为安全cleanup或以主动terminate worker解封。Desktop TODO也必须证明child内插件安全cleanup后自退出、owner只观察death/absence，不设计外部主动terminate。
 
 已实现的 `RunHostLoggingRpc` 继续按 [logging-runtime](../logging-runtime/design.md#logging-library-migration-draft)作为 Host 内部日志传输：它可与某个 Session 关联并由同一 owner 协调关闭，但不拥有 AttackRun、Payload/Finish、cleanup 或产品 terminal。日志 RPC 的建立/关闭、barrier、无重连/无重放、Android one-way AIDL transport 与现有 App UID 设备证据保持原范围；不能据此推导 run execution RPC 必须采用同一调用形状，也不能用日志 incomplete 改写 typed 产品事实。平台文件仍走独立 actual/lease，不把 PFD、路径或大字节塞入日志或控制消息。
 
@@ -137,7 +139,7 @@ Diagnose最终是普通trusted builtin Plugin的普通贡献；如需进入产�
 
 worker用现有H5 materializer、PluginRunRuntime、RunResources、OperationRegistry与generated dispatcher打开同一root。Host通过每Session双向execute Flow启动同一Operation的单参数`method(Q)`；Session向AttackRun交付既有OperationOutcome/产品事实，并附该Session carrier/resource/logging事实。runtime close拆为domain cleanup、producer/barrier、cutoff后resource/lease释放阶段。现有runtime只支持`ExecutionDomain.HOST`，Android App UID/Shizuku materializer仍未实现，属于后继production实现而非设计事实。
 
-最小贡献、状态、facts与decision合同已在§2–§7冻结，不再待用户裁定方向。仍故意不冻结无消费者字段、Kotlin包名、manifest字段布局、Binder/kotlinx-rpc具体message、timeout/retry数值或Desktop实现。Production source、攻击carrier、Shizuku实际运行、Desktop child、AVD攻击链与真机攻击成功保持`NOT_RUN`；已有App UID logging RPC证据仍只证明日志链。
+本设计修正明确了Transport目标、复用的H5 Operation/stop入口及当前缺少的连接。非作者critic已完成，H6-EXACT-CRITIC-01/02均CLOSED，新增阻断0；本exact mapping的用户批准仍PENDING。仍故意不冻结无消费者字段、Kotlin包名、manifest字段布局、Binder/kotlinx-rpc具体message、timeout/retry数值或Desktop实现。Production source、攻击carrier、Shizuku实际运行、Desktop child、AVD攻击链与真机攻击成功保持`NOT_RUN`；已有App UID logging RPC证据仍只证明日志链。
 
 ## 10. 串行批次与依赖
 
@@ -157,15 +159,15 @@ worker用现有H5 materializer、PluginRunRuntime、RunResources、OperationRegi
 
 作者自检五条完整调用链：
 
-- **43499内层retry**：Host用profile ConfigurationRef、CPU/attempt options、PayloadDefinition和FinishDefinition组装一个Q并一次冻结；worker进入同一43499 Operation/native race。达到插件判据时，worker经当前Session的WorkerEvent发出DecisionRequest，Host用同一execute调用的HostCommand返回DecisionResponse；继续后仍在同一invocation、同一native上下文，不增加attempt。随后Operation按既有合同完成Payload、Finish、domain cleanup并返回结果；required Payload失败不得投影为产品成功。
+- **43499内层retry**：Host用profile ConfigurationRef、CPU/attempt options、PayloadDefinition和FinishDefinition组装一个Q并一次冻结；worker进入同一43499 Operation/native race。达到插件判据时，目标语义是在当前Session Transport内由WorkerEvent.DecisionRequest与HostCommand.DecisionResponse往返，继续后仍在同一invocation、同一native上下文，不增加attempt。但当前H5 `method(Q)`/插件侧没有可触达的DecisionRequest发起入口；该映射是独立exact blocker/NOT_RUN，不能描述为当前能力或增造API。随后Operation按既有合同完成Payload、Finish、domain cleanup并返回结果；required Payload失败不得投影为产品成功。
 - **boot auto外层rerun**：每次boot事件创建新AttackRun并重新组装/冻结Q。attempt 1完整Operation失败且Session Finished后，overall policy才可用同一冻结Q创建attempt 2；attempt 2形成完整cohort后覆盖可重试业务投影但保留attempt 1，最后只发布一次terminal。boot事件不得接到上一AttackRun历史上。
 - **Custom直调**：Custom为同一公开Operation构造完整Q；合同允许时显式使用empty Payload/Finish。generated dispatcher调用既有`method(Q)`并返回当前`OperationOutcome<Result>`；没有AttackRun、successor、Host projector或产品terminal，且不以permission阻止可信Plugin调用。
-- **App UID Host死亡**：App callback Binder death使worker默认Stop，在本地at-most-once gate尝试domain cleanup、停止producer/barrier并自终止；若App重启，只把旧attempt记UNKNOWN并在可信OS absence与slot释放前拒绝同slot新AttackRun。当前直接killProcess路径不能满足cleanup attempt，故实现/AVD门仍NOT_RUN。
-- **Shizuku Host死亡**：worker必须同样监听callback death、Stop/cleanup/self-exit；新Host只有在Shizuku/OS absence proof和slot释放后才能admit。当前service缺callback-death cleanup且in-memory quarantine不跨App死亡，链路在cutoff proof处阻断，必须保持exact blocker/NOT_RUN，不能假设`.daemon(false)`已证明。
+- **App UID Host死亡**：若callback death时worker及stop handler仍可达，插件安全cleanup、报告结果并自退出；若worker不可达/已死亡或只有强杀路径，则不发送cleanup请求，记UNKNOWN/FAILED并等待实际death/OS absence。App重启后须在实际死亡/absence与slot释放前拒绝同slot新AttackRun。当前直接killProcess不证明安全cleanup，可能不安全且不能支持carrier，故实现/AVD门仍NOT_RUN。
+- **Shizuku Host死亡**：worker/stop handler仍可达时须Stop、插件安全cleanup、返回结果并自退出；若不可达/已死亡，不发送cleanup请求，Host记录UNKNOWN/FAILED并等待实际death或可信OS absence。新Host须同时证明death/absence与slot释放才admit。当前service缺callback-death cleanup且in-memory quarantine不跨App死亡，必须保持exact blocker/NOT_RUN，不能假设`.daemon(false)`已证明。
 
 其它反例：
 
-- worker在root仍可能执行时失联；若Host先释放workspace或创建retry的后继Session，旧访问者可能继续使用已释放资源或与新attempt并行，设计失败。正确行为是进入Cleaning、阻止新work、确认/终结worker、尝试一次cleanup并Finished，之后同一AttackRun才可创建后继Session。
+- worker在root仍可能执行时失联；若Host先释放workspace或创建retry的后继Session，旧访问者可能继续使用已释放资源或与新attempt并行，设计失败。正确行为是进入Cleaning并阻止新work；可达stop handler安全cleanup并自退出，owner只观察；worker不可达时不发送stop/cleanup请求，记录UNKNOWN/FAILED并等待实际death/OS absence。只有cutoff确认且cleanup disposition sealed后才可Finished；cleanup不安全/未知仍阻止successor及product SUCCESS。
 - cleanup在worker正常返回和Binder death两条回调同时到达；若两边都能调用cleanup，设计失败。Session owner必须让至多一个调用取得cleanup执行权，同时保留另一条事实。
 - 应用重启后发现旧日志或partial result；若系统恢复旧Session或推断成功，违反明确非目标。它只能显示历史/未知记录并创建全新AttackRun。
 - 前次Session有成功的required Payload片段，后继Session的required Payload未知；若projector跨attempt拼出SUCCESS，违反单cohort合同。只有后继Session自身完整满足root、Payload、Finish、cleanup与carrier cutoff，才可形成产品SUCCESS。

@@ -10,7 +10,7 @@
 
 旧版§4–§14曾精确定义`Backend`、`PreparationTool`、Host-owned typed JSON、Backend primary Operation和无`RunTransport`运行模型。用户纠正已实质取代这些合同，旧正文从现行authority移除，由Git历史和[取代矩阵](../plugin-architecture/design.md#cross-plan-supersession-audit)保留沿革。当前源码/API dump仍是实现事实，不代表长期兼容承诺。
 
-**2026-12-05 上层authority与后继exact mapping**：本文件既有Source/Repository/Operation/KSP与H3–H5实现事实继续保留；不再作为现行目标的是`Consumer` bean、完整Consumer运行页、durable `RunAttempt STARTED`、worker terminal snapshot及重启reconcile。按后续纠正恢复的现行语义是每Session双向`execute(request, hostCommands): Flow<WorkerEvent>`调用。普通Plugin贡献`AttackDefinition`普通扩展，关联一个普通root Operation及其输入/UI贡献。该root的一次execution只有一个完整业务输入`Q`：插件参数、Configuration/Artifact refs、Payload与Finish都在Q内，由同一generated binder编码、收集引用、冻结与还原；Q外没有ProductInvocationEnvelope或隐藏RUN_SESSION执行capability。Custom直调同一Operation也提供完整Q并只获得`OperationOutcome`；只有Host接受AttackDefinition后创建的`AttackRun`才拥有overall rerun/stop、bounded RunHost Session、attempt history、cleanup安全收束与产品terminal。2026-12-05顶层authority已获Daybreak Blue独立critic PASS及用户批准；本次SDK/H6 exact mapping仍待后续独立critic与用户批准，未授权production source。
+**2026-12-05 上层authority与后继exact mapping**：本文件既有Source/Repository/Operation/KSP与H3–H5实现事实继续保留；不再作为现行目标的是`Consumer` bean、完整Consumer运行页、durable `RunAttempt STARTED`、worker terminal snapshot及重启reconcile。按后续纠正恢复的现行语义是每Session双向`execute(request, hostCommands): Flow<WorkerEvent>`调用。普通Plugin贡献`AttackDefinition`普通扩展，关联一个普通root Operation及其输入/UI贡献。该root的一次execution只有一个完整业务输入`Q`：插件参数、Configuration/Artifact refs、Payload与Finish都在Q内，由同一generated binder编码、收集引用、冻结与还原；Q外没有ProductInvocationEnvelope或隐藏RUN_SESSION执行capability。Custom直调同一Operation也提供完整Q并只获得`OperationOutcome`；只有Host接受AttackDefinition后创建的`AttackRun`才拥有overall rerun/stop、bounded RunHost Session、attempt history、cleanup安全收束与产品terminal。2026-12-05顶层authority已获Daybreak Blue独立critic PASS及用户批准；本次SDK/H6 exact mapping的非作者critic已完成，H6-EXACT-CRITIC-01/02均CLOSED、新增阻断0，用户批准仍PENDING；未授权production source。
 
 ## 1. 已实现且继续保留的底座
 
@@ -60,7 +60,7 @@ package-backed、用户导入、Middleware输出和编辑fork进入同一typed q
 
 Host提供KMP Compose统一任务shell、source picker、configuration catalog、AttackRun动作、Session状态/停止控制、navigation、MessageRegistry和平台adapter。AttackDefinition关联的UI贡献只提供领域输入、参数与展示；Provider UI在Host source flow有独立session。Host协调选择与提交，插件仍拥有自身字段、校验及输出语义。Tool无UI；`PluginStateComponent<T>`保留插件setting的type/default/validation，Host只持久化。43499 CPU/尝试次数可进入`Q`，但不写入configuration文件，除非格式明确要求。
 
-已接受AttackRun的Session lease独立于UI/provider Composition；关闭或更新页面不会替Session清理或释放generation。application-scoped `AttackRunCoordinator`拥有内层pending decision与外层overall rerun状态，RunPage只投影。内层decision通过同一Session的双向execute Flow往返：WorkerEvent.DecisionRequest对应HostCommand.DecisionResponse；不增加Operation参数或SDK control API。它发生在同一Operation invocation和Session Running期间，不是任意UI RPC。外层overall rerun只在前一Session Finished后创建successor attempt；两者不得共享counter、state、token、deadline或terminal。
+已接受AttackRun的Session lease独立于UI/provider Composition；关闭或更新页面不会替Session清理或释放generation。application-scoped `AttackRunCoordinator`拥有内层pending decision与外层overall rerun状态，RunPage只投影。目标内层decision通过同一Session的双向execute Flow往返：WorkerEvent.DecisionRequest对应HostCommand.DecisionResponse；不增加Operation参数或SDK control API。当前H5 `method(Q)`/插件侧没有可触达的DecisionRequest发起入口，该映射是独立exact blocker/NOT_RUN。它发生在同一Operation invocation和Session Running期间，不是任意UI RPC。外层overall rerun只在前一Session Finished后创建successor attempt；两者不得共享counter、state、token、deadline或terminal。
 
 ## 5. Operation、Extractor与Custom
 
@@ -76,9 +76,11 @@ Custom是消费Lua、JavaScript或WebUI输入的普通Operation调用者，只�
 
 root Operation可被Custom直接调用，但不单独等于GhostLock产品成功。它继续使用已有的单参数`method(Q)`、OperationRegistry/KSP与`OperationOutcome<Result>`/产品事实合同，不新增通用结果包装或强制SDK事实模型。不得从日志补造业务事实。Host AttackRun再为同attempt补入carrier cutoff、resource cleanup和logging disposition，只有product projector可产生GhostLock terminal。
 
-内层decision只通过每Session的双向execute Flow完成：WorkerEvent.DecisionRequest与HostCommand.DecisionResponse对应，不扩展Operation/KSP method参数或SDK ABI。Host decision owner缺失、Host失联或取消时按保守Stop收束。kRPC负责call correlation/cancellation，不增加通用消息框架。
+目标内层decision通过每Session的双向execute Flow完成：WorkerEvent.DecisionRequest与HostCommand.DecisionResponse对应，不扩展Operation/KSP method参数或SDK ABI。当前H5 `method(Q)`/插件侧没有可触达的DecisionRequest发起入口，该映射为独立exact blocker/NOT_RUN。Host decision owner缺失、Host失联或取消时按保守Stop收束。kRPC负责call correlation/cancellation，不增加通用消息框架。
 
 RunHost承载`Starting → Running → Cleaning → Finished`的bounded Session；正常返回、失败、取消、超时、worker崩溃或失联都进入Cleaning。Operation内部先在停止门下至多一次尝试领域cleanup；Session owner再停止producer、完成适用logging barrier、确认/强制worker access cutoff并释放Host资源。当前每个active attempt一worker/一Session、一root invocation与一Session terminal，同一AttackRun同时至多一个active Session。内层step/race retry不创建attempt；外层overall rerun只能在前一Session Finished后创建successor，并复用该AttackRun冻结的完整Q。旧AttackRun已terminal、Q任一字段变化、新boot auto attack或新外部调度都创建新AttackRun并重新组装/冻结Q；boot auto AttackRun内部仍可有successor。这不是SDK永久1:1约束。Compose对象不跨进程。
+
+当前H5运行期入口是`PluginRunSession`调用`OperationRegistry.invoke(OperationCall)`，生成dispatcher再以单参数`method(Q)`进入插件；源码未发现插件侧DecisionRequest发起入口，DecisionRequest/Response仅是既有Transport目标语义，其发起映射为独立exact blocker/NOT_RUN。插件已有`RunSessionStopHandler.requestStop()`作为RUN_SESSION停止入口，但Host HostCommand.Cancel到该Session及该入口的Transport桥接尚未实现；现有KRPC `KrpcTransport`只接入logging RPC。正常Cancel需保持Transport调用开启，插件在安全点停止危险步骤、完成native/domain cleanup并返回现有Operation结果；崩溃/死亡观察可证明cutoff但cleanup记UNKNOWN/FAILED；强杀若单独触发属非正常、可能不安全、非成功处置，不证明cleanup安全或carrier受支持。cutoff前禁止successor。桥接和等待cleanup-result的时序为exact mapping blocker，不新增插件API。
 
 日志使用`logging-runtime/design.md#logging-library-migration-draft`定义的Host内部`RunHostLoggingRpc`并由Session owner协调关闭，但不拥有AttackRun或产品结果；run control不因此固定为同一RPC调用形状。设备/应用重启不恢复旧Session；未知结果不自动重连、重放或重试。最终carrier消息、关联字段与历史记录位置由Host exact mapping确定。
 
@@ -436,6 +438,6 @@ admission要求catalog class属于声明module，entry id在该catalog内唯一�
 
 ### 后继H6批
 
-Host H6 exact mapping定义AttackDefinition职责、完整Q、每Session双向execute、两层retry、Running decision、AttackRun/Session状态与Android owner/cutoff缺口。仍待独立critic和用户批准；随后才可实施SDK/Host/Android carrier并进入AVD和真机门禁。日志service合同由logging-runtime唯一维护；Desktop carrier仍是后继TODO。现有上层批准不等于本exact mapping或production source获批。
+Host H6 exact mapping定义AttackDefinition职责、完整Q、每Session双向execute、两层retry、Running decision、AttackRun/Session状态与Android owner/cutoff缺口。非作者critic已完成，H6-EXACT-CRITIC-01/02均CLOSED、新增阻断0；用户批准仍PENDING。此状态不批准SDK/Host/Android carrier生产实现或AVD/真机门禁。日志service合同由logging-runtime唯一维护；Desktop carrier仍是后继TODO。现有上层批准不等于本exact mapping或production source获批。
 
 原SDK-R1设计已有用户认可；本次source factory/session、source manifest及storage/ingest合同修订须先经非作者critic及用户认可，才恢复受影响的SDK-R1 source实施。H6 source、AIDL cutover、Diagnose v2、AVD和真机继续`NOT_RUN`。

@@ -53,22 +53,32 @@ AttackRun product `SUCCESS` SHALL use one selected successful Session/attempt co
 
 ### Requirement: Session cleanup confirms carrier access cutoff
 
-Session SHALL remain Cleaning until a live carrier owner confirms worker access cutoff. Before cutoff, resources and leases remain retained and isolated, and no successor is allowed.
+Session SHALL remain Cleaning until worker access cutoff is confirmed and its cleanup disposition is sealed. Before cutoff, resources and leases remain retained and isolated, and no successor is allowed. A sealed cleanup disposition may be success, failed, unknown or unreachable; non-safe dispositions still block successor and product SUCCESS.
 
 #### Scenario: Worker or carrier disconnects while work may still be accessing resources
 
-- **WHEN** Host has not confirmed natural worker termination or authoritative termination and observed death
+- **WHEN** worker/plugin safe self-exit is not confirmed, or actual death/absence after a crash remains unobserved
 - **THEN** Session stays Cleaning and retains all resources that could still be accessed; no successor or Finished transition occurs
+
+#### Scenario: Worker is unreachable before cleanup completes
+
+- **WHEN** transport loss, crash or death makes the worker and its plugin stop handler unreachable
+- **THEN** Host SHALL NOT send a stop or cleanup request to that worker, SHALL seal cleanup as UNKNOWN, FAILED or UNREACHABLE, and SHALL close only Host-side resources/logging while waiting for actual death or trusted OS absence
+
+#### Scenario: Cutoff is confirmed with unknown cleanup
+
+- **WHEN** actual worker death or trusted OS absence confirms cutoff but cleanup could not be observed
+- **THEN** Session MAY become Finished after sealing UNKNOWN/FAILED/UNREACHABLE cleanup facts, but SHALL NOT create a successor or project product SUCCESS
 
 #### Scenario: Carrier owner cannot confirm cutoff
 
-- **WHEN** neither worker natural termination nor authoritative termination with observed death is confirmed
+- **WHEN** worker safe self-exit after plugin cleanup is not confirmed, or actual death/absence cannot be observed after a crash
 - **THEN** Session SHALL NOT become Finished or release resources/file/PluginSet leases/slot isolation
 
 #### Scenario: Host is lost while worker is still active
 
 - **WHEN** the worker remains capable of dangerous work after Host loss
-- **THEN** a surviving worker owner causes natural self-termination or an external owner terminates and observes worker death; the system does not reconnect or resume the Session
+- **THEN** the worker/plugin stop path performs safe cleanup and self-terminates; an external owner may observe that exit, but SHALL NOT use forced termination as normal cancellation or evidence of cleanup safety; the system does not reconnect or resume the Session
 
 ### Requirement: Platform carrier owners prove liveness before implementation
 
@@ -82,7 +92,7 @@ App UID, Shizuku and Desktop mappings SHALL each prove a still-living owner and 
 #### Scenario: Host is lost for an active worker
 
 - **WHEN** Host becomes unreachable before worker termination
-- **THEN** the worker self-terminates or an external still-living owner terminates it and observes death; the old Session is not reconnected or restored
+- **THEN** the worker/plugin stop path safely cleans up and self-terminates; an external owner only observes actual exit/death. A force-kill, if explicitly triggered, is abnormal, potentially unsafe, non-success, and does not satisfy cleanup safety; the old Session is not reconnected or restored
 
 ### Requirement: Restart does not recover old Sessions
 
@@ -95,7 +105,7 @@ Host restart SHALL treat any old RunAttempt conservatively as UNKNOWN history. I
 
 ### Requirement: Restart admission fences a possibly live worker in the same slot
 
-After Host restart, a possibly live old worker with unconfirmed cutoff SHALL block a distinct AttackRun from its same carrier/domain/resource slot. Admission requires proof of worker death by self-termination, observed termination by a still-living external owner, or trusted OS absence, and confirmation that old slot isolation is released. Otherwise the carrier/slot SHALL remain blocked and `NOT_RUN`. This safety fence SHALL NOT recover, adopt, reconnect, replay or reconcile the old Session.
+After Host restart, Host SHALL block same-slot AttackRun admission while an old worker may live. Admit only after actual worker death or trusted OS absence is proven and slot isolation is released. An external owner only observes exit/death; it does not terminate the worker to release the fence. Do not recover, adopt, reconnect, replay or reconcile the old Session.
 
 #### Scenario: A new Host requests a slot with an unresolved old attempt
 
@@ -104,7 +114,7 @@ After Host restart, a possibly live old worker with unconfirmed cutoff SHALL blo
 
 #### Scenario: Old worker death and slot release are proven
 
-- **WHEN** death is confirmed by a live external owner, worker self-termination, or trusted OS absence and the slot's resource isolation is released
+- **WHEN** a live external owner observes actual worker exit/death, or trusted OS absence confirms death, and the slot's resource isolation is released
 - **THEN** Host MAY admit a distinct AttackRun without adopting or resuming the old Session
 
 ### Requirement: Existing Android and Desktop resource contracts remain scoped
@@ -154,23 +164,35 @@ The H5 runtime SHALL invoke the selected ordinary root once with the AttackRun's
 
 #### Scenario: Worker requests an inner decision
 
-- **WHEN** the Operation requests a decision while its Session is Running
+- **WHEN** the approved per-Session flow is mapped to an Operation decision request while its Session is Running
 - **THEN** WorkerEvent.DecisionRequest and HostCommand.DecisionResponse travel on the same Session call without changing method(Q)
+
+#### Scenario: Current H5 has no plugin-side decision request entry
+
+- **WHEN** the current H5 `method(Q)` invocation has no reachable plugin API or call site that can initiate DecisionRequest
+- **THEN** the decision-message mapping remains a separate exact blocker and `NOT_RUN`; this target flow does not claim that current Operations can emit the event or introduce a new API
 
 ### Requirement: Session control uses the existing kRPC call
 
-HostCommand SHALL contain only Cancel and DecisionResponse. WorkerEvent SHALL contain Started, necessary Progress, DecisionRequest and the minimum Session result/terminal event. kRPC provides call correlation/cancellation; no second Operation parameter, generic envelope or replay is added.
+HostCommand SHALL contain only Cancel and DecisionResponse. WorkerEvent SHALL contain Started, necessary Progress, DecisionRequest and the minimum Session result/terminal event. A normal Cancel SHALL be sent over the existing Session call while Host keeps that call open for the worker result; it SHALL NOT cancel the kRPC call or kill the worker. No second Operation parameter, generic envelope or replay is added.
 
 #### Scenario: Session is cancelled
 
 - **WHEN** Host cancels an active Session
-- **THEN** cancellation travels through the existing call and the worker still follows Session cleanup
+- **THEN** HostCommand.Cancel reaches the existing RUN_SESSION stop hook; the plugin stops dangerous work at a safe point, performs domain cleanup, and reports its existing Operation result before the call closes
+
+The plugin cleanup gate SHALL be at-most-once. The Host records that result and performs only Host-side resource/logging/cutoff closure; it does not invoke domain cleanup a second time. Worker/plugin safe stop and self-exit after cleanup are required for normal Cancel and Host-loss handling. A force-kill, if separately triggered, is abnormal, potentially unsafe and non-success; it SHALL NOT prove cleanup safety or qualify a carrier as supported.
+
+#### Scenario: The Session transport is lost unexpectedly
+
+- **WHEN** the bidirectional call is lost before the worker reports its result
+- **THEN** Host records worker cleanup as UNKNOWN or FAILED and creates no successor until carrier access cutoff is confirmed
 
 ### Requirement: Android carrier death follows bounded Session cleanup
 
-App UID and Shizuku workers SHALL treat Host callback death as Stop, attempt domain cleanup through the same at-most-once gate, stop logging, self-terminate and expose process death as cutoff. Current direct App UID kill and Shizuku's missing callback-death cleanup remain migration gaps. Shizuku SHALL remain NOT_RUN until a real owner/absence proof is verified; Desktop remains a separate TODO.
+App UID and Shizuku workers SHALL use the plugin stop handler for at-most-once cleanup and self-exit when reachable after Host callback death. If unreachable, crashed or dead, Host SHALL send no cleanup request and record UNKNOWN/FAILED/UNREACHABLE. Existing kill/missing callback paths remain gaps; Shizuku and Desktop stay NOT_RUN pending safe-exit and observed-cutoff proof.
 
 #### Scenario: App UID Host callback dies
 
 - **WHEN** the worker still holds an active root invocation
-- **THEN** it does not accept Continue, attempts cleanup, ends the process and lets a surviving Host observe Binder death; restart does not recover the Session
+- **THEN** it does not accept Continue, performs at-most-once cleanup through the reachable plugin stop handler, seals its local cleanup disposition, safely self-exits and lets the owner observe Binder death; restart does not recover the Session

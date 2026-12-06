@@ -56,9 +56,24 @@ Host UI SHALL show Session Finished as the end of that attempt's resource/termin
 
 ### Requirement: Host owns the narrow running decision UI
 
-The application-scoped AttackRun coordinator SHALL own each pending inner decision while the same Operation invocation and Session remain Running. RunPage SHALL only render the typed request and return Continue or Stop. Dismiss, unavailable UI, deadline, cancel or Host loss SHALL resolve conservatively to Stop and cleanup. This control SHALL NOT expose arbitrary plugin UI RPC, generic routes, snapshots or logging transport.
+The application-scoped AttackRun coordinator SHALL own each pending inner decision while the same Operation invocation and Session remain Running. RunPage SHALL only render the typed request and return Continue or Stop. Dismiss, unavailable UI or deadline SHALL resolve the pending decision conservatively to Stop. This control SHALL NOT expose arbitrary plugin UI RPC, generic routes, snapshots or logging transport.
+
 
 #### Scenario: User leaves RunPage during a pending decision
 
 - **WHEN** no interactive UI can return Continue before the decision deadline
 - **THEN** the coordinator resolves Stop; Composition lifetime does not own or leak the worker wait
+
+### Requirement: AttackRun Cancel keeps the Session result call open
+
+User Cancel SHALL travel over the existing Session Transport request while Host keeps the call open for plugin cleanup and result. Transport or Host loss before a result SHALL leave cleanup UNKNOWN or FAILED until access cutoff is proven.
+
+#### Scenario: User cancels a running AttackRun
+
+- **WHEN** a user cancels while the Session Transport remains available
+- **THEN** the plugin handles the stop at its safe point, cleans native/domain resources, and returns its existing Operation result before the call closes
+
+#### Scenario: Transport is lost during cancellation
+
+- **WHEN** the worker disappears before returning its result
+- **THEN** cleanup remains UNKNOWN or FAILED, and no successor starts before access cutoff is proven

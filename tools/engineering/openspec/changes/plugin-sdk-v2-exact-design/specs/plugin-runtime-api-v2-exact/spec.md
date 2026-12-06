@@ -66,12 +66,28 @@ Run-scoped operations SHALL receive only admitted configuration/artifact file sn
 
 ### Requirement: Operation cancellation preserves unknown effects
 
-Public callers SHALL use finite execute/await semantics. Stop SHALL be cooperative and at most once; process death or a native call that ignores cancellation SHALL retain unknown-effect semantics rather than fabricate rollback. A Host-owned AttackRun SHALL not retry while the previous Session can still access resources.
+Public callers SHALL use finite execute/await semantics. Stop SHALL be cooperative and at most once; process death or a native call that ignores the stop request SHALL retain unknown-effect semantics rather than fabricate rollback. Host SHALL not create a successor while the prior Session may access resources.
 
 #### Scenario: Blocking JNA ignores cancellation
 
 - **WHEN** cancellation is requested after native entry and the worker dies without an outcome
-- **THEN** Host records UNKNOWN effect and does not create a successor until carrier access cutoff is confirmed
+- **THEN** Host records UNKNOWN effect and UNKNOWN/FAILED cleanup, does not treat kill as successful cancellation, and creates no successor until carrier access cutoff is confirmed
+
+### Requirement: Normal AttackRun Cancel uses the existing stop entry
+
+Host SHALL send Cancel over the existing Session Transport and keep the call open for the result. The plugin SHALL use its RUN_SESSION stop hook, stop dangerous work at a safe point, clean native/domain resources, then return its existing Operation result. No new plugin control API is introduced.
+
+#### Scenario: Host sends a normal Cancel
+
+- **WHEN** the Session Transport remains available
+- **THEN** the worker returns the existing Operation result after plugin cleanup; direct kill is not treated as normal cancellation or cleanup success
+
+The plugin cleanup gate SHALL be at-most-once. Session records that result; Host closes only Host-side resources, logging producers/barriers and cutoff, without a second domain-cleanup attempt. Normal cancellation and Host loss require worker/plugin safe cleanup followed by self-exit. Crash/death observation may prove cutoff while cleanup stays UNKNOWN/FAILED. Forced termination, if separately triggered, is abnormal, potentially unsafe and non-success; it does not prove cleanup safety or carrier support.
+
+#### Scenario: Transport-to-H5 binding is missing
+
+- **WHEN** no current service connects the Transport Cancel to the existing Session stop hook
+- **THEN** exact mapping remains blocked and `NOT_RUN`; the design does not invent a replacement hook
 
 ### Requirement: Platform code loaders use sealed installed roots
 
@@ -136,9 +152,11 @@ An inner step/race decision SHALL remain in the current invocation, attempt and 
 - **WHEN** Host returns DecisionResponse to a pending WorkerEvent.DecisionRequest
 - **THEN** execution resumes inside the same native invocation without creating another attempt
 
+The current H5 `method(Q)`/plugin path has no reachable DecisionRequest initiation entry. DecisionRequest/Response remain target messages on the existing per-Session Transport; plugin-side initiation is an independent exact blocker and `NOT_RUN`, not an implied API or current capability.
+
 ### Requirement: Carrier access cutoff gates successor and resource release
 
-Every platform carrier SHALL have a still-living owner that can let its worker terminate naturally or authoritatively terminate it and observe death. If Host becomes unreachable, the worker SHALL self-terminate or an external live owner SHALL terminate it; old Sessions SHALL NOT reconnect or resume. Until cutoff is confirmed, Session SHALL remain Cleaning, retain resources/file/PluginSet leases and slot isolation, and SHALL NOT be Finished or release resources.
+Every carrier SHALL prove safe plugin cleanup, worker self-exit and owner-observed cutoff, including Host loss. Crash/death may prove cutoff but leaves cleanup UNKNOWN/FAILED. Forced termination is potentially unsafe, non-success and cannot prove cleanup safety or carrier support. Until cutoff, Session remains Cleaning and retains resources, leases and slot isolation; no Finished/release/successor.
 
 #### Scenario: A carrier cannot prove its liveness owner
 

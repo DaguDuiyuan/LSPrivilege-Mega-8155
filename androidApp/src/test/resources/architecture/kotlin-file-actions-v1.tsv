@@ -540,7 +540,7 @@ app/src/test/kotlin/com/ghostlock/app/backend/backends/BackendConfigurationCommi
 app/src/test/kotlin/com/ghostlock/app/backend/backends/cve43284glued/IpSecCliArgumentsTest.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT
 app/src/test/kotlin/com/ghostlock/app/backend/backends/cve43499glued/Glued43499ExecParamsTest.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT
 app/src/test/kotlin/com/ghostlock/app/backend/backends/cve43499glued/Glued43499ProfileCodecMergeTest.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT
-app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt	file	ABSENT	move-source-1to1	bundled-plugins/diagnose/src/test/kotlin/com/ghostlock/plugin/diagnose/DiagnoseRunTest.kt	P-BACKEND-X-002/BXP3-B1	retired-builtin-backend-owner	ABSENT
+app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt	file	ABSENT	delete	ABSENT	P-BACKEND-X-002/BXP3-B1	retired-builtin-backend-owner	ABSENT
 app/src/test/kotlin/com/ghostlock/app/backend/core/FlowEntryParamsTest.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT
 app/src/test/kotlin/com/ghostlock/app/backend/declarations/BackendRegistryInvariantsTest.kt	file	ABSENT	move-source-1to1	app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendDefinitionTest.kt	P-BACKEND-CORE-001/批次01	retired-backend-core-source	ABSENT
 app/src/test/kotlin/com/ghostlock/app/backend/declarations/FlowEntryRegistryAssemblyTest.kt	file	ABSENT	delete	ABSENT	R3	retired-r3-execution-spine	ABSENT

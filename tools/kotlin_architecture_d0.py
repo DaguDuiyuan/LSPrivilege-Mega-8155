@@ -885,8 +885,6 @@ RUNHOST_DEDUP_MODIFY_TARGETS = {
 BXP3_B1_BATCH = "P-BACKEND-X-002/BXP3-B1"
 
 BXP3_B1_FILE_MOVES = {
-    "app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt":
-        "bundled-plugins/diagnose/src/test/kotlin/com/ghostlock/plugin/diagnose/DiagnoseRunTest.kt",
     "app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendDefinitionTest.kt":
         "app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt",
 }
@@ -903,6 +901,7 @@ BXP3_B1_FILE_DELETES = {
     "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlow.kt",
     "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt",
     "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt",
+    "app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt",
 }
 
 BXP3_B1_ADD_TARGETS = {

@@ -1,100 +1,80 @@
 ## ADDED Requirements
 
-### Requirement: Configuration bytes are the content authority
+### Requirement: ResourceLibrary returns typed objects transparently
 
-Each durable configuration type owner SHALL own bytes↔Document, validation, CRUD, import/export, edit/fork, selection and metadata semantics. Host SHALL own physical files/catalog and SHALL not interpret plugin fields.
+ResourceLibrary SHALL expose typed query/CRUD through ResourceRef<T> and ResourceType<T>. Host SHALL invoke the registered/default codec so callers read and write T without manually moving serialized bytes; Host SHALL not interpret T fields.
 
-#### Scenario: Provider returns a Document
+#### Scenario: Caller reads a saved profile
 
-- **WHEN** Host accepts it
-- **THEN** the type owner validates/encodes it and Host atomically publishes bytes before a ref is selectable
+- **WHEN** a caller opens ResourceRef<ProfileDocument>
+- **THEN** ResourceLibrary returns ProfileDocument or a typed decode failure
+- **AND** the caller does not manually locate or parse storage bytes
 
-### Requirement: Configuration owner uses a high-level library port
+### Requirement: Codec is optional and type-owned
 
-Public repository context SHALL provide only namespaced high-level record/picker/stream/logging capabilities. Raw ConfigurationStorage, stage/publication, catalog transaction, Host path, digest/fsync, FrozenConfigurationSnapshot, run decoder and ArtifactManager SHALL be Host internal.
+SDK/KSP SHALL provide a default codec for a ResourceType. A type owner MAY contribute ResourceCodec<T> to override it for a caller/domain binding and SHALL own semantic validation/editor rules. Host SHALL own physical transaction, indexing and file/database placement. Host SHALL resolve one codec by `(ResourceType, domain, caller)`; it SHALL NOT choose by plugin load order.
 
-#### Scenario: Repository updates a record
+#### Scenario: Type uses default codec
 
-- **WHEN** it issues a semantic update through the library port
-- **THEN** Host performs revision CAS and atomic publication without exposing storage implementation
+- **WHEN** a resource type has no custom codec
+- **THEN** SDK uses its generated/default codec
 
-### Requirement: Default repository helper is optional
+#### Scenario: Multiple plugin versions provide a codec
 
-SDK MAY offer an explicit opt-in helper for ordinary file-backed types. The type owner SHALL remain format/validation/semantic authority and no Host typed-JSON or StorageCodec authority SHALL be created.
+- **WHEN** multiple ResourceCodec contributions for the same ResourceType are visible to a caller
+- **THEN** Host uses the explicit caller/domain binding if present
+- **AND** otherwise activation reports an unresolved conflict instead of selecting by load order
 
-#### Scenario: Type uses the default helper
+### Requirement: Provider publishes before selection changes
 
-- **WHEN** it supplies codec and validation semantics
-- **THEN** Host helper performs common physical work while the type remains owner
+Provider SHALL publish T to ResourceSelector. ResourceSelector SHALL commit T through ResourceLibrary before writing ResourceRef<T> into AttackSession. Failed, cancelled or stale publication SHALL leave the previous selection unchanged.
 
-### Requirement: Provider attribution is Host derived
+#### Scenario: Commit fails
 
-Provider result SHALL carry no self-selected origin/verification. Host SHALL derive origin from the currently opened contribution and selected target; type-owner validation decides semantic acceptance.
+- **WHEN** ResourceLibrary cannot commit published T
+- **THEN** Selector leaves the previous ResourceRef selected
 
-#### Scenario: Provider attempts to claim another origin
+### Requirement: Package and user resources share one query view
 
-- **WHEN** it returns a result
-- **THEN** no public result field can override Host attribution
+Data-only package resources, user imports and generated resources SHALL be queryable through the same ResourceLibrary type view. Package resources SHALL remain read-only; editing one SHALL copy it into the user-owned group library.
 
-### Requirement: Artifact output has one physical owner
+#### Scenario: Edit packaged resource
 
-Provider SHALL return read-only ArtifactOutput. Host internal ingest SHALL validate kind, stream bytes, compute digest and atomically publish or publish nothing. Provider SHALL not create ArtifactRef.
+- **WHEN** an editor modifies a read-only packaged resource
+- **THEN** ResourceLibrary creates a user-owned copy
 
-#### Scenario: Artifact stream fails
+### Requirement: User resources survive plugin update
 
-- **WHEN** copy or commit fails
-- **THEN** staging is reclaimed and no new ref is selected
+User-generated resources SHALL be stored by plugin group independently of installed version directories. Updating, uninstalling or installing another plugin version SHALL not silently delete them.
 
-### Requirement: Frozen runs use generated hydration
+#### Scenario: Plugin version updates
 
-Generated SPI SHALL predecode frozen Configuration bytes through type-owner codec and hydrate Artifact refs to read-only handles before Operation service/native construction. Plugin code SHALL not query live catalog or arbitrary Host paths.
+- **WHEN** a plugin version is replaced or added
+- **THEN** group-scoped user resources remain available
 
-#### Scenario: Frozen configuration fails decode
+### Requirement: Artifact is a file reference, not a fake Document
 
-- **WHEN** type-owner codec rejects it
-- **THEN** run admission fails before constructing the Operation service
+ArtifactStore SHALL ingest/open/materialize large or opaque files such as KO and boot.img through ArtifactRef. SDK SHALL NOT require them to be loaded into ByteArray or represented as a structured Document.
 
-### Requirement: Package and Host-owned records share one query
+#### Scenario: Provider publishes KO
 
-Package-backed resources, imports, Provider outputs and forks SHALL be queryable together while retaining physical ownership. Editing package bytes SHALL fork a Host-owned record; uninstall SHALL not delete Host-owned records.
+- **WHEN** a Provider supplies a KO file
+- **THEN** ArtifactStore returns ArtifactRef without loading all bytes as Document
 
-#### Scenario: Data-only plugin is removed
+### Requirement: PluginStorage remains available
 
-- **WHEN** its package record becomes unavailable
-- **THEN** Host-owned imports and forks remain and no silent replacement occurs
+PluginStorage SHALL expose scoped install/data/cache FileSystem paths. SDK-managed ResourceLibrary SHALL not prevent a trusted plugin from using files, JSON, Room, DataStore or another store directly.
 
-### Requirement: PINNED and AUTO remain selection semantics
+#### Scenario: Plugin stores private JSON
 
-PINNED SHALL resolve only its fixed ref. A product flow such as 43499 MAY use AUTO exact-target ranking then offer Providers; SDK SHALL not impose preparation on every attack.
+- **WHEN** a plugin chooses its scoped data path
+- **THEN** it can persist JSON outside ResourceLibrary
 
-#### Scenario: Pinned ref is missing
+### Requirement: Aggregate identity and cleanup facts are absent
 
-- **WHEN** Run admission resolves it
-- **THEN** admission blocks without choosing another record
+Public values, generated descriptors and RPC SHALL not contain semanticContentRoot, aggregate ZIP identity, RunCleanupFact, cleanup owner ids or cleanup verdicts. Optional per-file SHA remains integrity metadata only.
 
-### Requirement: Dynamic value belongs to Advanced only
+#### Scenario: Runtime cleanup fails
 
-Dynamic value/descriptor/catalog/invoker SHALL be Public Advanced for C. It SHALL not be the typed author API or Host wire authority. Generated typed clients and Host wire MAY adapt internally.
-
-#### Scenario: Typed Provider calls Tool
-
-- **WHEN** it uses generated client
-- **THEN** Provider code handles typed request/result and does not manipulate DynamicValue
-
-### Requirement: Aggregate content identity is removed
-
-Plugin/API value types SHALL not contain semanticContentRoot or aggregate exact-content identity. Per-file hashes remain internal integrity evidence only.
-
-#### Scenario: Two installs share logical coordinates
-
-- **WHEN** Host selects one installed version in a fixed PluginSet
-- **THEN** runtime retains that installed directory owner without publishing a content-root identity
-
-### Requirement: Cleanup facts are not value contracts
-
-RunCleanupFact, cleanup owner ids, cleanup assertions and cleanup verdicts SHALL not appear in public values, generated descriptors or RPC wire. Host close diagnostics SHALL not mutate OperationOutcome.
-
-#### Scenario: Runtime close reports an exception
-
-- **WHEN** a valid outcome already exists
-- **THEN** the exception is logged separately and the value contract is unchanged
+- **WHEN** cleanup fails after an outcome exists
+- **THEN** failure is logged without a public cleanup fact

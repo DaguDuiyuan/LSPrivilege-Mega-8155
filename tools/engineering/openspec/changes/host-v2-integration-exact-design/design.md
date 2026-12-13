@@ -1,156 +1,109 @@
-# Host v2 replacement design：消费收缩后的 SDK
-
-<a id="host-h6-exact-slice"></a>
+# Host v2 replacement design：消费 typed SDK 与绑定 Container
 
 ## 0. Authority 与状态
 
-本文直接消费 [plugin-architecture](../plugin-architecture/design.md#p-backend-x-002-decision-06) 与 `plugin-sdk-v2-exact-design`。2026-12-06 用户认可 SDK 收缩；该裁定取代本文中仍冲突的 Consumer、public Host SPI、aggregate exact-content identity、RunCleanupFact/cleanup cohort、Host recovery/slot fence、external death owner、force-kill 和 Desktop gate。
+本设计只定义 Host 如何消费 [SDK v2 exact design](../plugin-sdk-v2-exact-design/design.md#sdk-v2-exact-design)。SDK 类型、Provider/Resource语义与manifest不在此重复定义。
 
-历史 H1–H5 与2026-12-04 logging RPC 是实现资产，不是新 SDK contract。production 仍为 `diagnostic-v1`；本设计、Android run wiring、Host-loss 行为及真机均 `NOT_RUN`。本批不修改生产/测试/Gradle code，也不触及当前 3B-3 implementation。
+当前工作树已经删除 bundled diagnostic-v1 plugin、APK seed producer及直接Gradle/CMake装配；Host可在零builtin backend时READY。旧BackendCatalogProjection/RunHostPluginLoader等硬编码源码仍待迁移，不能再被描述为production authority。本文所述v2 Host/Android运行仍NOT_RUN。
 
-## 1. 可复用 Host 资产
+## 1. 可复用资产与必须退出的合同
 
-- installed directories、selection/disabled state、fixed PluginSet、module/dependency/loaders；
-- ExtensionArea、ServiceContainer、PersistentState；
-- KMP Compose Host shell、UI session/generation ownership、MessageRegistry；
-- physical configuration/artifact storage、staging、digest、atomic commit、package projection；
-- Operation admission/runtime、workspace、verified native artifacts、shared SDK JNA runtime 与 Host-internal standard native search-path setup；
-- Host-internal Log4j/logging RPC。
+可复用实现资产：
 
-复用时必须隐藏其 internal API，不保留旧 public Registry/Dispatcher/Binder/RunResources/storage/cleanup facts。
+- versioned install directories、package scanning、dependency/classloader基础；
+- App UID与Shizuku shell RunHost service、Binder/PFD/private workspace和physical lifecycle；
+- Log4j2 App context、worker RPC appender、native callback/fd bridge与flush barrier；
+- Compose Multiplatform、AndroidX owners、DataStore；
+- Gradle package producer、KSP类型分析及fixture基础。
 
-## 2. Host task 与 AttackDefinition
+不得因复用而保留public OperationClient/Executor/Catalog、ServiceKey/Scope/Container、PluginStateComponent、ProviderSlot、Consumer/global Source、RunCleanupFact、semanticContentRoot或mandatory interaction lane。Host internal helper可以重写/复用，但不进入SDK。
 
-Host 从 ordinary extension point 取得 `AttackDefinition<Q,R>`，组合 typed parameter/domain/modal UI。Host owns：
+## 2. 安装、Registry 与 isolation domain
 
-- task navigation/shell；
-- generated source slots、existing/import/Provider flow；
-- Payload/Finish editor state；
-- unified Run admission；
-- AttackRun、outer retry、bounded Session、product terminal；
-- decision shell、progress projection。
+Host把builtin与外部.glplugin.zip交给同一installer。每个group内plugin独立解压到versioned directory；安装目录是authority，Registry是持久化可重建cache。扫描只需解析plugin.conf建立索引；使用文件前按其非空sha256验证，空/缺省sha不检查。
 
-Plugin UI 不拥有 full run page、worker、Session、transport 或 terminal。Tool 无 UI。Provider 由 generated slot type/kind/domain 匹配，不由 AttackDefinition 枚举。
+Host分开保存global enabled与domain enabled。准备期 isolation domain 的根为用户选定的精确 Attack contribution/installation 与 Host domain ID。Host只收集两者都为真的安装版本，加载contract identity/shape，合并相同合同，并在创建AttackSession或显示Provider UI前建立：
 
-## 3. One complete Q
+- caller/domain/contract → one Operation implementation binding；
+- caller/domain/SINGLE EP → one contribution binding；
+- caller/domain/MULTIPLE EP → effective contribution list；
+- caller/domain/ResourceType → 一个 ResourceCodec binding，默认使用该 type 的 SDK/KSP codec；零个自定义覆盖用默认值，一个自定义覆盖使用已绑定版本，多个未消歧覆盖报告activation conflict。
 
-Run 前 Host 完成 repository/Artifact publication，并将 file-bearing Payload/Finish selection ingest 成 ArtifactRef。随后调用 typed request factory 一次：
+冲突在activation阶段可观察；插件不自行搜索版本。一次AttackRun冻结该run使用的PluginSet/bindings，安装或启用变化只影响新run。
 
-```text
-completed slot refs + parameters + Payload + Finish -> Q
-```
+## 3. Host App UI 与 AttackSession
 
-同一 Generated SPI binding 一次 validate/encode/ref collect/freeze。Host 不保留 Q-external Payload/Finish、副本 ref list、ConsumerLaunch 或 ProductInvocationEnvelope。worker 用同一 binding verify/hydrate，然后调用普通 `method(Q): OperationOutcome<R>`。
+Host运行页拥有Attack选择器和统一运行按钮。选择一个AttackDefinition并完成domain activation后，Host创建一个core AttackSession，并解析插件提供或明确选择的AttackUiProfile/Host最简终端模板；profile切换只销毁UI-local state，保留core preparation。Host不要求每个Attack具备固定的ResourceSelector入口；Attack UI可按需嵌入零个或多个ResourceSelector。
 
-Custom/direct caller 通过 Registry 调同一 Operation，也必须提供完整 Q；Host 不为该 call 建 AttackRun。
+Host在插件Compose根提供LocalPluginContext、标准Lifecycle/ViewModel/SavedState owners、theme/window/locale、Compose resources与推荐Fluent环境。Host只共享实际提供的依赖包，不以整个androidx命名空间拒绝插件私有库。
 
-## 4. Generated SPI 与 Host internal runtime
+没有可用UI时，只有Attack显式选择的Host模板可用；Host不推断first contribution或注入决策状态机。普通运行必须始终由Host按钮进入。
 
-Generated SPI 提供 JVM-public descriptor/codec/typed client/dynamic adapter/ref collector/guard/hydration/dispatcher，但作者不实现这些接口。Host internal 提供：
+## 4. ResourceSelector 与 Host存储实现
 
-- Registry 与 dispatcher wiring；
-- dynamic/wire value；
-- frozen Configuration/Artifact cache；
-- physical workspace/PFD/files/plugin directory retention；
-- stop/decision/progress transport adapter；
-- worker/Session/AttackRun lifecycle；
-- logging RPC/barrier；
-- physical cleanup/diagnostics。
+ResourceSelector由Attack UI按需嵌入，但其通用行为由SDK/Host托管：existing、import、有效Provider列表、选择和提交反馈。Provider只publish T。Host ResourceLibrary实现负责group-scoped user resources及package read-only resources、metadata index、事务与索引；PluginStorage负责plugin-scoped install files/data/cache。ResourceCodec按ResourceType、domain和caller binding确定性解析，type owner负责T语义。
 
-Configuration 预解码和 Artifact read-only handle hydration 在 Operation service/native 构造前完成。Host 不向 author code提供 RunResources、ArtifactManager 或 live catalog。
+正常顺序：
 
-GhostLock SDK Maven artifact 通过 Java library `api` / Maven compile-transitive dependency 提供固定 JNA `5.19.1`；Host/RunHost 依赖同一 SDK/runtime，Android Host target 负责同版本 `jnidispatch` runtime packaging。Plugin module 的 parent classloader 提供 Host/SDK 的共享 `com.sun.jna` class identity；普通 package producer 只收集本项目 outputs，不默认 fat-jar Maven dependencies。插件可以自己打包/relocate JNA 或以 JNA、JNI、`System.loadLibrary`、`System.load`、bootstrap/dlopen 等方式加载 native code；Host 不加全局包扫描/validator 去禁止这些 trusted plugin 行为。
+1. Provider UI产生T；
+2. Selector调用Library create/update；
+3. 物理commit成功并返回ResourceRef<T>；
+4. Selector确认generation仍有效；
+5. 更新AttackSession preparation。
 
-Materializer 输出的声明 native artifacts 由 Host 验证、物化并加入标准 JNA native search path，使 plugin binding 按常规 JNA 调用可找到它们；具体 Android target artifact/path 属于 Host build/runtime，不进入 manifest 或 SDK absolute-path API。`nativeLibraries` 是随包交付 artifact 的声明，不是可调用 name allowlist。逐文件 SHA/target/ELF/已声明 private `DT_NEEDED` closure 检查覆盖 packaged payload，不限制其它 FFI，也不宣称 sandbox。plugin binding、Pointer/Structure/Callback 与业务 native library 仍归 plugin/module owner。Host 不调用 plugin `Native.load`、不绑定 symbol、不持有/返回 native reference；same-process Operation/Extension/Service/Plugin group/Generated SPI 可按 local contract 传 native values。只有 RPC 物理边界不能直接承载对象引用，需要 transport 可表示的值时由该 transport 负责。
+任何失败、取消或迟到结果都不改变当前ref。包内受保护resource编辑时复制到user library。ArtifactStore为KO/boot.img等提供stream/path/ref，不把大文件写入Document数据库。
 
-## 5. Operation outcome 与 cleanup
+## 5. Host run入口与 Container
 
-Operation 内部编排 core、Continue/Stop、Payload、Finish 和 plugin domain cleanup，并自行返回 `OperationOutcome<R>`。不增加 AttackResult/projector/AttackExecutionFacts。
+运行开始时：
 
-Host 收到合法 outcome 后，将它作为该调用的业务观察。之后关闭 logger producer、services、decoders、workspace、files 与 PluginSet owners；所有 close 都 best-effort 并写 diagnostic。删除：
+1. Host等待preparation I/O完成并调用AttackSession.getQ()；
+2. AttackInputException回到preparation UI，不创建physical run；
+3. Host读取应用已有的全局execution-domain设置，绑定App UID或Shizuku Container；
+4. Host调用AttackSession.execute(boundContainer)；
+5. core插件经Container执行root或多个Operation；
+6. Host调用`AttackSession.execute(boundContainer)`，core调用`Container.execute(OperationRef,Q)`，Container通过现有RunHost physical carrier传递OperationRef+完整Q；
+7. worker返回OperationOutcome<R>时，Host交给AttackSession.onResult和当前runtime UI；若panic/death/transport中断导致无outcome，Host报告独立RunInfrastructureFailure、关闭run占用并通知session/UI观察面，不合成R或OperationOutcome；
+8. Host关闭logging/runtime/workspace；close failure只记日志，不改已收到的outcome。
 
-- `RunCleanupFact`；
-- cleanup owner id/list；
-- cleanup wire/RPC/assertion；
-- `PluginRunVerdict`；
-- cleanup success cohort/product rewrite。
+Container隐藏AIDL、PFD、workspace与physical DTO。取消映射cooperative stop，插件自行清理/exit；Host不默认kill。Host death由worker检测后请求stop、尽量cleanup并exit，不设计restart recovery。
 
-任何 Host close failure 都不得改变已收到的 outcome。若 transport/process loss 发生在结果到达前，Host 只可记录 UNKNOWN，不从日志/progress/exit code补造结果。
+## 6. Logging 与 native
 
-## 6. Stop、decision、progress
+App/Host/插件UI都使用同一产品Log4j2 context中的独立logger。worker plugin logger经RPC appender重投；native callback/fd进入worker插件logger。记录与barrier走日志基础设施，不复活LogHub/LogDraft或混入Operation result。writer/post-processing后续。
 
-Host internal transport 将 cancel/decision/progress 映射为 SDK 高层 entry：
+Host parent loader为SDK及其明确共享依赖提供稳定identity，包括选定JNA；Android packaging提供匹配jnidispatch。当前target的manifest native-search目录在worker加载前配置。Host不创建插件binding、不解析symbol、不禁止trusted plugin的JNA/JNI/System.load或同进程native类型。
 
-- StopToken：插件在安全点观察；
-- DecisionPort：Continue/Stop；dismiss、deadline、UI 不可用、Host loss均 Stop；
-- ProgressSink：仅 UI projection。
+## 7. 43499 + Extractor Host walkthrough
 
-这些不是第二 Operation 参数。kotlinx-rpc/AIDL message、correlation/cancellation shape不进入 SDK，也不在本文冻结具体 wire。
+1. Host列出43499 AttackDefinition，创建一个AttackSession和graphical UI。
+2. 用户进入Attack UI按需嵌入的ResourceSelector选择Extractor；Host解析已激活的core Provider EP contributions并创建选中Provider UI。
+3. Provider经typed Extractor proxy产生ProfileDocument；Library commit成功后Selector取得ResourceRef并写回session。
+4. 用户设置CPU=4、tries=20、Payload与Finish并点击Host run。
+5. Host调用getQ得到完整Q；然后按全局设置绑定Shizuku Container。
+6. Host调用`session.execute(boundContainer)`；core调用Container；worker按已冻结binding解析root Operation，插件JNA/native执行并返回outcome。
+7. onResult更新runtime overlay；日志由Log4j2筛选显示。若攻击panic导致transport先断，Host报告RunInfrastructureFailure并释放run占用而不伪造R或OperationOutcome；已保存Profile仍在Library。
 
-## 7. Configuration 与 Artifact consumer boundary
+这条链中Host不解释Profile字段/Q/攻击阶段，Provider不管理持久化，UI拿不到Container。
 
-Host physical configuration library owns directories、picker、stage、digest、revision CAS、catalog transaction、atomic publish 和 corruption isolation。Type owner repository owns bytes↔Document、validation、CRUD、import/export、edit/fork、selection 与 metadata semantics，并只见 high-level namespaced port。
+## 8. Production迁移顺序
 
-Provider 返回 Document 或 ArtifactOutput：
+1. 删除/替换旧public SDK、schema、generated contracts与Host tests，不迁移旧白盒/黑盒测试。
+2. 实现contract generation、typed proxy、flat EP/Contribution、bindings和PluginContext。
+3. 实现ResourceLibrary/ArtifactStore/PluginStorage/PluginFiles、ResourceSelector和Compose environment。
+4. 建立Container→现有App/Shizuku RunHost exact mapping，删除BackendSpec/Flow/Diagnose loader/projection。
+5. 以真实43499 core + Extractor Provider作为第一条production纵向切片；再迁移其他backend。
 
-- Document -> type owner repository -> Host physical commit -> ConfigurationRef；
-- ArtifactOutput -> Host internal ingest -> ArtifactRef。
+切换时不保留v1兼容层；当前没有v1 bundled plugin可回退。阶段失败只恢复到该阶段前的源码/构建状态，不重新引入diagnostic-v1为目标。
 
-Provider 不见 raw storage/catalog/ArtifactManager。Run 只消费已发布 refs。Generated hydration 将 ArtifactRef变成 read-only handle/stream/controlled path；不增加 general attack artifact service。
+## 9. 验证
 
-## 8. Identity
+- Registry/install fixtures：HOCON group部分安装、独立升级、多版本、global+domain enable、rebuild cache和optional SHA。
+- Loader/binding fixtures：contract shape合并/冲突、per-caller Operation/SINGLE binding、MULTIPLE列表和published-only Custom proxy。
+- UI/Resource fixtures：standard Compose environment、profile切换保留core、Provider generation、commit-before-ref、Artifact streaming。
+- Android host tests：App/Shizuku Container、PFD/workspace ownership、cooperative stop、host death self-exit、唯一outcome和logging barrier。
+- 产品/设备：真实43499 preparation、Payload/Finish、native与panic风险窗口按既有真机门验证；其前的设计、JVM和AVD结果不标supported。
 
-Host 保留 plugin id/version/target、module/extension logical identity、fixed PluginSet 与 retained installed-directory owner。删除 aggregate `semanticContentRoot`、ExactPackageObject 及其 selection/order/state/retention/RPC/carrier传播。
+## 10. Deferred
 
-每个 `files[].sha256` 仍用于 installer 和 workspace materialization integrity；它不是 Plugin/Run identity，也不聚合成替代 hash。
-
-## 9. Bounded Session 与 Host loss
-
-Host internal bounded Session 可保留 `Starting -> Running -> Cleaning -> Finished` 作为物理 owner lifecycle，但它不输出 cleanup facts/verdict，也不改写 OperationOutcome。当前实现可以一 attempt 一 worker/Session/root，未来变化须由真实 caller重开设计。
-
-Android 目标：worker 本地检测 Host loss，resolve pending decision Stop，触发可达的 plugin safe stop/domain cleanup，然后退出。本文不设计：
-
-- recovered Host adoption/resume/reconcile/replay；
-- restart admission slot fence；
-- external death observer/script；
-- force-kill system；
-- Desktop/Windows carrier。
-
-Desktop 仅 TODO，不阻断 Android。真实 Host-loss 行为必须由适用 instrumentation/真机证据证明。
-
-## 10. A/B/C Host walkthrough
-
-### A / 43499
-
-Host source flow得到 Profile ref；参数/Host Payload/Finish生成Q；Generated SPI预解码Document、水合Artifact handles。SDK parent 提供 plugin 所用 JNA 的共享 class identity，Host standard search path 指向已物化 packaged native artifacts；plugin JNA执行，Stop/Decision/Progress走高层 entry；Operation完成领域cleanup并返回Outcome。Host outer retry/terminal保留Outcome，runtime close failure只记诊断。
-
-### B / Extractor Provider
-
-Host打开一个source session；Provider通过typed client调用Tool；Document交repository，ArtifactOutput交Host ingest。late/cancel/wrong-type/warning reject/commit failure均不改变slot。
-
-### C / Custom
-
-Host只提供 Advanced catalog + registry-mediated invoker。Dynamic call执行generated guards。reflection/direct Dispatcher/private helper/Host native path不可达。Direct attack call无AttackRun。
-
-## 11. Production cutover 与验证
-
-先删除无 production consumer 的旧 v2 API/identity/cleanup/public SPI，再实现 Core+Generated SPI、真实43499、Provider、Custom。Android carrier与真机通过后才原子迁移 Diagnose，并同批删除 v1 production authority；在此之前 `diagnostic-v1` 保持唯一 production path。
-
-Host consumer fitness functions：
-
-- public API forbidden type scan；
-- no `ghostlock.consumer` / `semanticContentRoot` / RunCleanupFact in target schema/API/wire；
-- one-Q/no-envelope/no-second-ref-list fixture；
-- close failure does not change received outcome；
-- Provider cannot reach storage/ArtifactManager；
-- Custom cannot bypass Registry；
-- UI receives progress/Continue-Stop without worker control；
-- Artifact hydration yields read-only handle rather than only unchecked path；
-- Android Host-loss behavior remains `NOT_RUN` until actual device evidence。
-
-## 12. Open implementation details
-
-- final Kotlin/package signatures for AttackDefinition, Generated SPI and high-level entries；
-- exact high-level configuration library port/default helper；
-- Android Host-loss detection and self-exit mapping；
-- Desktop/Windows carrier and future UI-worker tools remain deferred。
+Desktop Container、高级UI↔worker KRPC decision API、完整Custom runtime、Exporter、在线仓库/签名、发布后Resource迁移、D8工具、日志writer和最终Host管理/binding UI。它们不阻断Android首批，也不授权预建公共抽象。

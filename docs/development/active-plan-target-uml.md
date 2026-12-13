@@ -1,193 +1,146 @@
-# 活跃计划最终目标全局 UML（**目标时间视点权威图**）
+# 活跃计划最终目标全局 UML（目标时间视点权威图）
 
 <a id="global-active-plan-target-view"></a>
 
-> **时间视点**：当前有效活跃计划按依赖顺序完成后的合并目标。当前事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
+> 时间视点：当前有效活跃计划按依赖顺序完成后的合并目标；当前事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> **导航**：本图是唯一的活跃计划目标全局 UML；现行开发入口见[开发环境与规划工具](development-environment.md#planning-tools)。
->
-> **状态边界（2026-12-06）**：用户已认可 SDK 四层收缩、普通 AttackDefinition、完整单一 Q、Configuration type owner、plugin-owned native、Host-owned task/AttackRun，以及删除 Consumer、public Host SPI、aggregate exact-content identity、RunCleanupFact/cleanup verdict；用户后续明确推翻 plugin-supplied JNA/property 方案及 diagnostic-v1 APK/Host JNA exclusion gate。目标 SDK Maven artifact 传递提供固定 JNA `5.19.1`；Android Host/RunHost 使用同一 SDK/runtime 和匹配 `jnidispatch`，parent loader 给 plugin modules 提供共享 `com.sun.jna` identity。默认 plugin package 是 thin project outputs，但 Host 不禁止 trusted plugin 自带/relocated JNA、Pointer/Structure/Callback、JNI 或其它 FFI；同进程 local contracts 可传 native references，RPC 仅受不能直接传对象引用的物理限制。Host 验证/物化随包 native artifacts 并配置标准 search path，不是 sandbox。root 保持 `OperationOutcome<R>`；SDK Logger 保持原生 Log4j Logger；Artifact 优先 generated hydration 为只读 run handle。实现、production cutover、Android Host target 运行与 AVD/真机仍 `NOT_RUN`。diagnostic-v1 JNA isolation gate 是待删遗留，不是目标兼容条件。Desktop/Windows 仅 TODO，不阻断 Android。
+> 状态边界（2026-12-13）：SDK v2 replacement 目标已按用户确认收敛；实现、production cutover、真实43499/Extractor、Android App/Shizuku运行与设备证据仍为 NOT_RUN。Desktop Container、writer/post-processing、contract工件发布、D8-only-JAR、advanced KRPC/custom scripting均为远期项目，不在本图细化。
 
-**构建边界（目标，不是当前接线）**：`:androidApp` 唯一出产品 APK，依赖 KMP 库 `:shared`；Public Core、Public Advanced、Generated SPI 是 `plugin-devel/api` 内的逻辑 API surfaces，KSP processor 位于 `plugin-devel/operation-ksp`，不新增 `advanced/` 或 `generated-spi/` Gradle module。Host Internal 不成为插件作者 ABI。
-
-## 1. 最终目标与四层 SDK
+## 1. 包、安装、Registry 与 isolation domain
 
 ```mermaid
 flowchart LR
-  ZIP[Plugin package / builtins<br/>files sha256 integrity] --> SET[Fixed PluginSet<br/>logical id version target]
-  SET --> CORE[Public Core<br/>typed Operation / AttackDefinition / Source / UI refs]
-  SET --> ADV[Public Advanced<br/>dynamic Operation / repository owner / native bridge]
-  CORE --> GEN[Generated SPI<br/>descriptor codec client collector guard hydration dispatcher]
-  ADV --> GEN
-  GEN --> INTERNAL[Host Internal<br/>Registry frozen resources storage wire Session]
-
-  SRC[Interactive Provider UI] --> CLIENT[Generated typed Tool client]
-  CLIENT --> TOOL[UI-free Tool Operation]
-  SRC --> OUT[Document or ArtifactOutput]
-  OUT --> REPO[Type-owner repository semantics]
-  REPO --> LIB[Host physical config/artifact library]
-
-  ATTACK[AttackDefinition<br/>parameters + request factory + UI/modal] --> HOST[Host task shell / source flow / Run]
-  LIB --> HOST
-  HOST --> Q[One complete Q<br/>parameters + refs + Payload + Finish]
-  Q --> GEN
-  INTERNAL --> RUN[Host-owned AttackRun<br/>outer retry + product terminal]
-  RUN --> SESSION[Bounded Session<br/>Starting -> Running -> Cleaning -> Finished]
-  SESSION --> MAT[Verified materialized frozen set]
-  MAT --> CHECK[Host checks declared packaged artifacts<br/>hash target ELF and declared dependency closure]
-  CHECK --> SEARCH[Host configures standard JNA native search path<br/>from verified/materialized package artifacts]
-  SEARCH --> LOAD[Load plugin/JNA class / service / operation]
-  LOAD --> ROOT[ordinary method Q<br/>OperationOutcome R]
-  ROOT --> NATIVE[Plugin Native.load<br/>logicalName, Binding::class.java]
-  NATIVE -. actual linker / symbol / version failure .-> OPFAIL[Existing Operation failure path]
-  NATIVE -. standard JNA resolution .-> JNAFALLBACK[Host does not own plugin binding]
-  ROOT --> OUTCOME[Received OperationOutcome R]
-  SESSION --> CLOSE[Host runtime close<br/>best effort + diagnostic only]
-  OUTCOME --> TERMINAL[Host product handling<br/>outcome is not rewritten by CLOSE]
-
-  CUSTOM[Lua JS WebUI Custom] --> DYN[Advanced catalog + dynamic invoker]
-  DYN --> INTERNAL
-  INTERNAL --> ROOT
-  OUTCOME --> CUSTOMOUT[ordinary direct result<br/>no AttackRun]
+  SRC[plugin sources<br/>Kotlin Java C C++] --> BUILD[Gradle package plugin + KSP]
+  BUILD --> GROUP[glplugin.zip<br/>group directory]
+  GROUP --> P1["plugins/&lt;plugin&gt;/plugin.conf"]
+  P1 --> INSTALL[unified installer]
+  APK[builtin package in APK assets] --> INSTALL
+  IMPORT[external imported package] --> INSTALL
+  INSTALL --> DIR[versioned install directories<br/>authority]
+  DIR --> REG[rebuildable persistent Registry cache]
+  REG --> DOMAIN[isolation domain<br/>global enabled AND domain enabled]
+  DOMAIN --> OPB[caller + contract binding to one Operation implementation]
+  DOMAIN --> EP1[caller + SINGLE EP to one contribution]
+  DOMAIN --> EPN[MULTIPLE EP to effective contribution list]
 ```
 
-Package build flow: source-authoring fields + target variant + Gradle artifact bindings + KSP facts have single owners → Gradle Provider/task graph runs Kotlin/JAR, selected production KSP, CMake/NDK, resource/data and prebuilt producers from a clean tree → isolated per-target staging → derived final manifest and `files[]` SHA → ZIP to unconsumable temp → validate then atomically publish per-target `.glplugin.zip`. `glPluginElements`/target variants are `builtBy(packageTask)`; any producer/merge/ELF/schema/hash/ZIP failure prevents downstream use of old output and publishes no partial final artifact. `.so` remains a build output; prebuilt/data-only inputs use the same staging path without `packageDirectory`.
+每个插件有自己的 HOCON plugin.conf；组只组织分发，不成为插件内容权威。files[]以usage识别用途，sha256非空才校验。插件多版本可并存，选择实现由Host域绑定解决，不由调用者搜索磁盘。builtin与外置插件进入同一installer/runtime。
 
-目标不变量：
+## 2. SDK surfaces 与 Attack 所有权
 
-- Plugin 是安装/生命周期单位；AttackDefinition/Source/Repository/Operation/UI/native 是普通 contribution。
-- `ghostlock.consumer`、Consumer full page 和 BackendDefinition 平行 registry 不存在。
-- Q 是唯一业务/ref authority；没有 Host envelope、Q 外 Payload/Finish 或第二 ref list。
-- Public Core 不暴露 dynamic/wire value、Dispatcher、Registry、Binder、RunResources、Facts、storage transaction、RPC/AIDL。
-- Generated SPI JVM public 只为 ClassLoader 装载，不面向作者手写。
-- `semanticContentRoot` 不存在；每个 `files[].sha256` 只用于 integrity，不聚合为身份。
-- Payload、Finish、领域 cleanup 在 Operation 内；Host runtime cleanup 不生成 cleanup facts/verdict，也不改写已收到的 outcome。
-- Provider 不接触 raw storage/catalog/ArtifactManager；Custom 不能绕过 Registry。
+```mermaid
+flowchart TB
+  CT[generated contract classes] --> PROXY[typed Operation proxy]
+  BIND[implementation binding<br/>static/object/companion/manual instance/factory] --> DISPATCH[generated dispatcher]
+  PROXY --> DISPATCH[generated dispatcher<br/>ordinary in-process proxy call]
+  DISPATCH --> IMPL[bound plugin implementation]
 
-## 2. 43499 A 与 Extractor B
+  EP[ExtensionPoint = ordinary interface] --> CONTRIB[uniform Contribution implementation]
+  CONTRIB --> ATTACK[AttackDefinition]
+  ATTACK --> SESSION[AttackSession<br/>preparation state + complete Q + final R callback]
+  ATTACK --> PREPUI[optional plugin preparation UI<br/>or explicitly selected Host template]
+  ATTACK --> RUNUI[optional runtime UI profiles<br/>graphical/terminal/custom]
+  HOST[Host frame] --> SELECT[Attack selector]
+  HOST --> BUTTON[one Host run button]
+  HOST --> OVERLAY[runtime overlay]
+  SELECT --> ATTACK
+  PREPUI --> HOST
+  RUNUI --> OVERLAY
+  BUTTON -->|Host calls execute with bound Container| SESSION
+  SESSION -->|core orchestrates| CORE[Attack core]
+  CORE -->|Container.execute(OperationRef,Q)| CONTAINER[Host-bound Container<br/>App UID or Shizuku]
+  CONTAINER -->|dispatch in worker| DISPATCH
+```
+
+Attack 可提供多个 UI profile，或明确选择 Host 最简日志终端模板；SDK 不强制每个插件实现专属 UI。普通 Operation proxy 直达已绑定 dispatcher，不经过 Container。只有 AttackSession 的攻击路径经过 Host 提供的 Container：Host → `AttackSession.execute(bound Container)` → core → `Container.execute(OperationRef,Q)`。Container 成功交付 OperationOutcome<R>，或报告独立 RunInfrastructureFailure；基础设施失败只释放 run 占用并通知 session/UI，不生成业务 outcome。Operation保留函数或类合同，普通与suspend签名原样代理；不设OperationClient、OperationExecutor或OperationCatalog。PluginContext提供插件身份、logger、文件/存储/资源、typed proxy与contribution访问，但不暴露Container。公共ServiceContainer、ProviderSlot、PluginStateComponent/PersistentStateStore、RunCleanupFact、semanticContentRoot和强制interaction lane均不属于目标。
+
+## 3. 43499 + Extractor 的资源与攻击调用链
 
 ```mermaid
 sequenceDiagram
   actor User
-  participant Host as Host task / AttackRun owner
+  participant Host as Host run page
+  participant Core as 43499 AttackSession
+  participant Selector as ResourceSelector<Profile>
   participant Provider as Extractor Provider UI
-  participant Tool as UI-free Tool Operation
-  participant Repo as Profile type repository
-  participant Store as Host physical library
-  participant Gen as Generated SPI
-  participant Worker as Android worker
-  participant Plugin as 43499 Kotlin/JNA Operation
+  participant Tool as typed Extractor proxy
+  participant Library as ResourceLibrary
+  participant Container as bound App/Shizuku Container
+  participant Worker as attack worker
+  participant Operation as 43499 root Operation
 
-  User->>Host: select 43499 / Load Configuration
-  alt existing or import
-    Host->>Repo: resolve/import typed profile
-    Repo->>Store: semantic request via high-level library port
-    Store-->>Host: ConfigurationRef
-  else Provider
-    Host->>Provider: open one source session(slot, target)
-    Provider->>Tool: generated typed client request
-    Tool-->>Provider: typed result
-    Provider-->>Host: Document or ArtifactOutput
-    alt Document
-      Host->>Repo: validate/encode/create
-      Repo->>Store: high-level publication request
-      Store-->>Host: ConfigurationRef
-    else ArtifactOutput
-      Host->>Store: internal streaming ingest
-      Store-->>Host: ArtifactRef
+  Host->>Host: establish domain rooted at exact Attack contribution/install + Host domain ID
+  Host->>Host: resolve/activate caller-specific Operation, EP and ResourceCodec bindings
+  Host->>Core: create AttackSession and show selected UI
+  User->>Selector: choose live extraction
+  Selector->>Provider: embed provider-specific options
+  Provider->>Tool: extract(request)
+  Tool-->>Provider: ProfileDocument T
+  Provider-->>Selector: publish T
+  Selector->>Library: create/update T
+  Library-->>Selector: committed ResourceRef<T>
+  Selector->>Core: accept ref after commit
+  User->>Host: click unified Run
+  Host->>Core: getQ()
+  alt invalid preparation
+    Core-->>Host: AttackInputException
+    Host-->>User: remain on preparation page
+  else complete Q
+    Core-->>Host: Q
+    Host->>Core: execute(bound Container)
+    Core->>Container: execute(root OperationRef, Q)
+    Container->>Worker: materialize and dispatch
+    alt OperationOutcome delivered
+      Worker->>Operation: invoke(Q)
+      Operation-->>Worker: OperationOutcome<R>
+      Worker-->>Container: one final outcome
+      Container-->>Core: OperationOutcome<R>
+      Core-->>Host: onResult updates runtime UI
+    else worker panic/death or transport interruption
+      Container-->>Host: RunInfrastructureFailure
+      Host->>Host: release run occupancy
+      Host-->>Core: notify infrastructure failure observer
+      Note over Core,Host: No R or OperationOutcome is synthesized
     end
   end
-  User->>Host: parameters + Payload/Finish + Run
-  Host->>Store: ingest file-bearing Payload/Finish
-  Host->>Host: request factory creates Q once
-  Host->>Gen: validate/encode/collect/freeze Q once
-  Gen->>Worker: frozen value + refs
-  Worker->>Gen: verify/predecode/hydrate
-  Gen->>Plugin: method(Q)
-  opt inner retry decision
-    Plugin-->>Host: high-level Continue/Stop request
-    Host-->>Plugin: Continue or conservative Stop
-  end
-  Plugin->>Plugin: core + Payload + Finish + domain cleanup
-  Plugin-->>Host: OperationOutcome R
-  Host->>Host: outer retry or terminal handling
-  Host->>Worker: close runtime owners best effort
-  Note over Host,Worker: close failures are diagnostics and never rewrite received outcome
 ```
 
-Artifact refs 在 destination 由 Generated SPI 水合为只读 run handle/stream/controlled path；不新增通用 AttackExecutionContext artifact service。stop/decision/progress 只保留高层 entry；底层 transport internal。
+Provider只输出T。ResourceSelector按需嵌入，自动保存后才更新core；失败、取消或迟到结果不覆盖当前引用。ResourceLibrary托管group-scoped typed resource CRUD/index，ArtifactStore托管KO、boot image等stream/path/ref；PluginStorage提供plugin-scoped install/data/cache，PluginFiles读取manifest引用文件，示例 manifest 路径为 `plugins/<plugin>/plugin.conf`。Host scoped DataStore是便利入口，不禁止插件自行使用DataStore、Room或文件。
 
-## 3. C / Custom
-
-```mermaid
-sequenceDiagram
-  participant Script as Lua JS WebUI
-  participant Catalog as Advanced Operation catalog
-  participant Invoker as Registry-mediated dynamic invoker
-  participant Gen as Generated SPI guard/adapter
-  participant Provider as Plugin Operation
-
-  Script->>Catalog: list published descriptors
-  Script->>Invoker: OperationRef + DynamicValue
-  Invoker->>Gen: validate owner type domain refs
-  Gen->>Provider: invoke same typed implementation
-  Provider-->>Gen: OperationOutcome
-  Gen-->>Script: dynamic result
-  Note over Script,Provider: Dynamic calls use published operations; same-process local contracts may carry native references; RPC needs transportable values
-  Note over Script,Provider: direct attack root call creates no AttackRun
-```
-
-## 4. Logging、native 与 Host loss
+## 4. Container、日志与UI环境
 
 ```mermaid
 flowchart LR
-  SDK[PluginContext.logger returns<br/>org.apache.logging.log4j.Logger] --> LOCAL[Process-local LoggerContext]
-  NBR[NativeLoggerBridge<br/>caller-owned callback or FD] --> SDK
-  LOCAL --> APPENDER[Host-owned appenders / internal logging RPC]
-  APPENDER --> SINKS[UI / private file / logcat]
+  UI[Compose Multiplatform plugin UI] --> ENV[Host standard Compose environment<br/>owners/theme/window/locale/resources]
+  ENV --> FLUENT[recommended Fluent integration<br/>not mandatory]
 
-  SDK[GhostLock SDK Maven artifact<br/>api / compile-transitive JNA 5.19.1] --> JNA[Shared com.sun.jna classes]
-  HOSTRT[Android Host/RunHost SDK runtime<br/>matching jnidispatch target artifact] --> JNA
-  JNA --> PARENT[Host parent classloader<br/>one com.sun.jna identity]
-  PARENT --> MODULE[Plugin module classloader]
+  HOST[Host global execution domain] --> CONT[Container]
+  CONT --> APP[App UID RunHost]
+  CONT --> SHI[Shizuku RunHost]
+  CONT -. future .-> DESK[Desktop TODO]
 
-  MAT[Verified materialized package-native artifacts] --> CHECK[Host validates declared payload facts<br/>SHA / target / ELF / declared closure]
-  CHECK --> PATH[Host configures standard JNA native search path<br/>physical paths remain Host internal]
-  MODULE --> LOAD[Plugin code calls Native.load or another FFI]
-  LOAD --> JNA
-  JNA --> SO[Plugin-owned binding / business SO]
-  HOST[Host] -. no symbol pointer ownership .-> SO
-  PATH --> JNA
-  ALLOW[Trusted plugin may also use own/relocated JNA, JNI, System.loadLibrary/System.load, bootstrap/dlopen or other FFI] -. no global sandbox/allowlist .-> LOAD
-  GROUP[Same-process Operation / Extension / Service / Plugin group / Generated SPI may pass Pointer/Memory/Structure/Callback/native refs] --> LOAD
-  RPC[Cross-process RPC cannot directly carry object references] --> WIRE[Use transportable representation at that boundary]
-  V1[Diagnostic-v1 APK/Host JNA exclusion gate<br/>deprecated residue / to remove<br/>not a v2 target or compatibility condition]
-  JNA --> FALLBACK[Shared SDK JNA resolves packaged or ordinary platform/system/classpath library]
-  JNA -. final linker / symbol / version failure .-> LOADFAIL[Operation failure path]
-
-  HOSTLOSS[Host loss] --> DETECT[Worker local detection]
-  DETECT --> STOP[Conservative Stop]
-  STOP --> DOMAIN[Reachable plugin domain cleanup]
-  DOMAIN --> EXIT[Worker self-exit]
+  JVM[plugin JVM logger] --> L4J[Log4j2]
+  NATIVE[native callback or fd] --> L4J
+  L4J --> RPC[worker RPC appender]
+  RPC --> APPLOG[App Log4j2 context]
+  APPLOG --> VIEW[filtered runtime UI/log terminal]
+  APPLOG --> SINK[product sinks]
 ```
 
-Host loss 的行为是 Android 目标，须由实际 instrumentation/真机证明；当前 `NOT_RUN`。目标不包含 recovered Host adoption、reconnect/replay、restart slot fence、external death script/owner 或 force-kill system。Desktop/Windows carrier、UI-worker tools 和长 Session 只作后续 TODO。
+Host运行按钮是唯一普通攻击入口，但core插件拥有攻击编排并自行经Container调用一个或多个Operation。高级控制通信可后续用KRPC扩展，不是SDK v2首批强制合同。取消先请求插件合作式清理；cleanup或日志收尾失败只记录，不重写已经产生的攻击结果。插件为主动安装的可信代码；Host不额外禁止其JNA/JNI/System.load或内部优化。
 
-## 5. 修订后的实施顺序
+## 5. 目标实施顺序
 
 ```mermaid
 flowchart LR
-  DESIGN[Approved contraction written into existing OpenSpec]
-  DELETE[Delete unused Consumer / semantic root / cleanup facts / public Host SPI]
-  CORE[Typed Public Core + Generated SPI]
-  A[Real 43499 AttackDefinition vertical slice]
-  B[Extractor Provider + repository / Artifact]
-  C[Custom Dynamic Advanced]
-  ANDROID[Android Host-loss + applicable gates / device proof]
-  CUT[Atomic Diagnose production cutover]
-  TODO[Desktop Windows and future tools TODO]
-  DESIGN --> DELETE --> CORE --> A --> B --> C --> ANDROID --> CUT
-  CUT -. does not require .-> TODO
+  DOC[SDK/Host authority replacement] --> API[typed proxy + ordinary EP/Contribution]
+  API --> PACK[HOCON package + unified installer/Registry/domain bindings]
+  PACK --> RESOURCE[ResourceLibrary/ArtifactStore/Selector]
+  RESOURCE --> ATTACK[AttackDefinition/Session + Host UI frame]
+  ATTACK --> ANDROID[App/Shizuku Container integration]
+  ANDROID --> SLICE[43499 + Extractor production vertical slice]
+  SLICE --> DEVICE[applicable Android/AVD/device proof]
+  DEVICE -. later .-> FUTURE[Desktop, contract publishing, D8, writer, advanced KRPC/custom]
 ```
 
-本图是目标，不代表 source、API、Android carrier、AVD 或真机已经通过。当前未提交 3B-3 implementation 不因本次设计写回改变范围或状态。
+本图只陈述最终目标，不把设计批准、已有旧实现或fixture测试冒充production实现。

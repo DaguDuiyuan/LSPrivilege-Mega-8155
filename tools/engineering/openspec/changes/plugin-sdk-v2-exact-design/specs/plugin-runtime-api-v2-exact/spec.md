@@ -1,133 +1,111 @@
 ## ADDED Requirements
 
-### Requirement: Public Core contains typed author contracts only
+### Requirement: Public SDK exposes typed Operation proxies
 
-Authors SHALL use typed extensions/services/state, Operation annotations/DTO/outcome, refs, AttackDefinition and high-level entries. Public Core SHALL define the typed root `OperationRef<Q,R>` used by AttackDefinition as the sole Operation/ref authority, allowing A plugins to avoid Public Advanced. It SHALL NOT expose dynamic wire values, descriptor, Dispatcher, Registry, Binder, RunResources, facts, storage transactions or transport.
+Public SDK SHALL expose Operations.resolve<T>() and generated proxies preserving each contract function as ordinary or suspend. Public SDK SHALL NOT expose OperationClient, OperationExecutor, OperationCatalog, public Service lookup or caller-owned proxy close.
 
-#### Scenario: Typed Tool author uses the SDK
+#### Scenario: Caller invokes a suspend contract
 
-- **WHEN** its source is compiled
-- **THEN** it needs no Host-internal or Generated SPI interface in author code
+- **WHEN** a caller resolves a suspend Operation contract in its active isolation domain
+- **THEN** it receives a typed proxy with the same suspend signature
+- **AND** Host routes the call to the saved caller/domain/shape binding
 
-### Requirement: Logger is the native Log4j API
+### Requirement: Operation supports functions and classes
 
-PluginContext SHALL return `org.apache.logging.log4j.Logger`. Host SHALL bind authenticated plugin/module/run context; NativeLoggerBridge MAY feed caller-owned callback/FD input without retaining it.
+@Operation SHALL support top-level functions, ordinary instance members, Kotlin object/companion, JVM/Java static functions and whole class contracts. Ordinary instance implementations SHALL be supplied by an explicit @Contribution implementation or factory; annotating a member alone SHALL NOT trigger hidden construction.
 
-#### Scenario: Native callback logs one event
+#### Scenario: Existing instance is factory-bound
 
-- **WHEN** the plugin forwards it through NativeLoggerBridge
-- **THEN** the event reaches the injected Logger and Host does not expose logging transport
+- **WHEN** a plugin contributes a factory returning an existing implementation instance
+- **THEN** every published Operation on that instance uses the explicit binding
+- **AND** Host does not construct a second hidden parent object
 
-### Requirement: AttackDefinition maps one complete Q to one ordinary Operation
+### Requirement: Contract class and shape are the authority
 
-AttackDefinition SHALL associate one root OperationRef, typed parameter/request factory and composable UI. Request factory SHALL combine completed slot refs, parameters, PayloadDefinition and FinishDefinition into the root's exact Q. One generated binding SHALL validate/encode/collect/freeze/hydrate Q.
+Generated contract class/interface and its same-source descriptor SHALL be the only contract authority. Plugin versionCode SHALL NOT decide contract compatibility. Same identity and shape SHALL merge; same identity with different shape SHALL conflict.
 
-#### Scenario: Host assembles 43499
+#### Scenario: Compatible feature is added
 
-- **WHEN** profile, options, Payload and Finish are valid
-- **THEN** one Q is created and no envelope or second ref authority exists
+- **WHEN** a developer needs a new callable function without breaking an existing class contract
+- **THEN** the developer publishes a new single-function contract
+- **AND** existing bindings remain unchanged
 
-### Requirement: Attack root retains OperationOutcome R
+### Requirement: Extension Point is an ordinary interface
 
-Root SHALL remain `method(Q): OperationOutcome<R>`. SDK SHALL NOT require AttackResult, projector, AttackExecutionFacts or a second Operation parameter. Payload, Finish and plugin domain cleanup SHALL execute within the Operation.
+An interface annotated @ExtensionPoint SHALL define a SINGLE or MULTIPLE point. Implementations and explicit factories SHALL use one @Contribution form. ExtensionArea SHALL remain flat and SHALL NOT create nested registries or Provider-specific contribution kinds.
 
-#### Scenario: Plugin reports business failure
+#### Scenario: SINGLE has multiple effective implementations
 
-- **WHEN** it returns OperationOutcome.Failed
-- **THEN** Host preserves that outcome and does not reinterpret it through a plugin projector
+- **WHEN** activation resolves more than one effective contribution for a caller/domain SINGLE point
+- **THEN** Host reports a binding conflict before use
+- **AND** the caller does not implement ambiguity handling
 
-### Requirement: Host runtime cleanup does not rewrite outcome
+### Requirement: PluginContext excludes Container
 
-Runtime close SHALL be Host-internal best-effort work. RunCleanupFact, owner cleanup RPC/assertion/verdict and cleanup cohort SHALL NOT be public or wire contracts. A valid received OperationOutcome SHALL remain unchanged after any Host close failure.
+PluginContext SHALL expose Operations, Extensions, ResourceLibrary, ArtifactStore, PluginStorage, PluginFiles, scoped DataStore<Preferences> and Log4j2 Logger. It SHALL NOT expose Container or RunHost physical APIs.
 
-#### Scenario: File lease close fails after Completed
+#### Scenario: Plugin UI obtains its context
 
-- **WHEN** Completed already reached Host
-- **THEN** Completed remains the business outcome and close failure is only diagnostic
+- **WHEN** Host renders plugin Compose UI
+- **THEN** LocalPluginContext provides ordinary plugin capabilities
+- **AND** UI cannot obtain a Container from that context
 
-### Requirement: Stop decision and progress are high-level
+### Requirement: AttackSession owns Q and attack orchestration
 
-RUN_SESSION SHALL inject narrow StopToken, Continue/Stop DecisionPort and ProgressSink without exposing transport. Unanswered decisions SHALL resolve Stop. Progress SHALL never create an Operation result or product terminal.
+AttackDefinition SHALL be a contribution to the Host global MULTIPLE Attack point and SHALL create one core-owned AttackSession. AttackSession SHALL provide getQ(), execute(bound Container) and final onResult(OperationOutcome<R>). Host SHALL not inspect or rewrite Q.
 
-#### Scenario: Direct Custom call asks for a decision
+#### Scenario: Host starts an attack
 
-- **WHEN** no AttackRun UI owner exists
-- **THEN** DecisionPort resolves Stop and the ordinary call returns its OperationOutcome
+- **WHEN** preparation succeeds and the user presses the Host run button
+- **THEN** Host binds the globally selected App or Shizuku Container
+- **AND** passes it to AttackSession.execute
+- **AND** the core plugin invokes its published Operation through that Container
 
-### Requirement: Generated hydration owns frozen Configuration and Artifact access
+### Requirement: Container is the only standard attack execution route
 
-Generated SPI SHALL validate Q refs before service/native construction, predecode Configuration Documents and hydrate Artifact refs into read-only run handles/streams/controlled paths. SDK SHALL NOT expose RunResources, ArtifactManager or a general AttackExecutionContext artifact service.
+Container SHALL map OperationRef<Q,R> plus complete Q to the selected RunHost carrier. A delivered business result is returned as OperationOutcome<R>. Cooperative cancellation SHALL request plugin stop; Host SHALL NOT require OperationControl, a mandatory decision RPC or immediate process kill.
 
-#### Scenario: Q includes a script ArtifactRef
+#### Scenario: Plugin needs internal retry confirmation
 
-- **WHEN** the ref matches the frozen run
-- **THEN** the Operation receives a read-only hydrated handle; an absent ref is refused before provider entry
+- **WHEN** an AttackSession chooses to ask the user before another internal retry
+- **THEN** the core/plugin UI may implement that control flow
+- **AND** the ordinary Container contract remains unchanged
 
-### Requirement: Public Advanced contains dynamic operation access
+### Requirement: Infrastructure failure stays outside business outcome
 
-Advanced SHALL add a read-only dynamic catalog, dynamic descriptor/value and a registry-mediated invoker, reusing the Public Core `OperationRef<Q,R>` without defining a second Operation/ref authority. It SHALL not expose Dispatcher, provider service or reflection. Same-process Operation/extension/service contracts MAY use JNA/native values according to their local owner contract.
+Worker death, panic or transport interruption that prevents delivery of an OperationOutcome SHALL be reported separately as RunInfrastructureFailure. Host SHALL close run occupancy and expose the failure to the AttackSession/UI observation surface; it SHALL NOT synthesize R or OperationOutcome.
 
-#### Scenario: Custom invokes a public native-backed operation
+#### Scenario: RunHost transport closes before terminal
 
-- **WHEN** descriptor/domain/ref guards pass
-- **THEN** Registry reaches the same plugin-owned implementation as typed callers
+- **WHEN** the RunHost transport closes without a business terminal
+- **THEN** Host releases the run occupancy and reports RunInfrastructureFailure
+- **AND** the AttackSession/UI observes no fabricated business outcome
 
-### Requirement: Direct attack calls never create AttackRun
+### Requirement: Host cleanup does not rewrite business outcome
 
-Custom or another ordinary caller MAY invoke a public attack root with complete Q but SHALL receive only OperationOutcome. AttackRun, outer retry and product terminal remain Host product behavior.
+Payload, Finish, domain cleanup and R SHALL remain inside plugin Operation/Attack semantics. Host runtime cleanup failure SHALL be logged internally and SHALL NOT create RunCleanupFact, cleanup verdict or a replacement outcome.
 
-#### Scenario: Lua invokes attack root
+#### Scenario: Runtime close fails after successful attack
 
-- **WHEN** the dynamic request is valid
-- **THEN** the call completes ordinarily and creates no AttackRun
+- **WHEN** the plugin has returned a successful OperationOutcome<R> and later Host close work fails
+- **THEN** the successful outcome remains the business result
+- **AND** the close failure appears only in diagnostics/logging
 
-### Requirement: SDK supplies a shared JNA dependency
+### Requirement: Dynamic access reaches only published Operations
 
-The GhostLock SDK Maven artifact SHALL expose fixed JNA `5.19.1` through Java-library `api` / Maven compile scope. Android Host/RunHost SHALL depend on the same SDK/runtime and package matching `jnidispatch`. The module parent SHALL supply the shared Host/SDK `com.sun.jna` identity. No `platformRuntime` DSL, manifest capability or separate JNA module is required.
+PluginProxy MAY expose published Operations of an exact PluginInstallationRef to Custom/advanced callers. It SHALL NOT expose implementation reflection as a hidden API. Same-process contracts MAY use native/JNA types; cross-process invocation is limited only by physical transportability.
 
-#### Scenario: Plugin compiles binding through SDK dependency
+#### Scenario: Custom selects a specific backend version
 
-- **WHEN** a plugin module depends only on the GhostLock SDK and refers to JNA APIs in its binding
-- **THEN** the fixed JNA compile API is available transitively
-
-#### Scenario: Android Host provides matching runtime
-
-- **WHEN** the Android Host target resolves SDK runtime dependencies
-- **THEN** Host packages the matching-version `jnidispatch` artifact and plugin modules resolve the shared `com.sun.jna` identity from their parent loader
-
-### Requirement: Trusted native usage is not restricted to manifest names
-
-The default package producer SHALL package project outputs and SHALL NOT fat-jar Maven dependencies. `nativeLibraries` and Gradle bindings SHALL describe delivered artifacts, not callable names. Host MAY validate/materialize declared artifacts and configure standard JNA search paths; it SHALL NOT sandbox trusted plugins or globally reject JNA/JNI/other FFI. Plugin authors own duplicate, relocation and version conflicts.
-
-#### Scenario: Plugin uses a platform or private library
-
-- **WHEN** trusted plugin code uses standard JNA or another FFI for a platform/system, classpath, or plugin-owned library not listed in `nativeLibraries`
-- **THEN** manifest metadata does not reject the call; native load errors follow the selected interface and existing Operation failure behavior
-
-#### Scenario: Same-process contract carries native values
-
-- **WHEN** same-process Operation, Extension Point, Service, Plugin group or Generated SPI code passes a Pointer, Memory, Structure, Callback, binding or native reference
-- **THEN** its local contract may carry that value and the owning plugin/module manages its lifetime
-
-#### Scenario: Reference reaches RPC
-
-- **WHEN** a value crosses a process/RPC boundary
-- **THEN** the concrete transport uses a representation it can carry because an object reference cannot cross processes directly; this limitation does not prohibit native references in same-process contracts
-
-### Requirement: Plugin owns native binding; Host does not bind symbols
-
-Plugin code MAY use standard JNA or another FFI. Host SHALL NOT invoke plugin `Native.load`, bind plugin symbols, retain plugin pointers/native references, or return addresses. Host supports packaged native artifacts through build, validation, materialization, and standard search-path setup; linker/symbol/version failures follow existing Operation failure semantics.
-
-#### Scenario: Plugin-owned binding executes
-
-- **WHEN** plugin code calls a packaged native binding
-- **THEN** plugin/module owns the binding and native lifetime while Host does not bind symbols or retain the reference
+- **WHEN** Custom resolves an enabled PluginInstallationRef explicitly
+- **THEN** it can invoke that version's published low-level Operation
+- **AND** ordinary caller/domain bindings remain unaffected
 
 ### Requirement: Generated SPI is not author API
 
-Generated descriptor/codec/client/dynamic adapter/ref collector/guard/hydration/dispatcher MAY be JVM public for ClassLoader access but SHALL live in generated SPI and be created by KSP. Author implementations SHALL not manually implement them.
+KSP/Gradle SHALL generate contract descriptors, proxies, dispatchers, instance bindings and module registration. Plugin authors SHALL NOT be required to implement Generated SPI, OperationClient or Host service interfaces manually.
 
-#### Scenario: Host loads generated dispatcher
+#### Scenario: Author marks an implementation
 
-- **WHEN** admission resolves its declared generated class
-- **THEN** Host supplies internal adapters and the dispatcher calls the typed author method
+- **WHEN** a plugin author annotates a supported function or class
+- **THEN** generated build output supplies its proxy and dispatcher glue

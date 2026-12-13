@@ -1,92 +1,111 @@
 ## ADDED Requirements
 
-### Requirement: Descriptor models plugins, modules and dependencies
+### Requirement: Each plugin owns one HOCON manifest
 
-Format 2 SHALL declare plugin id/version/target/API plus complete main/content module fragments. Each fragment SHALL own dependencies, code roots, points/extensions, services/state, native/resources/i18n and per-file hashes. REQUIRED fragments SHALL resolve completely; OPTIONAL fragments SHALL register all declarations or none.
+Every independently installable plugin SHALL contain one plugin.conf HOCON manifest. The parsed manifest schema SHALL follow the GhostLock API version; no separate JSON manifest version authority is required.
 
-#### Scenario: Optional integration dependency is absent
+#### Scenario: Gradle DSL generates the manifest
 
-- **WHEN** an optional Provider integration cannot resolve its dependency
-- **THEN** the whole fragment is skipped while required main remains available
+- **WHEN** a plugin author supplies mandatory manual fields and Gradle build outputs
+- **THEN** the package plugin generates one plugin.conf object matching the API schema
+- **AND** hand-authored and generated facts do not create two authorities
 
-### Requirement: Descriptor identifies localized bundles and versions exactly
+### Requirement: Group contains isolated plugin directories
 
-Each i18n declaration SHALL contain namespace, canonical BCP-47 locale and one UTF-8 properties path; namespace+locale SHALL be unique and each namespace SHALL provide `und`. Plugin dependency versions SHALL use inclusive integer versionCode ranges separately from Host API ranges.
+A .glplugin.zip group SHALL contain separate plugins/<plugin>/ directories. Group is a distribution/selection boundary, not a shared plugin identity. Users MAY install any subset; each plugin SHALL install, enable, update and coexist by version independently.
 
-#### Scenario: Dependency equals maxVersionCode
+#### Scenario: Partial group install
 
-- **WHEN** selected versionCode equals the declared maximum
-- **THEN** the dependency resolves while max plus one does not
+- **WHEN** a user selects only one plugin from a group
+- **THEN** installer installs only that plugin directory
 
-### Requirement: Source authoring manifest owns semantic fields
+### Requirement: files is the per-plugin payload authority
 
-The source authoring manifest SHALL own plugin id/version/hostApi, module id/loading/dependencies and author semantic declarations. It SHALL NOT duplicate native logicalName or target build facts.
+plugin.conf files[] SHALL be the authority for payload files. Each entry SHALL contain path and usage, MAY set `kind` to `file` or `directory` (default `file`), MAY set per-entry platform/architecture target conditions, and MAY contain SHA-256. SHA-256 absent or blank SHALL disable hash verification for that entry. The target conditions apply to that entry's use on a runtime target; they do not authorize deleting other architecture payloads during installation.
 
-#### Scenario: Source manifest duplicates build fields
+#### Scenario: Host does not know custom usage
 
-- **WHEN** source manifest declares native logicalName or target build facts
-- **THEN** final manifest derivation fails without silently preferring or merging either value
+- **WHEN** an entry has a plugin-specific usage
+- **THEN** Host retains and exposes it through PluginFiles
+- **AND** does not reject it solely because the usage is unknown
 
-### Requirement: Build producers own the derived runtime manifest
+#### Scenario: A usage entry names a directory
 
-Gradle target variant owns requested platform/architecture/minPlatform; artifact binding owns module, role/provider and native logicalName; KSP owns generated Operation facts. Target outputs derive codeRoots, physical paths, observed platform/architecture, ELF facts, files[] and SHA. Canonical runtime schema SHALL validate only the derived final manifest; conflicts SHALL fail.
+- **WHEN** `kind` is `directory` for a native search entry
+- **THEN** Host treats `path` as the search directory itself
+- **AND** resolves files within it according to that usage and applicable target conditions
 
-#### Scenario: Gradle or KSP facts conflict
+### Requirement: Standard usage values have shared minimum semantics
 
-- **WHEN** target, artifact or generated facts conflict during manifest derivation
-- **THEN** packaging fails instead of merging or overwriting the conflict
+Host SHALL recognize the standard usages below and apply their minimum loader behavior. Per-entry target conditions scope use on a runtime target; they do not remove other packaged ABI payloads during installation. Unknown usages remain available through PluginFiles.
 
-#### Scenario: Build manifest records generated native facts
+#### Scenario: Loader consumes standard usages
 
-- **WHEN** a target package includes a native library
-- **THEN** target-specific staging consumes Kotlin/JAR, merged KSP, CMake/NDK, resource/data and prebuilt provider outputs; the derived manifest associates logicalName with the staged payload path, file id/hash and available ELF facts, and the build emits that target's `.glplugin.zip`. `.so` is a build output; prebuilt/data-only inputs use the same staging path without a prepared-directory bypass
+- **WHEN** a package has matching code, module-registration, native-search, resource and i18n entries
+- **THEN** generic loaders use those entries for their declared roles
+- **AND** plugin-specific usage entries remain visible to the plugin without changing generic loader behavior
+- **AND** the standard mapping is: `code` = JAR/DEX/multidex class root; `contract` = generated contract artifact; `module-registration` = generated module registration metadata; `native-search` = owning plugin library search directory; `resource` = typed packaged data for ResourceLibrary; `i18n` = plugin localization resources; `data` = plugin-readable packaged data
 
-#### Scenario: Same source produces multiple targets
+### Requirement: Directory conventions are defaults only
 
-- **WHEN** a plugin is packaged for more than one target
-- **THEN** each target uses separate staging and receives its own derived final manifest and `.glplugin.zip`
+Recommended code, native, resource and i18n directories MAY guide the Gradle plugin, but runtime SHALL use manifest file references. Moving a payload while updating plugin.conf SHALL not change its semantic role.
 
-### Requirement: Per-file hashes are not package identity
+#### Scenario: Custom payload directory
 
-Every packaged file SHALL retain its declared `files[].sha256` for integrity verification. Manifest/API SHALL NOT declare aggregate `semanticContentRoot` or another aggregate content-derived identity.
+- **WHEN** plugin.conf points to a file outside the recommended directory
+- **THEN** runtime resolves it by the manifest reference
 
-#### Scenario: Workspace is materialized
+### Requirement: JVM and native artifacts support real build outputs
 
-- **WHEN** Host copies an admitted file
-- **THEN** it verifies that file's sha256 without creating aggregate package identity
+Manifest/files SHALL support JAR, DEX and multidex code roots. AAR SHALL be expanded during plugin build. Native search-directory entries SHALL support target conditions and all packaged ABIs SHALL remain installed; incompatible execution MAY fail through normal library loading.
 
-### Requirement: Runtime roles are ordinary contributions
+#### Scenario: AAR dependency contains native libraries
 
-Manifest SHALL model typed extension points/extensions/services/state plus ordinary AttackDefinition, configuration Source/Repository/resource, extraction catalog and Operation contributions. It SHALL NOT define mutually exclusive plugin roles, BackendDefinition registry or universal Consumer.
+- **WHEN** build expands an AAR dependency
+- **THEN** its code/resources/native outputs are represented in files entries
 
-#### Scenario: One module provides Tool and AttackDefinition
+### Requirement: Generated contributions remain flat
 
-- **WHEN** both declarations are admitted
-- **THEN** they remain ordinary independent contributions in the same Plugin
+Manifest SHALL describe generated Operation/module registration and flat Extension Point/Contribution facts. It SHALL NOT define public services, ProviderSlot, Consumer/global Source roles, stateComponents, BackendDefinition registry or nested extension trees.
 
-### Requirement: Root request slots are generated
+#### Scenario: Provider contributes core point
 
-KSP SHALL generate source-slot descriptors only from annotated ConfigurationRef/ArtifactRef fields in the single Q. Manifest and AttackDefinition SHALL NOT duplicate slots or run ref lists.
+- **WHEN** KSP emits a Provider interface implementation
+- **THEN** manifest records it as an ordinary flat contribution
 
-#### Scenario: Q has profile and symbols slots
+### Requirement: Dependencies and contracts are distinct
 
-- **WHEN** KSP processes the root DTO
-- **THEN** it emits distinct exact type/kind/domain descriptors used by Host source matching
+Manifest dependency coordinates SHALL contain both `groupId` and `pluginId`. They identify the required plugin; manifest version ranges are not used to resolve implementation versions. Host chooses the concrete installation for each caller/domain during activation. Operation/Extension contract dependencies SHALL normally be satisfied through generated contract artifacts and Host binding; plugin `versionCode` SHALL not be treated as contract compatibility.
 
-### Requirement: Old business points are rejected atomically
+#### Scenario: Contract-only dependency
 
-Format 2 SHALL reject old Backend/Preparation/Extractor/Custom beans and `ghostlock.consumer`. It SHALL not load a dual API PluginSet.
+- **WHEN** a plugin only calls another contract
+- **THEN** it need not copy the implementation plugin into its package
+- **AND** Host selects the concrete implementation version using the caller/domain binding
 
-#### Scenario: Package contains ghostlock.consumer
+### Requirement: Builtin and imported packages use one installer
 
-- **WHEN** admission validates the module
-- **THEN** admission fails before loading implementation code
+APK-bundled groups and externally imported groups SHALL enter the same installer, versioned directory layout, Registry cache, activation and runtime. Source SHALL be metadata, not a separate plugin type.
 
-### Requirement: Generated Operation fragments merge before admission
+#### Scenario: Builtin first install
 
-Build SHALL merge generated descriptors/codecs/clients/dispatchers/hydration metadata before schema and semantic validation. Admission SHALL cross-check plugin/module owner, service interface, RUN_SESSION scope, domains and type algebra.
+- **WHEN** Host discovers a bundled archive
+- **THEN** it invokes the same installer used for imported archives
 
-#### Scenario: Author descriptor disagrees with generated surface
+### Requirement: Install directories are authoritative
 
-- **WHEN** interface or module owner differs
-- **THEN** packaging or admission rejects the plugin
+Expanded versioned plugin directories SHALL be installed-plugin authority. Registry SHALL be a persistent rebuildable cache. Global enabled state and isolation-domain enabled state SHALL be stored separately and both SHALL be true before an installation contributes in that domain.
+
+#### Scenario: Registry cache is deleted
+
+- **WHEN** Host restarts without the cache
+- **THEN** it rebuilds Registry from installed manifests
+
+### Requirement: Package byte identity is not a contract
+
+ZIP byte hash and aggregate semantic content root SHALL NOT be plugin identity or binding input. ZIP CRC remains an archive mechanism; optional files[].sha256 remains per-file integrity only.
+
+#### Scenario: Archive is repacked
+
+- **WHEN** equivalent plugin files are repacked into different ZIP bytes
+- **THEN** ZIP byte identity does not alter contract binding

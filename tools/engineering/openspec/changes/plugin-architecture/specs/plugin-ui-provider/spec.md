@@ -1,55 +1,45 @@
 ## ADDED Requirements
 
-### Requirement: Host owns the task shell and AttackRun controls
+### Requirement: Host owns the attack entry and core owns the session
 
-Host SHALL provide the KMP Compose task shell, source picker, existing/import entries, unified Run button, AttackRun/Session status, outer retry and product terminal presentation. AttackDefinition UI SHALL contribute only typed parameters, domain display and run-modal content.
+Host SHALL provide attack selection and the shared Run entry. The selected core Attack contribution SHALL create its AttackSession and provide or explicitly select its Attack UI profile. Host SHALL NOT prescribe a mandatory preparation/runtime profile set or a fixed Provider entrance. A plugin may select the minimal Host terminal template where appropriate.
 
-#### Scenario: 43499 renders execution controls
+#### Scenario: Attack chooses its UI
 
-- **WHEN** the user selects its AttackDefinition
-- **THEN** Host composes plugin parameter and modal content while retaining run/decision/terminal ownership
+- **WHEN** an Attack offers multiple UI profiles or selects the minimal Host terminal template
+- **THEN** Host renders the selected profile inside its shared run page and preserves the same AttackSession preparation state
 
-### Requirement: Plugin UI receives progress and decision presentation without worker control
+### Requirement: ResourceSelector embeds Providers on demand
 
-Host SHALL expose observable progress and a narrow Continue/Stop decision projection to the task/modal UI. Plugin UI SHALL NOT receive Registry, Session controller, transport or arbitrary worker RPC.
+An Attack UI MAY expose a ResourceSelector when that Attack needs a typed resource. The selector SHALL offer applicable existing/import routes and effective Provider contributions for the current caller/domain. Provider UI is invoked only after the user chooses it; a Provider may supply its own Compose UI for its input options and SHALL publish a typed T without owning persistence, indexing, CRUD or resource selection.
 
-#### Scenario: Plugin modal displays current stage
+#### Scenario: Extractor Provider produces a profile
 
-- **WHEN** the root reports progress and requests Continue/Stop
-- **THEN** Host projects both into the modal shell without giving the Composition worker ownership
+- **WHEN** the user selects a profile extractor from the 43499 ResourceSelector and completes its options
+- **THEN** the Provider publishes `ProfileDocument`
+- **AND** ResourceSelector persists it through ResourceLibrary before passing its ResourceRef to AttackSession
 
-### Requirement: Host source flow admits typed Provider UI
+#### Scenario: Existing indexed resource is selected
 
-Host SHALL list compatible Provider contributions by generated slot type/kind/domain. An external Provider SHALL use one source-session instance for Compose state and `produce()`. AttackDefinition SHALL not enumerate Providers; Tool SHALL have no UI.
+- **WHEN** the user opens the selector's existing-resource route
+- **THEN** Host provides the resource query/selection UI without invoking Provider UI
 
-#### Scenario: Extractor Provider is selected
+### Requirement: ResourceLibrary owns managed resource persistence
 
-- **WHEN** the generated Profile slot admits it
-- **THEN** Host opens one exact source session, renders its Content and invokes produce on that same state
+Host SHALL provide ResourceLibrary persistence and resource selection support. It SHALL use the generated default codec for a ResourceType unless a single caller/domain binding selects a ResourceCodec contribution for that type. Multiple unresolved codec contributions SHALL fail activation explicitly; loading order SHALL NOT select a codec. ResourceLibrary user resources SHALL be group-scoped; PluginStorage SHALL remain plugin-scoped for install files and plugin-owned data/cache.
 
-### Requirement: Provider output is published only by its owner path
+#### Scenario: Two extractor versions provide codecs
 
-A Provider SHALL return a typed ConfigurationDocument or read-only ArtifactOutput. Host SHALL send Document to its type-owner repository and ArtifactOutput to Host-internal ingest. Provider SHALL receive neither raw configuration storage/catalog transactions nor ArtifactManager.
+- **WHEN** multiple codec implementations for one ResourceType are visible in a domain
+- **THEN** the domain binding selects the implementation for the caller
+- **AND** absent that binding, activation reports a conflict instead of choosing by load order
 
-#### Scenario: Provider artifact copy fails
+### Requirement: Provider output has no business result semantics
 
-- **WHEN** Host ingest cannot atomically publish bytes and metadata
-- **THEN** no ArtifactRef is selected and the Provider cannot publish one itself
+Provider completion SHALL publish only its typed document or report its own cancellation/error to its invoking UI. The later AttackSession OperationOutcome belongs to attack execution and SHALL NOT be conflated with Provider output.
 
-### Requirement: Persistent state and configuration remain separate
+#### Scenario: Provider succeeds but save fails
 
-Plugin settings SHALL use Host-stored namespaced state with plugin-owned type/default/validation. Importable/editable configuration SHALL use its type owner repository; ordinary parameters SHALL not become configuration authority unless that type defines them as content.
-
-#### Scenario: CPU preference changes
-
-- **WHEN** the user edits it
-- **THEN** plugin state changes without creating a configuration revision
-
-### Requirement: UI and run leases are independent
-
-Closing or replacing a Compose session SHALL stop/close its own Provider/UI work and discard late output, but SHALL NOT release or terminate an accepted AttackRun. A later PluginSet SHALL not silently rebind an open UI session.
-
-#### Scenario: Page closes after Run acceptance
-
-- **WHEN** the run owner already holds frozen Q and PluginSet
-- **THEN** the run/modal remains Host-owned until its normal terminal independently of page Composition
+- **WHEN** Provider publishes a T but ResourceLibrary cannot persist it
+- **THEN** no ResourceRef is selected or passed to AttackSession
+- **AND** the Provider's T is not represented as an attack outcome

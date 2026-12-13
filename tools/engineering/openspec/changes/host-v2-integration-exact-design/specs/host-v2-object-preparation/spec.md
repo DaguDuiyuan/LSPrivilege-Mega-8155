@@ -1,46 +1,25 @@
 ## ADDED Requirements
 
-### Requirement: Host owns physical storage and catalog
+### Requirement: ResourceSelector 托管通用来源流程
 
-Host SHALL own controlled directories, package retention, metadata catalog, picker, staging, digest, revision CAS, atomic publish and corruption isolation. It SHALL expose only a high-level namespaced library port to type-owner repositories.
+Host MUST 提供 ResourceSelector，统一展示已有资源、导入和适用 Provider；Provider MUST 只发布类型 T，Selector MUST 在更新 AttackSession preparation 前通过 ResourceLibrary 完成持久提交。
 
-#### Scenario: Repository saves an edit
+#### Scenario: Extractor 成功发布配置
 
-- **WHEN** it submits a semantic update
-- **THEN** Host atomically publishes bytes/catalog or publishes neither without exposing raw storage
+- **WHEN** Extractor Provider 发布 ProfileDocument
+- **THEN** Selector 先把它提交给 ResourceLibrary
+- **AND** 仅在提交成功且 generation 仍有效时把 ResourceRef 交给 AttackSession
 
-### Requirement: Configuration type owner supplies semantics
+#### Scenario: 迟到结果
 
-Type owner SHALL implement bytes↔Document, validation, CRUD, import/export, edit/fork, selection and metadata semantics. Host SHALL not add typed-JSON authority or interpret fields.
+- **WHEN** 已取消或已被新请求取代的 Provider 结果返回
+- **THEN** Host 不改变当前 ResourceRef
 
-#### Scenario: User imports configuration
+### Requirement: 文档与大文件分层
 
-- **WHEN** repository accepts exact bytes
-- **THEN** Host commits them and returns a ConfigurationRef through the high-level port
+ResourceLibrary MUST 管理可索引的 typed resource 与 metadata；ArtifactStore MUST 为 KO、boot image 等大对象提供 stream/path/ref。Host MUST NOT 要求所有对象进入同一数据库。
 
-### Requirement: Provider output follows the owner path
+#### Scenario: 43284 选择 KO
 
-Host source flow SHALL pass Document to its type-owner repository and ArtifactOutput to Host-internal ingest. Provider SHALL receive no raw storage/catalog or ArtifactManager.
-
-#### Scenario: Artifact ingest fails
-
-- **WHEN** stream/copy/catalog commit fails
-- **THEN** Host publishes no ArtifactRef and keeps the prior slot selection
-
-### Requirement: Run admission creates one complete Q
-
-Before Run, Host SHALL complete all source/repository/Artifact publication, ingest Payload/Finish files, call the typed request factory once and call one generated binding once. Any failure SHALL create no AttackRun.
-
-#### Scenario: Finish script ingest fails
-
-- **WHEN** Artifact publication fails
-- **THEN** Q/AttackRun/worker are not created
-
-### Requirement: Generated hydration supplies frozen values
-
-Host internal runtime SHALL predecode Configuration and hydrate Artifact refs to read-only run handles before author service/native construction. No live catalog, arbitrary Host path, RunResources or ArtifactManager SHALL reach author code.
-
-#### Scenario: Artifact ref is absent from Q
-
-- **WHEN** an Operation attempts to use it
-- **THEN** admission refuses before native entry
+- **WHEN** Provider 产出一个 KO artifact
+- **THEN** preparation 保存 ArtifactRef 而非复制完整字节到 Document 数据库

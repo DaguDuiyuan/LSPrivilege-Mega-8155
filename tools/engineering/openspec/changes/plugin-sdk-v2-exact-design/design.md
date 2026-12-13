@@ -1,232 +1,264 @@
-# SDK-v2 replacement exact design：四层公共面与真实 A/B/C 闭环
+# SDK v2 exact design：typed proxy、AttackSession、Resource 与 Container
 
-## 0. Authority
+<a id="sdk-v2-exact-design"></a>
 
-本设计细化 [P-BACKEND-X-002/决策06](../plugin-architecture/design.md#p-backend-x-002-decision-06)，模式为 **CDA EVOLUTION**。历史 H1–H5、SDK-R1 与2026-12-05 H6 资料只作为实现/沿革输入；不再作为 Consumer、public Host SPI、aggregate exact-content identity、cleanup facts、Host recovery/slot fence 或 Desktop gate 的现行 authority。
+## 0. Authority 与状态
 
-2026-12-06 用户认可四层 SDK 收缩，并明确：
+本设计细化 [P-BACKEND-X-002/决策06](../plugin-architecture/design.md#p-backend-x-002-decision-06)，模式为 **CDA EVOLUTION**。它是公开 SDK class/interface、生成合同、manifest 和插件开发体验的唯一 current authority；Host 物理实现只在 host-v2-integration-exact-design 细化。
 
-- SDK logger 继续返回原生 `org.apache.logging.log4j.Logger`；
-- root 继续返回 `OperationOutcome<R>`，不增加固定 `AttackResult`/projector；
-- Artifact 优先 generated-hydrate 为只读 run handle，不增加通用 `AttackExecutionContext.artifacts`；
-- 保留 `files[].sha256` 完整性校验，只删除 aggregate `semanticContentRoot` 及身份传播；
-- worker 自行检测 Host 失联、cleanup、退出是 Android 目标；Host 恢复、外部脚本、death owner、强杀和 Desktop/Windows 实现不进入当前目标。
+2026-12-13 用户确认本文方向。当前源码/API dump 仍含 OperationClient、public state/service、ProviderSlot 前身和旧 runtime machinery；这些只表示未完成实现，不反向约束目标。除已删除 v1 Diagnose 模块外，本文全部实现与运行证据均 NOT_RUN。
 
-production、source migration、API dump、carrier、AVD 与真机均 `NOT_RUN`。
+## 1. 最小公开类型
 
-## 1. 保留的实现资产
+### 1.1 plugin-devel:api
 
-- Plugin/Content Module/dependency/target/fixed PluginSet；
-- ExtensionArea、ServiceContainer、PersistentState、PluginContext/messages；
-- typed Operation annotation/KSP 的单 Q 基础；
-- Repository/Source 的业务需求与 Host physical storage 能力；
-- verified module native artifacts、Host-owned JNA search-path setup 与 plugin-owned JNA binding；
-- KMP Compose Host shell、UI session/generation ownership；
-- Host-internal logging RPC implementation。
+| 类型 | 唯一职责 |
+|---|---|
+| @Operation | 标记单函数或整类 Operation 合同/实现。 |
+| @ExtensionPoint | 标记普通接口为 SINGLE/MULTIPLE EP。 |
+| @Contribution | 标记普通实现或显式实例工厂。 |
+| PluginContext | 提供普通插件能力；不含 Container。 |
+| Operations | 按 caller/domain binding 返回 typed proxy。 |
+| Extensions | 解析 single/all ordinary contributions。 |
+| OperationRef<Q,R> | 生成的稳定 Operation 引用。 |
+| OperationOutcome<R> | Operation 的业务终态；Host cleanup 不改写。 |
+| RunInfrastructureFailure | Container 未能交付业务终态时报告给 session/UI 的基础设施事实，不是 R 或 OperationOutcome。 |
+| PluginInstallationRef | 精确引用一个已安装插件版本。 |
+| ContributionRef | 精确引用一个 contribution。 |
+| PluginProxy | Custom/高级调用者面向精确安装版本的代理组。 |
+| AttackDefinition<Q,R> | Host 全局 Attack EP contribution。 |
+| AttackSession<Q,R> | core preparation、Q、Container 编排和最终 R callback。 |
+| AttackInputException | 可修正的 preparation 输入错误。 |
+| Container | Host 绑定的 RunHost 执行工具。 |
+| ResourceRef<T> / ResourceType<T> | typed indexed resource 身份与类型。 |
+| ResourceCodec<T> | 非默认格式的可选 codec contribution。 |
+| ResourceLibrary | typed resource query/CRUD/import/copy。 |
+| ArtifactRef / ArtifactStore | 大文件 ingest/open/materialize。 |
+| PluginStorage | scoped FileSystem 与 install/data/cache。 |
+| PluginFiles | 读取 manifest 声明的包内文件。 |
+| NativeLoggerBridge | native callback/fd 到插件 Log4j2 Logger。 |
 
-复用实现不等于保留旧 public ABI。旧 `ghostlock.consumer`、Consumer UI、public Registry/Dispatcher/Binder/RunResources、Host storage transaction、semantic root 和 cleanup facts 全部按本设计替换。
+目标 PluginContext：
 
-## 2. Public Core
-
-### 2.1 Plugin 与 UI
-
-Public Core 保留 `PluginContext`、messages、typed extension/service、state 与 `PluginUiContext`。`PluginContext.logger(name)` 返回 `org.apache.logging.log4j.Logger`。
-
-Attack UI 分成三个普通 contribution：typed parameter session、domain display、run modal content。Host 组合它们；Host owns task shell、source picker、Run、decision shell、progress projection、AttackRun、outer retry、Session 和 product terminal。Composition 不取得 Registry、transport 或 Session controller。
-
-### 2.2 Typed Operation
-
-作者声明：
-
-```kotlin
-@GhostLockOperationSurface(...)
-interface Operations {
-    @GhostLockOperation(...)
-    suspend fun run(request: Q): OperationOutcome<R>
+~~~kotlin
+interface PluginContext {
+    val operations: Operations
+    val extensions: Extensions
+    val resourceLibrary: ResourceLibrary
+    val artifacts: ArtifactStore
+    val storage: PluginStorage
+    val files: PluginFiles
+    val settings: DataStore<Preferences>
+    val logger: Logger
 }
-```
+~~~
 
-Public Core 仅暴露 annotation、typed DTO、`OperationOutcome<R>`、typed generated client、typed root `OperationRef<Q,R>`、`ConfigurationRef<T>`、`ArtifactRef` 与 source-slot annotations。`AttackDefinition<Q,R>` 使用此 Core `OperationRef<Q,R>`；它是唯一的 Operation/ref authority，普通 A 插件只依赖 Core 即可声明 root。`OperationValue`、`OperationType`、descriptor、Dispatcher、Registry、Binder、facts 和 wire 不属于普通 author API。
+settings 是 Host scoped 的便捷入口，不是唯一持久化方式。插件可以用 storage 自行建立 JSON、Room、DataStore 或其他数据库。
 
-### 2.3 AttackDefinition
+### 1.2 plugin-devel:ui-api
 
-`AttackDefinition<Q,R>` 是普通 contribution，关联：
+| 类型 | 唯一职责 |
+|---|---|
+| LocalPluginContext | Host 在插件 Compose 树注入同一 Context。 |
+| AttackUiProfile<Q,R> | 一套可切换的 preparation UI 与 runtime overlay。 |
+| AttackUiScope<Q,R> | 暴露 core state、运行请求、业务 outcome 与基础设施失败观察，不暴露 worker/native 直跑入口。 |
+| ResourceProvider<T> | 按需 UI 完成后输出普通 T。 |
+| ResourceProviderScope<T> | publish(T)；不保存、不索引、不选择。 |
+| ResourceSelector<T> | 组合 existing/import/providers，保存 T 并返回 ResourceRef。 |
 
-- one root `OperationRef<Q,R>`；
-- typed parameter factory/session；
-- `AttackRequestFactory<P,Q>`；
-- parameter/domain/modal UI contributions。
+不存在全局 PluginUi、ProviderContribution、Provider registry 或 nested ExtensionArea。Tool 默认无 UI；需要界面时以独立具名 EP contribution 获得入口。
 
-Request factory 接收 Host 已完成的 slot refs、typed parameters、`PayloadDefinition` 与 `FinishDefinition`，只返回 root 的精确 Q。KSP/admission 验证 Q 与 root/generated binding 一致。AttackDefinition 不保存 Provider ids、slot 副本、ref list、Session 或 terminal owner。
+### 1.3 Generated SPI
 
-### 2.4 Source
+KSP/Gradle 生成 GeneratedPluginModule、contract/shape descriptor、typed proxy、dispatcher、instance/factory binding、Resource descriptor、Compose/Fluent accessor 与 contracts.jar。作者不手写这些类型。Generated SPI 是 Host/loader 消费面，不是普通插件开发 API。
 
-External Provider 使用一个 interactive source session 同时持有 Compose input state 和 `produce()`。它可通过 generated typed client 调无 UI Tool，返回：
+## 2. Operation 声明、实例与代理
 
-- `SourceResult<ConfigurationDocument>`；或
-- `SourceResult<ArtifactOutput>`，其中 payload 是 caller-owned read-only stream。
+### 2.1 支持形态
 
-Provider 不取得 repository storage、catalog transaction、ArtifactManager、Registry、RUN_SESSION scope 或 arbitrary worker RPC。Host 将 Document 交 type-owner repository，将 ArtifactOutput 交 Host-internal ingest。
+@Operation 可以作用于顶层函数、普通类实例成员、Kotlin object/companion、@JvmStatic/Java static，也可以把整个 class/interface 作为合同。普通与 suspend 函数保持原形；生成层不得统一包装成 Call 或强迫 caller 染色。
 
-### 2.5 高层 run entries
+普通类实例必须有明确来源：
 
-作者只见：
+~~~kotlin
+@Contribution
+class Backend43499Operations(
+    private val context: PluginContext,
+)
+~~~
 
-- `StopToken`：查询/等待 stop，在安全点收束；
-- `DecisionPort`：Continue/Stop；未回答一律 Stop；
-- `ProgressSink`：向 Host UI 提交 typed/structured progress，不生成业务结果。
+或者由 @Contribution factory 绑定插件已有实例。Host 自动构造只使用该 contribution 声明允许的 SDK 参数；仅给某个成员加 @Operation 不得触发隐式无参反射构造。static/object/companion 无实例装配。
 
-这些入口由 RUN_SESSION service/context 注入，不是第二 Operation 参数。Transport、correlation、cancel message 与 deadline scheduling 均 internal。
+### 2.2 调用
 
-Artifact 不走通用 context service：generated hydration 根据 Q 内 `ArtifactRef` 填入只读 `RunArtifactHandle`/stream/controlled path 派生字段。Q 外 ref 在 service/native 构造前拒绝。
+~~~kotlin
+val extractor = context.operations.resolve<ExtractorOperations>()
+val document = extractor.extract(request)
+~~~
 
-## 3. Public Advanced
+普通 caller 不知道插件版本。Host 在准备期先建立 isolation domain，根为用户选定的精确 Attack contribution/installation 与 Host domain ID；然后解析并激活该 caller 的 Operation/Extension bindings，之后才创建 AttackSession 与 Provider UI。没有 binding 或有歧义时，activation 失败并由 Host 报告；不把搜索/选择/错误处理交给每个插件。运行开始时只冻结已激活 binding 集合，不再临时搜索或按加载顺序解析。
 
-### 3.1 Dynamic Operation for C
+Custom 可以列出已启用安装版本，以 PluginInstallationRef 获取精确 PluginProxy，再调用其公开 Operation。它不通过反射后门访问未发布实现。
 
-Advanced 稳定 API 只增加 read-only dynamic catalog、descriptor/value 和 `DynamicOperationInvoker`；它复用 Public Core 的 `OperationRef<Q,R>`，不声明第二种 Operation/ref authority。Invoker 是唯一 dynamic Operation call path，并总是进入 Host Registry/generated guard。它不公开 Dispatcher、implementation class、ServiceContainer 或 reflection。SDK 以传递依赖提供固定 JNA 版本，typed same-process Operation/extension/service 契约可按 owner 使用 JNA/native 类型和值；Advanced 不另包一套 JNA handle abstraction。
+### 2.3 合同与兼容
 
-Custom 调 attack root 时必须提供完整 Q 的 dynamic representation，只获得 `OperationOutcome<DynamicValue>`；不创建 AttackRun。
+contract class/interface 是唯一权威；descriptor 与 contracts.jar 从它生成，不手写第二份合同。contract identity 来自声明处显式的稳定 contract ID（未显式声明时由生成器基于声明的 module/package/owner/name 形成稳定默认 ID）；插件版本号不参与兼容推断。
 
-### 3.2 Configuration type owner
+Canonical shape 是方法签名集合的规范化表示：对可见方法按稳定 dispatch key 排序；每项包含 Kotlin 可见名、JVM 名、普通或 suspend、参数和返回类型的 canonical type name、以及 static/object/companion/instance 形态。单函数 contract 只含该函数；whole-class contract 含其公开合同方法集合。dispatch key 由 contract ID、Kotlin 可见名、JVM 名及擦除后的 JVM descriptor 生成，重载因此可区分。形状相同则合并；相同 ID 不同形状冲突。OperationRef 指向生成的 contract ID + dispatch key；代理直接按该身份分派，不按反射顺序或插件加载顺序选择实现。
 
-需要耐久 structured records 的 owner 公开实现高层：
+生成代理保留原方法签名（包括普通/suspend）；代理的入口只查当前 caller/domain 已激活的 binding，再将调用交给对应 dispatcher。方法集合增加或签名变化会改变 whole-class shape；需要增加功能时使用新的单函数 contract。作者可在不改签名时显式更换 contract ID 以表示不兼容语义。
 
-- type id/document class；
-- decode/encode/validate；
-- CRUD；
-- import/export；
-- edit/fork；
-- selection/preference/metadata semantics；
-- optional editor factory。
+合同工件可来自本地 JAR、任意 Maven repository、源码 included build 或 .glplugin.zip 提取，不要求 Maven Central，也不要求复制依赖插件全部源码。
 
-Public context 只提供 namespaced high-level library port、picker/stream/logging 等必要能力。它不提供 `ConfigurationStorage`、stage/publication、catalog transaction、Host path、digest/fsync、`FrozenConfigurationSnapshot`、run decoder 或 ArtifactManager。
+## 3. Extension Point 与 contribution
 
-Host 可以提供 opt-in default repository helper；type owner 仍负责格式、验证和语义。配置 bytes 是 authority，Document 是 typed snapshot。
+EP 是带 @ExtensionPoint(cardinality) 的普通接口，contribution 是带统一 @Contribution 的普通实现/工厂。ExtensionArea 保持平坦；“Attack 拥有 Provider EP”表示 contract/identity 所有权，不产生 child registry。
 
-### 3.3 Native
+SINGLE 的多个有效实现是 Host activation conflict；MULTIPLE 返回当前 caller/domain 所有有效 contributions。不同 caller 可在同一 isolation domain 将相同 contract 绑定到不同实现。extension object 使用普通对象/Compose 生命周期；SDK 不添加统一 close/fact/verdict。
 
-不提供 `PluginPaths` 或 `PluginContext.paths`，不暴露绝对路径 SDK API。GhostLock SDK Maven artifact 以 Java library `api` / Maven compile-transitive dependency 提供固定 JNA `5.19.1`，插件作者只依赖 SDK 即可编译 JNA binding；不新增 `platformRuntime` DSL、manifest capability 或单独 Advanced/JNA module。Android Host/RunHost 依赖同一 SDK/runtime，并由 Host target 配置匹配版本 `jnidispatch`。Plugin module 经 Host parent classloader 使用同一 `com.sun.jna` class identity；binding、JNA references 与业务 native library 仍由 plugin/module owner 管理。
+## 4. AttackDefinition、AttackSession 与 UI
 
-默认 `.glplugin.zip` producer 只打项目 outputs，不 fat-jar Maven dependencies。作者仍可选择在包内携带或 relocate JNA；Host 不增加全局 validator 拒绝 JNA class、`Pointer`、`Structure`、`Callback`、重复/relocated JNA 或特殊 native 优化，冲突风险由 plugin author 承担。`nativeLibraries`/Gradle binding 描述随包 artifact，不是所有可调用 library name 的 allowlist。Host 可验证、物化这些声明的 payload 并为它们配置标准 JNA search path； per-file SHA/target/ELF/声明的 `DT_NEEDED` closure 证明包内 artifact 的完整性，不限制可信 plugin 的 JNI、`System.loadLibrary`、`System.load`、bootstrap/dlopen 或其它 FFI。Android JNA 与 `jnidispatch` 的版本和 target 由 Host build 适配；路径不进入 manifest。Host 不调用 plugin binding 的 `Native.load`、不 bind symbol、不保存/返回 pointer/native reference。
+目标合同：
 
-同进程的 Operation、Extension Point、Service、Plugin group 与 Generated SPI 可以按自身 owner contract 传递 `Pointer`、`Memory`、`Structure`、`Callback`、binding 或 native references。只有跨进程/RPC 的 transport 无法直接传递进程内对象引用；跨越该边界时由具体 transport 使用它能承载的表示，不推导为全系统的 native type 禁令。
+~~~kotlin
+@ExtensionPoint(cardinality = MULTIPLE)
+interface AttackDefinition<Q : Any, R : Any> {
+    val operation: OperationRef<Q, R>
+    fun open(context: PluginContext): AttackSession<Q, R>
+}
 
-## 4. Generated SPI
+interface AttackSession<Q : Any, R : Any> {
+    fun getQ(): Q
+    suspend fun execute(container: Container): OperationOutcome<R>
+    fun onResult(outcome: OperationOutcome<R>)
+}
+~~~
 
-KSP 为每个 typed Operation 生成：
+`execute` returns `OperationOutcome<R>` only when business execution returns one; an infrastructure interruption escapes as `RunInfrastructureFailure` and is observed separately by the Host-owned run/UI observation surface. The Host never manufactures a business outcome to fill that gap.
 
-- descriptor resource；
-- request/result codec；
-- typed client；
-- Advanced dynamic adapter；
-- recursive Configuration/Artifact ref collector；
-- frozen membership/type/domain guard；
-- Configuration Document / Artifact handle hydration adapter；
-- destination dispatcher。
+AttackDefinition 提供稳定 attack identity、root Operation 和 session factory。AttackSession 是 core preparation owner；UI profile 只读取/修改 core 声明的状态，不另建 Q authority。Host 只列 Attack contributions、完成 domain activation、创建 session、呈现插件提供或明确选用的 UI profile/最简 Host 模板、提供统一运行按钮并在运行前绑定 Container。
 
-这些类因 Host/Plugin ClassLoader 边界而 JVM `public`，但位于 generated SPI namespace，并不作为作者手写接口。Host internal adapter 为 generated dispatcher 提供 frozen cache 与 high-level stop/decision/progress；generated SPI 再调用作者 `method(Q)`。
+getQ() 返回一个完整 Q；可修正错误抛 AttackInputException，Host 保持 preparation page。Payload/Finish 属于 Q 并传入 Operation。execute(container) 默认模板可调用 root Operation，但 core 可编排多个 Operation、内部重试或用户确认。onResult 只接收最终 outcome；进度/交互由插件 UI/日志或将来按需 transport 能力表达，不把 R 重新解释成过程状态。
 
-同一 binding 负责完整 Q：
+UI profile 可多实现并由用户选择；切换 UI 关闭 UI-local state，但不重建 AttackSession/core preparation。没有 profile 时 Host 可以使用插件显式选择的最简模板（例如日志终端），不得隐式创建一套有控制流含义的默认 UI。
 
-```text
-Q -> validate -> encode -> collect refs -> freeze
-frozen value/refs -> verify -> hydrate -> method(Q)
-```
+## 5. Container 与执行边界
 
-禁止第二 binder authority、Host envelope、手写 slot schema 或 UI-state reflection。
+Container 不在 PluginContext。Host 在用户点击统一运行按钮后，按应用全局执行域设置绑定 App UID 或 Shizuku shell Container，再调用 AttackSession.execute(container)。插件不能从普通 UI context 提前取得物理执行入口。
 
-## 5. Host Internal
+首版 Container 最小合同：
 
-下列类型/职责不进入 SDK 公共面：
+~~~kotlin
+suspend fun <Q : Any, R : Any> execute(
+    operation: OperationRef<Q, R>,
+    request: Q,
+): OperationOutcome<R>
+~~~
 
-- Registry/dispatcher wiring/request encoder/binder Host interface；
-- OperationValue wire、RPC DTO、facts/telemetry；
-- frozen resources/cache/snapshots/run decoders；
-- ConfigurationStorage/stage/publication/catalog transaction；
-- ArtifactManager physical CRUD/ingest；
-- AttackRun/Session/outer retry/product terminal；
-- worker/session/call identity、workspace/PFD/file/PluginSet lease；
-- logging RPC/barrier、AIDL/kotlinx-rpc；
-- runtime cleanup/close diagnostics。
+Container 复用现有 RunHost 的 PFD/private workspace/bind/prepare/start/stop/close/destroy/death physical lifecycle，但不公开 AIDL、PFD、workspace 或 carrier DTO。收到 OperationOutcome<R> 才是业务完成；worker panic/death、transport interruption 等无法交付结果时，Container 以独立 RunInfrastructureFailure 结束基础设施调用，Host 释放 run 占用并将该观察事实提供给 AttackSession/UI。它不转换成 R 或 OperationOutcome。协程取消发送 cooperative stop；Operation 自行清理并退出。Host 不默认强杀，不定义 OperationControl，也不要求每个攻击实现 KRPC 双向控制。Desktop 与高级 decision transport 均远期。
 
-Host runtime cleanup 是 best-effort/logged。删除 `RunCleanupFact`、per-owner cleanup wire/assertion/verdict 和 cleanup cohort。Host 一旦收到合法 `OperationOutcome<R>`，后续 logger/decoder/service/file/workspace close failure不得替换或修改该 outcome。未收到结果时才可保守记录 UNKNOWN。
+## 6. Provider、Resource 与 Artifact
 
-## 6. Configuration 与 Artifact exact boundary
+Attack core 可定义具体 Provider EP：
 
-### 6.1 Configuration
+~~~kotlin
+@ExtensionPoint(cardinality = MULTIPLE)
+interface Backend43499ProfileProvider : ResourceProvider<ProfileDocument>
+~~~
 
-Type owner 的 public repository 决定业务动作，Host library port 只接受 typed semantic request/result。物理实现内部完成 immutable bytes、revision CAS、stage、digest、atomic publish、common envelope、opaque metadata 与 corruption isolation。
+Extractor 只实现该接口并在按需 UI 完成后 publish(document)。ResourceSelector<ProfileDocument> 按需列出 Host built-in existing/import 与当前 caller/domain 已绑定的 Provider contributions；它调用 Provider，收到 T 后执行 ResourceLibrary.create(T)，只有持久化成功才把 ResourceRef<T> 交给 AttackSession。失败、取消、UI 切换后的迟到结果均不更新当前选择。
 
-Package-backed、UserImport、Provider output、fork 可出现在同一 typed query。package bytes 留在 retained install root，编辑先 fork。Provider attribution 由 Host 从当前 loaded contribution 生成；Provider 自身不能设置 origin/verification。PINNED 只解析 exact ref；AUTO/selection 继续由 type/Host product flow定义，不强加给所有 attack。
+Provider 不依赖保存插件、不知道目录/数据库/codec/CRUD。每个 ResourceType 有 SDK/KSP 默认 codec；ResourceCodec<T> contribution 可按当前 caller/domain 为该 type 覆盖默认 codec。Host 以 `(ResourceType, domain, caller)` 解析并冻结唯一有效 codec：没有显式覆盖时用默认 codec；有一个已绑定覆盖时用它；多个未消歧覆盖是 activation conflict，不按插件加载顺序择一。Host 物理实现控制目录、事务和索引，type owner 控制类型/validation/editor 语义。
 
-Run 时 Generated SPI 使用已冻结 bytes 和 type-owner codec 预解码 Document；插件作者不实现 run decoder，不见 FrozenSnapshot，也不能查询 live catalog。
+包内 data-only、用户导入与现场提取进入同一 Library 查询视图；包内资源只读，编辑时复制到用户库。用户资源按 plugin group 保留，插件升级/并存不覆盖它们。自动选择由 attack/core 直接调用 Library query 实现，不新增 selector extension。
 
-### 6.2 Artifact
+KO、boot.img 等走 ArtifactStore.ingest/ArtifactRef；不强迫转换为 ByteArray 或 Document。Editor 可经 PluginStorage 编辑普通文件，也可调用 Library 更新 indexed resource；SDK 不造 VFS。Exporter 远期。
 
-Host 只在 source result/warning/kind 校验后 ingest `ArtifactOutput`。成功时返回 immutable `ArtifactRef`，失败零发布。Q collector 冻结 refs；destination hydration 产生 read-only handle。Provider/Operation 不见物理 ArtifactManager，也不能打开 Q 外内容。
+## 7. Compose、i18n、logging 与 native
 
-## 7. Operation、Payload/Finish 与 cleanup
+ui-api 提供标准 Compose Multiplatform UI/Foundation/Resources；Host 在 UI 根提供 LocalPluginContext、标准 Lifecycle/ViewModel/SavedState owners、theme/window/locale 与 resource reader。共享 classloader 只固定 Host 实际提供的包，不以整个 androidx.* 禁止插件私有库。
 
-`PayloadDefinition`、`FinishDefinition` 是共享 immutable Operation DTO；file items 只含 managed ArtifactRef。picker URI 只存在于 Host 导入临时状态。
+Fluent/fluent-kt 是推荐且可传递提供的 i18n 方案；generated Messages 像 R 一样直接调用，Host 负责 locale 与 FTL 定位。插件可不用 Fluent。worker Operation 默认返回 typed R/exception 并写日志，不需要 UI 文案。
 
-root Operation 在一次 invocation 内编排 core、内层 retry、Continue/Stop、Payload、Finish 和领域 cleanup。插件自行选择 `OperationOutcome.Completed/Refused/Failed/Cancelled/Unknown` 和结果 `R`；SDK 不增加固定 AttackResult 或 projector。
+插件直接使用 Log4j2 Logger；worker RPC appender 将事件重投到 App Log4j2，native callback/fd 经 NativeLoggerBridge 进入插件 native logger。flush barrier 是日志基础设施，不进入 Operation result。writer/post-processing 远期。
 
-Normal stop 通过 high-level StopToken 到达插件安全点。DecisionPort 只暴露 Continue/Stop；direct Custom call 没有 Host AttackRun decision owner时保守 Stop。Progress 只用于展示。
+Host/SDK 可提供统一 JNA runtime 与 jnidispatch 并配置当前 target 的 native search directories；插件仍可自带/relocate JNA、使用 JNI/System.load/其他 FFI。同进程合同可传 native 引用；RPC 只受物理不可序列化限制。Host 不绑定插件 symbols。
 
-## 8. A/B/C exact walkthrough
+## 8. Manifest、包与安装
 
-### 8.1 A / 43499
+.glplugin.zip 是普通可编辑 ZIP：
 
-Host 取得 profile ref、参数、Payload/Finish 后调用 request factory 一次。Generated binding 收集所有 refs 并 freeze。worker 预解码 Profile Document、水合 Artifact handles，再构造 Operation service。插件使用 SDK 提供的共享 JNA classes、原生 Logger、StopToken、DecisionPort、ProgressSink 与自己拥有的 binding/SO；同进程 Q 和其它 typed local contracts 可携带 native references。Operation 完成 Payload/Finish/领域 cleanup并返回 OperationOutcome。Host outer retry/terminal 保留该 outcome；Host close failure只记诊断。
+~~~text
+group/
+└── plugins/
+    ├── core/plugin.conf
+    ├── extractor/plugin.conf
+    └── data/plugin.conf
+~~~
 
-### 8.2 B / Extractor Provider
+group 只负责一次分发/组合；每个 plugin 有独立 plugin.conf、payload、安装版本和启用状态，可单独安装/升级并多版本并存。HOCON 是作者 manifest 格式；Gradle DSL 生成可推导字段，parsed object 按随 API 发布的 schema 验证。manifest 引用是该 plugin payload 唯一权威，目录约定只提供默认值。
 
-Host 打开 exact source session；Provider UI 编辑输入，并通过 generated typed client 调 Tool。Tool result 回到同一 Provider；Provider 返回 Document 或 ArtifactOutput。Document 由 type owner repository publish，Artifact 由 Host ingest。late/cancelled/wrong-type/wrong-kind/warning-rejected/commit-failed 均不更新 slot。
+files[] 每项包含 path、usage 和可选 `kind`（file/directory，缺省 file），可带 target 条件与可选 sha256；sha 缺省/空值不检查。target 条件限定该条目在什么 platform/architecture 可被 Host 当作相应用途使用；安装仍保留包内全部 ABI。标准 usage 至少为 `code`、`contract`、`module-registration`、`native-search`、`resource`、`i18n`、`data`；其最低语义由 SDK manifest spec 定义。unknown usage 原样保留并交由插件读取，Host 不因不认识而拒绝。JAR/DEX/multidex 都可；AAR 只在构建期展开；native-search 条目将目录加入插件自己的搜索路径；错误架构执行时按普通库加载异常失败。
 
-### 8.3 C / Custom
+dependencies 使用完整 `(groupId, pluginId)` 坐标，依赖版本由 Host 对具体 caller/domain 建立的 binding 选择；manifest 不承载复杂版本范围。声明依赖只表达所需插件坐标，不复制另一插件源码或将插件版本号解释为 contract 兼容版本。
 
-Custom 从 Advanced catalog 选 OperationRef，把脚本值转换成 DynamicValue并调用 invoker。Registry/generated guard 检查 public descriptor、owner/type/domain/ref membership后调用同一 service。没有 reflection/direct Dispatcher/Host native path。attack root direct call 不创建 AttackRun。
+安装目录按 group/plugin/version 隔离，是事实 authority；每个插件目录内使用 `plugin.conf`，组内示例路径为 `plugins/<plugin>/plugin.conf`，安装后示例路径为 `groups/<groupId>/plugins/<pluginId>/<versionCode>/plugin.conf`，而组目录不提供共同 manifest。Registry 是持久化、可重建缓存。全局启用与 domain 启用分开保存，两者都为真才参与解析。builtin 与外部导入只在初始来源不同，均走同一 installer/runtime。PluginStorage 只提供插件 scoped 的安装文件读取及插件自身 data/cache；ResourceLibrary 的用户资源按 group 归属，两者不是同一个存储范围。
 
-## 9. Identity 与 lifecycle
+## 9. 开发者纵向流程
 
-Plugin identity 只含 id/version/target 等逻辑安装坐标。Format 2 保留每个 `files[].sha256` 用于安装和 workspace 完整性；删除 aggregate `semanticContentRoot`、ExactPackageObject 及其 selection/state/retention/RPC propagation。
+### 9.1 43499 core
 
-Fixed PluginSet 与进程内 retained directory owner 保持 active UI/run 所需目录；不发明替代 content hash identity。
+开发者定义 Q/R、root Operation、AttackDefinition/Session、Provider EP 和至少一个 UI profile，或显式选择 Host 最简模板；native 源码随插件工程构建，产出的 SO 由 package plugin 收入 files/native-search 目录。运行时 getQ() 组合 CPU、尝试次数、ResourceRef、Payload 和 Finish，Host 绑定 Container 后由 session 调用 Operation。
 
-Host loss target：worker 本地检测、保守 Stop、可达的领域 cleanup、自退出。Host restart recovery、reconnect/replay、external death observer/slot fence、force-kill orchestration不属于本合同。Desktop/Windows 仅 TODO，不是 Android gate。
+### 9.2 Extractor Provider
 
-## 10. Manifest 与迁移
+开发者依赖 43499 的 contract artifact，实现 ProfileProvider 与 Compose 输入页；用 typed Extractor proxy 处理 boot.img，最后 publish ProfileDocument。无需实现保存、CRUD、选择器、OperationClient、Service 或 Host SPI。
 
-Manifest 删除 `ghostlock.consumer` 及旧 Backend/Preparation/Extractor/Custom business beans。保留 ordinary points：operation surface、configuration source、configuration repository、configuration/artifact resource、extraction catalog，以及新的 AttackDefinition contribution。
+### 9.3 Custom
 
-源码 manifest 只包含稳定语义；native artifact 的 logicalName 由 package Gradle binding 单处声明。构建按 target 分别 staging Kotlin/JAR、merged KSP、CMake/NDK、resource/data 和 prebuilt provider outputs，派生 final runtime manifest（target、codeRoots、native payload path、available ELF facts、自动生成的 `files[]` SHA）并产出 target-specific `.glplugin.zip`。`.so` 是构建输出；prebuilt/data-only 也使用该 staging 流程，不允许 prepared-directory 旁路。
+普通脚本使用 contract 自动解析的 typed/dynamic Operation 入口；需要精确版本时显式选择 PluginInstallationRef/PluginProxy。只可到达已发布 Operation，但可以一步深入调用后端公开的 native/JNA 方法。
 
-迁移无 compatibility period：
+## 10. 迁移与删除
 
-1. 删除旧 public API/schema/generated output；
-2. 建 typed Core + Generated SPI；
-3. 先完成无 UI Tool fixture；
-4. 完成真实 43499 AttackDefinition；
-5. 完成 Extractor Provider/repository/Artifact；
-6. 完成 C dynamic Advanced；
-7. Android gates/真机完成后才原子 production cutover。
+首批整体替换：
 
-## 11. Verification contracts
+- OperationClient/OperationExecutor/OperationCatalog → typed proxy/Operations；
+- public ServiceKey/Scope/Container 与 service manifest → ordinary contribution/factory + generated instance binding；
+- PluginStateComponent/PersistentStateStore → scoped DataStore + PluginStorage；
+- ProviderSlot/configuration session/repository 复杂链 → ResourceProvider/ResourceSelector/ResourceLibrary；
+- Consumer/global Source/BackendSpec/Flow → AttackDefinition/Session/root Operation；
+- SDK-wide interaction lane → 首版无强制控制协议，真实需求到来再基于 transport 设计；
+- RunCleanupFact/cleanup verdict → internal log only；
+- semanticContentRoot/aggregate ZIP identity → optional per-file integrity；
+- Diagnose special loader/projection → ordinary future v2 contribution。
 
-- API dump layer allowlist/forbidden type scan；fitness SHALL prove typed root `OperationRef<Q,R>` is in Public Core and is the only Operation/ref authority, while Public Advanced adds dynamic catalog/value/invoker without declaring another Operation/ref type；
-- schema rejects Consumer/old points and has no semanticContentRoot；
-- KSP compile fixture proves one Q/one collector/generated hydration；
-- A fixture proves stop/decision/progress/native/Payload/Finish/domain cleanup and outcome preservation after Host close failure；
-- B fixture proves typed Tool call and zero-publication failure paths without storage access；
-- C negative fixtures prove Registry cannot be bypassed and direct attack call creates no AttackRun；
-- configuration round-trip/import exact bytes/CRUD/edit/fork/revision conflict via high-level library port；
-- Artifact hydration admits Q refs only and yields read-only handle；
-- Android Host-loss behavior remains NOT_RUN until instrumentation/device evidence。
+不迁移白盒/黑盒旧测试；按新合同重写。旧实现只有在仍被当前工作树构建引用时可暂留为迁移事实，但不得进入 target schema/API 或兼容层。
 
-## 12. Open implementation details
+## 11. 作者自检调用链
 
-- final Kotlin names/packages for AttackDefinition, generated SPI and stop/decision/progress；
-- exact default repository helper signature；
-- Android worker Host-loss detection/exit implementation and device gate；
-- Desktop/Windows carrier and future UI-worker tool are deferred, not current blockers。
+具体输入：A301SO 用户选择 43499，CPU=4、尝试次数=20，进入“加载配置”，选择 Boot Image Extractor，选一个 boot.img 并启用完整分析。
+
+1. Host 以用户选定的精确 43499 Attack contribution/installation 与 Host domain ID 建立 isolation domain，先解析并激活该 caller 的 Operation/EP/ResourceCodec bindings，再创建唯一 AttackSession；graphical UI 只修改该 session core state。
+2. ResourceSelector 解析 43499 Provider EP，创建 Extractor contribution；Provider 经 typed proxy 运行提取并 publish ProfileDocument。
+3. Selector 调用 Library；只有 commit 成功才得到 ResourceRef<ProfileDocument> 并写回 session。若用户在提取中切换 Provider，旧 generation 结果即使完成也不更新 ref。
+4. 用户点击 Host 运行；Host 先调用 getQ，得到含 CPU=4、tries=20、profileRef、Payload/Finish 的完整 Q。
+5. Host 按全局设置绑定 Shizuku Container 并调用 session.execute；core 经 Container 执行 root Operation。UI 没有 Container，不能在 Compose 线程直跑 native。
+6. worker 解析 Q 所需 ref/artifact，Operation 使用插件 JNA/native 并返回一个 outcome；Host cleanup 失败只记录日志。
+7. outcome 分支：Container 把收到的 OperationOutcome<R> 交给 AttackSession.onResult，UI 展示插件给出的结果。无 outcome 分支：worker panic/退出或 transport 中断时，Container 报告 RunInfrastructureFailure，Host 释放本次 run 占用并把基础设施事实通知 AttackSession/UI 观察面；不得合成 R、OperationOutcome 或插件业务失败。已提交 profile 仍留在 Library。
+
+该推演关闭了 Provider 保存 owner、Q authority 与执行入口三处易错交接；不证明实现、Android carrier 或设备行为。
+
+## 12. Verification contracts
+
+- API/schema forbidden scan 覆盖被删除 public 概念及 Container-in-PluginContext。
+- KSP fixtures 覆盖函数/class、normal/suspend、static/object/companion、显式实例/factory 及 shape 冲突。
+- binding fixtures 覆盖多版本、global+domain enable、per-caller 实现选择与 SINGLE 冲突。
+- Resource fixtures 覆盖 commit-before-ref、取消/迟到、package copy-on-edit、artifact streaming 和无感 codec。
+- failure/domain fixtures 覆盖 panic/no-outcome 不造业务结果、精确 Attack root activation、同一 ResourceType 多版本 codec 由 binding 选择，以及标准 usage 驱动 loader。
+- Compose fixtures 使用标准 Compose UI test 验证 owners/resources/i18n、UI 切换保持 core state 和 Provider 嵌入。
+- package fixtures 覆盖 HOCON/Gradle DSL、group 部分安装、独立升级、多版本、JAR/DEX/multidex、AAR 展开、native target/search 和 optional SHA。
+- Android/设备验证按上层设计：App/Shizuku Container、cooperative stop、唯一 outcome、日志 RPC/barrier 及真实 43499 真机门。
+
+## 13. Deferred
+
+Desktop Container、高级 UI↔worker KRPC decision API、完整 Custom Lua/JS/WebUI、Exporter、在线插件仓库/签名与安全附加、发布后数据迁移、D8 单 JAR 工具、日志 writer/post-processing、最终 Host 插件管理/binding UI。除非进入对应批次，不在当前 API 预留强制抽象。

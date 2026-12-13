@@ -2,36 +2,73 @@
 
 ### Requirement: Installed plugins are trusted code
 
-Successful user installation SHALL make a structurally valid compatible plugin eligible in the next PluginSet. Host SHALL warn that plugin/native code runs with application/runtime authority but SHALL NOT require execution grants or capability leases.
+Host SHALL treat actively installed plugins as trusted application extensions. The SDK SHALL not impose a sandbox, capability grant system or global JNA/JNI/reflection ban merely to constrain plugin authors.
 
-#### Scenario: User installs a compatible plugin
+#### Scenario: Trusted plugin uses JNI
 
-- **WHEN** package validation and installation succeed
-- **THEN** the plugin is eligible for the next PluginSet without another authorization transaction
+- **WHEN** an enabled plugin loads its own JNI library
+- **THEN** SDK does not reject it through a capability gate
 
-### Requirement: PluginSet is fixed for one runtime cycle
+### Requirement: Plugin versions can coexist
 
-Install/update/enable/disable changes SHALL take effect on explicit reload/restart. UI/source/run owners SHALL retain the selected installed directories they actually use until their own close; closing UI SHALL NOT release an accepted run.
+Multiple versions of one plugin MAY be installed and loaded simultaneously. Host SHALL resolve effective contributions per caller and isolation domain rather than globally replacing the previous version.
 
-#### Scenario: Plugin updates during a run
+#### Scenario: Two versions coexist
 
-- **WHEN** a new version installs while a run uses the old PluginSet
-- **THEN** that run continues with its retained old version and the new version is considered by a later PluginSet
+- **WHEN** two versions are installed
+- **THEN** each remains addressable by domain binding
 
-### Requirement: Safe mode loads minimal Host first
+### Requirement: Isolation domain is rooted in the selected Attack
 
-Host SHALL start plugin management without loading external/failed plugin code and permit disabling offending plugin ids for the next PluginSet.
+The preparation isolation domain SHALL be identified by the exact selected Attack contribution/installation and the Host domain ID. Host SHALL resolve and activate the selected caller's Operation, Extension Point and ResourceCodec bindings before creating AttackSession or showing Provider UI. Run start freezes those bindings.
 
-#### Scenario: External plugin crashes startup
+#### Scenario: Different Attack installations are selected
 
-- **WHEN** Host enters safe mode
-- **THEN** it opens plugin management without that code and records a chosen disabled id for the next set
+- **WHEN** two installations contribute the same Attack contract
+- **THEN** selecting one contribution establishes a domain rooted in that exact installation and Host domain ID
+- **AND** its UI and run use only the caller-specific bindings activated for that domain
+
+### Requirement: Global and domain enable are conjunctive
+
+An installation SHALL contribute to a domain only when it is globally enabled and enabled for that domain. Disabling either SHALL remove it from new resolution without rewriting its installed files.
+
+#### Scenario: Domain disables one installation
+
+- **WHEN** global enable is true and domain enable is false
+- **THEN** the installation does not contribute in that domain
+
+### Requirement: PluginSet is fixed for one active run
+
+One active Attack run SHALL use the resolved installation/binding set captured for that run. Later install, update or enable changes SHALL affect new runs and SHALL not mutate an executing worker.
+
+#### Scenario: Update during a run
+
+- **WHEN** a new version is enabled during an active run
+- **THEN** the active run retains its captured bindings
+
+### Requirement: Contribution objects use ordinary ownership
+
+Extension contributions SHALL be ordinary instances owned by the resolver/UI/session that created them. SDK SHALL not require a universal plugin lifecycle or return per-owner cleanup facts. Operation implementation instances SHALL be bound explicitly and owned by their execution/session runtime.
+
+#### Scenario: UI contribution is replaced
+
+- **WHEN** a UI contribution instance is detached
+- **THEN** its ordinary owner releases it without publishing cleanup facts
 
 ### Requirement: Host loss is worker-local stop and exit
 
-The Android target worker SHALL detect Host loss, resolve pending decisions to Stop, request reachable plugin domain cleanup and exit. SDK SHALL NOT define Host recovery, reconnect/replay, external death-owner protocol, slot fence or force-kill orchestration. Desktop remains deferred.
+Android worker SHALL detect Host/transport loss, request plugin cooperative stop, finish possible local cleanup and exit. Host SHALL not maintain a restart-recovery protocol or fabricate business R after loss.
 
-#### Scenario: Host callback disappears
+#### Scenario: Host process dies
 
-- **WHEN** the worker can execute its safe stop path
-- **THEN** it cleans up and exits without waiting for a replacement Host; actual behavior remains NOT_RUN until device proof
+- **WHEN** worker detects transport loss
+- **THEN** it requests cooperative stop and exits without fabricating R
+
+### Requirement: Safe minimal startup does not require a builtin backend
+
+Host SHALL be able to start with zero installed/active Attack contributions and present no available backend. It SHALL not require diagnostic-v1 or another special builtin plugin for catalog readiness.
+
+#### Scenario: Empty installation
+
+- **WHEN** no Attack contribution is active
+- **THEN** Host starts with an empty backend list

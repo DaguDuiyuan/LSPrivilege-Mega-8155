@@ -1,64 +1,68 @@
 ## ADDED Requirements
 
-### Requirement: Plugin UI is responsive Compose
+### Requirement: Attack UI is a complete selectable profile
 
-KMP UI SHALL host plugin-owned responsive Compose with shared theme, MessageRegistry, navigation and platform adapters. Android is the current target; Desktop support is later and SHALL NOT block Android.
+AttackUiProfile SHALL own one coherent preparation UI and runtime overlay for one AttackDefinition contract. Multiple UI profiles MAY contribute to the same Attack; switching profiles SHALL preserve the core AttackSession preparation state.
 
-#### Scenario: Android hosts attack parameters
+#### Scenario: User switches from graphical to terminal UI
 
-- **WHEN** the contribution is admitted
-- **THEN** Host composes it under the shared shell without giving it Android Host internals
+- **WHEN** Host switches the selected UI profile while no run is active
+- **THEN** Host disposes only UI-local state
+- **AND** the same AttackSession retains CPU, retry and selected ResourceRef values
 
-### Requirement: Host owns task source run and terminal UI
+### Requirement: Host owns the ordinary run button
 
-Host SHALL own unified task shell, Load Configuration, existing/import, Run button, decision shell, progress projection, outer retry and product terminal. AttackDefinition SHALL provide typed parameter/domain/modal content only.
+The ordinary Host run page SHALL own backend selection and the run button. Attack UI SHALL provide configuration content and runtime presentation; it SHALL NOT directly receive Container or RunHost physical interfaces.
 
-#### Scenario: 43499 is selected
+#### Scenario: User presses run
 
-- **WHEN** Host opens its task
-- **THEN** plugin content is composed while Host retains AttackRun/Session ownership
+- **WHEN** the user presses the Host run button
+- **THEN** Host obtains Q and binds Container before calling AttackSession.execute
+- **AND** plugin Compose code does not run the native attack on the UI thread
 
-### Requirement: Provider UI has one exact session
+### Requirement: ResourceProvider UI is on demand
 
-An external Provider SHALL use one session for input state, Content and produce. Recomposition SHALL not recreate it or call produce. Close SHALL detach Composition, cancel/await child work, close session/services and discard late output.
+ResourceProvider<T> SHALL expose optional/normal Compose UI for source-specific inputs and SHALL finish only by publishing T or cancellation/error. It SHALL NOT save, index or select the resource.
 
-#### Scenario: Provider version updates while open
+#### Scenario: Extractor needs analysis options
 
-- **WHEN** a later PluginSet selects a new version
-- **THEN** the open session retains its old loaded version until close
+- **WHEN** the user chooses an Extractor Provider from ResourceSelector
+- **THEN** its Compose UI may collect boot image and analysis options
+- **AND** publish one ProfileDocument without knowing storage details
 
-### Requirement: Provider receives no physical publication authority
+### Requirement: ResourceSelector embeds providers and Host built-ins
 
-Source UI SHALL return Document or ArtifactOutput only. It SHALL not receive raw storage/catalog, ArtifactManager, Registry, RUN_SESSION scope or arbitrary worker RPC.
+ResourceSelector<T> SHALL present Host built-in existing/import routes and effective Provider contributions. After Provider publish it SHALL persist T through ResourceLibrary and update AttackSession only after commit succeeds.
 
-#### Scenario: Artifact Provider completes
+#### Scenario: Provider result arrives after selection changed
 
-- **WHEN** Host accepts the result
-- **THEN** Host internal ingest publishes bytes before setting the slot ref
+- **WHEN** an old Provider generation completes after the user switched source
+- **THEN** ResourceSelector discards it for current selection
+- **AND** it does not replace the selected ResourceRef
 
-### Requirement: UI observes progress and Continue Stop decisions
+### Requirement: Compose Multiplatform environment is standard
 
-Host SHALL expose current progress and pending Continue/Stop state to run modal content. Composition SHALL only render and return user choice; it SHALL not own worker suspension, timeout, correlation or transport.
+Plugin UI SHALL use ordinary Compose Multiplatform APIs. Host SHALL provide LocalPluginContext, standard Lifecycle/ViewModel/SavedState owners, theme/window/locale and Compose resource access. SDK SHALL NOT define a parallel UI description language.
 
-#### Scenario: Modal closes during pending decision
+#### Scenario: Plugin uses standard state owner
 
-- **WHEN** no UI can answer
-- **THEN** Host resolves Stop and the worker control remains internal
+- **WHEN** a plugin UI obtains ViewModel or SavedState through standard Compose owners
+- **THEN** Host provides an owner scoped to that UI session
 
-### Requirement: Persistent settings are not configuration authority
+### Requirement: Fluent is recommended but optional
 
-Plugins SHALL own setting type/default/validation while Host persists it by namespace. Structured configuration remains type-owner repository data.
+Host/UI SDK SHALL support generated Fluent message accessors and own locale/bundle lookup. A plugin MAY use another i18n library and SHALL not be required to implement a GhostLock message registry.
 
-#### Scenario: Attempt preference changes
+#### Scenario: Plugin does not use Fluent
 
-- **WHEN** the user edits it
-- **THEN** state changes without a configuration revision unless the configuration type explicitly owns that field
+- **WHEN** plugin UI packages another compatible i18n implementation
+- **THEN** it can render normally in the standard plugin Compose/classloader environment
 
-### Requirement: Consumer UI contracts are removed
+### Requirement: Host templates are explicit and semantically minimal
 
-Public UI SHALL not contain ConsumerUiContext, ConsumerUiFactory, ConsumerOptionsSession, ConsumerModalContentFactory or ConsumerModalContentSession. AttackDefinition contributions replace them without a compatibility alias.
+An AttackDefinition MAY explicitly select a provided terminal/log template. Host SHALL NOT silently invent a default UI with retry or decision semantics when the plugin did not choose one.
 
-#### Scenario: Old UI plugin is admitted
+#### Scenario: Core selects terminal template
 
-- **WHEN** it declares the Consumer UI contract
-- **THEN** format-2 admission rejects it
+- **WHEN** AttackDefinition explicitly references the terminal template
+- **THEN** Host renders it without adding retry decisions

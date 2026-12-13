@@ -1,37 +1,21 @@
 ## ADDED Requirements
 
-### Requirement: Diagnose waits for the contracted Android path
+### Requirement: 零内置插件是合法产品状态
 
-Diagnose SHALL migrate only after AttackDefinition, one-Q Generated SPI, Host configuration/artifact consumers, Android stop/decision/progress mapping, worker Host-loss self-exit and applicable gates are implemented and verified. Desktop SHALL not block Android.
+Host MUST 在没有 bundled plugin 时完成启动并展示空的攻击目录；它 MUST NOT 把已删除的 diagnostic-v1 模块、seed archive、专用 loader 或 Gradle/CMake 直接装配当成 v2 兼容要求。
 
-#### Scenario: Prerequisites remain NOT_RUN
+#### Scenario: 当前构建不含内置后端
 
-- **WHEN** cutover readiness is evaluated
-- **THEN** diagnostic-v1 remains the sole production runtime
+- **WHEN** APK 中没有任何 bundled plugin archive
+- **THEN** Host 进入可用状态且 Attack 列表为空
+- **AND** Host 不尝试调用 diagnostic-v1 特殊路径
 
-### Requirement: Diagnose is an ordinary trusted plugin contribution
+### Requirement: 内置与外置使用同一路径
 
-Diagnose SHALL use the same installer, PluginSet, extensions/services, Operation, plugin-owned native, Host task and AttackRun path as external plugins. The SDK/Host SHALL provide the shared JNA classes and Android Host target's matching `jnidispatch`; Diagnose remains free to use JNA/JNI/other FFI within its trusted plugin owner. Builtin status SHALL change seed/update/removal policy only.
+未来新增的 builtin plugin MUST 先生成标准插件包，再由与外置包相同的 installer、Registry、activation、classloader 与 runtime 路径消费。
 
-#### Scenario: Diagnose loads native code
+#### Scenario: 首次安装含内置插件
 
-- **WHEN** its Operation starts
-- **THEN** Diagnose plugin code uses the shared SDK JNA identity to load its packaged binding, while Host validates/materializes packaged artifacts and does not load/bind Diagnose symbols or impose the retired v1 APK/Host JNA isolation gate
-
-### Requirement: Production cutover is atomic
-
-One cutover SHALL route App bootstrap/task/runtime and Diagnose through v2 and remove reachable v1 catalog/UI/execution authority. No compatibility shim SHALL create dual production authorities.
-
-#### Scenario: Diagnose v2 becomes selectable
-
-- **WHEN** the production build is inspected
-- **THEN** the same build has no reachable diagnostic-v1 production registration or second result authority
-
-### Requirement: Diagnose outcome is not rewritten by Host cleanup
-
-Diagnose SHALL return ordinary OperationOutcome. Host runtime close diagnostics SHALL not change a received outcome or create cleanup facts/verdicts.
-
-#### Scenario: Runtime owner close fails after result
-
-- **WHEN** Host already received the Diagnose outcome
-- **THEN** that outcome remains unchanged and the close error is logged separately
+- **WHEN** APK assets 中提供一个标准 v2 plugin package
+- **THEN** Host 通过统一 installer 安装它
+- **AND** 后续运行不区分其最初来自 APK 还是用户导入

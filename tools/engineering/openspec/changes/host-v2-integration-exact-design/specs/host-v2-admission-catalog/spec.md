@@ -1,37 +1,30 @@
 ## ADDED Requirements
 
-### Requirement: Expanded directories are installed-plugin authority
+### Requirement: 安装目录是权威，Registry 是缓存
 
-Host SHALL stage/verify and atomically install each plugin version/target directory. Inventory SHALL be rebuildable by scanning descriptors; source ZIP SHALL not be runtime authority. Installed files SHALL never be overwritten in place.
+Host MUST 将每个插件组内的每个插件版本安装到隔离目录；安装目录 MUST 是已安装事实的权威，Registry MUST 是可持久化且可重建的索引缓存。
 
-#### Scenario: Inventory index is lost
+#### Scenario: Registry 丢失
 
-- **WHEN** Host starts with intact installed directories
-- **THEN** it rebuilds inventory without source ZIP copies
+- **WHEN** Registry 缓存不存在或损坏
+- **THEN** Host 通过扫描各 plugin.conf 重建索引
+- **AND** 不要求重新导入插件包
 
-### Requirement: Per-file hashes validate integrity
+### Requirement: HOCON manifest 与按使用验证
 
-Host SHALL verify each declared `files[].sha256` during install and workspace materialization. Host SHALL NOT derive or persist aggregate semanticContentRoot or another aggregate content identity.
+Host MUST 解析每插件一份 plugin.conf；files[].usage MUST 决定文件用途。sha256 缺省或为空时 MUST 跳过摘要检查，非空时 MUST 在文件实际使用前验证。
 
-#### Scenario: One file fails verification
+#### Scenario: 开发者修改未锁定文件
 
-- **WHEN** its sha256 differs
-- **THEN** admission/materialization fails without constructing an aggregate identity
+- **WHEN** files 条目的 sha256 为空且开发者修改已安装文件
+- **THEN** Host 仍可加载该文件
 
-### Requirement: PluginSet is fixed on startup or reload
+### Requirement: 多版本与调用域绑定
 
-Host SHALL combine inventory, selected plugin versions, disabled ids, compatibility and module fragments into one fixed PluginSet. Changes SHALL not hot-mutate it; active owners SHALL retain the installed directories they use.
+Host MUST 允许同一 pluginId 多版本并存，并分开保存 global enabled 与 isolation-domain enabled。每个 caller/domain/Operation contract MUST 绑定一个实现；SINGLE EP MUST 绑定一个 contribution，MULTIPLE EP MUST 保留有效列表。
 
-#### Scenario: Plugin is disabled while UI is open
+#### Scenario: 两个 Extractor 版本同时安装
 
-- **WHEN** disabled state changes
-- **THEN** the current set remains unchanged and the next reload observes it
-
-### Requirement: Safe mode starts minimal Host
-
-Host SHALL open plugin management without external/failed plugin code and allow disabling offending ids for the next PluginSet.
-
-#### Scenario: Safe mode disables one plugin
-
-- **WHEN** the user selects it
-- **THEN** Host persists disabled state and applies it to a later set
+- **WHEN** 两个版本都全局启用但一个 domain 只把 v2 Operation 绑定给 43499 caller
+- **THEN** 43499 typed proxy 调用 v2
+- **AND** 其他 domain 可以绑定 v1

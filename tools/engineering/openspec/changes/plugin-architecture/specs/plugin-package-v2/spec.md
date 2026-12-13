@@ -1,96 +1,60 @@
 ## ADDED Requirements
 
-### Requirement: Format 2 models Plugin and complete module fragments
+### Requirement: A distribution group contains independent plugin directories
 
-Format 2 SHALL declare plugin id/version/target/API plus main and content module fragments. Each fragment SHALL own dependencies, code roots, extensions/services/state, native/resources/i18n and per-file integrity entries. REQUIRED closure SHALL resolve completely; OPTIONAL failure SHALL skip the whole fragment.
+A `.glplugin.zip` SHALL contain one or more independent plugin directories, each with its own authoritative `plugin.conf`, payload and install identity. The group is a distribution/selection boundary, not a shared manifest or runtime authority. Users MAY select any subset of its plugins for installation. Plugins may be updated or installed side by side independently.
 
-#### Scenario: Optional integration dependency is absent
+#### Scenario: Partial group install
 
-- **WHEN** an optional Provider integration cannot resolve its dependency
-- **THEN** its declarations are entirely absent while the required plugin remains available
+- **WHEN** a user selects one plugin from a multi-plugin group
+- **THEN** the installer installs that plugin directory and its declared required dependencies only
+- **AND** it does not require copying sibling plugin source or unrelated payload
 
-### Requirement: Code-bearing artifacts are target-thin
+### Requirement: Manifest files are the payload authority
 
-Code/native plugins SHALL publish compatible Android ABI or later Desktop OS/architecture variants. Universal data-only plugins MAY omit target code. Source files remain in plugin projects; DEX/JAR/SO/KO/ZIP are build outputs.
+Each plugin's `files[]` SHALL be the only authority for files in its package. Each entry SHALL identify a path, a standard or plugin-specific usage and whether it names a file or directory; SHA-256 is optional and an absent or empty value means no per-file hash check. Directory naming conventions MAY guide package tooling but SHALL NOT override manifest references. Unknown usages SHALL be retained and made available to the declaring plugin rather than rejected by Host.
 
-#### Scenario: Gradle packages a target from provider outputs
+#### Scenario: Plugin uses a custom payload directory
 
-- **WHEN** the package Gradle plugin consumes Kotlin/JAR, merged KSP, CMake/NDK, resource/data, and prebuilt provider outputs
-- **THEN** it stages inputs for that target, derives the final runtime manifest and `files[]` SHA values, and emits a target-specific `.glplugin.zip`; `.so` files are build outputs and no prepared-directory bypass exists for prebuilt/data-only packages
+- **WHEN** a file is moved outside a suggested folder and the manifest reference is updated
+- **THEN** the loader resolves it by that manifest reference and usage
 
-### Requirement: Source authoring manifest owns semantic fields
+### Requirement: Standard usages drive generic loading
 
-Source authoring manifest SHALL own plugin id/version/hostApi, module id/loading/dependencies and author semantic declarations. It SHALL NOT declare native logicalName or target build facts.
+The Host SHALL apply the standard usage mappings defined by the SDK manifest specification. Target conditions apply to each referenced entry; they do not authorize deleting other ABI payloads during installation. Host SHALL retain all packaged ABI files.
 
-#### Scenario: Source manifest duplicates build fields
+#### Scenario: Multi-ABI plugin is installed
 
-- **WHEN** source manifest declares native logicalName or target build facts
-- **THEN** packaging fails instead of choosing one value or silently merging them
+- **WHEN** a package contains libraries for multiple architectures
+- **THEN** installation retains every declared architecture
+- **AND** loading uses entries matching the active target
+- **AND** standard usages are `code` (JAR/DEX/multidex roots), `contract` (generated contracts), `module-registration` (generated registration), `native-search` (owning plugin search directory), `resource` (typed packaged resource), `i18n` (localization), and `data` (plugin-readable packaged data)
 
-### Requirement: Build producers own generated and target facts
+### Requirement: Build outputs are described by the manifest
 
-Gradle target variant SHALL own requested platform/architecture/minPlatform; artifact binding SHALL own module, role/provider and native logicalName; KSP SHALL own generated Operation descriptors/adapters/registration. Target staging SHALL derive physical code/native/resource paths, observed target and ELF facts, files[] and SHA. Canonical runtime schema only validates the derived manifest. Conflicts fail.
+The Gradle package producer SHALL combine plugin project outputs and declared artifact inputs into a `.glplugin.zip`. JAR, DEX and multidex roots MAY be referenced. AAR inputs are expanded at build time. Mixed Kotlin/Java/C/C++ project outputs, including generated native libraries outside source directories, SHALL be represented as ordinary manifest file entries with standard usage and target conditions. Maven dependencies are not implicitly flattened into a fat JAR.
 
-#### Scenario: Build inputs conflict
+#### Scenario: AAR or native build output is packaged
 
-- **WHEN** Gradle, KSP or target output facts conflict for one manifest field
-- **THEN** final manifest derivation fails without silently preferring or merging values
+- **WHEN** Gradle expands an AAR or builds a native output for a target
+- **THEN** the resulting code/resource/native paths appear in that plugin's files list
+- **AND** manifest file references, not assumed directories, determine their role
 
-### Requirement: Target package task graph owns all producers
+### Requirement: Dependencies are coordinates resolved by Host bindings
 
-Each target package task SHALL use Gradle Provider/task dependencies on Kotlin/JAR, selected production KSP, CMake/NDK, resource/data and prebuilt provider outputs. A clean-tree request for the target outgoing artifact SHALL run its producers without manual preparation. Target staging, temporary final manifest, and outgoing artifact SHALL be isolated from every other target.
+Manifest plugin dependencies SHALL identify the complete `(groupId, pluginId)` coordinate. The manifest SHALL NOT encode complex version ranges or use plugin `versionCode` as contract compatibility. Host selects a concrete installation/version for each caller and isolation domain through its binding table; operation/extension compatibility comes from generated contract shape.
 
-#### Scenario: Same source produces multiple targets
+#### Scenario: Two versions are installed
 
-- **WHEN** a plugin is packaged for more than one target
-- **THEN** each target is built in separate staging and receives its own derived final manifest and `.glplugin.zip`
+- **WHEN** a caller has multiple installed dependency versions available
+- **THEN** Host uses the caller/domain binding selected during activation
+- **AND** runtime dispatch does not select based on package load order
 
-### Requirement: Package publication is atomic and failure-isolated
+### Requirement: Install directories are authoritative and registry is a cache
 
-The package task SHALL derive manifest, hashes and ZIP only from current outputs for its target. It SHALL create ZIP at an unconsumable temporary path and atomically publish the final artifact only after producer, merge, ELF, schema, hash and ZIP checks pass. `glPluginElements` and target variants SHALL declare `builtBy(packageTask)`; a failed dependency SHALL prevent downstream consumption of stale archive or old staging, and SHALL leave no partial final artifact.
+Expanded `group/plugin/version` installation directories SHALL be the installed plugin authority. A persistent Host Registry MAY cache parsed metadata and SHALL be reconstructible from installed `plugin.conf` files. Built-in APK packages and external imports SHALL use the same installer and runtime path after discovery.
 
-#### Scenario: Package producer fails after a previous successful build
+#### Scenario: Registry metadata is absent
 
-- **WHEN** the Kotlin, selected production KSP, CMake/NDK, resource/data or prebuilt producer fails on a rebuild
-- **THEN** package consumers do not run or receive the previous archive, and no partially built output is published at the final path
-
-### Requirement: Package verification exercises clean and failure paths
-
-The build fixture contract SHALL cover clean mixed Kotlin+KSP+CMake packaging, isolated dual-target outputs, prebuilt-only and data-only inputs without `packageDirectory`, successful package followed by a failed producer with no stale archive consumption, and unpacked final manifest/bytes/hashes/ELF checks.
-
-#### Scenario: Clean mixed-language package is built
-
-- **WHEN** the target artifact is requested from a clean fixture
-- **THEN** Kotlin/JAR, selected production KSP, CMake/NDK and resource/data producers run and the unpacked archive matches the final manifest, file bytes, hashes and ELF facts
-
-#### Scenario: Android arm64 installs a plugin
-
-- **WHEN** multiple target artifacts exist
-- **THEN** PluginManager installs only the compatible artifact
-
-### Requirement: Per-file hashes are integrity, not identity
-
-Host SHALL validate each declared `files[].sha256` for installation and workspace materialization. Format 2 SHALL NOT contain aggregate `semanticContentRoot` or propagate any aggregate content-derived identity into Plugin identity, selection, ordering, retention, RPC or run contracts.
-
-#### Scenario: One installed file changes
-
-- **WHEN** its bytes no longer match the declared sha256
-- **THEN** integrity validation fails; Host does not compute or compare a replacement aggregate identity
-
-### Requirement: Builtin and external plugins share PluginManager
-
-Builtin seed and externally installed packages SHALL use the same descriptor, dependency, extension, service, state and classloading path. Differences SHALL be limited to seed/default enabled/removable/update-source policy.
-
-#### Scenario: External plugin installs successfully
-
-- **WHEN** path, file hash, descriptor, API, target and dependency checks pass
-- **THEN** it becomes eligible for the next fixed PluginSet without execution grants
-
-### Requirement: Old business points are rejected
-
-Format 2 SHALL reject old Backend/Preparation/Extractor/Custom business beans and `ghostlock.consumer`. AttackDefinition, Source, Repository and Operation SHALL be ordinary contributions under their replacement points.
-
-#### Scenario: Package declares ghostlock.consumer
-
-- **WHEN** admission validates the manifest
-- **THEN** the package is rejected rather than loading a dual business API
+- **WHEN** Host rebuilds its Registry cache from the installation root
+- **THEN** it obtains plugin identity, version and declared file references from each installed plugin's own manifest

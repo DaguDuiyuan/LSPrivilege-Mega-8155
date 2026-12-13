@@ -13,12 +13,18 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.testing.Test
+import org.gradle.process.ExecOperations
+import javax.inject.Inject
+import org.gradle.api.tasks.bundling.Jar
 
 plugins {
     id("com.android.application")
@@ -39,7 +45,60 @@ abstract class UnitTestXmlRuns : org.gradle.api.services.BuildService<org.gradle
     val reported = ConcurrentHashMap<String, File>()
 }
 
+abstract class BuildHostFixtureAndroidAsset @Inject constructor(
+    private val execOperations: ExecOperations,
+) : org.gradle.api.DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE)
+    abstract val fixtureClasspath: ConfigurableFileCollection
+    @get:org.gradle.api.tasks.InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val fixtureJar: RegularFileProperty
+    @get:org.gradle.api.tasks.InputFile @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val builderScript: RegularFileProperty
+    @get:org.gradle.api.tasks.InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val d8Jar: RegularFileProperty
+    @get:org.gradle.api.tasks.InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val javaExecutable: RegularFileProperty
+    @get:Input abstract val hostPlatform: org.gradle.api.provider.Property<String>
+    @get:org.gradle.api.tasks.InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val dexdumpExecutable: RegularFileProperty
+    @get:OutputDirectory abstract val workDirectory: DirectoryProperty
+    @get:OutputDirectory abstract val assetsDirectory: DirectoryProperty
 
+    @TaskAction
+    fun build() {
+        val fixture = fixtureJar.get().asFile
+        val arguments = mutableListOf(
+            "python3", builderScript.get().asFile.absolutePath,
+            "--d8-java", javaExecutable.get().asFile.absolutePath,
+            "--d8-jar", d8Jar.get().asFile.absolutePath,
+            "--dexdump", dexdumpExecutable.get().asFile.absolutePath,
+            "--platform", hostPlatform.get(),
+            "--fixture", fixture.absolutePath,
+            "--output", workDirectory.file("fixture-dex.jar").get().asFile.absolutePath,
+            "--assets", assetsDirectory.get().asFile.absolutePath,
+        )
+        fixtureClasspath.files.filter { it.canonicalFile != fixture.canonicalFile }
+            .sortedBy(File::getAbsolutePath)
+            .forEach { arguments += listOf("--classpath", it.absolutePath) }
+        execOperations.exec { commandLine(arguments) }.assertNormalExitValue()
+    }
+}
+
+
+abstract class HostFixtureGeneratedMetadataArguments : CommandLineArgumentProvider {
+    @get:org.gradle.api.tasks.InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manifest: RegularFileProperty
+    @get:org.gradle.api.tasks.InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val physical: RegularFileProperty
+    @get:org.gradle.api.tasks.InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val inspection: RegularFileProperty
+
+    override fun asArguments(): Iterable<String> = listOf(
+        "-Dghostlock.fixture.manifest=${manifest.get().asFile.absolutePath}",
+        "-Dghostlock.fixture.physical=${physical.get().asFile.absolutePath}",
+        "-Dghostlock.fixture.inspection=${inspection.get().asFile.absolutePath}",
+    )
+}
 
 val unitTestXmlRuns = gradle.sharedServices.registerIfAbsent("unitTestXmlRuns", UnitTestXmlRuns::class) {}
 
@@ -87,6 +146,117 @@ val gitVersionCode = runCatching {
     1
 }
 
+val hostFixtureRuntimeClasspath = configurations.create("hostFixtureRuntimeClasspath") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+dependencies.add(hostFixtureRuntimeClasspath.name, project(":tools:tests:host-fixture"))
+evaluationDependsOn(":tools:tests:host-fixture")
+val hostFixtureJarTask = project(":tools:tests:host-fixture").tasks.named<Jar>("jar")
+val hostFixtureAndroidRoot = layout.buildDirectory.dir("generated/hostFixtureAndroid")
+val generateHostFixtureAndroidAsset = tasks.register<BuildHostFixtureAndroidAsset>("generateHostFixtureAndroidAsset") {
+    group = "build"
+    description = "D8 the host fixture only and generate androidTest physical-carrier assets."
+    val buildToolsVersion = providers.provider { android.buildToolsVersion }
+    val buildTools = androidComponents.sdkComponents.sdkDirectory.zip(buildToolsVersion) { sdk, revision ->
+        sdk.dir("build-tools/$revision")
+    }
+    val isWindows = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)
+    val executableSuffix = if (isWindows) ".exe" else ""
+    val javaExecutableName = if (isWindows) "java.exe" else "java"
+    fixtureJar.set(hostFixtureJarTask.flatMap { it.archiveFile })
+    fixtureClasspath.from(hostFixtureRuntimeClasspath)
+    builderScript.set(rootProject.layout.projectDirectory.file("tools/tests/build_host_fixture_android_asset.py"))
+    d8Jar.set(buildTools.map { it.file("lib/d8.jar") })
+    javaExecutable.set(layout.file(providers.provider {
+        File(System.getProperty("java.home"), "bin/$javaExecutableName")
+    }))
+    hostPlatform.set(if (isWindows) "windows" else if (System.getProperty("os.name").contains("Mac", ignoreCase = true)) "macos" else "linux")
+    dexdumpExecutable.set(buildTools.map { it.file("dexdump$executableSuffix") })
+    workDirectory.set(hostFixtureAndroidRoot.map { it.dir("work") })
+    assetsDirectory.set(hostFixtureAndroidRoot.map { it.dir("assets") })
+}
+
+val hostFixtureGeneratedMetadataArguments = objects.newInstance<HostFixtureGeneratedMetadataArguments>().apply {
+    manifest.set(hostFixtureAndroidRoot.map { it.file("assets/host-fixture-v2/manifest.json") })
+    physical.set(hostFixtureAndroidRoot.map { it.file("assets/host-fixture-v2/physical.json") })
+    inspection.set(hostFixtureAndroidRoot.map { it.file("assets/host-fixture-v2/inspection.json") })
+}
+tasks.withType<Test>().configureEach {
+    if (name.matches(Regex("test[A-Z].*UnitTest"))) {
+        dependsOn(generateHostFixtureAndroidAsset)
+        jvmArgumentProviders.add(hostFixtureGeneratedMetadataArguments)
+    }
+}
+
+tasks.register("verifyHostFixtureAndroidAsset") {
+    group = "verification"
+    description = "Verify the fixture-only dex jar and generated physical carrier assets."
+    dependsOn(generateHostFixtureAndroidAsset)
+    val root = hostFixtureAndroidRoot
+    inputs.dir(root)
+    doLast {
+        val directory = root.get().asFile
+        val codeRoot = directory.resolve("work/fixture-dex.jar")
+        ZipFile(codeRoot).use { archive ->
+            check(archive.entries().asSequence().map { it.name }.toSet() == setOf(
+                "classes.dex",
+                "META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json",
+                "META-INF/ghostlock/operation-descriptors/dev.ghostlock.hostfixture_main_attack.json",
+            )) { "fixture code root contains unexpected files" }
+        }
+        val assets = directory.resolve("assets/host-fixture-v2")
+        check(assets.resolve("fixture-dex.jar").readBytes().contentEquals(codeRoot.readBytes()))
+        listOf("manifest.json", "profile.json", "physical.json", "inspection.json")
+            .forEach { check(assets.resolve(it).isFile) { "missing generated host fixture asset $it" } }
+        val sha256 = { bytes: ByteArray ->
+            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        }
+        val manifestBytes = assets.resolve("manifest.json").readBytes()
+        val codeDigest = sha256(codeRoot.readBytes())
+        val manifestDigest = sha256(manifestBytes)
+        val manifest = JsonSlurper().parse(assets.resolve("manifest.json")) as Map<*, *>
+        val main = manifest["main"] as Map<*, *>
+        check(main["codeRoots"] == listOf("fixture-dex.jar")) { "whole APK/test jar must not be used as code root" }
+        check((main["i18n"] as List<*>).isEmpty()) { "fixture package must not require i18n" }
+        val manifestFile = (manifest["files"] as List<*>).single() as Map<*, *>
+        check(manifestFile["sha256"] == codeDigest)
+        val physical = JsonSlurper().parse(assets.resolve("physical.json")) as Map<*, *>
+        check(physical["locale"] == "en-CA")
+        val modules = physical["modules"] as List<*>
+        check(modules.single() == mapOf("pluginId" to "dev.ghostlock.hostfixture", "moduleId" to "main"))
+        val files = physical["files"] as List<*>
+        check(files.size == 2)
+        val manifestInput = files.map { it as Map<*, *> }.single { it["role"] == "MANIFEST" }
+        val codeInput = files.map { it as Map<*, *> }.single { it["role"] == "CODE" }
+        check(manifestInput["relativePath"] == "manifest.json")
+        check(manifestInput["sha256"] == manifestDigest)
+        check((manifestInput["size"] as Number).toLong() == manifestBytes.size.toLong())
+        check(manifestInput["id"] == "dev.ghostlock.hostfixture:1:manifest.json")
+        check(codeInput["relativePath"] == "fixture-dex.jar")
+        check(codeInput["sha256"] == codeDigest)
+        check((codeInput["size"] as Number).toLong() == codeRoot.length())
+        check(codeInput["id"] == "dev.ghostlock.hostfixture:1:fixture-dex.jar")
+        val configuration = (physical["configurations"] as List<*>).single() as Map<*, *>
+        check(configuration["fileId"] == "configuration:0")
+        check(configuration["payloadDigest"] == sha256(assets.resolve("profile.json").readBytes()))
+        check((physical["artifacts"] as List<*>).isEmpty())
+        val inspection = JsonSlurper().parse(assets.resolve("inspection.json")) as Map<*, *>
+        check(inspection["codeSha256"] == codeDigest)
+        check(inspection["manifestSha256"] == manifestDigest)
+        check(inspection["operationResource"] == "META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json")
+        check(inspection["operationDescriptorResource"] == "META-INF/ghostlock/operation-descriptors/dev.ghostlock.hostfixture_main_attack.json")
+        check(inspection["classes"] is List<*>)
+        val classes = inspection["classes"] as List<*>
+        check(classes.isNotEmpty() && classes.all {
+            (it as String).startsWith("Ldev/ghostlock/hostfixture/") ||
+                it == "Lcom/android/tools/r8/annotations/LambdaMethod;"
+        }) { "fixture dex inspection contains non-fixture dependency classes" }
+        check(assets.listFiles().orEmpty().map { it.name }.toSet() == setOf(
+            "fixture-dex.jar", "manifest.json", "profile.json", "physical.json", "inspection.json",
+        )) { "generated androidTest asset set differs from the fixture contract" }
+    }
+}
 
 val buildInfoSrc = layout.buildDirectory.dir("generated/source/buildInfo")
 
@@ -247,6 +417,12 @@ androidComponents {
         it.packaging.resources.excludes
             .add("**")
     }
+    onVariants { variant ->
+        variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(
+            generateHostFixtureAndroidAsset,
+            BuildHostFixtureAndroidAsset::assetsDirectory,
+        )
+    }
 }
 
 listOf("Debug", "Release").forEach { variant ->
@@ -325,6 +501,19 @@ kotlin {
             "androidx.compose.material3.ExperimentalMaterial3Api",
             "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
         )
+    }
+}
+
+// The app's instrumentation test exercises the real composite call while keeping its bridge
+// out of shared Android production sources. Grant this test compilation friend access only to
+// shared's Android main output so it can reach the internal execution entry and wire DTOs.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
+    if (name == "compileDebugAndroidTestKotlin") {
+        val sharedAndroidCompileJar = project(":shared").tasks.named("bundleAndroidMainClassesToCompileJar")
+        dependsOn(sharedAndroidCompileJar)
+        compilerOptions.freeCompilerArgs.add(sharedAndroidCompileJar.map { task ->
+            "-Xfriend-paths=${task.outputs.files.singleFile.absolutePath}"
+        })
     }
 }
 

@@ -699,6 +699,16 @@ H6_LOGGING_RPC_ADD_TARGETS = {
     "app/src/test/kotlin/com/ghostlock/app/data/runhost/client/RunHostLoggingProjectionTest.kt",
     "app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/AndroidKrpcTransportTest.kt",
 }
+
+H6_EXECUTION_TEST_SUPPORT_ADD_TARGETS = {
+    "app/src/debug/kotlin/com/ghostlock/app/data/runhost/FixtureAcquisitionOwner.kt",
+    "app/src/debug/kotlin/com/ghostlock/app/data/runhost/FixtureHostAcquisitionOrchestrator.kt",
+    "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostTestSupport.kt",
+    "app/src/test/kotlin/com/ghostlock/app/data/runhost/HostFixtureSemanticRootTest.kt",
+    "app/src/testDebug/kotlin/com/ghostlock/app/data/runhost/FixtureHostAcquisitionOrchestratorTest.kt",
+    "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/CompositeExecutionInstrumentationTest.kt",
+}
+
 H6_LOGGING_RPC_MODIFY_TARGETS = {
     "app/src/main/aidl/com/ghostlock/app/run/IRunHost.aidl",
     "app/src/main/aidl/com/ghostlock/app/run/IRunHostCallback.aidl",
@@ -1634,6 +1644,8 @@ def architecture_logical_path(path: Path, repo: Path) -> str:
         ("androidApp/src/main/res/", "app/src/main/res/"),
         ("shared/src/androidMain/kotlin/", "app/src/main/kotlin/"),
         ("androidApp/src/main/kotlin/", "app/src/main/kotlin/"),
+        ("androidApp/src/debug/kotlin/", "app/src/debug/kotlin/"),
+        ("androidApp/src/testDebug/kotlin/", "app/src/testDebug/kotlin/"),
         ("shared/src/androidHostTest/kotlin/", "app/src/test/kotlin/"),
         ("androidApp/src/test/", "app/src/test/"),
         ("shared/src/androidDeviceTest/kotlin/", "app/src/androidTest/kotlin/"),
@@ -1648,6 +1660,8 @@ def android_source_path(repo: Path, logical_path: str) -> Path:
     """Resolve one stable Android ledger path to its current physical owner."""
     for logical_root, physical_roots in (
         ("app/src/main/kotlin/", ("shared/src/androidMain/kotlin", "androidApp/src/main/kotlin")),
+        ("app/src/debug/kotlin/", ("androidApp/src/debug/kotlin",)),
+        ("app/src/testDebug/kotlin/", ("androidApp/src/testDebug/kotlin",)),
         ("app/src/main/res/", ("shared/src/androidMain/res", "androidApp/src/main/res")),
         ("app/src/main/aidl/", ("androidApp/src/main/aidl",)),
     ):
@@ -2521,6 +2535,7 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             | BXP3_B1_MODIFY_TARGETS
             | H6_LOGGING_ADD_TARGETS
             | H6_LOGGING_RPC_ADD_TARGETS
+            | H6_EXECUTION_TEST_SUPPORT_ADD_TARGETS
             | H6_LOGGING_RPC_MODIFY_TARGETS
         )
         if rel.startswith("app/") and android_source_path(repo, rel).is_file()
@@ -2602,6 +2617,10 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             action = "modify-in-place"
             batch = H6_LOGGING_RPC_BATCH
             evidence = "approved-kotlinx-rpc-logging-boundary"
+        elif rel in H6_EXECUTION_TEST_SUPPORT_ADD_TARGETS:
+            action = "added-approved"
+            batch = "P-BACKEND-X-002/H6/3B-3"
+            evidence = "host-fixture-test-support-only"
         elif rel in H6_LOGGING_RPC_ADD_TARGETS:
             action = "added-approved"
             batch = H6_LOGGING_RPC_BATCH

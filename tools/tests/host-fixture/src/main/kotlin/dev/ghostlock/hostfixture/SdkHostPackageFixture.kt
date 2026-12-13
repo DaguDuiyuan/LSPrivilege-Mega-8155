@@ -40,13 +40,7 @@ import com.ghostlock.plugin.api.v2.ExternalEffectState
 import com.ghostlock.plugin.api.v2.PluginContext
 import com.ghostlock.plugin.api.v2.RequestSlot
 import com.ghostlock.plugin.api.v2.RunDocument
-import com.ghostlock.plugin.api.v2.RunSessionStopHandler
-import com.ghostlock.plugin.api.v2.SourceContext
-import com.ghostlock.plugin.api.v2.SourceOpenInput
-import com.ghostlock.plugin.api.v2.SourceResult
-import com.ghostlock.plugin.api.v2.TargetFingerprint
-import com.ghostlock.plugin.api.v2.ConsumerInputAssembler
-import com.ghostlock.plugin.api.v2.ConsumerOptions
+import com.ghostlock.plugin.api.v2.*
 import com.ghostlock.plugin.ui.v2.ConsumerOptionsSession
 import com.ghostlock.plugin.ui.v2.ConsumerUiContext
 import com.ghostlock.plugin.ui.v2.ConsumerUiFactory
@@ -87,22 +81,29 @@ class HostFixtureRunService(private val plugin: PluginContext) :
     private var stopGate: CountDownLatch? = null
     @Volatile
     private var stopFailure = false
+    @Volatile
+    private var activeRunId = "unknown"
 
     override suspend fun run(request: HostFixtureRequest): OperationOutcome<String> {
         val profile = requireNotNull(request.document) { "run request was not hydrated" }
-        if (profile.value in setOf("cooperative-stop", "gated-stop-handler", "stop-handler-failure")) {
+        val mode = profile.value.substringBefore(':')
+        activeRunId = profile.value.substringAfter(':', "unknown")
+        if (mode in setOf("cooperative-stop", "gated-stop-handler", "stop-handler-failure")) {
             val gate = CountDownLatch(1)
             stopGate = gate
-            stopFailure = profile.value == "stop-handler-failure"
-            logger.info("FIXTURE_RUN_WAITING ${profile.value}")
+            stopFailure = mode == "stop-handler-failure"
+            logger.info("FIXTURE_RUN_WAITING $mode")
+            androidMarker("FIXTURE_RUN_WAITING", activeRunId)
             gate.await()
         }
-        logger.info("FIXTURE_RUN ${profile.value}")
-        return Completed("ran:${profile.value}", ExternalEffectState.NONE)
+        logger.info("FIXTURE_RUN $mode")
+        return Completed("ran:$mode", ExternalEffectState.NONE)
     }
 
     override fun requestStop() {
         logger.info("FIXTURE_STOP_REQUESTED")
+        logger.info("STOP_HANDLER_ENTERED $activeRunId")
+        androidMarker("STOP_HANDLER_ENTERED", activeRunId)
         (System.getProperties()[STOP_HANDLER_ENTERED_PROPERTY] as? CountDownLatch)?.countDown()
         (System.getProperties()[STOP_HANDLER_RELEASE_PROPERTY] as? CountDownLatch)?.await()
         stopGate?.countDown()
@@ -111,11 +112,24 @@ class HostFixtureRunService(private val plugin: PluginContext) :
 
     override fun close() {
         logger.info("FIXTURE_RUN_CLOSED closed")
+        androidMarker("RUN_SERVICE_CLOSED", activeRunId)
     }
 
     private companion object {
         const val STOP_HANDLER_ENTERED_PROPERTY = "ghostlock.host.fixture.stop.entered"
         const val STOP_HANDLER_RELEASE_PROPERTY = "ghostlock.host.fixture.stop.release"
+    }
+}
+
+private fun androidMarker(name: String, runId: String) {
+    try {
+        val process = Class.forName("android.os.Process")
+        val pid = process.getMethod("myPid").invoke(null) as Int
+        Class.forName("android.util.Log").getMethod(
+            "i", String::class.java, String::class.java,
+        ).invoke(null, "GhostLockHostFixture", "$name runId=$runId pid=$pid")
+    } catch (_: ClassNotFoundException) {
+        // Host fixture remains usable by JVM-only package/runtime tests.
     }
 }
 
@@ -219,7 +233,7 @@ private class HostFixtureRepository(
         return try {
             stage.sink.write(bytes, 0, bytes.size)
             when (val committed = stage.commit(
-                com.ghostlock.plugin.api.v2.ConfigurationPublication(
+                ConfigurationPublication(
                     previous = null,
                     displayName = request.displayName,
                     target = request.target,
@@ -296,7 +310,7 @@ private class HostFixtureRepository(
     override fun decode(snapshot: FrozenConfigurationSnapshot): HostFixtureProfile =
         Json.decodeFromString(snapshot.bytes.decodeToString())
 
-    override fun encode(document: HostFixtureProfile, sink: com.ghostlock.plugin.api.v2.ConfigurationBytesSink): ConfigurationEncodingResult {
+    override fun encode(document: HostFixtureProfile, sink: ConfigurationBytesSink): ConfigurationEncodingResult {
         val bytes = Json.encodeToString(document).encodeToByteArray()
         sink.write(bytes, 0, bytes.size)
         return ConfigurationEncodingResult.Encoded

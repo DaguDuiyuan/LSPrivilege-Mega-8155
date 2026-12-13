@@ -6,7 +6,7 @@ import com.ghostlock.plugin.host.v2.rpc.RunHostCommand
 import com.ghostlock.plugin.host.v2.rpc.WorkerEvent
 import kotlinx.coroutines.flow.Flow
 
-/** App-process facade that keeps kotlinx-rpc implementation types inside the shared Host module. */
+/** App-process Host facade; execution DTOs remain outside the plugin SDK and its ABI. */
 class AndroidRunHostLoggingClient(
     private val transport: AndroidKrpcTransport,
 ) : AutoCloseable {
@@ -15,6 +15,7 @@ class AndroidRunHostLoggingClient(
     fun connect(identity: RunLoggingIdentity, hostReplies: Flow<BarrierResult>): Flow<WorkerLogItem> =
         client.logging.connect(identity, hostReplies)
 
+    /** Opens the one Host-owned execution call over the same composite transport as logging. */
     internal fun execute(request: RunExecuteRequest, commands: Flow<RunHostCommand>): Flow<WorkerEvent> =
         client.execution.execute(request, commands)
 

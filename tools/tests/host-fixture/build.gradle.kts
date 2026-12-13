@@ -25,4 +25,5 @@ dependencies {
 ksp {
     arg("ghostlock.pluginId", "dev.ghostlock.hostfixture")
     arg("ghostlock.moduleId", "main")
+    arg("ghostlock.operationModuleByService", "dev.ghostlock.hostfixture.HostFixtureOperations=main")
 }

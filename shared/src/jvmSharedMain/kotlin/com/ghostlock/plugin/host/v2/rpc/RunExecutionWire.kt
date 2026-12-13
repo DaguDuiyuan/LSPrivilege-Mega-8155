@@ -12,6 +12,7 @@ import com.ghostlock.plugin.api.v2.OperationValue
 import com.ghostlock.plugin.host.v2.PluginRunTerminal
 import kotlinx.serialization.Serializable
 
+/** Host-only Android/JVM execution transport DTOs; these are not part of the plugin SDK or ABI. */
 @Serializable
 internal data class RunExecuteRequest(
     val runId: String,

@@ -9,12 +9,12 @@ import com.ghostlock.logging.runtime.Log4jRuntime
 import com.ghostlock.plugin.api.v2.ArtifactWriter
 import com.ghostlock.plugin.api.v2.ExecutionDomain
 import com.ghostlock.plugin.api.v2.ExternalEffectState
-import com.ghostlock.plugin.api.v2.OperationFact
 import com.ghostlock.plugin.api.v2.OperationId
-import com.ghostlock.plugin.api.v2.OperationInvocationId
 import com.ghostlock.plugin.api.v2.OperationOutcome
 import com.ghostlock.plugin.api.v2.OperationRef
 import com.ghostlock.plugin.api.v2.OperationSurfaceId
+import com.ghostlock.plugin.api.v2.OperationFact
+import com.ghostlock.plugin.api.v2.OperationInvocationId
 import com.ghostlock.plugin.api.v2.OperationTerminal
 import com.ghostlock.plugin.api.v2.OperationValue
 import com.ghostlock.plugin.api.v2.PluginMessages
@@ -737,6 +737,7 @@ class RunExecutionRpcTest {
         } else ""
         val operationFragment = resourceText("META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json")
             .trim()
+            .replaceFirst("{\"moduleId\":\"main\",", "{")
         val manifest = """
             {"format":{"major":2,"minor":0},"plugin":{"id":"dev.ghostlock.hostfixture","versionCode":1,"versionName":"Host fixture"},
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},

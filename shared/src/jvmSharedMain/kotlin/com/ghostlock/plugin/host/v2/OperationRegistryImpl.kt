@@ -13,8 +13,8 @@ import com.ghostlock.plugin.api.v2.OperationRef
 import com.ghostlock.plugin.api.v2.OperationRegistry
 import com.ghostlock.plugin.api.v2.OperationSurfaceDescriptor
 import com.ghostlock.plugin.api.v2.OperationType
-import com.ghostlock.plugin.api.v2.OperationValue
 import com.ghostlock.plugin.api.v2.OperationTerminal
+import com.ghostlock.plugin.api.v2.OperationValue
 import com.ghostlock.plugin.api.v2.ServiceKey
 import java.lang.reflect.InvocationTargetException
 import java.util.Collections

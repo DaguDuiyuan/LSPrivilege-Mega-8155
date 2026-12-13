@@ -80,7 +80,7 @@ flowchart TB
   HOSTV2 --> RUNCOORD
   UIAPIV2 -. "Consumer session + selected slot refs" .-> RUNCOORD
 
-  subgraph H6ANDROID3A["H6 Android 3A/3B-2 source slice；production business caller尚未执行Operation"]
+  subgraph H6ANDROID3A["H6 Android 3A/3B-3 source slice；production business caller尚未执行Operation"]
     EXECPARCEL["IRunHost.prepareExecution\nrun identity + physical descriptor + keyed PFDs"]
     EXECPREP["AppUid one-shot prepared owner\nlock registers attempt/publishes owner; physical I/O stays outside"]
     EXECQUIESCE["worker-owned async quiescence\nwaits for attempt + Binder borrow + active/closing owner"]
@@ -88,6 +88,10 @@ flowchart TB
     EXECTOMB["physical close tombstone\nPREPARING close preserves identity until clean quiescence"]
     PFDOWNER["Binder endpoint owns duplicated PFDs\nsession synchronously borrows; endpoint finally closes"]
     ANDCOMPOSITE["one Android kRPC connector\nlogging + stable execution endpoint"]
+    ANDTEST["CompositeExecutionInstrumentationTest\n3 source cases; Q only on execute; runtime NOT_RUN"]
+    TESTBRIDGE["RunHostTestSupport\nAndroid app instrumentation-test source only"]
+    DEATHGATE["nonce-scoped external AVD gate\nstage → kill test PID → stop/close + old PID absent → fresh normal"]
+    FIXTUREDEX["host-fixture AndroidTest asset\nfixture-only D8 code root + operation resources"]
     LATEBIND["prepared workspace ↔ endpoint late-bind\nexact identity reserved through opening, prepare, bind and cleanup\nclaim under monitor; construct outside; publish once\nconstructor failure after stop settles exact physical owner"]
     RUNTIMEFAIL["sealed runtime cleanup FAILED/UNKNOWN fact\nno domain cleanup retry; worker cutoff continues\nproduct/successor projection NOT_RUN"]
     EXECPARCEL --> PFDOWNER --> EXECPREP --> RUNMAT
@@ -97,6 +101,10 @@ flowchart TB
     EXECPREP --> EXECTOMB : close during PREPARING
     EXECPREP --> LATEBIND --> ANDCOMPOSITE
     ANDCOMPOSITE --> RUNRPC : same connector; caller cutover NOT_RUN
+    FIXTUREDEX --> ANDTEST : generated androidTest asset; not main APK
+    ANDTEST --> EXECPARCEL : real bind + PFD physical prepare; no Q
+    ANDTEST --> TESTBRIDGE --> ANDCOMPOSITE : domain OperationRef + Q, one execute call
+    ANDTEST -. stage-only .-> DEATHGATE : dedicated args; suite default skips
     RUNTERM --> RUNTIMEFAIL --> ANDCOMPOSITE : terminal sealed before worker close
   end
 
@@ -299,6 +307,8 @@ classDiagram
   RunHostKrpcClient --> RunExecutionRpc
   RunHostKrpcServer --> RunHostLoggingRpc
   RunHostKrpcServer --> RunExecutionRpc
+  CompositeExecutionInstrumentationTest --> IRunHost : non-exported App UID bind; source-only
+  CompositeExecutionInstrumentationTest --> AndroidRunHostLoggingClient : one composite client; Q only via execute
   IRunHost --> PhysicalRunDescriptor : prepareExecution; no Q
   IRunHost --> OwnedExecutionInputs : keyed read-only regular PFDs
   AndroidRunHostSession *-- MaterializedRunWorkspace : prepared owner before execute

@@ -316,7 +316,9 @@ class PluginRunSessionStopTest {
             assertFalse(jar.entries().asSequence().any { it.name.startsWith("org/apache/logging/log4j/") })
         }
         val codeBytes = Files.readAllBytes(codeRoot)
-        val operationFragment = resourceText("META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json").trim()
+        val operationFragment = resourceText("META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json")
+            .trim()
+            .replaceFirst("{\"moduleId\":\"main\",", "{")
         val manifest = """
             {"format":{"major":2,"minor":0},"plugin":{"id":"dev.ghostlock.hostfixture","versionCode":1,"versionName":"Host fixture"},
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},

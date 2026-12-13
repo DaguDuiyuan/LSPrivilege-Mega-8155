@@ -24,6 +24,7 @@ import com.ghostlock.plugin.core.v2.ModuleModel
 import com.ghostlock.plugin.core.v2.OperationRefModel
 import com.ghostlock.plugin.api.v2.RequestSlotId
 import com.ghostlock.plugin.api.v2.SelectedSourceInput
+import com.ghostlock.plugin.api.v2.ReadablePayload
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
@@ -680,6 +681,6 @@ private class BorrowedArtifactSnapshot(
     override val mediaType: String get() = delegate.mediaType
     override val size: Long get() = delegate.size
     override val digest: String get() = delegate.digest
-    override val source: com.ghostlock.plugin.api.v2.ReadablePayload get() = delegate.source
+    override val source: ReadablePayload get() = delegate.source
     override fun close() = Unit
 }

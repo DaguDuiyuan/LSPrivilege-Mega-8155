@@ -7,15 +7,19 @@ data class BuiltinPluginIndex(
     val schemaMajor: Int,
     val schemaMinor: Int,
     val records: List<BuiltinPluginIndexRecord>,
-    val defaultBackendKey: String,
+    val defaultBackendKey: String?,
 ) {
     fun normalized(): BuiltinPluginIndex {
         require(schemaMajor == 1) { "unsupported builtin index schemaMajor=$schemaMajor" }
         require(schemaMinor == 0) { "unsupported builtin index schemaMinor=$schemaMinor" }
-        requireBackendKey(defaultBackendKey)
         val normalizedRecords = records.map(BuiltinPluginIndexRecord::normalized)
             .sortedWith(compareBy({ it.publisherId }, { it.packageId }, { it.variant }))
-        require(normalizedRecords.size == 1) { "builtin index 1.0 requires exactly one record" }
+        if (normalizedRecords.isEmpty()) {
+            require(defaultBackendKey == null) { "an empty builtin index cannot select a default backend" }
+        } else {
+            require(normalizedRecords.size == 1) { "builtin index 1.0 requires exactly one record" }
+            requireBackendKey(requireNotNull(defaultBackendKey))
+        }
         require(
             normalizedRecords.map { Triple(it.publisherId, it.packageId, it.variant) }.toSet().size ==
                 normalizedRecords.size,

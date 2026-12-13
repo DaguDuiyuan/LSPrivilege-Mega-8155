@@ -34,17 +34,13 @@ def requirements(root=ROOT, profile="full"):
     if profile == "planning":
         return {}
     app = (root / 'androidApp/build.gradle.kts').read_text()
-    plugin = (root / 'bundled-plugins/diagnose/build.gradle.kts').read_text()
     api = match(r'version\s*=\s*release\((\d+)\)', app)
     minor = match(r'minorApiLevel\s*=\s*(\d+)', app)
-    ndk = match(r'ndkVersion\s*=\s*"([^"]+)"', plugin)
-    if ndk != match(r'ndkVersion\s*=\s*"([^"]+)"', app):
-        raise ValueError('App/plugin NDK declarations disagree')
+    ndk = match(r'ndkVersion\s*=\s*"([^"]+)"', app)
     return {
         'daemon': match(r'toolchainVersion=(\d+)', (root / 'gradle/gradle-daemon-jvm.properties').read_text()),
         'jdk': match(r'jvmToolchain\((\d+)\)', app),
         'sdk': [f'platforms;android-{api}.{minor}',
-                'build-tools;' + match(r'val androidBuildToolsVersion\s*=\s*"([^"]+)"', plugin),
                 'ndk;' + ndk, 'cmake;3.22.1', 'platform-tools'],
     }
 

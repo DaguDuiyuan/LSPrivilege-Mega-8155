@@ -8,6 +8,7 @@ import com.ghostlock.plugin.core.PluginCatalogRecord
 import com.ghostlock.plugin.core.PluginCatalogSnapshot
 import com.ghostlock.plugin.core.PluginMetadataCodec
 import java.io.InputStream
+import java.io.FileNotFoundException
 import java.security.MessageDigest
 
 /** Asset access seam; APK assets and tests both enter the same verifier/store path. */
@@ -24,7 +25,7 @@ internal class AndroidBuiltinPluginAssets(
 /** Result retained only for bootstrap composition; the catalog snapshot remains membership authority. */
 internal data class BuiltinPluginSeedResult(
     val snapshot: PluginCatalogSnapshot,
-    val defaultBackendKey: String,
+    val defaultBackendKey: String?,
     val indexSha256: String,
 )
 
@@ -39,7 +40,30 @@ internal class BuiltinPluginSeeder(
     }
 
     fun reconcile(): BuiltinPluginSeedResult = store.transaction {
-        val rawIndex = assets.open(BUILTIN_INDEX_PATH).use(InputStream::readBytes)
+        val rawIndex = try {
+            assets.open(BUILTIN_INDEX_PATH).use(InputStream::readBytes)
+        } catch (_: FileNotFoundException) {
+            val current = store.readVerifiedSnapshot()
+            val remainingRecords = current.activeRecords.filter {
+                it.provenance.kind != PluginCatalogProvenanceKind.BUILTIN_SEED
+            }
+            val next = if (remainingRecords.size == current.activeRecords.size) {
+                current
+            } else {
+                current.copy(
+                    revision = current.revision + 1,
+                    activeRecords = remainingRecords,
+                )
+            }
+            if (next != current) store.commit(next)
+            val published = store.readVerifiedSnapshot()
+            store.deleteUnreferencedObjects(published)
+            return@transaction BuiltinPluginSeedResult(
+                snapshot = published,
+                defaultBackendKey = null,
+                indexSha256 = sha256(ByteArray(0)),
+            )
+        }
         val indexSha256 = sha256(rawIndex)
         val index = PluginMetadataCodec.decodeBuiltinIndex(rawIndex.decodeToString())
         val current = store.readVerifiedSnapshot()
@@ -61,10 +85,12 @@ internal class BuiltinPluginSeeder(
             )
             next = next.activate(candidate)
         }
-        require(
-            next.activeRecords.flatMap { it.manifest.components }
-                .count { it.backendKey == index.defaultBackendKey } == 1,
-        ) { "builtin defaultBackendKey does not identify exactly one active component" }
+        index.defaultBackendKey?.let { defaultBackendKey ->
+            require(
+                next.activeRecords.flatMap { it.manifest.components }
+                    .count { it.backendKey == defaultBackendKey } == 1,
+            ) { "builtin defaultBackendKey does not identify exactly one active component" }
+        }
 
         if (next != current) store.commit(next)
         val published = store.readVerifiedSnapshot()

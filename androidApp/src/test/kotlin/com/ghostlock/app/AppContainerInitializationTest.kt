@@ -24,6 +24,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.KSerializer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -92,12 +93,8 @@ class AppContainerInitializationTest {
         assertEquals(ui.pageScale, settings.uiState.value.pageScale)
         assertEquals(TerminalLogLevel.entries.indexOf(operational.logLevel), settings.uiState.value.selectedLogLevelIndex)
         assertTrue(settings.uiState.value.showLogTimestamp)
-        assertEquals(
-            "failure=${container.backendUiCatalog.failureReason()} " +
-                "entries=${container.backendUiCatalog.entriesSnapshot.map { it.descriptor.key }}",
-            "DIAGNOSE",
-            container.backendUiCatalog.selectedEntry()?.descriptor?.key,
-        )
+        assertTrue(container.backendUiCatalog.entriesSnapshot.isEmpty())
+        assertNull(container.backendUiCatalog.selectedEntry())
     }
 
     /** A non-corruption storage failure terminates every waiter with the same lazy failure state. */

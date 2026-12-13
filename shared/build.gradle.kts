@@ -160,11 +160,6 @@ tasks.named<Test>("jvmTest") {
 
 tasks.withType<Test>().configureEach {
     if (name == "testAndroidHostTest") {
-        val builtinPluginAssets = project(":androidApp").layout.buildDirectory
-            .dir("generated/builtinPlugins/assets")
-        dependsOn(":androidApp:generateBuiltinPluginAssets")
-        inputs.dir(builtinPluginAssets)
-        systemProperty("ghostlock.builtinPluginAssets", builtinPluginAssets.get().asFile.absolutePath)
         jvmArgs(
             "--add-opens=java.base/java.lang=ALL-UNNAMED",
             "--add-opens=java.base/java.util=ALL-UNNAMED",

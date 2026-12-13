@@ -449,7 +449,7 @@ val verifyNativeTestInventory = tasks.register<VerifyNativeTestInventoryTask>("v
     )
     expectedHostCounts.set(
         mapOf(
-            "host-ctest:native-contracts" to 4,
+            "host-ctest:native-contracts" to 3,
             "existing-host-ctest:avbcheck" to 1,
         ),
     )
@@ -477,7 +477,7 @@ val avbcheck = tasks.register<NativeHostCmakeTestTask>("avbcheck") {
 
 val nativeTestContractsHost = tasks.register<NativeHostCmakeTestTask>("nativeTestContractsHost") {
     group = "verification"
-    description = "Builds and executes the repository-wide native logging, handoff, and Diagnose ABI CTests."
+    description = "Builds and executes the repository-wide native logging and handoff CTests."
     sourceDir.set(layout.projectDirectory.dir("tools/tests"))
     sourceInputs.from(
         fileTree("tools/tests") {
@@ -485,9 +485,6 @@ val nativeTestContractsHost = tasks.register<NativeHostCmakeTestTask>("nativeTes
         },
         fileTree("plugin-devel/native-source/common/common") {
             include("gl_log.c", "gl_log.h", "gl_log_sink.c", "gl_log_sink.h", "run_handoff.c", "run_handoff.h")
-        },
-        fileTree("bundled-plugins/diagnose/src/main/cpp") {
-            include("diagnose.cpp", "api/diagnose_api.h", "CMakeLists.txt")
         },
     )
     cmakeExecutable.set(glCmake)
@@ -508,12 +505,6 @@ tasks.register<NativeTestHostSummaryTask>("nativeTestHost") {
     reportDirectory.set(layout.buildDirectory.dir("reports/allure/host-native"))
     dependsOn(verifyNativeTestInventory, nativeTestContractsHost, avbcheck)
     expectedModules.set(listOf(nativeTestContractsHost.name, avbcheck.name))
-}
-
-tasks.register("nativeBuildAndroid") {
-    group = "verification"
-    description = "Verifies the Diagnose plugin package."
-    dependsOn(":bundled-plugins:diagnose:verifyGlPluginZip")
 }
 
 /**

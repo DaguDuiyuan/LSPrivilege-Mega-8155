@@ -4,6 +4,7 @@ import com.ghostlock.plugin.core.BuiltinPluginIndex
 import com.ghostlock.plugin.core.BuiltinPluginIndexRecord
 import com.ghostlock.plugin.core.PluginMetadataCodec
 import com.ghostlock.app.composition.backend.PluginObjectRef
+import java.io.FileNotFoundException
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -42,6 +43,39 @@ class BuiltinPluginSeederTest {
         assertEquals(fixture.manifest, first.snapshot.activeRecords.single().manifest)
         assertEquals(first.snapshot, second.snapshot)
         assertEquals(1L, second.snapshot.revision)
+    }
+
+    @Test
+    fun missingIndexRemovesPreviouslySeededBuiltinAndCollectsItsObject() {
+        val root = temporaryFolder.newFolder("removed-builtin")
+        val fixture = TestPluginArchiveFactory.create(temporaryFolder, "removed-builtin.glplugin.zip")
+        val store = AndroidPluginCatalogStore(root)
+        BuiltinPluginSeeder(assetsFor(fixture), store, apkVersionCode = 100).reconcile()
+
+        val result = BuiltinPluginSeeder(missingIndexAssets(), store, apkVersionCode = 101).reconcile()
+
+        assertTrue(result.snapshot.activeRecords.isEmpty())
+        assertEquals(2L, result.snapshot.revision)
+        assertEquals(null, result.defaultBackendKey)
+        assertTrue(File(root, "objects").walkTopDown().none { it.isFile })
+        assertTrue(store.readVerifiedSnapshot().activeRecords.isEmpty())
+    }
+
+    @Test
+    fun missingIndexOnFreshInstallAndRepeatedReconcileRemainEmptyAndIdempotent() {
+        val root = temporaryFolder.newFolder("empty-without-index")
+        val store = AndroidPluginCatalogStore(root)
+        val seeder = BuiltinPluginSeeder(missingIndexAssets(), store, apkVersionCode = 100)
+
+        val first = seeder.reconcile()
+        val second = seeder.reconcile()
+
+        assertTrue(first.snapshot.activeRecords.isEmpty())
+        assertEquals(0L, first.snapshot.revision)
+        assertEquals(first.snapshot, second.snapshot)
+        assertEquals(0L, second.snapshot.revision)
+        assertEquals(null, first.defaultBackendKey)
+        assertEquals(null, second.defaultBackendKey)
     }
 
     @Test
@@ -235,6 +269,10 @@ class BuiltinPluginSeederTest {
                 record.assetPath to fixture.archive.readBytes(),
             ),
         )
+    }
+
+    private fun missingIndexAssets(): BuiltinPluginAssets = BuiltinPluginAssets { path ->
+        throw FileNotFoundException(path)
     }
 
     private fun indexRecord(fixture: TestPluginArchive): BuiltinPluginIndexRecord =

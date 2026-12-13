@@ -38,8 +38,10 @@ internal class PluginCatalogCoordinator(
                 processIs64Bit = processIs64Bit,
                 machine = machine,
             )
-            require(view.resolve(seed.defaultBackendKey) != null) {
-                "builtin default backend is absent from the READY catalog projection"
+            seed.defaultBackendKey?.let { defaultBackendKey ->
+                require(view.resolve(defaultBackendKey) != null) {
+                    "builtin default backend is absent from the READY catalog projection"
+                }
             }
             publishedView = view
             publishedDefaultBackendKey = seed.defaultBackendKey

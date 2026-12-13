@@ -1,9 +1,7 @@
 @file:Suppress("UnstableApiUsage")
 
 import com.android.build.api.variant.HostTestBuilder
-import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -13,9 +11,6 @@ import java.util.Locale
 import java.util.Properties
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
-import org.gradle.api.attributes.Category
-import org.gradle.api.attributes.LibraryElements
-import org.gradle.api.attributes.Usage
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter
@@ -44,202 +39,6 @@ abstract class UnitTestXmlRuns : org.gradle.api.services.BuildService<org.gradle
     val reported = ConcurrentHashMap<String, File>()
 }
 
-/** Turns the package producer's non-classpath artifact into APK seed assets. */
-abstract class GenerateBuiltinPluginAssets : org.gradle.api.DefaultTask() {
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val pluginArchives: ConfigurableFileCollection
-
-    @get:OutputDirectory
-    abstract val outputDirectory: DirectoryProperty
-
-    @TaskAction
-    fun generate() {
-        val archive = pluginArchives.files.singleOrNull()
-            ?: error("exactly one builtin .glplugin.zip artifact is required")
-        require(archive.isFile && archive.name.endsWith(".glplugin.zip")) {
-            "builtin plugin artifact must be a regular .glplugin.zip file"
-        }
-
-        val rawManifest = ZipFile(archive).use { zip ->
-            val manifests = zip.entries().asSequence().filter { it.name == MANIFEST_PATH }.toList()
-            require(manifests.size == 1 && !manifests.single().isDirectory) {
-                "builtin plugin artifact must contain exactly one regular $MANIFEST_PATH"
-            }
-            ByteArrayOutputStream().also { output ->
-                zip.getInputStream(manifests.single()).use { input -> input.copyTo(output, STREAM_BUFFER_BYTES) }
-            }.toByteArray()
-        }
-        val manifestText = rawManifest.toString(Charsets.UTF_8)
-        val parsed = JsonSlurper().parseText(manifestText) as? Map<*, *>
-            ?: error("builtin plugin manifest must be a JSON object")
-        val canonical = canonicalManifest(parsed)
-        require(rawManifest.contentEquals(canonical)) {
-            "package producer emitted a non-canonical builtin manifest"
-        }
-        val contentRoot = semanticContentRoot(canonical)
-
-        val publisherId = parsed.requiredString("publisherId")
-        val packageId = parsed.requiredString("packageId")
-        val versionCode = parsed.requiredWholeNumber("versionCode")
-        val variant = parsed.requiredString("variant")
-        require(publisherId == "com.ghostlock.firstparty") {
-            "builtin publisher differs from the first-party build policy"
-        }
-        require(packageId == "com.ghostlock.diagnose") {
-            "unexpected builtin packageId=$packageId"
-        }
-        require(versionCode > 0L && variant == "android-arm64-v8a") {
-            "builtin version or variant is invalid"
-        }
-        val components = parsed.requiredObjectList("components")
-        require(components.size == 1 && components.single().requiredString("backendKey") == "DIAGNOSE") {
-            "builtin package must expose exactly the DIAGNOSE backend"
-        }
-
-        val root = outputDirectory.get().asFile
-        root.deleteRecursively()
-        val pluginRoot = File(root, "ghostlock-plugins")
-        val objectDirectory = File(pluginRoot, "objects").also(File::mkdirs)
-        val assetPath = "ghostlock-plugins/objects/$contentRoot.glplugin.zip"
-        archive.inputStream().use { input ->
-            File(objectDirectory, "$contentRoot.glplugin.zip").outputStream().use { output ->
-                input.copyTo(output, STREAM_BUFFER_BYTES)
-            }
-        }
-        val index = linkedMapOf<String, Any?>(
-            "schemaMajor" to 1,
-            "schemaMinor" to 0,
-            "records" to listOf(
-                linkedMapOf<String, Any?>(
-                    "publisherId" to publisherId,
-                    "packageId" to packageId,
-                    "versionCode" to versionCode,
-                    "variant" to variant,
-                    "assetPath" to assetPath,
-                    "pluginContentSha256" to contentRoot,
-                ),
-            ),
-            "defaultBackendKey" to "DIAGNOSE",
-        )
-        File(pluginRoot, "builtin-index.json").writeText(
-            JsonOutput.toJson(index) + "\n",
-            Charsets.UTF_8,
-        )
-    }
-
-    private fun canonicalManifest(source: Map<*, *>): ByteArray {
-        val expectedKeys = setOf(
-            "formatMajor", "formatMinor", "publisherId", "packageId", "versionCode",
-            "versionName", "variant", "minAndroidSdk", "hostApiMajor", "minHostApiMinor",
-            "files", "nativeLibraries", "components",
-        )
-        require(source.keys == expectedKeys) { "builtin manifest fields differ from format 1.0" }
-        val files = source.requiredObjectList("files").map { entry ->
-            require(entry.keys == setOf("path", "sha256")) { "invalid builtin files[] entry" }
-            linkedMapOf<String, Any?>(
-                "path" to entry.requiredString("path"),
-                "sha256" to entry.requiredString("sha256"),
-            )
-        }.sortedBy { it.getValue("path") as String }
-        val nativeLibraries = source.requiredObjectList("nativeLibraries").map { entry ->
-            require(
-                entry.keys == setOf(
-                    "path", "abi", "elfClass", "elfMachine", "soname", "logicalLoadName",
-                    "neededLibraries",
-                ),
-            ) { "invalid builtin nativeLibraries[] entry" }
-            linkedMapOf<String, Any?>(
-                "path" to entry.requiredString("path"),
-                "abi" to entry.requiredString("abi"),
-                "elfClass" to entry.requiredWholeNumber("elfClass"),
-                "elfMachine" to entry.requiredWholeNumber("elfMachine"),
-                "soname" to entry.requiredNullableString("soname"),
-                "logicalLoadName" to entry.requiredString("logicalLoadName"),
-                "neededLibraries" to entry.requiredStringList("neededLibraries").sorted(),
-            )
-        }.sortedBy { it.getValue("path") as String }
-        val components = source.requiredObjectList("components").map { entry ->
-            require(
-                entry.keys == setOf(
-                    "kind", "id", "backendKey", "entryContract", "entryClass",
-                    "selectionPolicy", "abortPolicy", "executionDomains", "runCapability",
-                ),
-            ) { "invalid builtin components[] entry" }
-            linkedMapOf<String, Any?>(
-                "kind" to entry.requiredString("kind"),
-                "id" to entry.requiredString("id"),
-                "backendKey" to entry.requiredString("backendKey"),
-                "entryContract" to entry.requiredString("entryContract"),
-                "entryClass" to entry.requiredString("entryClass"),
-                "selectionPolicy" to entry.requiredString("selectionPolicy"),
-                "abortPolicy" to entry.requiredString("abortPolicy"),
-                "executionDomains" to entry.requiredStringList("executionDomains").sorted(),
-                "runCapability" to entry.requiredString("runCapability"),
-            )
-        }.sortedBy { it.getValue("id") as String }
-        return JsonOutput.toJson(
-            linkedMapOf<String, Any?>(
-                "formatMajor" to source.requiredWholeNumber("formatMajor"),
-                "formatMinor" to source.requiredWholeNumber("formatMinor"),
-                "publisherId" to source.requiredString("publisherId"),
-                "packageId" to source.requiredString("packageId"),
-                "versionCode" to source.requiredWholeNumber("versionCode"),
-                "versionName" to source.requiredString("versionName"),
-                "variant" to source.requiredString("variant"),
-                "minAndroidSdk" to source.requiredWholeNumber("minAndroidSdk"),
-                "hostApiMajor" to source.requiredWholeNumber("hostApiMajor"),
-                "minHostApiMinor" to source.requiredWholeNumber("minHostApiMinor"),
-                "files" to files,
-                "nativeLibraries" to nativeLibraries,
-                "components" to components,
-            ),
-        ).toByteArray(Charsets.UTF_8)
-    }
-
-    private fun semanticContentRoot(canonicalManifest: ByteArray): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        digest.update(CONTENT_DOMAIN.toByteArray(Charsets.UTF_8))
-        digest.update(0)
-        digest.update(canonicalManifest)
-        return digest.digest().joinToString(separator = "") { byte ->
-            "%02x".format(byte.toInt() and 0xff)
-        }
-    }
-
-    private fun Map<*, *>.requiredString(key: String): String =
-        requireNotNull(this[key] as? String) { "$key must be a string" }
-
-    private fun Map<*, *>.requiredNullableString(key: String): String? {
-        require(containsKey(key)) { "$key is missing" }
-        val value = this[key]
-        require(value == null || value is String) { "$key must be a string or null" }
-        return value as String?
-    }
-
-    private fun Map<*, *>.requiredWholeNumber(key: String): Long {
-        val value = requireNotNull(this[key] as? Number) { "$key must be a number" }
-        val encoded = value.toString()
-        require(encoded.matches(Regex("-?(?:0|[1-9][0-9]*)"))) { "$key must be an integer" }
-        return encoded.toLong()
-    }
-
-    private fun Map<*, *>.requiredObjectList(key: String): List<Map<*, *>> =
-        requireNotNull(this[key] as? List<*>) { "$key must be an array" }.map { value ->
-            requireNotNull(value as? Map<*, *>) { "$key entries must be objects" }
-        }
-
-    private fun Map<*, *>.requiredStringList(key: String): List<String> =
-        requireNotNull(this[key] as? List<*>) { "$key must be an array" }.map { value ->
-            requireNotNull(value as? String) { "$key entries must be strings" }
-        }
-
-    private companion object {
-        const val MANIFEST_PATH = "manifest.json"
-        const val CONTENT_DOMAIN = "GhostLockPluginContent/1"
-        const val STREAM_BUFFER_BYTES = 16 * 1024
-    }
-}
 
 
 val unitTestXmlRuns = gradle.sharedServices.registerIfAbsent("unitTestXmlRuns", UnitTestXmlRuns::class) {}
@@ -288,25 +87,6 @@ val gitVersionCode = runCatching {
     1
 }
 
-val builtinGlPlugin = configurations.create("builtinGlPlugin") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named("ghostlock-glplugin"))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.DOCUMENTATION))
-        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named("glplugin-zip"))
-    }
-}
-dependencies.add(builtinGlPlugin.name, project(":bundled-plugins:diagnose"))
-
-val builtinPluginAssetsDirectory = layout.buildDirectory.dir("generated/builtinPlugins/assets")
-val generateBuiltinPluginAssets = tasks.register<GenerateBuiltinPluginAssets>(
-    "generateBuiltinPluginAssets",
-) {
-    description = "Generate the APK builtin plugin index and semantic-root object asset."
-    pluginArchives.from(builtinGlPlugin)
-    outputDirectory.set(builtinPluginAssetsDirectory)
-}
 
 val buildInfoSrc = layout.buildDirectory.dir("generated/source/buildInfo")
 
@@ -467,14 +247,6 @@ androidComponents {
         it.packaging.resources.excludes
             .add("**")
     }
-    onVariants { variant ->
-        requireNotNull(variant.sources.assets) {
-            "Android variant ${variant.name} does not expose an assets source container"
-        }.addGeneratedSourceDirectory(
-            generateBuiltinPluginAssets,
-            GenerateBuiltinPluginAssets::outputDirectory,
-        )
-    }
 }
 
 listOf("Debug", "Release").forEach { variant ->
@@ -558,10 +330,6 @@ kotlin {
 
 // The exporter-agreement test compares against the freshly exported .bin set.
 tasks.withType<Test>().configureEach {
-    dependsOn(generateBuiltinPluginAssets)
-    inputs.dir(builtinPluginAssetsDirectory)
-    systemProperty("ghostlock.builtinPluginAssets", builtinPluginAssetsDirectory.get().asFile.absolutePath)
-
     /* Forward the M3 one-off write-back switch to the forked test JVM. */
     providers.systemProperty("glk.m3.writeback").orNull?.let { systemProperty("glk.m3.writeback", it) }
 }

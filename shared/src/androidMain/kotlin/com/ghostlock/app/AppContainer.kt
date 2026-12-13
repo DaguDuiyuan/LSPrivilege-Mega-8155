@@ -222,7 +222,7 @@ class AppContainer(
                 val view = requireNotNull(pluginCatalogCoordinator.readyBackendView())
                 backendSessionStore.restore(
                     specs = view.descriptors,
-                    defaultBackendKey = requireNotNull(pluginCatalogCoordinator.readyDefaultBackendKey()),
+                    defaultBackendKey = pluginCatalogCoordinator.readyDefaultBackendKey().orEmpty(),
                     compatibleBackendKeys = view.projections
                         .filter { it.availability.isReady }
                         .mapTo(mutableSetOf()) { it.descriptor.key },

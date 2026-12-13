@@ -6,9 +6,9 @@
 >
 > **导航**：开发环境、Beads / OpenSpec 日常用法与工程工具职责见[开发环境与规划工具](development-environment.md#planning-tools)和[规划工具职责分工](documentation-standards.md#planning-tool-authority)。历史旧图只在[归档快照](../archive/20261203-1934-old-full-process-uml.md)保留。
 >
-> **当前截面（2026-12-05）**：Host H1–H5 runtime、Log4j runtime 与 Android Host 产品链均位于 `:shared` 对应 source sets。`:plugin-devel:api` 提供 Operation request slot、generated binder、Consumer/source、configuration repository/storage attribution、Artifact ingest 与 run contracts；`:shared` commonMain 保留 manifest/catalog model，jvmSharedMain 承载静态 admission、Host、Compose UI API 消费及 Log4j runtime，Android/JVM loader 分别在 androidMain/jvmMain。H5 本地 `PluginRunSession` 的 stop 已改为非阻塞、幂等的协作终结：先停止新 Operation admission，向既有 `RUN_SESSION` handler 至多投递一次 stop，不取消正在执行的 Operation；等待其原始 outcome、stop delivery 和全部 runtime owner cleanup 收束后才发布唯一 terminal。冻结结果现在一次性拆成 physical-only preparation 与 `OperationRef + Q` invocation；`LocalRunMaterializer` 和 materialized workspace 不持有 Q authority。Host internal execution kRPC 已有最小 JVM 垂直切片：一 prepared workspace 只接受一次 `execute(request, hostCommands)`，真实 generated dispatcher/H5 session 发出 `Started` 与唯一 `Terminal`，`Cancel` 映射到 cooperative stop，caller/command collector 异常只请求 worker-local stop。该切片尚未接入 Android/AIDL/App/Shizuku/Desktop production caller。SDK-v2 replacement 尚未接入 Android App production；当前唯一 production backend package 仍是 APK builtin、ARM64、单 component 的 `DIAGNOSE`。本批在现有 Android RunHost lifecycle 外新增 Host internal per-run `RunHostLoggingRpc`，由 App/Shizuku client 在 prepare 前 bootstrap 对称 one-way AIDL `KrpcTransport` endpoint；worker Log4j appender将 `LogRecord` 与有序 `BarrierRequest` 放在同一 Flow，App reader以原生 Log4j重投并将 barrier投入所有产品 sink，run-private sink完成 flush+fsync后回传 `BarrierResult`。worker 在 requestClose 时等待该 barrier，再关闭 logging session；日志失败不改变 typed run result。worker/App 对记录截断、队列投递失败或 sink barrier 失败保留 incomplete 结果；source category 随每条 record 明确传递并用于 UI projection。旧 AIDL 日志 callback、sequence/cursor 和 shared 自研 RunHostLogTransport 已删除；Android production终端仍由现有 snapshot callback/polling合同承载。`kotlinx-rpc` 只在 shared Host 实现依赖，不进入 plugin SDK/ABI；future UI↔worker SDK能力仍未实现。既有日志验证包含 KRPC定点测试、`:shared:jvmTest` 与 `:androidApp:testDebugUnitTest`、shared Android 与 androidApp debug/androidTest编译、D0 inventory/architecture 与其 Python单测；API 35 `emulator-5554` 的 App UID worker→App sink/barrier、service-death→incomplete、quarantine exact method均通过；final-barrier修复后重建 APK并重跑 normal App UID logging/barrier exact method也通过。此前整类报告为9 tests/0 failed/0 ignored，但其中两个真实 Shizuku运行方法因`AssumptionViolatedException: Shizuku shell domain is not ready`未执行，两个external kill gate也因缺少shell参数被assumption跳过；不能把类级报告计作Shizuku或external-gate证据。Shizuku实际运行、Desktop Ktor child carrier及具名真机保持`NOT_RUN`。
+> **当前截面（2026-12-13）**：Host H1–H5、Log4j2 runtime、Android App/Shizuku RunHost physical carrier与部分kRPC日志/执行fixture仍在 `:shared`；这些fixture尚未形成SDK v2 production调用链。`:bundled-plugins:diagnose`、builtin archive/index producer及直接Gradle/CMake装配已经删除，因此当前没有production backend。旧Consumer/source/repository、scoped services、BackendCatalogProjection、RunHostPluginLoader与Diagnose专用引用若仍在源码中，只是待迁移残留，不是当前目标合同。SDK v2、真实43499/Extractor纵向切片、Shizuku实际攻击与具名真机证据均为 `NOT_RUN`；已有日志/AVD局部证据不外推为这些结果。
 >
-> **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-03 当前截面。
+> **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-13 当前修正。
 
 <a id="run-current-views"></a>
 
@@ -38,12 +38,8 @@ flowchart TB
     UIAPIV2[":plugin-devel:ui-api jvmSharedMain\nAndroid + Desktop Compose ABI\nConsumer options/modal + interactive source factory/session\nsource Content + Host-triggered produce"]
     TESTKIT[":tools:tests:testkit jvmSharedMain\nmetadata/archive / lifecycle / fake RUN_SESSION / classloader / Compose fixtures\nSDK contract tests only; no production Host"]
     HOSTV2[":shared jvmSharedMain + Android/JVM loaders\nH1 install / scan / selection / dependency PluginSet\nH2 ExtensionArea / scoped services / persistent state\nH3 Consumer/source Compose sessions + direct input/fork paths\nH4 type-owner repositories / staged storage / catalog / ArtifactManager\nH5 Consumer Q freeze / exact closure / RunSession + decoder + registry\nshared Host JNA runtime identity"]
-    DIAG[":bundled-plugins:diagnose\nKotlin + JNA + private native source"]
     LOGRT[":shared jvmSharedMain\nLog4jRuntime · App product LoggerContext\nnative Logger · product appenders · finite drain/stop"]
     LOGADAPTER[":shared jvmSharedMain\nHostContextualLogger + isolated LoggerContext\nRunHost transport appender/sender + App redelivery seam"]
-    ZIP["verified builtin\n.glplugin.zip\nARM64 / one BACKEND component"]
-    DIAG --> ZIP
-    API -. compileOnly ABI .-> DIAG
     API --- APIV2
     APIV2 --> LOGADAPTER
     HOSTV2 --> LOGADAPTER
@@ -106,12 +102,12 @@ flowchart TB
 
   subgraph MAIN[Android main process]
     direction LR
-    ASSET["APK generated asset\nbuiltin index + archive"]
-    SEED["BuiltinPluginSeeder"]
+    ASSET["no builtin plugin archive/index\ncurrent empty state"]
+    SEED["legacy BuiltinPluginSeeder\nunreachable without assets"]
     STORE["AndroidPluginCatalogStore\nimmutable objects + catalog"]
     COORD["PluginCatalogCoordinator\nINITIALIZING / READY / FAILED"]
     PROJ["BackendCatalogProjection\nBackendDescriptor + PluginObjectRef"]
-    UI["BackendPresentationRegistry\nDiagnose Host UI adapter"]
+    UI["BackendPresentationRegistry\nno active Attack contribution"]
     SELECT["AppSelection / BackendSessionStore"]
     SESSION["RunSessionCoordinator\nadmission + cutoff"]
     FREEZE["AndroidRunInputFreezer\narchive PFD + root inputs"]
@@ -130,12 +126,8 @@ flowchart TB
     WIRE["RunHostRequestWireCodec\nPFD basics + validated duplicates"]
     PREP["AndroidRunHostPreparationAdapter\none-shot descriptor transfer"]
     STAGE["RootArtifactStagingAdapter\nconsume + close ordinary PFDs"]
-    LOADER["legacy RunHostPluginLoader\nconsume + close archive PFD\ncopy / verify / extract / DelegateLast DCL"]
+    LOADER["legacy RunHostPluginLoader\nno production package reaches it"]
     ADAPTER["PluginBackendFlow\nplugin result → Host facts"]
-    ENTRY["DiagnoseEntryPoint"]
-    RUN["DiagnoseRun\nplugin-owned Kotlin orchestration"]
-    BINDING["DiagnoseNativeBinding\nplugin-owned JNA load/call/close"]
-    DSO["legacy plugin package\nlibghostlock_diagnose.so + private libjnidispatch.so"]
     LOG["KotlinLogConnector / LogHub wire"]
     REPORT["typed RunReport / terminal snapshot"]
 
@@ -143,16 +135,13 @@ flowchart TB
     ENDPOINT --> WIRE --> PREP
     PREP --> STAGE
     PREP --> LOADER
-    LOADER --> ENTRY --> RUN
     LOADER --> ADAPTER
     CONTROLLER --> ADAPTER
-    ADAPTER --> RUN --> BINDING --> DSO
     ADAPTER --> REPORT
     CONTROLLER --> LOG
     CONTROLLER --> REPORT
   end
 
-  ZIP --> ASSET
   CORE -. typed metadata and catalog model .-> SEED
   CORE -. typed manifest verification model .-> LOADER
   API -. parent-classloader runtime ABI .-> LOADER
@@ -210,7 +199,9 @@ stateDiagram-v2
   }
 ```
 
-### 0.3 一次 Diagnose 运行 Sequence
+### 0.3 已删除 Diagnose 路径的历史 Sequence（当前不可运行）
+
+> 本图只保留删除前的调用关系，帮助迁移旧源码；当前没有 builtin archive、Diagnose entry/native binding 或可从 UI 到达的 production backend，不属于当前可执行行为。
 
 ```mermaid
 sequenceDiagram
@@ -1388,7 +1379,9 @@ Shizuku 路由被选定后，prepare/start/连接失败不会启动第二个 App
 43284Glued 的 `exp.c`/`elf_parser.c` 通过共享 `gl_common` 输出：ProcessBuilder 合并 stdout/stderr，由 launcher collector 写入本次 `run.log`，并同步输出 logcat。DFRoot `bootstrap.c` 是 system-root 独立进程，logger 只写 logcat；它的 stdout 不属于 App/Shizuku `run.log`。既有 `/dev/dfm*` markers 仍是控制信号，日志不替代 marker 状态。
 Shizuku `remove=true` 后，客户端等待 binder-disconnected 回调及其所在主线程队列轮次退出，再允许同 tag 的下一次 bind；该等待只串行化 UserService 销毁，不改变 launcher 选择规则。
 
-### 11.8 Diagnose plugin package build and legacy attack disconnection
+### 11.8 历史：Diagnose plugin package build and legacy attack disconnection
+
+> 本节是 2026-12-02 删除 v1 Diagnose 之前的历史记录，不属于 §0 当前工作树图或可执行行为。v1 Diagnose module、包产物和入口已删除；以下描述不得用于推断当前源码或 SDK v2 目标。
 
 当前 Android native owner 是 `:bundled-plugins:diagnose`，不是 androidApp。该 module 的 package-owned CMake 从 `plugin-devel/native-source/common` 编译私有 Diagnose DSO；release AAR、release runtime closure 与 JNA AAR 由唯一 `packageGlPlugin` producer 组合为 ARM64 `.glplugin.zip`，androidApp 只通过 generated-assets consumer 把同一 archive 放入 debug/release APK。2026-12-02 用户明确要求删除 App 中 43499-Glued、43284-Glued、98260 native source、旧 profile assets/converter 与 Rust extractor。plugin replacement 尚未实现；删除前基线见 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（`23247e414d3b811ea9668ff366396a235a5f43d4`）。
 

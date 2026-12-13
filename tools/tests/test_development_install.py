@@ -27,25 +27,20 @@ class DevelopmentInstallTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)['requirements'], requirements)
 
-    def test_versions_follow_build_declarations_and_must_agree(self):
+    def test_android_requirements_follow_app_build_declarations(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             app = root / 'androidApp/build.gradle.kts'
-            plugin = root / 'bundled-plugins/diagnose/build.gradle.kts'
             daemon = root / 'gradle/gradle-daemon-jvm.properties'
-            for path in (app, plugin, daemon):
+            for path in (app, daemon):
                 path.parent.mkdir(parents=True)
             app.write_text('version = release(41) { minorApiLevel = 7 }\n'
                            'ndkVersion = "91.2.3"\njvmToolchain(29)\n')
-            plugin.write_text('ndkVersion = "91.2.3"\nval androidBuildToolsVersion = "42.1"\n')
             daemon.write_text('toolchainVersion=31\n')
             result = INSTALL.requirements(root, 'android')
             self.assertEqual((result['daemon'], result['jdk']), ('31', '29'))
-            for package in ('platforms;android-41.7', 'ndk;91.2.3', 'build-tools;42.1'):
+            for package in ('platforms;android-41.7', 'ndk;91.2.3'):
                 self.assertIn(package, result['sdk'])
-            plugin.write_text(plugin.read_text().replace('91.2.3', '91.2.4'))
-            with self.assertRaisesRegex(ValueError, 'NDK declarations disagree'):
-                INSTALL.requirements(root, 'android')
 
     def test_planning_does_not_read_android_or_rust(self):
         with tempfile.TemporaryDirectory() as tmp:

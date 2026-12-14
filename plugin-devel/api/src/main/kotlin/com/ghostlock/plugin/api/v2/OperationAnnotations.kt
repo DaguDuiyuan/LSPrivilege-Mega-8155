@@ -1,21 +1,20 @@
 package com.ghostlock.plugin.api.v2
 
+/** Marks a contract class/interface or one function as an Operation contract. */
 @MustBeDocumented
 @Retention(AnnotationRetention.BINARY)
-@Target(AnnotationTarget.CLASS)
-annotation class GhostLockOperationSurface(
-    val localId: String,
-    val displayNameKey: String,
+@Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION)
+annotation class Operation(
+    val id: String = "",
+    val displayNameKey: String = "",
+    val domains: Array<ExecutionDomain> = [],
 )
 
+/** Marks an implementation class, object or factory as the source of an Operation instance. */
 @MustBeDocumented
 @Retention(AnnotationRetention.BINARY)
-@Target(AnnotationTarget.FUNCTION)
-annotation class GhostLockOperation(
-    val localId: String,
-    val displayNameKey: String,
-    val domains: Array<ExecutionDomain>,
-)
+@Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION)
+annotation class Contribution
 
 @MustBeDocumented
 @Retention(AnnotationRetention.BINARY)

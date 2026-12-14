@@ -9,11 +9,13 @@ import com.ghostlock.plugin.api.v2.RequestSlotId
 import com.ghostlock.plugin.api.v2.SelectedSourceInput
 import com.ghostlock.plugin.api.v2.TargetFingerprint
 import com.ghostlock.plugin.api.v2.ArtifactWriter
+import com.ghostlock.plugin.api.v2.GeneratedOperationModule
 import com.ghostlock.plugin.ui.v2.PluginNavigation
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.jar.JarFile
+import java.util.ServiceLoader
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.createTempDirectory
@@ -78,7 +80,7 @@ class SdkHostPackageIntegrationTest {
             override fun back() = false
         })
         val consumerRef = uiHost.entries().single().exactRef
-        val consumer = uiHost.openConsumer(consumerRef)
+        val consumer = uiHost.openConsumer(consumerRef, "fixture.host", ExecutionDomain.HOST)
         val slotId = RequestSlotId("profile")
         val sourceEntry = uiHost.sourceEntries(consumer, slotId, ExecutionDomain.HOST).single()
         assertEquals("fixture-provider", sourceEntry.exactRef.extensionId)
@@ -109,6 +111,7 @@ class SdkHostPackageIntegrationTest {
             consumer,
             mapOf(slotId to selected),
             ExecutionDomain.HOST,
+            "fixture.host",
         )
         assertEquals(PluginRunKind.CONSUMER_ROOT, snapshot.kind)
         assertEquals(1, snapshot.configurations.size)
@@ -120,6 +123,7 @@ class SdkHostPackageIntegrationTest {
                     consumer,
                     mapOf(RequestSlotId("unknown") to selected),
                     ExecutionDomain.HOST,
+                    "fixture.host",
                 )
             }
         }
@@ -161,6 +165,7 @@ class SdkHostPackageIntegrationTest {
         val operationFragment = resourceText("META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json")
             .trim()
             .replaceFirst("{\"moduleId\":\"main\",", "{")
+        val rootOperation = hostFixtureRootOperationJson()
         val manifest = """
             {"format":{"major":2,"minor":0},
              "plugin":{"id":"dev.ghostlock.hostfixture","versionCode":1,"versionName":"Host fixture"},
@@ -170,8 +175,8 @@ class SdkHostPackageIntegrationTest {
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":["fixture.jar"],
                "extensionPoints":[],"extensions":[
                  {"point":"ghostlock.consumer","id":"fixture-consumer","properties":{
-                   "rootOperation":{"surfaceId":{"pluginId":"dev.ghostlock.hostfixture","localId":"attack"},"operationId":"run"},
-                   "operationSurfaceIds":[{"pluginId":"dev.ghostlock.hostfixture","localId":"attack"}],
+                   "rootOperation":$rootOperation,
+                   "operationContracts":["attack"],
                    "inputAssemblerClass":"dev.ghostlock.hostfixture.HostFixtureConsumerAssembler",
                    "optionsFactoryClass":"dev.ghostlock.hostfixture.HostFixtureConsumerUiFactory"}},
                  {"point":"ghostlock.configurationSource","id":"fixture-provider",
@@ -181,9 +186,7 @@ class SdkHostPackageIntegrationTest {
                    "implementationClass":"dev.ghostlock.hostfixture.HostFixtureRepositoryFactory","properties":{
                      "documentClass":"dev.ghostlock.hostfixture.HostFixtureProfile"}},
                  $operationFragment
-               ],"services":[{"interfaceClass":"dev.ghostlock.hostfixture.HostFixtureOperations",
-                 "implementationClass":"dev.ghostlock.hostfixture.HostFixtureRunService","scope":"RUN_SESSION"}],
-               "stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
+               ],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
         ZipOutputStream(Files.newOutputStream(path)).use { zip ->
             zip.putNextEntry(ZipEntry("manifest.json"))
@@ -197,6 +200,15 @@ class SdkHostPackageIntegrationTest {
     }
 
     private fun resourceText(name: String): String = resourceBytes(name).decodeToString()
+
+    private fun hostFixtureRootOperationJson(): String {
+        val contract = ServiceLoader.load(GeneratedOperationModule::class.java)
+            .flatMap { it.contracts() }
+            .single { it.contractId == "attack" }
+        val descriptor = requireNotNull(contract.transportAdapter).descriptor
+        val operation = descriptor.operations.single { it.displayNameKey == "fixture.run" }
+        return "{\"contractId\":\"${descriptor.contractId}\",\"dispatchKey\":\"${operation.ref.dispatchKey}\"}"
+    }
 
     private fun resourceBytes(name: String): ByteArray =
         requireNotNull(HostFixtureProfile::class.java.classLoader.getResourceAsStream(name)) { "missing KSP resource $name" }

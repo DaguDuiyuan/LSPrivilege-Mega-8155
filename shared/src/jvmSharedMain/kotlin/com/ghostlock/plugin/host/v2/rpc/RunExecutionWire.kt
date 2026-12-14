@@ -2,13 +2,16 @@ package com.ghostlock.plugin.host.v2.rpc
 
 import com.ghostlock.plugin.api.v2.ExternalEffectState
 import com.ghostlock.plugin.api.v2.OperationFact
-import com.ghostlock.plugin.api.v2.OperationId
 import com.ghostlock.plugin.api.v2.OperationInvocationId
 import com.ghostlock.plugin.api.v2.OperationOutcome
 import com.ghostlock.plugin.api.v2.OperationRef
-import com.ghostlock.plugin.api.v2.OperationSurfaceId
 import com.ghostlock.plugin.api.v2.OperationTerminal
 import com.ghostlock.plugin.api.v2.OperationValue
+import com.ghostlock.plugin.api.v2.ExactExtensionRef
+import com.ghostlock.plugin.api.v2.PluginArchitecture
+import com.ghostlock.plugin.api.v2.PluginIdentity
+import com.ghostlock.plugin.api.v2.PluginPlatform
+import com.ghostlock.plugin.api.v2.PluginRuntimeTarget
 import com.ghostlock.plugin.host.v2.PluginRunTerminal
 import kotlinx.serialization.Serializable
 
@@ -16,6 +19,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class RunExecuteRequest(
     val runId: String,
+    val caller: OperationCallerWire,
     val operation: OperationRefWire,
     val request: OperationValueWire,
 ) {
@@ -23,10 +27,21 @@ internal data class RunExecuteRequest(
 }
 
 @Serializable
-internal data class OperationRefWire(
+internal data class OperationCallerWire(
     val pluginId: String,
-    val surfaceLocalId: String,
-    val operationLocalId: String,
+    val versionCode: Long,
+    val platform: String,
+    val architecture: String,
+    val minimumPlatformVersion: Int?,
+    val moduleId: String,
+    val extensionPointId: String,
+    val extensionId: String,
+)
+
+@Serializable
+internal data class OperationRefWire(
+    val contractId: String,
+    val dispatchKey: String,
 )
 
 @Serializable
@@ -94,15 +109,40 @@ internal data class OperationFactWire(
 @Serializable internal enum class OperationTerminalWire { COMPLETED, REFUSED, FAILED, CANCELLED, UNKNOWN }
 
 internal object RunExecutionWireCodec {
-    fun operationRef(value: OperationRef): OperationRefWire = OperationRefWire(
-        value.surfaceId.pluginId,
-        value.surfaceId.localId,
-        value.operationId.localId,
+    fun caller(value: ExactExtensionRef): OperationCallerWire = OperationCallerWire(
+        value.plugin.id,
+        value.plugin.versionCode,
+        value.plugin.target.platform.name,
+        value.plugin.target.architecture.name,
+        value.plugin.target.minimumPlatformVersion,
+        value.moduleId,
+        value.extensionPointId,
+        value.extensionId,
     )
 
-    fun operationRef(value: OperationRefWire): OperationRef = OperationRef(
-        OperationSurfaceId(value.pluginId, value.surfaceLocalId),
-        OperationId(value.operationLocalId),
+    fun caller(value: OperationCallerWire): ExactExtensionRef = ExactExtensionRef(
+        PluginIdentity(
+            value.pluginId,
+            value.versionCode,
+            PluginRuntimeTarget(
+                PluginPlatform.valueOf(value.platform),
+                PluginArchitecture.valueOf(value.architecture),
+                value.minimumPlatformVersion,
+            ),
+        ),
+        value.moduleId,
+        value.extensionPointId,
+        value.extensionId,
+    )
+
+    fun operationRef(value: OperationRef<*, *>): OperationRefWire = OperationRefWire(
+        value.contractId,
+        value.dispatchKey,
+    )
+
+    fun operationRef(value: OperationRefWire): OperationRef<Any, Any> = OperationRef(
+        value.contractId,
+        value.dispatchKey,
     )
 
     fun operationValue(value: OperationValue): OperationValueWire = when (value) {

@@ -10,7 +10,10 @@ import com.ghostlock.plugin.api.v2.PluginMessages
 import com.ghostlock.plugin.api.v2.PluginArchitecture
 import com.ghostlock.plugin.api.v2.PluginPlatform
 import com.ghostlock.plugin.api.v2.PluginRuntimeTarget
-import com.ghostlock.plugin.api.v2.ServiceContainer
+import com.ghostlock.plugin.api.v2.ExactExtensionRef
+import com.ghostlock.plugin.api.v2.GeneratedOperationContract
+import com.ghostlock.plugin.api.v2.GeneratedOperationRoute
+import com.ghostlock.plugin.api.v2.Operations
 import org.apache.logging.log4j.Logger
 
 data class PluginRuntimeEnvironment(
@@ -24,17 +27,25 @@ internal class PluginRuntimeContextFactory(
     runIdentity: Pair<String, Long>? = null,
 ) : AutoCloseable {
     private val loggerScope = HostLoggerScope(runIdentity)
-    lateinit var extensions: (RuntimeModuleId) -> ExtensionArea
-    lateinit var services: (RuntimeModuleId, RuntimeServiceScope?) -> ServiceContainer
+    lateinit var extensions: (RuntimeModuleId, OperationActivationScope) -> ExtensionArea
 
-    fun context(moduleId: RuntimeModuleId, scope: RuntimeServiceScope?): PluginContext {
+    fun context(
+        moduleId: RuntimeModuleId,
+        activation: OperationActivationScope,
+    ): PluginContext {
         val loaded = requireNotNull(modules[moduleId]) { "unknown runtime module $moduleId" }
         val plugin = loaded.plugin.toApiIdentity()
+        val operations = ScopedOperations(
+            activation.caller,
+            activation.domain,
+            activation.contracts,
+            activation.route,
+        )
         return PluginContextImpl(
             plugin = plugin,
             module = ModuleIdentity(plugin, loaded.module.id),
-            extensions = extensions(moduleId),
-            services = services(moduleId, scope),
+            operations = operations,
+            extensions = extensions(moduleId, activation),
             messages = environment.messages,
             loggerProvider = { name ->
                 loggerScope.logger(
@@ -79,8 +90,8 @@ internal class PluginRuntimeContextFactory(
 private data class PluginContextImpl(
     override val plugin: PluginIdentity,
     override val module: ModuleIdentity,
+    override val operations: Operations,
     override val extensions: ExtensionArea,
-    override val services: ServiceContainer,
     override val messages: PluginMessages,
     private val loggerProvider: (String) -> Logger,
 ) : PluginContext {
@@ -90,12 +101,22 @@ private data class PluginContextImpl(
     }
 }
 
-internal fun InstalledPluginPackage.toApiIdentity(): PluginIdentity = PluginIdentity(
-    id = identity.pluginId,
-    versionCode = identity.versionCode,
+internal data class OperationActivationScope(
+    val caller: ExactExtensionRef,
+    val domain: OperationActivationDomain,
+    val contracts: Collection<GeneratedOperationContract<*>>,
+    val route: GeneratedOperationRoute,
+    val bindingPlan: OperationBindingPlan = OperationBindingPlan.EMPTY,
+)
+
+internal fun InstalledPluginPackage.toApiIdentity(): PluginIdentity = identity.toApiIdentity()
+
+internal fun PluginPackageIdentity.toApiIdentity(): PluginIdentity = PluginIdentity(
+    id = pluginId,
+    versionCode = versionCode,
     target = PluginRuntimeTarget(
-        platform = PluginPlatform.valueOf(identity.target.platform.name),
-        architecture = PluginArchitecture.valueOf(identity.target.architecture.name),
-        minimumPlatformVersion = identity.target.minimumPlatformVersion,
+        platform = PluginPlatform.valueOf(target.platform.name),
+        architecture = PluginArchitecture.valueOf(target.architecture.name),
+        minimumPlatformVersion = target.minimumPlatformVersion,
     ),
 )

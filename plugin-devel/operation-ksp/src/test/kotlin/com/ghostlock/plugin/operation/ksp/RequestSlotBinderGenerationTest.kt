@@ -34,13 +34,14 @@ class RequestSlotBinderGenerationTest {
             repositories { mavenCentral() }
             dependencies {
                 implementation(files("plugin-api.jar"))
+                implementation("org.apache.logging.log4j:log4j-api:2.26.1")
                 implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
                 ksp(files("operation-ksp.jar"))
             }
             ksp {
                 arg("ghostlock.pluginId", "fixture.sdk")
-                arg("ghostlock.operationModuleByService", "fixture.AttackOperations=main")
+                arg("ghostlock.operationModuleByContract", "fixture.attack=main")
             }
         """)
         write("src/main/kotlin/fixture/AttackOperations.kt", """
@@ -66,14 +67,15 @@ class RequestSlotBinderGenerationTest {
                 val profilesByName: Map<String, ProfileSelection>,
             )
 
-            @GhostLockOperationSurface(localId = "attack", displayNameKey = "attack.title")
+            @Operation(id = "fixture.attack", displayNameKey = "attack.title", domains = [ExecutionDomain.HOST])
             interface AttackOperations {
-                @GhostLockOperation(
-                    localId = "run",
-                    displayNameKey = "attack.run",
-                    domains = [ExecutionDomain.HOST],
-                )
                 suspend fun run(request: AttackRequest): OperationOutcome<Profile>
+            }
+
+            @Contribution
+            class AttackOperationsImpl(private val plugin: PluginContext) : AttackOperations {
+                override suspend fun run(request: AttackRequest): OperationOutcome<Profile> =
+                    OperationOutcome.Completed(requireNotNull(request.document), ExternalEffectState.NONE)
             }
         """)
         write("src/main/kotlin/fixture/ContractCheck.kt", """
@@ -82,10 +84,16 @@ class RequestSlotBinderGenerationTest {
             import com.ghostlock.plugin.api.v2.*
             import kotlinx.coroutines.runBlocking
             import java.security.MessageDigest
+            import java.util.ServiceLoader
 
             fun main() = runBlocking {
-                val operation = OperationRef(OperationSurfaceId("fixture.sdk", "attack"), OperationId("run"))
-                val encoder = AttackOperationsGhostLockOperationRequestEncoder()
+                val operationModule = ServiceLoader.load(GeneratedOperationModule::class.java).single()
+                @Suppress("UNCHECKED_CAST")
+                val generated = operationModule.contracts().single { it.contractId == "fixture.attack" }
+                    as GeneratedOperationContract<AttackOperations>
+                val encoder = requireNotNull(generated.transportAdapter)
+                @Suppress("UNCHECKED_CAST")
+                val operation = encoder.descriptor.operations.single().ref as OperationRef<AttackRequest, Profile>
                 val sourceSession = object : ConfigurationSource<Profile> {
                     override suspend fun produce(): SourceResult<Profile> = SourceResult.Complete(
                         Profile("source profile"), emptyList(),
@@ -138,19 +146,55 @@ class RequestSlotBinderGenerationTest {
                 }
                 check(requireNotNull(storage.publication).origin == ConfigurationOrigin.Provider(sourceRef))
                 var dispatched: AttackRequest? = null
-                val dispatcher = AttackOperationsGhostLockOperationDispatcher(resources) {
-                    object : AttackOperations {
-                        override suspend fun run(request: AttackRequest): OperationOutcome<Profile> {
-                            dispatched = request
-                            return OperationOutcome.Completed(requireNotNull(request.document), ExternalEffectState.NONE)
-                        }
+                val implementation = object : AttackOperations {
+                    override suspend fun run(request: AttackRequest): OperationOutcome<Profile> {
+                        dispatched = request
+                        return OperationOutcome.Completed(requireNotNull(request.document), ExternalEffectState.NONE)
                     }
                 }
+                val suffix = MessageDigest.getInstance("SHA-256").digest("fixture.attack".toByteArray())
+                    .take(6).joinToString("") { "%02x".format(it) }
+                val stem = "AttackOperationsOperation_${'$'}suffix"
+                val dispatcherType = Class.forName("fixture.${'$'}{stem}Dispatcher")
+                val dispatcher = dispatcherType.getConstructor(RunResources::class.java, Any::class.java)
+                    .newInstance(resources, implementation) as OperationDispatcher
                 val runResult = dispatcher.invoke(OperationCall(operation, encoded.value))
-                check(runResult is OperationOutcome.Completed)
+                check(runResult is OperationOutcome.Completed<*>)
                 check(dispatched?.document?.name == "source profile")
                 check(dispatched?.profiles?.single()?.document?.name == "source profile")
                 check(dispatched?.profilesByName?.getValue("primary")?.document?.name == "source profile")
+
+                check(generated.contractClass == AttackOperations::class.java)
+                check(generated.contractId == "fixture.attack")
+                check(generated.shape.isNotBlank())
+                val contribution = operationModule.contributions().single { it.contractId == "fixture.attack" }
+                check(contribution.contractId == generated.contractId)
+                check(contribution.shape == generated.shape)
+                check(contribution.create(object : PluginContext {
+                    override val plugin = PluginIdentity(
+                        "fixture.sdk", 1, PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31),
+                    )
+                    override val module = ModuleIdentity(plugin, "main")
+                    override val operations: Operations get() = error("not used by fixture contribution")
+                    override val extensions: ExtensionArea get() = error("not used by fixture contribution")
+                    override val messages: PluginMessages get() = error("not used by fixture contribution")
+                    override fun logger(name: String): org.apache.logging.log4j.Logger = error("not used by fixture contribution")
+                }) is AttackOperations)
+                val proxy = generated.createProxy(object : GeneratedOperationRoute {
+                    override suspend fun invoke(ref: OperationRef<*, *>, arguments: List<Any?>): Any? {
+                        return generated.localDispatcher.invoke(ref, implementation, arguments)
+                    }
+                    override fun invokeBlocking(ref: OperationRef<*, *>, arguments: List<Any?>): Any? =
+                        error("fixture contract is suspend")
+                })
+                val hydrated = Profile("source profile")
+                val hydratedRequest = request.copy(
+                    document = hydrated,
+                    profiles = request.profiles.map { it.copy(document = hydrated) },
+                    profilesByName = request.profilesByName.mapValues { (_, value) -> value.copy(document = hydrated) },
+                )
+                val proxyResult = proxy.run(hydratedRequest)
+                check(proxyResult is OperationOutcome.Completed<*> && (proxyResult.value as Profile).name == "source profile")
             }
 
             private val sourceRef = ExactExtensionRef(
@@ -223,15 +267,17 @@ class RequestSlotBinderGenerationTest {
         assertEquals(org.gradle.testkit.runner.TaskOutcome.SUCCESS, result.task(":run")?.outcome)
 
         val generatedRoot = project.resolve("build/generated/ksp/main/kotlin/fixture")
-        val generatedSource = Files.readString(generatedRoot.resolve("AttackOperationsGhostLockOperationGenerated.kt"))
+        val generatedSource = Files.readString(Files.list(generatedRoot).use { paths ->
+            paths.filter { it.fileName.toString().endsWith("Transport.kt") }.findFirst().orElseThrow()
+        })
         assertTrue(generatedSource.contains("value.`profiles`.map { hydrateItem -> fixture.ProfileSelection"))
         assertTrue(generatedSource.contains("value.`profilesByName`.mapValues { (_, hydrateItem) -> fixture.ProfileSelection"))
         assertTrue(generatedSource.contains("RequestSlotDescriptor(\"profile\", true"))
         assertTrue(generatedSource.contains("resources.configuration(hydrateItem.`ref`)"))
-        assertTrue(generatedSource.contains("serviceProvider().`run`(hydrated)"))
+        assertTrue(generatedSource.contains("implementation as fixture.AttackOperations"))
 
         val descriptor = Files.readString(
-            project.resolve("build/generated/ksp/main/resources/META-INF/ghostlock/operation-descriptors/fixture.sdk_main_attack.json"),
+            project.resolve("build/generated/ksp/main/resources/META-INF/ghostlock/operation-descriptors/fixture.sdk_main_fixture.attack.json"),
         )
         assertTrue(descriptor.contains("\"operations\":["))
     }

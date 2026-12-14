@@ -46,6 +46,6 @@ class SdkR1ManifestAdmissionTest {
 
     private fun manifest(extension: String): String =
         """
-        {"format":{"major":2,"minor":0},"plugin":{"id":"fixture.sdk","versionCode":1,"versionName":"Fixture"},"target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],"main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[$extension],"services":[],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
+        {"format":{"major":2,"minor":0},"plugin":{"id":"fixture.sdk","versionCode":1,"versionName":"Fixture"},"target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],"main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[$extension],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
 }

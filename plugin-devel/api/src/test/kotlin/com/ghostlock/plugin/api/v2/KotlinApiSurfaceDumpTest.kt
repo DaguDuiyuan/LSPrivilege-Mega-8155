@@ -43,13 +43,13 @@ class KotlinApiSurfaceDumpTest {
 
     @Test
     fun dumpLocksOperationAnnotationRetentionAndTargets() {
-        val surface = KotlinApiSurfaceDump.render(GhostLockOperationSurface::class.java)
-        val operation = KotlinApiSurfaceDump.render(GhostLockOperation::class.java)
+        val operation = KotlinApiSurfaceDump.render(Operation::class.java)
+        val contribution = KotlinApiSurfaceDump.render(Contribution::class.java)
 
-        assertTrue(surface.contains("KOTLIN_ANNOTATION_RETENTION CLASS"))
-        assertTrue(surface.contains("KOTLIN_ANNOTATION_TARGETS TYPE"))
         assertTrue(operation.contains("KOTLIN_ANNOTATION_RETENTION CLASS"))
-        assertTrue(operation.contains("KOTLIN_ANNOTATION_TARGETS METHOD"))
+        assertTrue(operation.contains("KOTLIN_ANNOTATION_TARGETS METHOD,TYPE"))
+        assertTrue(contribution.contains("KOTLIN_ANNOTATION_RETENTION CLASS"))
+        assertTrue(contribution.contains("KOTLIN_ANNOTATION_TARGETS METHOD,TYPE"))
     }
 
     private interface SuspendNullableFixture<out T> {

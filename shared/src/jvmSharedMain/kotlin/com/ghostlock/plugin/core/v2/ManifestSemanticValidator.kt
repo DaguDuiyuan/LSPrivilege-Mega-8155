@@ -37,8 +37,6 @@ internal object ManifestSemanticValidator {
             Pair<Pair<String, String>, Pair<ModuleModel, ExtensionModel>>::first,
             "extension identity",
         ).mapValues { it.value.second }
-        manifest.modules.flatMap(ModuleModel::stateComponents)
-            .associateUnique(StateComponentModel::id, "state component id")
         manifest.modules.flatMap(ModuleModel::resources)
             .associateUnique(ResourceModel::id, "resource id")
         manifest.modules.flatMap(ModuleModel::nativeLibraries)
@@ -101,7 +99,6 @@ internal object ManifestSemanticValidator {
                 "extension point ${point.id} must declare exactly one interfaceClass or beanClass"
             }
         }
-        module.services.associateUnique(ServiceModel::interfaceClass, "service interface")
         module.nativeLibraries.forEach { library ->
             require(library.path in files) {
                 "native library ${library.logicalName} references missing file ${library.path}"
@@ -178,7 +175,7 @@ internal object ManifestSemanticValidator {
         modules: Map<String, ModuleModel>,
         extensions: Map<Pair<String, String>, Pair<ModuleModel, ExtensionModel>>,
     ) {
-        val surfaces = linkedMapOf<OperationSurfaceIdModel, Pair<ModuleModel, OperationSurfaceBeanModel>>()
+        val surfaces = linkedMapOf<String, Pair<ModuleModel, OperationSurfaceBeanModel>>()
         manifest.modules.forEach { module ->
             module.extensions.forEach { extension ->
                 when (val properties = extension.coreProperties) {
@@ -186,21 +183,14 @@ internal object ManifestSemanticValidator {
                         require(extension.implementationClass == null) {
                             "operation surface must not declare implementationClass"
                         }
-                        require(properties.surfaceId.pluginId == manifest.plugin.id) {
-                            "operation surface must be owned by the declaring plugin"
+                        require(properties.contributionClass.isNotBlank()) {
+                            "operation contract must declare its @Contribution implementation/factory"
                         }
-                        require(extension.id == properties.surfaceId.localId) {
-                            "operation surface extension id must equal surface localId"
+                        require(extension.id == properties.contractId) {
+                            "operation contribution id must equal its contractId"
                         }
-                        require(surfaces.put(properties.surfaceId, module to properties) == null) {
-                            "duplicate operation surface ${properties.surfaceId}"
-                        }
-                        val matchingServices = module.services.filter {
-                            it.interfaceClass == properties.serviceInterface &&
-                                it.scope == ServiceScopeModel.RUN_SESSION
-                        }
-                        require(matchingServices.size == 1) {
-                            "operation surface ${properties.surfaceId} must match exactly one RUN_SESSION service"
+                        require(surfaces.put(properties.contractId, module to properties) == null) {
+                            "duplicate operation contract ${properties.contractId}"
                         }
                         require(properties.descriptorResource.startsWith(OPERATION_DESCRIPTOR_PREFIX)) {
                             "operation descriptor resource must use $OPERATION_DESCRIPTOR_PREFIX"
@@ -210,14 +200,14 @@ internal object ManifestSemanticValidator {
                         require(extension.implementationClass == null) {
                             "consumer extension must declare its assembler through inputAssemblerClass only"
                         }
-                        require(properties.operationSurfaceIds.isNotEmpty()) {
-                            "consumer must reference at least one operation surface"
+                        require(properties.operationContracts.isNotEmpty()) {
+                            "consumer must reference at least one operation contract"
                         }
-                        require(properties.operationSurfaceIds.size == properties.operationSurfaceIds.toSet().size) {
-                            "consumer operation surface ids must be unique"
+                        require(properties.operationContracts.size == properties.operationContracts.toSet().size) {
+                            "consumer operation contracts must be unique"
                         }
-                        require(properties.rootOperation.surfaceId in properties.operationSurfaceIds) {
-                            "consumer root operation must belong to a referenced surface"
+                        require(properties.rootOperation.contractId in properties.operationContracts) {
+                            "consumer root operation must belong to a referenced contract"
                         }
                     }
                     is ConfigurationRepositoryBeanModel,
@@ -244,18 +234,14 @@ internal object ManifestSemanticValidator {
         manifest.modules.forEach { module -> module.extensions.forEach { extension ->
             when (val properties = extension.coreProperties) {
                 is ConsumerExtensionBeanModel -> {
-                    properties.operationSurfaceIds.forEach { surfaceId ->
-                        val owner = surfaces[surfaceId]?.first
-                        if (surfaceId.pluginId == manifest.plugin.id) {
-                            requireNotNull(owner) { "consumer references missing operation surface $surfaceId" }
-                            requireModuleVisible(manifest, modules, module, owner, "consumer operation surface $surfaceId")
-                        } else {
-                            requireExternalDependencyVisible(manifest, modules, module, surfaceId.pluginId, "consumer operation surface")
+                    properties.operationContracts.forEach { contractId ->
+                        surfaces[contractId]?.first?.let { owner ->
+                            requireModuleVisible(manifest, modules, module, owner, "consumer operation contract $contractId")
                         }
                     }
-                    val surfaceOwner = surfaces[properties.rootOperation.surfaceId]?.first
-                    requireNotNull(surfaceOwner) { "consumer root operation references missing operation surface" }
-                    requireModuleVisible(manifest, modules, module, surfaceOwner, "consumer root operation")
+                    surfaces[properties.rootOperation.contractId]?.first?.let { owner ->
+                        requireModuleVisible(manifest, modules, module, owner, "consumer root operation")
+                    }
                 }
                 is ConfigurationSourceBeanModel -> properties.configurationTypeId?.let {
                     requireConfigurationRepositoryVisible(manifest, modules, extensions, module, it, "configuration source")

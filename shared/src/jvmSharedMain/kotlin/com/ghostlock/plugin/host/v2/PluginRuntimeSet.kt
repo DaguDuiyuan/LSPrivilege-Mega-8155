@@ -1,7 +1,5 @@
 package com.ghostlock.plugin.host.v2
 
-import com.ghostlock.plugin.api.v2.PluginContext
-import com.ghostlock.plugin.api.v2.ServiceScope
 import com.ghostlock.plugin.ui.v2.PluginNavigation
 import java.nio.file.Path
 
@@ -9,8 +7,6 @@ class PluginRuntimeSet private constructor(
     val pluginSet: PluginSet,
     val modules: PluginModuleRuntime,
     val extensions: PluginExtensionRuntime,
-    val services: PluginServiceRuntime,
-    val states: PersistentStateStore,
     val operations: OperationRuntimeAdmission,
     private val contexts: PluginRuntimeContextFactory,
     private val dataRoot: Path,
@@ -24,11 +20,6 @@ class PluginRuntimeSet private constructor(
     private var dataRuntime: PluginDataRuntime? = null
     private var activeDataRuntimeOpenCalls = 0
     private var state = RuntimeSetState.OPEN
-
-    fun pluginContext(pluginId: String, moduleId: String): PluginContext =
-        contexts.context(RuntimeModuleId(pluginId, moduleId), null)
-
-    fun openServiceScope(scope: ServiceScope): ScopedServiceContainer = services.openScope(scope)
 
     fun runCoordinator(dataRuntime: PluginDataRuntime, workspaceRoot: Path): PluginRunCoordinator {
         synchronized(this) {
@@ -63,7 +54,6 @@ class PluginRuntimeSet private constructor(
                 root = dataRoot,
                 extensions = extensions,
                 modules = modules,
-                services = services,
                 contexts = contexts,
                 io = io,
             )
@@ -108,7 +98,6 @@ class PluginRuntimeSet private constructor(
                 owner = this,
                 modules = modules,
                 extensions = extensions,
-                services = services,
                 contexts = contexts,
                 dataRuntime = dataRuntime,
                 navigation = navigation,
@@ -152,9 +141,7 @@ class PluginRuntimeSet private constructor(
             state = RuntimeSetState.CLOSING
         }
         val failures = ArrayList<Throwable>()
-        closeInto(states, failures)
         closeInto(extensions, failures)
-        closeInto(services, failures)
         closeInto(modules, failures)
         closeInto(pluginSet, failures)
         closeInto(contexts, failures)
@@ -180,21 +167,16 @@ class PluginRuntimeSet private constructor(
             try {
                 val modules = PluginModuleRuntime.open(pluginSet, classLoaders).also(opened::add)
                 val loadedModules = pluginSet.moduleOrder.associateBy {
-                    RuntimeModuleId(it.plugin.identity.pluginId, it.module.id)
+                    it.runtimeId()
                 }
                 val contexts = PluginRuntimeContextFactory(loadedModules, environment).also(opened::add)
-                val services = PluginServiceRuntime(pluginSet, modules, contexts).also(opened::add)
                 val extensions = PluginExtensionRuntime(pluginSet, modules, contexts).also(opened::add)
                 contexts.extensions = extensions::view
-                contexts.services = services::view
-                val operations = OperationRuntimeAdmission(modules, services, extensions, contexts)
-                val states = PersistentStateStore(stateRoot, pluginSet, modules, contexts).also(opened::add)
+                val operations = OperationRuntimeAdmission(modules, extensions, contexts)
                 return PluginRuntimeSet(
                     pluginSet,
                     modules,
                     extensions,
-                    services,
-                    states,
                     operations,
                     contexts,
                     stateRoot.toAbsolutePath().normalize().resolve("plugin-data-v2"),

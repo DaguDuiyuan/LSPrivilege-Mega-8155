@@ -1391,16 +1391,22 @@ TYPE com.ghostlock.plugin.api.v2.ConsumerInputAssembler interface public abstrac
 
 TYPE com.ghostlock.plugin.api.v2.ConsumerOptions interface public abstract
 
+TYPE com.ghostlock.plugin.api.v2.Contribution annotation public abstract
+  IMPLEMENTS java.lang.annotation.Annotation
+  KOTLIN_CTOR():typeParameters=[]
+  KOTLIN_ANNOTATION_RETENTION CLASS
+  KOTLIN_ANNOTATION_TARGETS METHOD,TYPE
+
 TYPE com.ghostlock.plugin.api.v2.EncodedOperationRequest class public final
-  CTOR public EncodedOperationRequest(com.ghostlock.plugin.api.v2.OperationRef,com.ghostlock.plugin.api.v2.OperationValue,java.util.List<? extends com.ghostlock.plugin.api.v2.ConfigurationRef<?>>,java.util.List<com.ghostlock.plugin.api.v2.ArtifactRef>)
+  CTOR public EncodedOperationRequest(com.ghostlock.plugin.api.v2.OperationRef<?, ?>,com.ghostlock.plugin.api.v2.OperationValue,java.util.List<? extends com.ghostlock.plugin.api.v2.ConfigurationRef<?>>,java.util.List<com.ghostlock.plugin.api.v2.ArtifactRef>)
   METHOD public final java.util.List<com.ghostlock.plugin.api.v2.ArtifactRef> getArtifactRefs()
   METHOD public final java.util.List<com.ghostlock.plugin.api.v2.ConfigurationRef<?>> getConfigurationRefs()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationRef getOperation()
+  METHOD public final com.ghostlock.plugin.api.v2.OperationRef<?, ?> getOperation()
   METHOD public final com.ghostlock.plugin.api.v2.OperationValue getValue()
-  KOTLIN_CTOR(VALUE:operation:com.ghostlock.plugin.api.v2.OperationRef:optional=false:vararg=false,VALUE:value:com.ghostlock.plugin.api.v2.OperationValue:optional=false:vararg=false,VALUE:configurationRefs:kotlin.collections.List<com.ghostlock.plugin.api.v2.ConfigurationRef<*>>:optional=false:vararg=false,VALUE:artifactRefs:kotlin.collections.List<com.ghostlock.plugin.api.v2.ArtifactRef>:optional=false:vararg=false):typeParameters=[]
+  KOTLIN_CTOR(VALUE:operation:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=false:vararg=false,VALUE:value:com.ghostlock.plugin.api.v2.OperationValue:optional=false:vararg=false,VALUE:configurationRefs:kotlin.collections.List<com.ghostlock.plugin.api.v2.ConfigurationRef<*>>:optional=false:vararg=false,VALUE:artifactRefs:kotlin.collections.List<com.ghostlock.plugin.api.v2.ArtifactRef>:optional=false:vararg=false):typeParameters=[]
   KOTLIN_PROPERTY artifactRefs:kotlin.collections.List<com.ghostlock.plugin.api.v2.ArtifactRef>
   KOTLIN_PROPERTY configurationRefs:kotlin.collections.List<com.ghostlock.plugin.api.v2.ConfigurationRef<*>>
-  KOTLIN_PROPERTY operation:com.ghostlock.plugin.api.v2.OperationRef
+  KOTLIN_PROPERTY operation:com.ghostlock.plugin.api.v2.OperationRef<*, *>
   KOTLIN_PROPERTY value:com.ghostlock.plugin.api.v2.OperationValue
 
 TYPE com.ghostlock.plugin.api.v2.ExactExtensionRef class public final
@@ -1483,27 +1489,52 @@ TYPE com.ghostlock.plugin.api.v2.FrozenRefStatus enum public final
   METHOD public static com.ghostlock.plugin.api.v2.FrozenRefStatus valueOf(java.lang.String)
   METHOD public static com.ghostlock.plugin.api.v2.FrozenRefStatus[] values()
 
-TYPE com.ghostlock.plugin.api.v2.GhostLockOperation annotation public abstract
-  IMPLEMENTS java.lang.annotation.Annotation
-  METHOD public abstract java.lang.String displayNameKey()
-  METHOD public abstract com.ghostlock.plugin.api.v2.ExecutionDomain[] domains()
-  METHOD public abstract java.lang.String localId()
-  KOTLIN_CTOR(VALUE:localId:kotlin.String:optional=false:vararg=false,VALUE:displayNameKey:kotlin.String:optional=false:vararg=false,VALUE:domains:kotlin.Array<com.ghostlock.plugin.api.v2.ExecutionDomain>:optional=false:vararg=false):typeParameters=[]
-  KOTLIN_PROPERTY displayNameKey:kotlin.String
-  KOTLIN_PROPERTY domains:kotlin.Array<com.ghostlock.plugin.api.v2.ExecutionDomain>
-  KOTLIN_PROPERTY localId:kotlin.String
-  KOTLIN_ANNOTATION_RETENTION CLASS
-  KOTLIN_ANNOTATION_TARGETS METHOD
+TYPE com.ghostlock.plugin.api.v2.GeneratedOperationContract interface public abstract
+  METHOD public abstract T createProxy(com.ghostlock.plugin.api.v2.GeneratedOperationRoute)
+  METHOD public abstract java.lang.Class<T> getContractClass()
+  METHOD public abstract java.lang.String getContractId()
+  METHOD public abstract com.ghostlock.plugin.api.v2.GeneratedOperationLocalDispatcher getLocalDispatcher()
+  METHOD public abstract java.lang.String getShape()
+  METHOD public com.ghostlock.plugin.api.v2.OperationRequestEncoder getTransportAdapter()
+  KOTLIN_TYPE_PARAMETER 0:T:INVARIANT:reified=false:bounds=kotlin.Any
+  KOTLIN_PROPERTY contractClass:java.lang.Class<T>
+  KOTLIN_PROPERTY contractId:kotlin.String
+  KOTLIN_PROPERTY localDispatcher:com.ghostlock.plugin.api.v2.GeneratedOperationLocalDispatcher
+  KOTLIN_PROPERTY shape:kotlin.String
+  KOTLIN_PROPERTY transportAdapter:com.ghostlock.plugin.api.v2.OperationRequestEncoder?
+  KOTLIN_FUNCTION createProxy(VALUE:route:com.ghostlock.plugin.api.v2.GeneratedOperationRoute:optional=false:vararg=false):T:suspend=false:typeParameters=[]
 
-TYPE com.ghostlock.plugin.api.v2.GhostLockOperationSurface annotation public abstract
-  IMPLEMENTS java.lang.annotation.Annotation
-  METHOD public abstract java.lang.String displayNameKey()
-  METHOD public abstract java.lang.String localId()
-  KOTLIN_CTOR(VALUE:localId:kotlin.String:optional=false:vararg=false,VALUE:displayNameKey:kotlin.String:optional=false:vararg=false):typeParameters=[]
-  KOTLIN_PROPERTY displayNameKey:kotlin.String
-  KOTLIN_PROPERTY localId:kotlin.String
-  KOTLIN_ANNOTATION_RETENTION CLASS
-  KOTLIN_ANNOTATION_TARGETS TYPE
+TYPE com.ghostlock.plugin.api.v2.GeneratedOperationContract$DefaultImpls class public static final
+  METHOD public static com.ghostlock.plugin.api.v2.OperationRequestEncoder getTransportAdapter(com.ghostlock.plugin.api.v2.GeneratedOperationContract<T>)
+
+TYPE com.ghostlock.plugin.api.v2.GeneratedOperationContribution interface public abstract
+  IMPLEMENTS com.ghostlock.plugin.api.v2.GeneratedOperationContract<T>
+  METHOD public abstract T create(com.ghostlock.plugin.api.v2.PluginContext)
+  METHOD public abstract java.lang.String getContributionId()
+  KOTLIN_TYPE_PARAMETER 0:T:INVARIANT:reified=false:bounds=kotlin.Any
+  KOTLIN_PROPERTY contributionId:kotlin.String
+  KOTLIN_FUNCTION create(VALUE:context:com.ghostlock.plugin.api.v2.PluginContext:optional=false:vararg=false):T:suspend=false:typeParameters=[]
+
+TYPE com.ghostlock.plugin.api.v2.GeneratedOperationContribution$DefaultImpls class public static final
+  METHOD public static com.ghostlock.plugin.api.v2.OperationRequestEncoder getTransportAdapter(com.ghostlock.plugin.api.v2.GeneratedOperationContribution<T>)
+
+TYPE com.ghostlock.plugin.api.v2.GeneratedOperationLocalDispatcher interface public abstract
+  METHOD public abstract java.lang.Object invoke(com.ghostlock.plugin.api.v2.OperationRef<?, ?>,java.lang.Object,java.util.List<?>,kotlin.coroutines.Continuation<java.lang.Object>)
+  METHOD public abstract java.lang.Object invokeBlocking(com.ghostlock.plugin.api.v2.OperationRef<?, ?>,java.lang.Object,java.util.List<?>)
+  KOTLIN_FUNCTION invoke(VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=false:vararg=false,VALUE:target:kotlin.Any:optional=false:vararg=false,VALUE:arguments:kotlin.collections.List<kotlin.Any?>:optional=false:vararg=false):kotlin.Any?:suspend=true:typeParameters=[]
+  KOTLIN_FUNCTION invokeBlocking(VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=false:vararg=false,VALUE:target:kotlin.Any:optional=false:vararg=false,VALUE:arguments:kotlin.collections.List<kotlin.Any?>:optional=false:vararg=false):kotlin.Any?:suspend=false:typeParameters=[]
+
+TYPE com.ghostlock.plugin.api.v2.GeneratedOperationModule interface public abstract
+  METHOD public abstract java.util.List<com.ghostlock.plugin.api.v2.GeneratedOperationContract<?>> contracts()
+  METHOD public abstract java.util.List<com.ghostlock.plugin.api.v2.GeneratedOperationContribution<?>> contributions()
+  KOTLIN_FUNCTION contracts():kotlin.collections.List<com.ghostlock.plugin.api.v2.GeneratedOperationContract<*>>:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION contributions():kotlin.collections.List<com.ghostlock.plugin.api.v2.GeneratedOperationContribution<*>>:suspend=false:typeParameters=[]
+
+TYPE com.ghostlock.plugin.api.v2.GeneratedOperationRoute interface public abstract
+  METHOD public abstract java.lang.Object invoke(com.ghostlock.plugin.api.v2.OperationRef<?, ?>,java.util.List<?>,kotlin.coroutines.Continuation<java.lang.Object>)
+  METHOD public abstract java.lang.Object invokeBlocking(com.ghostlock.plugin.api.v2.OperationRef<?, ?>,java.util.List<?>)
+  KOTLIN_FUNCTION invoke(VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=false:vararg=false,VALUE:arguments:kotlin.collections.List<kotlin.Any?>:optional=false:vararg=false):kotlin.Any?:suspend=true:typeParameters=[]
+  KOTLIN_FUNCTION invokeBlocking(VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=false:vararg=false,VALUE:arguments:kotlin.collections.List<kotlin.Any?>:optional=false:vararg=false):kotlin.Any?:suspend=false:typeParameters=[]
 
 TYPE com.ghostlock.plugin.api.v2.HostConfigurationAttribution class public final
   CTOR public HostConfigurationAttribution(com.ghostlock.plugin.api.v2.ConfigurationOrigin)
@@ -1552,69 +1583,71 @@ TYPE com.ghostlock.plugin.api.v2.NativeLoggerBridge class public final
   KOTLIN_FUNCTION readFd(VALUE:input:java.io.FileInputStream:optional=false:vararg=false,VALUE:logger:org.apache.logging.log4j.Logger:optional=false:vararg=false):kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION readFdLines(VALUE:input:java.io.InputStream:optional=false:vararg=false,VALUE:logger:org.apache.logging.log4j.Logger:optional=false:vararg=false):kotlin.Int:suspend=false:typeParameters=[]
 
+TYPE com.ghostlock.plugin.api.v2.Operation annotation public abstract
+  IMPLEMENTS java.lang.annotation.Annotation
+  METHOD public abstract java.lang.String displayNameKey()
+  METHOD public abstract com.ghostlock.plugin.api.v2.ExecutionDomain[] domains()
+  METHOD public abstract java.lang.String id()
+  KOTLIN_CTOR(VALUE:id:kotlin.String:optional=true:vararg=false,VALUE:displayNameKey:kotlin.String:optional=true:vararg=false,VALUE:domains:kotlin.Array<com.ghostlock.plugin.api.v2.ExecutionDomain>:optional=true:vararg=false):typeParameters=[]
+  KOTLIN_PROPERTY displayNameKey:kotlin.String
+  KOTLIN_PROPERTY domains:kotlin.Array<com.ghostlock.plugin.api.v2.ExecutionDomain>
+  KOTLIN_PROPERTY id:kotlin.String
+  KOTLIN_ANNOTATION_RETENTION CLASS
+  KOTLIN_ANNOTATION_TARGETS METHOD,TYPE
+
 TYPE com.ghostlock.plugin.api.v2.OperationCall class public final
-  CTOR public OperationCall(com.ghostlock.plugin.api.v2.OperationRef,com.ghostlock.plugin.api.v2.OperationValue)
-  METHOD public final com.ghostlock.plugin.api.v2.OperationRef component1()
+  CTOR public OperationCall(com.ghostlock.plugin.api.v2.OperationRef<?, ?>,com.ghostlock.plugin.api.v2.OperationValue)
+  METHOD public final com.ghostlock.plugin.api.v2.OperationRef<?, ?> component1()
   METHOD public final com.ghostlock.plugin.api.v2.OperationValue component2()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationCall copy(com.ghostlock.plugin.api.v2.OperationRef,com.ghostlock.plugin.api.v2.OperationValue)
+  METHOD public final com.ghostlock.plugin.api.v2.OperationCall copy(com.ghostlock.plugin.api.v2.OperationRef<?, ?>,com.ghostlock.plugin.api.v2.OperationValue)
   METHOD public boolean equals(java.lang.Object)
-  METHOD public final com.ghostlock.plugin.api.v2.OperationRef getRef()
+  METHOD public final com.ghostlock.plugin.api.v2.OperationRef<?, ?> getRef()
   METHOD public final com.ghostlock.plugin.api.v2.OperationValue getRequest()
   METHOD public int hashCode()
   METHOD public java.lang.String toString()
-  KOTLIN_CTOR(VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef:optional=false:vararg=false,VALUE:request:com.ghostlock.plugin.api.v2.OperationValue:optional=false:vararg=false):typeParameters=[]
-  KOTLIN_PROPERTY ref:com.ghostlock.plugin.api.v2.OperationRef
+  KOTLIN_CTOR(VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=false:vararg=false,VALUE:request:com.ghostlock.plugin.api.v2.OperationValue:optional=false:vararg=false):typeParameters=[]
+  KOTLIN_PROPERTY ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>
   KOTLIN_PROPERTY request:com.ghostlock.plugin.api.v2.OperationValue
-  KOTLIN_FUNCTION component1():com.ghostlock.plugin.api.v2.OperationRef:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION component1():com.ghostlock.plugin.api.v2.OperationRef<*, *>:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component2():com.ghostlock.plugin.api.v2.OperationValue:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION copy(VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef:optional=true:vararg=false,VALUE:request:com.ghostlock.plugin.api.v2.OperationValue:optional=true:vararg=false):com.ghostlock.plugin.api.v2.OperationCall:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION copy(VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=true:vararg=false,VALUE:request:com.ghostlock.plugin.api.v2.OperationValue:optional=true:vararg=false):com.ghostlock.plugin.api.v2.OperationCall:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION equals(VALUE:other:kotlin.Any?:optional=false:vararg=false):kotlin.Boolean:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
 
-TYPE com.ghostlock.plugin.api.v2.OperationClient interface public abstract
-  METHOD public abstract com.ghostlock.plugin.api.v2.OperationOutcome<R> decode(com.ghostlock.plugin.api.v2.OperationOutcome<? extends com.ghostlock.plugin.api.v2.OperationValue>)
-  METHOD public abstract com.ghostlock.plugin.api.v2.EncodedOperationRequest encode(Q)
-  METHOD public abstract com.ghostlock.plugin.api.v2.OperationRef getRef()
-  KOTLIN_TYPE_PARAMETER 0:Q:INVARIANT:reified=false:bounds=kotlin.Any
-  KOTLIN_TYPE_PARAMETER 1:R:INVARIANT:reified=false:bounds=kotlin.Any
-  KOTLIN_PROPERTY ref:com.ghostlock.plugin.api.v2.OperationRef
-  KOTLIN_FUNCTION decode(VALUE:result:com.ghostlock.plugin.api.v2.OperationCallResult /* = com.ghostlock.plugin.api.v2.OperationOutcome<com.ghostlock.plugin.api.v2.OperationValue> */:optional=false:vararg=false):com.ghostlock.plugin.api.v2.OperationOutcome<R>:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION encode(VALUE:request:Q:optional=false:vararg=false):com.ghostlock.plugin.api.v2.EncodedOperationRequest:suspend=false:typeParameters=[]
-
 TYPE com.ghostlock.plugin.api.v2.OperationDescriptor class public final
-  CTOR public OperationDescriptor(com.ghostlock.plugin.api.v2.OperationRef,java.lang.String,com.ghostlock.plugin.api.v2.OperationType,com.ghostlock.plugin.api.v2.OperationType,java.util.Set<? extends com.ghostlock.plugin.api.v2.ExecutionDomain>,java.util.List<com.ghostlock.plugin.api.v2.RequestSlotDescriptor>)
+  CTOR public OperationDescriptor(com.ghostlock.plugin.api.v2.OperationRef<?, ?>,java.lang.String,com.ghostlock.plugin.api.v2.OperationType,com.ghostlock.plugin.api.v2.OperationType,java.util.Set<? extends com.ghostlock.plugin.api.v2.ExecutionDomain>,java.util.List<com.ghostlock.plugin.api.v2.RequestSlotDescriptor>)
   CTOR public OperationDescriptor(com.ghostlock.plugin.api.v2.OperationRef,java.lang.String,com.ghostlock.plugin.api.v2.OperationType,com.ghostlock.plugin.api.v2.OperationType,java.util.Set,java.util.List,int,kotlin.jvm.internal.DefaultConstructorMarker)
-  METHOD public final com.ghostlock.plugin.api.v2.OperationRef component1()
+  METHOD public final com.ghostlock.plugin.api.v2.OperationRef<?, ?> component1()
   METHOD public final java.lang.String component2()
   METHOD public final com.ghostlock.plugin.api.v2.OperationType component3()
   METHOD public final com.ghostlock.plugin.api.v2.OperationType component4()
   METHOD public final java.util.Set<com.ghostlock.plugin.api.v2.ExecutionDomain> component5()
   METHOD public final java.util.List<com.ghostlock.plugin.api.v2.RequestSlotDescriptor> component6()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationDescriptor copy(com.ghostlock.plugin.api.v2.OperationRef,java.lang.String,com.ghostlock.plugin.api.v2.OperationType,com.ghostlock.plugin.api.v2.OperationType,java.util.Set<? extends com.ghostlock.plugin.api.v2.ExecutionDomain>,java.util.List<com.ghostlock.plugin.api.v2.RequestSlotDescriptor>)
+  METHOD public final com.ghostlock.plugin.api.v2.OperationDescriptor copy(com.ghostlock.plugin.api.v2.OperationRef<?, ?>,java.lang.String,com.ghostlock.plugin.api.v2.OperationType,com.ghostlock.plugin.api.v2.OperationType,java.util.Set<? extends com.ghostlock.plugin.api.v2.ExecutionDomain>,java.util.List<com.ghostlock.plugin.api.v2.RequestSlotDescriptor>)
   METHOD public boolean equals(java.lang.Object)
   METHOD public final java.lang.String getDisplayNameKey()
   METHOD public final java.util.Set<com.ghostlock.plugin.api.v2.ExecutionDomain> getDomains()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationRef getRef()
+  METHOD public final com.ghostlock.plugin.api.v2.OperationRef<?, ?> getRef()
   METHOD public final java.util.List<com.ghostlock.plugin.api.v2.RequestSlotDescriptor> getRequestSlots()
   METHOD public final com.ghostlock.plugin.api.v2.OperationType getRequestType()
   METHOD public final com.ghostlock.plugin.api.v2.OperationType getSuccessValueType()
   METHOD public int hashCode()
   METHOD public java.lang.String toString()
-  KOTLIN_CTOR(VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef:optional=false:vararg=false,VALUE:displayNameKey:kotlin.String:optional=false:vararg=false,VALUE:requestType:com.ghostlock.plugin.api.v2.OperationType:optional=false:vararg=false,VALUE:successValueType:com.ghostlock.plugin.api.v2.OperationType:optional=false:vararg=false,VALUE:domains:kotlin.collections.Set<com.ghostlock.plugin.api.v2.ExecutionDomain>:optional=false:vararg=false,VALUE:requestSlots:kotlin.collections.List<com.ghostlock.plugin.api.v2.RequestSlotDescriptor>:optional=true:vararg=false):typeParameters=[]
+  KOTLIN_CTOR(VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=false:vararg=false,VALUE:displayNameKey:kotlin.String:optional=false:vararg=false,VALUE:requestType:com.ghostlock.plugin.api.v2.OperationType:optional=false:vararg=false,VALUE:successValueType:com.ghostlock.plugin.api.v2.OperationType:optional=false:vararg=false,VALUE:domains:kotlin.collections.Set<com.ghostlock.plugin.api.v2.ExecutionDomain>:optional=false:vararg=false,VALUE:requestSlots:kotlin.collections.List<com.ghostlock.plugin.api.v2.RequestSlotDescriptor>:optional=true:vararg=false):typeParameters=[]
   KOTLIN_PROPERTY displayNameKey:kotlin.String
   KOTLIN_PROPERTY domains:kotlin.collections.Set<com.ghostlock.plugin.api.v2.ExecutionDomain>
-  KOTLIN_PROPERTY ref:com.ghostlock.plugin.api.v2.OperationRef
+  KOTLIN_PROPERTY ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>
   KOTLIN_PROPERTY requestSlots:kotlin.collections.List<com.ghostlock.plugin.api.v2.RequestSlotDescriptor>
   KOTLIN_PROPERTY requestType:com.ghostlock.plugin.api.v2.OperationType
   KOTLIN_PROPERTY successValueType:com.ghostlock.plugin.api.v2.OperationType
-  KOTLIN_FUNCTION component1():com.ghostlock.plugin.api.v2.OperationRef:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION component1():com.ghostlock.plugin.api.v2.OperationRef<*, *>:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component2():kotlin.String:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component3():com.ghostlock.plugin.api.v2.OperationType:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component4():com.ghostlock.plugin.api.v2.OperationType:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component5():kotlin.collections.Set<com.ghostlock.plugin.api.v2.ExecutionDomain>:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component6():kotlin.collections.List<com.ghostlock.plugin.api.v2.RequestSlotDescriptor>:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION copy(VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef:optional=true:vararg=false,VALUE:displayNameKey:kotlin.String:optional=true:vararg=false,VALUE:requestType:com.ghostlock.plugin.api.v2.OperationType:optional=true:vararg=false,VALUE:successValueType:com.ghostlock.plugin.api.v2.OperationType:optional=true:vararg=false,VALUE:domains:kotlin.collections.Set<com.ghostlock.plugin.api.v2.ExecutionDomain>:optional=true:vararg=false,VALUE:requestSlots:kotlin.collections.List<com.ghostlock.plugin.api.v2.RequestSlotDescriptor>:optional=true:vararg=false):com.ghostlock.plugin.api.v2.OperationDescriptor:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION copy(VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=true:vararg=false,VALUE:displayNameKey:kotlin.String:optional=true:vararg=false,VALUE:requestType:com.ghostlock.plugin.api.v2.OperationType:optional=true:vararg=false,VALUE:successValueType:com.ghostlock.plugin.api.v2.OperationType:optional=true:vararg=false,VALUE:domains:kotlin.collections.Set<com.ghostlock.plugin.api.v2.ExecutionDomain>:optional=true:vararg=false,VALUE:requestSlots:kotlin.collections.List<com.ghostlock.plugin.api.v2.RequestSlotDescriptor>:optional=true:vararg=false):com.ghostlock.plugin.api.v2.OperationDescriptor:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION equals(VALUE:other:kotlin.Any?:optional=false:vararg=false):kotlin.Boolean:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
@@ -1625,54 +1658,34 @@ TYPE com.ghostlock.plugin.api.v2.OperationDispatcher interface public abstract
   KOTLIN_PROPERTY descriptor:com.ghostlock.plugin.api.v2.OperationSurfaceDescriptor
   KOTLIN_FUNCTION invoke(VALUE:call:com.ghostlock.plugin.api.v2.OperationCall:optional=false:vararg=false):com.ghostlock.plugin.api.v2.OperationCallResult /* = com.ghostlock.plugin.api.v2.OperationOutcome<com.ghostlock.plugin.api.v2.OperationValue> */:suspend=true:typeParameters=[]
 
-TYPE com.ghostlock.plugin.api.v2.OperationExecutor interface public abstract
-  METHOD public abstract java.lang.Object execute(com.ghostlock.plugin.api.v2.OperationClient<Q, R>,Q,com.ghostlock.plugin.api.v2.ExecutionDomain,kotlin.coroutines.Continuation<? super com.ghostlock.plugin.api.v2.OperationOutcome<? extends R>>)
-  KOTLIN_FUNCTION execute(VALUE:client:com.ghostlock.plugin.api.v2.OperationClient<Q, R>:optional=false:vararg=false,VALUE:request:Q:optional=false:vararg=false,VALUE:executionDomain:com.ghostlock.plugin.api.v2.ExecutionDomain:optional=false:vararg=false):com.ghostlock.plugin.api.v2.OperationOutcome<R>:suspend=true:typeParameters=[0:Q:INVARIANT:reified=false:bounds=kotlin.Any, 1:R:INVARIANT:reified=false:bounds=kotlin.Any]
-
 TYPE com.ghostlock.plugin.api.v2.OperationFact class public final
-  CTOR public OperationFact(com.ghostlock.plugin.api.v2.OperationInvocationId,com.ghostlock.plugin.api.v2.OperationRef,com.ghostlock.plugin.api.v2.OperationTerminal,com.ghostlock.plugin.api.v2.ExternalEffectState,java.lang.String)
+  CTOR public OperationFact(com.ghostlock.plugin.api.v2.OperationInvocationId,com.ghostlock.plugin.api.v2.OperationRef<?, ?>,com.ghostlock.plugin.api.v2.OperationTerminal,com.ghostlock.plugin.api.v2.ExternalEffectState,java.lang.String)
   METHOD public final com.ghostlock.plugin.api.v2.OperationInvocationId component1()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationRef component2()
+  METHOD public final com.ghostlock.plugin.api.v2.OperationRef<?, ?> component2()
   METHOD public final com.ghostlock.plugin.api.v2.OperationTerminal component3()
   METHOD public final com.ghostlock.plugin.api.v2.ExternalEffectState component4()
   METHOD public final java.lang.String component5()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationFact copy(com.ghostlock.plugin.api.v2.OperationInvocationId,com.ghostlock.plugin.api.v2.OperationRef,com.ghostlock.plugin.api.v2.OperationTerminal,com.ghostlock.plugin.api.v2.ExternalEffectState,java.lang.String)
+  METHOD public final com.ghostlock.plugin.api.v2.OperationFact copy(com.ghostlock.plugin.api.v2.OperationInvocationId,com.ghostlock.plugin.api.v2.OperationRef<?, ?>,com.ghostlock.plugin.api.v2.OperationTerminal,com.ghostlock.plugin.api.v2.ExternalEffectState,java.lang.String)
   METHOD public boolean equals(java.lang.Object)
   METHOD public final com.ghostlock.plugin.api.v2.ExternalEffectState getEffect()
   METHOD public final com.ghostlock.plugin.api.v2.OperationInvocationId getInvocationId()
   METHOD public final java.lang.String getReasonCode()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationRef getRef()
+  METHOD public final com.ghostlock.plugin.api.v2.OperationRef<?, ?> getRef()
   METHOD public final com.ghostlock.plugin.api.v2.OperationTerminal getTerminal()
   METHOD public int hashCode()
   METHOD public java.lang.String toString()
-  KOTLIN_CTOR(VALUE:invocationId:com.ghostlock.plugin.api.v2.OperationInvocationId:optional=false:vararg=false,VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef:optional=false:vararg=false,VALUE:terminal:com.ghostlock.plugin.api.v2.OperationTerminal:optional=false:vararg=false,VALUE:effect:com.ghostlock.plugin.api.v2.ExternalEffectState:optional=false:vararg=false,VALUE:reasonCode:kotlin.String?:optional=false:vararg=false):typeParameters=[]
+  KOTLIN_CTOR(VALUE:invocationId:com.ghostlock.plugin.api.v2.OperationInvocationId:optional=false:vararg=false,VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=false:vararg=false,VALUE:terminal:com.ghostlock.plugin.api.v2.OperationTerminal:optional=false:vararg=false,VALUE:effect:com.ghostlock.plugin.api.v2.ExternalEffectState:optional=false:vararg=false,VALUE:reasonCode:kotlin.String?:optional=false:vararg=false):typeParameters=[]
   KOTLIN_PROPERTY effect:com.ghostlock.plugin.api.v2.ExternalEffectState
   KOTLIN_PROPERTY invocationId:com.ghostlock.plugin.api.v2.OperationInvocationId
   KOTLIN_PROPERTY reasonCode:kotlin.String?
-  KOTLIN_PROPERTY ref:com.ghostlock.plugin.api.v2.OperationRef
+  KOTLIN_PROPERTY ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>
   KOTLIN_PROPERTY terminal:com.ghostlock.plugin.api.v2.OperationTerminal
   KOTLIN_FUNCTION component1():com.ghostlock.plugin.api.v2.OperationInvocationId:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION component2():com.ghostlock.plugin.api.v2.OperationRef:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION component2():com.ghostlock.plugin.api.v2.OperationRef<*, *>:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component3():com.ghostlock.plugin.api.v2.OperationTerminal:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component4():com.ghostlock.plugin.api.v2.ExternalEffectState:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component5():kotlin.String?:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION copy(VALUE:invocationId:com.ghostlock.plugin.api.v2.OperationInvocationId:optional=true:vararg=false,VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef:optional=true:vararg=false,VALUE:terminal:com.ghostlock.plugin.api.v2.OperationTerminal:optional=true:vararg=false,VALUE:effect:com.ghostlock.plugin.api.v2.ExternalEffectState:optional=true:vararg=false,VALUE:reasonCode:kotlin.String?:optional=true:vararg=false):com.ghostlock.plugin.api.v2.OperationFact:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION equals(VALUE:other:kotlin.Any?:optional=false:vararg=false):kotlin.Boolean:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
-
-TYPE com.ghostlock.plugin.api.v2.OperationId class public final
-  CTOR public OperationId(java.lang.String)
-  METHOD public final java.lang.String component1()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationId copy(java.lang.String)
-  METHOD public boolean equals(java.lang.Object)
-  METHOD public final java.lang.String getLocalId()
-  METHOD public int hashCode()
-  METHOD public java.lang.String toString()
-  KOTLIN_CTOR(VALUE:localId:kotlin.String:optional=false:vararg=false):typeParameters=[]
-  KOTLIN_PROPERTY localId:kotlin.String
-  KOTLIN_FUNCTION component1():kotlin.String:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION copy(VALUE:localId:kotlin.String:optional=true:vararg=false):com.ghostlock.plugin.api.v2.OperationId:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION copy(VALUE:invocationId:com.ghostlock.plugin.api.v2.OperationInvocationId:optional=true:vararg=false,VALUE:ref:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=true:vararg=false,VALUE:terminal:com.ghostlock.plugin.api.v2.OperationTerminal:optional=true:vararg=false,VALUE:effect:com.ghostlock.plugin.api.v2.ExternalEffectState:optional=true:vararg=false,VALUE:reasonCode:kotlin.String?:optional=true:vararg=false):com.ghostlock.plugin.api.v2.OperationFact:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION equals(VALUE:other:kotlin.Any?:optional=false:vararg=false):kotlin.Boolean:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
@@ -1808,21 +1821,23 @@ TYPE com.ghostlock.plugin.api.v2.OperationOutcome$Unknown class public static fi
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
 
 TYPE com.ghostlock.plugin.api.v2.OperationRef class public final
-  CTOR public OperationRef(com.ghostlock.plugin.api.v2.OperationSurfaceId,com.ghostlock.plugin.api.v2.OperationId)
-  METHOD public final com.ghostlock.plugin.api.v2.OperationSurfaceId component1()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationId component2()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationRef copy(com.ghostlock.plugin.api.v2.OperationSurfaceId,com.ghostlock.plugin.api.v2.OperationId)
+  CTOR public OperationRef(java.lang.String,java.lang.String)
+  METHOD public final java.lang.String component1()
+  METHOD public final java.lang.String component2()
+  METHOD public final com.ghostlock.plugin.api.v2.OperationRef<Q, R> copy(java.lang.String,java.lang.String)
   METHOD public boolean equals(java.lang.Object)
-  METHOD public final com.ghostlock.plugin.api.v2.OperationId getOperationId()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationSurfaceId getSurfaceId()
+  METHOD public final java.lang.String getContractId()
+  METHOD public final java.lang.String getDispatchKey()
   METHOD public int hashCode()
   METHOD public java.lang.String toString()
-  KOTLIN_CTOR(VALUE:surfaceId:com.ghostlock.plugin.api.v2.OperationSurfaceId:optional=false:vararg=false,VALUE:operationId:com.ghostlock.plugin.api.v2.OperationId:optional=false:vararg=false):typeParameters=[]
-  KOTLIN_PROPERTY operationId:com.ghostlock.plugin.api.v2.OperationId
-  KOTLIN_PROPERTY surfaceId:com.ghostlock.plugin.api.v2.OperationSurfaceId
-  KOTLIN_FUNCTION component1():com.ghostlock.plugin.api.v2.OperationSurfaceId:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION component2():com.ghostlock.plugin.api.v2.OperationId:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION copy(VALUE:surfaceId:com.ghostlock.plugin.api.v2.OperationSurfaceId:optional=true:vararg=false,VALUE:operationId:com.ghostlock.plugin.api.v2.OperationId:optional=true:vararg=false):com.ghostlock.plugin.api.v2.OperationRef:suspend=false:typeParameters=[]
+  KOTLIN_TYPE_PARAMETER 0:Q:INVARIANT:reified=false:bounds=kotlin.Any
+  KOTLIN_TYPE_PARAMETER 1:R:INVARIANT:reified=false:bounds=kotlin.Any
+  KOTLIN_CTOR(VALUE:contractId:kotlin.String:optional=false:vararg=false,VALUE:dispatchKey:kotlin.String:optional=false:vararg=false):typeParameters=[0:Q:INVARIANT:reified=false:bounds=kotlin.Any, 1:R:INVARIANT:reified=false:bounds=kotlin.Any]
+  KOTLIN_PROPERTY contractId:kotlin.String
+  KOTLIN_PROPERTY dispatchKey:kotlin.String
+  KOTLIN_FUNCTION component1():kotlin.String:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION component2():kotlin.String:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION copy(VALUE:contractId:kotlin.String:optional=true:vararg=false,VALUE:dispatchKey:kotlin.String:optional=true:vararg=false):com.ghostlock.plugin.api.v2.OperationRef<Q, R>:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION equals(VALUE:other:kotlin.Any?:optional=false:vararg=false):kotlin.Boolean:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
@@ -1836,63 +1851,42 @@ TYPE com.ghostlock.plugin.api.v2.OperationRegistry interface public abstract
   KOTLIN_FUNCTION surfaces():kotlin.collections.List<com.ghostlock.plugin.api.v2.OperationSurfaceDescriptor>:suspend=false:typeParameters=[]
 
 TYPE com.ghostlock.plugin.api.v2.OperationRequestEncoder interface public abstract
-  METHOD public com.ghostlock.plugin.api.v2.OperationClient<?, ?> client(com.ghostlock.plugin.api.v2.OperationRef)
-  METHOD public abstract com.ghostlock.plugin.api.v2.EncodedOperationRequest encode(com.ghostlock.plugin.api.v2.OperationRef,java.lang.Object)
+  METHOD public abstract java.lang.Object decodeResult(com.ghostlock.plugin.api.v2.OperationRef<?, ?>,com.ghostlock.plugin.api.v2.OperationOutcome<? extends com.ghostlock.plugin.api.v2.OperationValue>)
+  METHOD public abstract com.ghostlock.plugin.api.v2.EncodedOperationRequest encode(com.ghostlock.plugin.api.v2.OperationRef<?, ?>,java.lang.Object)
   METHOD public abstract com.ghostlock.plugin.api.v2.OperationSurfaceDescriptor getDescriptor()
-  METHOD public com.ghostlock.plugin.api.v2.RootRequestBinder<?> requestBinder(com.ghostlock.plugin.api.v2.OperationRef)
+  METHOD public com.ghostlock.plugin.api.v2.RootRequestBinder<?> requestBinder(com.ghostlock.plugin.api.v2.OperationRef<?, ?>)
   KOTLIN_PROPERTY descriptor:com.ghostlock.plugin.api.v2.OperationSurfaceDescriptor
-  KOTLIN_FUNCTION client(VALUE:operation:com.ghostlock.plugin.api.v2.OperationRef:optional=false:vararg=false):com.ghostlock.plugin.api.v2.OperationClient<*, *>?:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION encode(VALUE:operation:com.ghostlock.plugin.api.v2.OperationRef:optional=false:vararg=false,VALUE:request:kotlin.Any:optional=false:vararg=false):com.ghostlock.plugin.api.v2.EncodedOperationRequest:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION requestBinder(VALUE:operation:com.ghostlock.plugin.api.v2.OperationRef:optional=false:vararg=false):com.ghostlock.plugin.api.v2.RootRequestBinder<*>?:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION decodeResult(VALUE:operation:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=false:vararg=false,VALUE:result:com.ghostlock.plugin.api.v2.OperationCallResult /* = com.ghostlock.plugin.api.v2.OperationOutcome<com.ghostlock.plugin.api.v2.OperationValue> */:optional=false:vararg=false):kotlin.Any?:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION encode(VALUE:operation:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=false:vararg=false,VALUE:request:kotlin.Any:optional=false:vararg=false):com.ghostlock.plugin.api.v2.EncodedOperationRequest:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION requestBinder(VALUE:operation:com.ghostlock.plugin.api.v2.OperationRef<*, *>:optional=false:vararg=false):com.ghostlock.plugin.api.v2.RootRequestBinder<*>?:suspend=false:typeParameters=[]
 
 TYPE com.ghostlock.plugin.api.v2.OperationRequestEncoder$DefaultImpls class public static final
-  METHOD public static com.ghostlock.plugin.api.v2.OperationClient<?, ?> client(com.ghostlock.plugin.api.v2.OperationRequestEncoder,com.ghostlock.plugin.api.v2.OperationRef)
-  METHOD public static com.ghostlock.plugin.api.v2.RootRequestBinder<?> requestBinder(com.ghostlock.plugin.api.v2.OperationRequestEncoder,com.ghostlock.plugin.api.v2.OperationRef)
+  METHOD public static com.ghostlock.plugin.api.v2.RootRequestBinder<?> requestBinder(com.ghostlock.plugin.api.v2.OperationRequestEncoder,com.ghostlock.plugin.api.v2.OperationRef<?, ?>)
 
 TYPE com.ghostlock.plugin.api.v2.OperationSurfaceDescriptor class public final
-  CTOR public OperationSurfaceDescriptor(com.ghostlock.plugin.api.v2.OperationSurfaceId,java.lang.String,java.lang.String,java.util.List<com.ghostlock.plugin.api.v2.OperationDescriptor>)
-  METHOD public final com.ghostlock.plugin.api.v2.OperationSurfaceId component1()
+  CTOR public OperationSurfaceDescriptor(java.lang.String,java.lang.String,java.lang.String,java.util.List<com.ghostlock.plugin.api.v2.OperationDescriptor>)
+  METHOD public final java.lang.String component1()
   METHOD public final java.lang.String component2()
   METHOD public final java.lang.String component3()
   METHOD public final java.util.List<com.ghostlock.plugin.api.v2.OperationDescriptor> component4()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationSurfaceDescriptor copy(com.ghostlock.plugin.api.v2.OperationSurfaceId,java.lang.String,java.lang.String,java.util.List<com.ghostlock.plugin.api.v2.OperationDescriptor>)
+  METHOD public final com.ghostlock.plugin.api.v2.OperationSurfaceDescriptor copy(java.lang.String,java.lang.String,java.lang.String,java.util.List<com.ghostlock.plugin.api.v2.OperationDescriptor>)
   METHOD public boolean equals(java.lang.Object)
+  METHOD public final java.lang.String getContractId()
   METHOD public final java.lang.String getDisplayNameKey()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationSurfaceId getId()
   METHOD public final java.util.List<com.ghostlock.plugin.api.v2.OperationDescriptor> getOperations()
-  METHOD public final java.lang.String getServiceInterface()
+  METHOD public final java.lang.String getShape()
   METHOD public int hashCode()
   METHOD public java.lang.String toString()
-  KOTLIN_CTOR(VALUE:id:com.ghostlock.plugin.api.v2.OperationSurfaceId:optional=false:vararg=false,VALUE:displayNameKey:kotlin.String:optional=false:vararg=false,VALUE:serviceInterface:kotlin.String:optional=false:vararg=false,VALUE:operations:kotlin.collections.List<com.ghostlock.plugin.api.v2.OperationDescriptor>:optional=false:vararg=false):typeParameters=[]
+  KOTLIN_CTOR(VALUE:contractId:kotlin.String:optional=false:vararg=false,VALUE:shape:kotlin.String:optional=false:vararg=false,VALUE:displayNameKey:kotlin.String:optional=false:vararg=false,VALUE:operations:kotlin.collections.List<com.ghostlock.plugin.api.v2.OperationDescriptor>:optional=false:vararg=false):typeParameters=[]
+  KOTLIN_PROPERTY contractId:kotlin.String
   KOTLIN_PROPERTY displayNameKey:kotlin.String
-  KOTLIN_PROPERTY id:com.ghostlock.plugin.api.v2.OperationSurfaceId
   KOTLIN_PROPERTY operations:kotlin.collections.List<com.ghostlock.plugin.api.v2.OperationDescriptor>
-  KOTLIN_PROPERTY serviceInterface:kotlin.String
-  KOTLIN_FUNCTION component1():com.ghostlock.plugin.api.v2.OperationSurfaceId:suspend=false:typeParameters=[]
+  KOTLIN_PROPERTY shape:kotlin.String
+  KOTLIN_FUNCTION component1():kotlin.String:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component2():kotlin.String:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component3():kotlin.String:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component4():kotlin.collections.List<com.ghostlock.plugin.api.v2.OperationDescriptor>:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION copy(VALUE:id:com.ghostlock.plugin.api.v2.OperationSurfaceId:optional=true:vararg=false,VALUE:displayNameKey:kotlin.String:optional=true:vararg=false,VALUE:serviceInterface:kotlin.String:optional=true:vararg=false,VALUE:operations:kotlin.collections.List<com.ghostlock.plugin.api.v2.OperationDescriptor>:optional=true:vararg=false):com.ghostlock.plugin.api.v2.OperationSurfaceDescriptor:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION equals(VALUE:other:kotlin.Any?:optional=false:vararg=false):kotlin.Boolean:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
-
-TYPE com.ghostlock.plugin.api.v2.OperationSurfaceId class public final
-  CTOR public OperationSurfaceId(java.lang.String,java.lang.String)
-  METHOD public final java.lang.String component1()
-  METHOD public final java.lang.String component2()
-  METHOD public final com.ghostlock.plugin.api.v2.OperationSurfaceId copy(java.lang.String,java.lang.String)
-  METHOD public boolean equals(java.lang.Object)
-  METHOD public final java.lang.String getLocalId()
-  METHOD public final java.lang.String getPluginId()
-  METHOD public int hashCode()
-  METHOD public java.lang.String toString()
-  KOTLIN_CTOR(VALUE:pluginId:kotlin.String:optional=false:vararg=false,VALUE:localId:kotlin.String:optional=false:vararg=false):typeParameters=[]
-  KOTLIN_PROPERTY localId:kotlin.String
-  KOTLIN_PROPERTY pluginId:kotlin.String
-  KOTLIN_FUNCTION component1():kotlin.String:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION component2():kotlin.String:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION copy(VALUE:pluginId:kotlin.String:optional=true:vararg=false,VALUE:localId:kotlin.String:optional=true:vararg=false):com.ghostlock.plugin.api.v2.OperationSurfaceId:suspend=false:typeParameters=[]
+  KOTLIN_FUNCTION copy(VALUE:contractId:kotlin.String:optional=true:vararg=false,VALUE:shape:kotlin.String:optional=true:vararg=false,VALUE:displayNameKey:kotlin.String:optional=true:vararg=false,VALUE:operations:kotlin.collections.List<com.ghostlock.plugin.api.v2.OperationDescriptor>:optional=true:vararg=false):com.ghostlock.plugin.api.v2.OperationSurfaceDescriptor:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION equals(VALUE:other:kotlin.Any?:optional=false:vararg=false):kotlin.Boolean:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
@@ -2184,6 +2178,10 @@ TYPE com.ghostlock.plugin.api.v2.OperationValue$UnsignedIntegerValue class publi
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
 
+TYPE com.ghostlock.plugin.api.v2.Operations interface public abstract
+  METHOD public abstract T resolve(java.lang.Class<T>)
+  KOTLIN_FUNCTION resolve(VALUE:contract:java.lang.Class<T>:optional=false:vararg=false):T:suspend=false:typeParameters=[0:T:INVARIANT:reified=false:bounds=kotlin.Any]
+
 TYPE com.ghostlock.plugin.api.v2.PluginApi class public final
   FIELD public static final int MAJOR=2
   FIELD public static final int MINOR=0
@@ -2202,14 +2200,14 @@ TYPE com.ghostlock.plugin.api.v2.PluginContext interface public abstract
   METHOD public abstract com.ghostlock.plugin.api.v2.ExtensionArea getExtensions()
   METHOD public abstract com.ghostlock.plugin.api.v2.PluginMessages getMessages()
   METHOD public abstract com.ghostlock.plugin.api.v2.ModuleIdentity getModule()
+  METHOD public abstract com.ghostlock.plugin.api.v2.Operations getOperations()
   METHOD public abstract com.ghostlock.plugin.api.v2.PluginIdentity getPlugin()
-  METHOD public abstract com.ghostlock.plugin.api.v2.ServiceContainer getServices()
   METHOD public abstract org.apache.logging.log4j.Logger logger(java.lang.String)
   KOTLIN_PROPERTY extensions:com.ghostlock.plugin.api.v2.ExtensionArea
   KOTLIN_PROPERTY messages:com.ghostlock.plugin.api.v2.PluginMessages
   KOTLIN_PROPERTY module:com.ghostlock.plugin.api.v2.ModuleIdentity
+  KOTLIN_PROPERTY operations:com.ghostlock.plugin.api.v2.Operations
   KOTLIN_PROPERTY plugin:com.ghostlock.plugin.api.v2.PluginIdentity
-  KOTLIN_PROPERTY services:com.ghostlock.plugin.api.v2.ServiceContainer
   KOTLIN_FUNCTION logger(VALUE:name:kotlin.String:optional=false:vararg=false):org.apache.logging.log4j.Logger:suspend=false:typeParameters=[]
 
 TYPE com.ghostlock.plugin.api.v2.PluginFailure class public final
@@ -2229,12 +2227,10 @@ TYPE com.ghostlock.plugin.api.v2.PluginFailure class public final
   KOTLIN_PROPERTY subject:kotlin.String
 
 TYPE com.ghostlock.plugin.api.v2.PluginFailurePhase enum public final
-  ENUM_CONSTANTS LOAD_CLASS,VALIDATE,CONSTRUCT,RESTORE_STATE,PERSIST_STATE,CLOSE
+  ENUM_CONSTANTS LOAD_CLASS,VALIDATE,CONSTRUCT,CLOSE
   FIELD public static final com.ghostlock.plugin.api.v2.PluginFailurePhase CLOSE
   FIELD public static final com.ghostlock.plugin.api.v2.PluginFailurePhase CONSTRUCT
   FIELD public static final com.ghostlock.plugin.api.v2.PluginFailurePhase LOAD_CLASS
-  FIELD public static final com.ghostlock.plugin.api.v2.PluginFailurePhase PERSIST_STATE
-  FIELD public static final com.ghostlock.plugin.api.v2.PluginFailurePhase RESTORE_STATE
   FIELD public static final com.ghostlock.plugin.api.v2.PluginFailurePhase VALIDATE
   METHOD public static kotlin.enums.EnumEntries<com.ghostlock.plugin.api.v2.PluginFailurePhase> getEntries()
   METHOD public static com.ghostlock.plugin.api.v2.PluginFailurePhase valueOf(java.lang.String)
@@ -2338,17 +2334,6 @@ TYPE com.ghostlock.plugin.api.v2.PluginRuntimeTarget class public final
   KOTLIN_FUNCTION equals(VALUE:other:kotlin.Any?:optional=false:vararg=false):kotlin.Boolean:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
-
-TYPE com.ghostlock.plugin.api.v2.PluginStateComponent interface public abstract
-  METHOD public abstract T getState()
-  METHOD public abstract kotlinx.coroutines.flow.StateFlow<T> getState()
-  METHOD public abstract void loadState(T)
-  METHOD public abstract java.util.List<com.ghostlock.plugin.api.v2.StateIssue> validate(T)
-  KOTLIN_TYPE_PARAMETER 0:T:INVARIANT:reified=false:bounds=kotlin.Any
-  KOTLIN_PROPERTY state:kotlinx.coroutines.flow.StateFlow<T>
-  KOTLIN_FUNCTION getState():T:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION loadState(VALUE:state:T:optional=false:vararg=false):kotlin.Unit:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION validate(VALUE:state:T:optional=false:vararg=false):kotlin.collections.List<com.ghostlock.plugin.api.v2.StateIssue>:suspend=false:typeParameters=[]
 
 TYPE com.ghostlock.plugin.api.v2.PluginTypeId class public final
   CTOR public PluginTypeId(java.lang.String,java.lang.String,java.lang.String)
@@ -2531,27 +2516,6 @@ TYPE com.ghostlock.plugin.api.v2.SelectedSourceInput$Configuration class public 
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
 
-TYPE com.ghostlock.plugin.api.v2.ServiceContainer interface public abstract
-  METHOD public abstract T service(com.ghostlock.plugin.api.v2.ServiceKey<T>)
-  KOTLIN_FUNCTION service(VALUE:key:com.ghostlock.plugin.api.v2.ServiceKey<T>:optional=false:vararg=false):T:suspend=false:typeParameters=[0:T:INVARIANT:reified=false:bounds=kotlin.Any]
-
-TYPE com.ghostlock.plugin.api.v2.ServiceKey class public final
-  CTOR public ServiceKey(java.lang.Class<T>)
-  METHOD public final java.lang.Class<T> getType()
-  KOTLIN_TYPE_PARAMETER 0:T:INVARIANT:reified=false:bounds=kotlin.Any
-  KOTLIN_CTOR(VALUE:type:java.lang.Class<T>:optional=false:vararg=false):typeParameters=[0:T:INVARIANT:reified=false:bounds=kotlin.Any]
-  KOTLIN_PROPERTY type:java.lang.Class<T>
-
-TYPE com.ghostlock.plugin.api.v2.ServiceScope enum public final
-  ENUM_CONSTANTS HOST,PLUGIN,UI_SESSION,RUN_SESSION
-  FIELD public static final com.ghostlock.plugin.api.v2.ServiceScope HOST
-  FIELD public static final com.ghostlock.plugin.api.v2.ServiceScope PLUGIN
-  FIELD public static final com.ghostlock.plugin.api.v2.ServiceScope RUN_SESSION
-  FIELD public static final com.ghostlock.plugin.api.v2.ServiceScope UI_SESSION
-  METHOD public static kotlin.enums.EnumEntries<com.ghostlock.plugin.api.v2.ServiceScope> getEntries()
-  METHOD public static com.ghostlock.plugin.api.v2.ServiceScope valueOf(java.lang.String)
-  METHOD public static com.ghostlock.plugin.api.v2.ServiceScope[] values()
-
 TYPE com.ghostlock.plugin.api.v2.SourceArtifact class public final
   CTOR public SourceArtifact(java.lang.String,java.lang.String,java.lang.String,com.ghostlock.plugin.api.v2.ReadablePayload)
   METHOD public final java.lang.String component1()
@@ -2581,10 +2545,8 @@ TYPE com.ghostlock.plugin.api.v2.SourceArtifact class public final
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
 
 TYPE com.ghostlock.plugin.api.v2.SourceContext interface public abstract
-  METHOD public abstract com.ghostlock.plugin.api.v2.OperationExecutor getExecutor()
   METHOD public abstract com.ghostlock.plugin.api.v2.ExactExtensionRef getIdentity()
   METHOD public abstract com.ghostlock.plugin.api.v2.PluginContext getPlugin()
-  KOTLIN_PROPERTY executor:com.ghostlock.plugin.api.v2.OperationExecutor
   KOTLIN_PROPERTY identity:com.ghostlock.plugin.api.v2.ExactExtensionRef
   KOTLIN_PROPERTY plugin:com.ghostlock.plugin.api.v2.PluginContext
 
@@ -2711,26 +2673,6 @@ TYPE com.ghostlock.plugin.api.v2.StableExtensionRef class public final
   KOTLIN_FUNCTION component3():kotlin.String:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION component4():kotlin.String:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION copy(VALUE:pluginId:kotlin.String:optional=true:vararg=false,VALUE:moduleId:kotlin.String:optional=true:vararg=false,VALUE:extensionPointId:kotlin.String:optional=true:vararg=false,VALUE:extensionId:kotlin.String:optional=true:vararg=false):com.ghostlock.plugin.api.v2.StableExtensionRef:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION equals(VALUE:other:kotlin.Any?:optional=false:vararg=false):kotlin.Boolean:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]
-
-TYPE com.ghostlock.plugin.api.v2.StateIssue class public final
-  CTOR public StateIssue(java.lang.String,java.lang.String)
-  METHOD public final java.lang.String component1()
-  METHOD public final java.lang.String component2()
-  METHOD public final com.ghostlock.plugin.api.v2.StateIssue copy(java.lang.String,java.lang.String)
-  METHOD public boolean equals(java.lang.Object)
-  METHOD public final java.lang.String getCode()
-  METHOD public final java.lang.String getMessage()
-  METHOD public int hashCode()
-  METHOD public java.lang.String toString()
-  KOTLIN_CTOR(VALUE:code:kotlin.String:optional=false:vararg=false,VALUE:message:kotlin.String:optional=false:vararg=false):typeParameters=[]
-  KOTLIN_PROPERTY code:kotlin.String
-  KOTLIN_PROPERTY message:kotlin.String
-  KOTLIN_FUNCTION component1():kotlin.String:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION component2():kotlin.String:suspend=false:typeParameters=[]
-  KOTLIN_FUNCTION copy(VALUE:code:kotlin.String:optional=true:vararg=false,VALUE:message:kotlin.String:optional=true:vararg=false):com.ghostlock.plugin.api.v2.StateIssue:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION equals(VALUE:other:kotlin.Any?:optional=false:vararg=false):kotlin.Boolean:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION hashCode():kotlin.Int:suspend=false:typeParameters=[]
   KOTLIN_FUNCTION toString():kotlin.String:suspend=false:typeParameters=[]

@@ -7,8 +7,13 @@ import com.ghostlock.plugin.api.v2.ConfigurationRecordId
 import com.ghostlock.plugin.api.v2.ConfigurationRef
 import com.ghostlock.plugin.api.v2.ConfigurationTypeId
 import com.ghostlock.plugin.api.v2.ExecutionDomain
+import com.ghostlock.plugin.api.v2.ExactExtensionRef
 import com.ghostlock.plugin.api.v2.FrozenConfigurationSnapshot
 import com.ghostlock.plugin.api.v2.PluginTypeId
+import com.ghostlock.plugin.api.v2.PluginIdentity
+import com.ghostlock.plugin.api.v2.PluginRuntimeTarget
+import com.ghostlock.plugin.api.v2.PluginPlatform
+import com.ghostlock.plugin.api.v2.PluginArchitecture
 import com.ghostlock.plugin.api.v2.ReadablePayload
 import com.ghostlock.plugin.core.v2.PluginMetadataCodecV2
 import java.nio.file.Files
@@ -26,24 +31,44 @@ internal data class PhysicalRunDescriptor(
     val hostApiMinor: Int,
     val kind: String,
     val executionDomain: String,
+    val activationRootPlugin: PhysicalPackageIdentityDescriptor,
+    val activationRootModuleId: String,
+    val activationRootExtensionPointId: String,
+    val activationRootExtensionId: String,
+    val hostDomainId: String,
     val locale: String,
     val modules: List<PhysicalModuleDescriptor>,
     val files: List<PhysicalFileDescriptor>,
     val configurations: List<PhysicalConfigurationDescriptor> = emptyList(),
     val artifacts: List<PhysicalArtifactDescriptor> = emptyList(),
+    val operationBindings: List<PhysicalOperationBindingDescriptor> = emptyList(),
+    val domainEnabledInstallations: List<PhysicalPackageIdentityDescriptor> = emptyList(),
+    val extensionBindings: List<PhysicalExtensionBindingDescriptor> = emptyList(),
 )
 
 @Serializable internal data class PhysicalModuleDescriptor(
-    val pluginId: String,
+    val plugin: PhysicalPackageIdentityDescriptor,
     val moduleId: String,
+    val dependencies: List<PhysicalModuleRefDescriptor>,
 )
 @Serializable internal data class PhysicalFileDescriptor(
     val id: String,
-    val pluginId: String,
+    val plugin: PhysicalPackageIdentityDescriptor,
     val relativePath: String,
     val role: String,
     val size: Long,
     val sha256: String,
+)
+@Serializable internal data class PhysicalModuleRefDescriptor(
+    val plugin: PhysicalPackageIdentityDescriptor,
+    val moduleId: String,
+)
+@Serializable internal data class PhysicalPackageIdentityDescriptor(
+    val pluginId: String,
+    val versionCode: Long,
+    val platform: String,
+    val architecture: String,
+    val minimumPlatformVersion: Int? = null,
 )
 @Serializable internal data class PhysicalConfigurationDescriptor(
     val fileId: String,
@@ -63,6 +88,26 @@ internal data class PhysicalRunDescriptor(
     val digest: String,
     val mediaType: String,
     val size: Long,
+)
+@Serializable internal data class PhysicalOperationBindingDescriptor(
+    val caller: PhysicalExtensionRefDescriptor,
+    val contractId: String,
+    val implementation: PhysicalExtensionRefDescriptor,
+)
+@Serializable internal data class PhysicalExtensionBindingDescriptor(
+    val caller: PhysicalExtensionRefDescriptor,
+    val extensionPointId: String,
+    val contributions: List<PhysicalExtensionRefDescriptor>,
+)
+@Serializable internal data class PhysicalExtensionRefDescriptor(
+    val pluginId: String,
+    val versionCode: Long,
+    val platform: String,
+    val architecture: String,
+    val minimumPlatformVersion: Int?,
+    val moduleId: String,
+    val extensionPointId: String,
+    val extensionId: String,
 )
 
 internal object PhysicalRunCarrierCodec {
@@ -102,29 +147,30 @@ internal fun physicalPreparationFromCarrier(
     }
     require(sources.keys == expectedIds) { "physical input set differs from descriptor" }
     val manifestFiles = descriptor.files.filter { it.role == FrozenRunFileRole.MANIFEST.name }
-    require(manifestFiles.map { it.pluginId }.toSet().size == manifestFiles.size) { "duplicate plugin identity" }
+    require(manifestFiles.map { it.plugin }.toSet().size == manifestFiles.size) { "duplicate plugin identity" }
     val manifestByPlugin = manifestFiles
-        .associate { it.pluginId to PluginMetadataCodecV2.decodeManifest(Files.readString(sources.getValue(it.id))) }
-    val identities = manifestByPlugin.mapValues { (pluginId, manifest) ->
-        require(manifest.plugin.id == pluginId) { "manifest plugin identity differs from descriptor" }
-        require(descriptor.modules.any { it.pluginId == pluginId }) { "manifest has no included module" }
-        PluginPackageIdentity(pluginId, manifest.plugin.versionCode, manifest.target)
+        .associate { it.plugin.toIdentity() to PluginMetadataCodecV2.decodeManifest(Files.readString(sources.getValue(it.id))) }
+    val identities = manifestByPlugin.mapValues { (identity, manifest) ->
+        require(manifest.toPackageIdentity() == identity) { "manifest package identity differs from descriptor" }
+        require(descriptor.modules.any { it.plugin.toIdentity() == identity }) { "manifest has no included module" }
+        identity
     }
     val files = descriptor.files.map { file ->
-        FrozenRunFile(file.id, identities.getValue(file.pluginId), file.relativePath,
+        FrozenRunFile(file.id, identities.getValue(file.plugin.toIdentity()), file.relativePath,
             FrozenRunFileRole.valueOf(file.role), file.size, file.sha256, sources.getValue(file.id))
     }
     val modules = descriptor.modules.map { module ->
-        val identity = requireNotNull(identities[module.pluginId]) { "module plugin manifest is missing" }
-        val model = requireNotNull(manifestByPlugin[module.pluginId]).modules.singleOrNull { it.id == module.moduleId }
+        val identity = requireNotNull(identities[module.plugin.toIdentity()]) { "module plugin manifest is missing" }
+        val model = requireNotNull(manifestByPlugin[identity]).modules.singleOrNull { it.id == module.moduleId }
             ?: throw IllegalArgumentException("included module declaration is missing")
         val paths = model.codeRoots + model.nativeLibraries.map { it.path } +
             model.resources.map { it.path } + model.i18n.map { it.path }
-        FrozenRunModule(RuntimeModuleId(module.pluginId, module.moduleId), identity, model,
+        FrozenRunModule(RuntimeModuleId(identity, module.moduleId), identity, model,
             paths.map { path ->
                 files.singleOrNull { it.plugin == identity && it.relativePath == path }?.id
                     ?: throw IllegalArgumentException("included module file is missing")
-            })
+            },
+            module.dependencies.map { RuntimeModuleId(it.plugin.toIdentity(), it.moduleId) })
     }
     val configurations = descriptor.configurations.map { value ->
         val ref = ConfigurationRef<Any>(ConfigurationRecordId(value.recordId),
@@ -133,9 +179,61 @@ internal fun physicalPreparationFromCarrier(
             PluginTypeId(value.valuePluginId, value.valueModuleId, value.valueClassName))
     }
     val artifacts = descriptor.artifacts.map { value -> CarrierArtifactSnapshot(value, sources.getValue(value.fileId)) }
+    val rootIdentity = requireNotNull(identities[descriptor.activationRootPlugin.toIdentity()]) {
+        "activation root plugin is not included in the frozen package set"
+    }
+    val activationRoot = ExactExtensionRef(
+        plugin = rootIdentity.toApiIdentity(),
+        moduleId = descriptor.activationRootModuleId,
+        extensionPointId = descriptor.activationRootExtensionPointId,
+        extensionId = descriptor.activationRootExtensionId,
+    )
+    val activationDomain = OperationActivationDomain(activationRoot, descriptor.hostDomainId)
+    val operationBindings = OperationBindingPlan(
+        selections = descriptor.operationBindings.map { value ->
+            OperationBindingSelection(
+                value.caller.toApiRef(),
+                value.contractId,
+                value.implementation.toApiRef(),
+            )
+        },
+        domainEnabledInstallations = descriptor.domainEnabledInstallations.map { it.toIdentity() },
+        extensionSelections = descriptor.extensionBindings.map { value ->
+            ExtensionBindingSelection(
+                caller = value.caller.toApiRef(),
+                extensionPointId = value.extensionPointId,
+                contributions = value.contributions.map { it.toApiRef() },
+            )
+        },
+    )
+    operationBindings.requireDomainEnabledSelections()
+    require(activationRoot.plugin.toPackageIdentity() in operationBindings.domainEnabledInstallations) {
+        "activation root is not enabled in the frozen domain"
+    }
+    operationBindings.selections.forEach { selection ->
+        require(modules.any { module ->
+            module.plugin.toApiIdentity() == selection.caller.plugin &&
+                module.id.moduleId == selection.caller.moduleId &&
+                module.model.extensions.any {
+                    it.point == selection.caller.extensionPointId && it.id == selection.caller.extensionId
+                }
+        }) { "operation binding caller is outside the frozen plugin set" }
+        require(modules.any { module ->
+            module.plugin.toApiIdentity() == selection.implementation.plugin &&
+                module.id.moduleId == selection.implementation.moduleId &&
+                module.model.extensions.any {
+                    it.point == selection.implementation.extensionPointId && it.id == selection.implementation.extensionId
+                }
+        }) { "operation binding implementation is outside the frozen plugin set" }
+    }
+    operationBindings.domainEnabledInstallations.forEach { identity ->
+        require(modules.any { it.plugin == identity }) {
+            "domain-enabled installation is outside the frozen plugin set"
+        }
+    }
     return FrozenPhysicalRunPreparation(runId, descriptor.hostApiMajor, descriptor.hostApiMinor,
-        PluginRunKind.valueOf(descriptor.kind), ExecutionDomain.valueOf(descriptor.executionDomain), descriptor.locale,
-        modules, files, configurations, artifacts, owner)
+        PluginRunKind.valueOf(descriptor.kind), ExecutionDomain.valueOf(descriptor.executionDomain), activationDomain, descriptor.locale,
+        modules, files, configurations, artifacts, owner, operationBindings)
 }
 
 private fun FrozenPhysicalRunPreparation.toDescriptor(): PhysicalRunDescriptor = PhysicalRunDescriptor(
@@ -143,9 +241,20 @@ private fun FrozenPhysicalRunPreparation.toDescriptor(): PhysicalRunDescriptor =
     hostApiMinor = hostApiMinor,
     kind = kind.name,
     executionDomain = executionDomain.name,
+    activationRootPlugin = activationDomain.attackRoot.plugin.toPackageIdentity().toDescriptor(),
+    activationRootModuleId = activationDomain.attackRoot.moduleId,
+    activationRootExtensionPointId = activationDomain.attackRoot.extensionPointId,
+    activationRootExtensionId = activationDomain.attackRoot.extensionId,
+    hostDomainId = activationDomain.hostDomainId,
     locale = requireCanonicalFrozenLocale(locale),
-    modules = modules.map { PhysicalModuleDescriptor(it.plugin.pluginId, it.id.moduleId) },
-    files = files.map { PhysicalFileDescriptor(it.id, it.plugin.pluginId, it.relativePath, it.role.name, it.size, it.sha256) },
+    modules = modules.map { module ->
+        PhysicalModuleDescriptor(
+            module.plugin.toDescriptor(),
+            module.id.moduleId,
+            module.resolvedDependencies.map { PhysicalModuleRefDescriptor(it.plugin.toDescriptor(), it.moduleId) },
+        )
+    },
+    files = files.map { PhysicalFileDescriptor(it.id, it.plugin.toDescriptor(), it.relativePath, it.role.name, it.size, it.sha256) },
     configurations = configurations.mapIndexed { index, value ->
         PhysicalConfigurationDescriptor(
             fileId = "configuration:$index",
@@ -162,6 +271,68 @@ private fun FrozenPhysicalRunPreparation.toDescriptor(): PhysicalRunDescriptor =
     artifacts = artifacts.mapIndexed { index, value ->
         PhysicalArtifactDescriptor("artifact:$index", value.ref.id, value.ref.kind, value.digest, value.mediaType, value.size)
     },
+    operationBindings = operationBindings.selections.map { value ->
+        PhysicalOperationBindingDescriptor(
+            value.caller.toWireRef(),
+            value.contractId,
+            value.implementation.toWireRef(),
+        )
+    },
+    domainEnabledInstallations = operationBindings.domainEnabledInstallations.map { it.toDescriptor() },
+    extensionBindings = operationBindings.extensionSelections.map { value ->
+        PhysicalExtensionBindingDescriptor(
+            caller = value.caller.toWireRef(),
+            extensionPointId = value.extensionPointId,
+            contributions = value.contributions.map { it.toWireRef() },
+        )
+    },
+)
+
+private fun ExactExtensionRef.toWireRef() = PhysicalExtensionRefDescriptor(
+    pluginId = plugin.id,
+    versionCode = plugin.versionCode,
+    platform = plugin.target.platform.name,
+    architecture = plugin.target.architecture.name,
+    minimumPlatformVersion = plugin.target.minimumPlatformVersion,
+    moduleId = moduleId,
+    extensionPointId = extensionPointId,
+    extensionId = extensionId,
+)
+
+private fun PluginPackageIdentity.toDescriptor() = PhysicalPackageIdentityDescriptor(
+    pluginId,
+    versionCode,
+    target.platform.name,
+    target.architecture.name,
+    target.minimumPlatformVersion,
+)
+
+private fun PhysicalPackageIdentityDescriptor.toIdentity() = PluginPackageIdentity(
+    pluginId,
+    versionCode,
+    com.ghostlock.plugin.core.v2.TargetModel(
+        com.ghostlock.plugin.core.v2.PlatformModel.valueOf(platform),
+        com.ghostlock.plugin.core.v2.ArchitectureModel.valueOf(architecture),
+        minimumPlatformVersion,
+    ),
+)
+
+private fun com.ghostlock.plugin.core.v2.PluginPackageManifestV2.toPackageIdentity() =
+    PluginPackageIdentity(plugin.id, plugin.versionCode, target)
+
+private fun PhysicalExtensionRefDescriptor.toApiRef() = ExactExtensionRef(
+    plugin = PluginIdentity(
+        id = pluginId,
+        versionCode = versionCode,
+        target = PluginRuntimeTarget(
+            platform = PluginPlatform.valueOf(platform),
+            architecture = PluginArchitecture.valueOf(architecture),
+            minimumPlatformVersion = minimumPlatformVersion,
+        ),
+    ),
+    moduleId = moduleId,
+    extensionPointId = extensionPointId,
+    extensionId = extensionId,
 )
 
 internal fun requireCanonicalFrozenLocale(value: String): String {

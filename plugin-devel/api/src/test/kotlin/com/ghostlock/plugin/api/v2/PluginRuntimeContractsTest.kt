@@ -1,6 +1,5 @@
 package com.ghostlock.plugin.api.v2
 
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -10,20 +9,8 @@ class PluginRuntimeContractsTest {
     @Test
     fun `runtime keys preserve exact JVM class identity`() {
         val point = ExtensionPointName("dev.fixture.point", Contract::class.java)
-        val service = ServiceKey(Contract::class.java)
 
         assertSame(Contract::class.java, point.type)
-        assertSame(Contract::class.java, service.type)
-    }
-
-    @Test
-    fun `state contract exposes typed current and observable state`() {
-        val component = StateComponent()
-        assertEquals(State(1), component.getState())
-        assertEquals(State(1), component.state.value)
-
-        component.loadState(State(2))
-        assertEquals(State(2), component.state.value)
     }
 
     @Test
@@ -36,7 +23,7 @@ class PluginRuntimeContractsTest {
             PluginFailure(
                 plugin,
                 ModuleIdentity(other, "main"),
-                "service",
+                "operation",
                 PluginFailurePhase.CONSTRUCT,
                 "failed",
             )
@@ -45,17 +32,4 @@ class PluginRuntimeContractsTest {
 
     private interface Contract
 
-    private data class State(val value: Int)
-
-    private class StateComponent : PluginStateComponent<State> {
-        override val state = MutableStateFlow(State(1))
-
-        override fun getState(): State = state.value
-
-        override fun validate(state: State): List<StateIssue> = emptyList()
-
-        override fun loadState(state: State) {
-            this.state.value = state
-        }
-    }
 }

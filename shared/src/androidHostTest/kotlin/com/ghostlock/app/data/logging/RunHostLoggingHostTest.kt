@@ -4,6 +4,7 @@ import com.ghostlock.app.data.runhost.frozenAndroidPluginMessages
 import com.ghostlock.app.data.runhost.StableAndroidRunExecutionEndpoint
 import com.ghostlock.plugin.api.v2.PluginValue
 import com.ghostlock.plugin.host.v2.rpc.OperationRefWire
+import com.ghostlock.plugin.host.v2.rpc.OperationCallerWire
 import com.ghostlock.plugin.host.v2.rpc.OperationValueWire
 import com.ghostlock.plugin.host.v2.rpc.RunExecuteRequest
 import com.ghostlock.plugin.host.v2.rpc.RunExecutionRpc
@@ -52,6 +53,10 @@ class RunHostLoggingHostTest {
         val server = RunHostKrpcServer(workerTransport, logging.service, endpoint)
         val request = RunExecuteRequest(
             identity.runId,
+            OperationCallerWire(
+                "com.example.fixture", 1, "ANDROID", "ARM64", 31,
+                "main", "ghostlock.consumer", "fixture-consumer",
+            ),
             OperationRefWire("dev.ghostlock.fixture", "surface", "run"),
             OperationValueWire.StringValue("same-q"),
         )

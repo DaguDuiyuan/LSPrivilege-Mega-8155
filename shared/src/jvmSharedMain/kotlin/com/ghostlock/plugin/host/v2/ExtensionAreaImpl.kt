@@ -4,6 +4,7 @@ import com.ghostlock.plugin.api.v2.ExtensionArea
 import com.ghostlock.plugin.api.v2.ExtensionPointName
 import com.ghostlock.plugin.api.v2.ExactExtensionRef
 import com.ghostlock.plugin.api.v2.PluginContext
+import com.ghostlock.plugin.api.v2.PluginIdentity
 import com.ghostlock.plugin.api.v2.PluginFailure
 import com.ghostlock.plugin.api.v2.PluginFailurePhase
 import com.ghostlock.plugin.core.v2.ExtensionModel
@@ -32,7 +33,7 @@ class PluginExtensionRuntime internal constructor(
     private val contexts: PluginRuntimeContextFactory,
 ) : AutoCloseable {
     private val json = Json { ignoreUnknownKeys = false }
-    private val points: Map<String, RuntimePoint>
+    private val points: Map<String, List<RuntimePoint>>
     private val contributions: Map<String, List<RuntimeContribution>>
     private val core: MutableMap<String, MutableList<CoreRuntimeContribution>>
     private val constructed = ArrayList<Any>()
@@ -40,16 +41,18 @@ class PluginExtensionRuntime internal constructor(
     private var closed = false
 
     init {
-        val pointMap = linkedMapOf<String, RuntimePoint>()
+        val pointMap = linkedMapOf<String, MutableList<RuntimePoint>>()
         pluginSet.moduleOrder.forEach { loaded ->
             val ownerId = loaded.runtimeId()
             loaded.module.extensionPoints.forEach { model ->
-                require(pointMap.put(model.id, admitPoint(ownerId, model)) == null) {
-                    "duplicate loaded extension point ${model.id}"
-                }
+                val admitted = admitPoint(ownerId, model)
+                val definitions = pointMap.getOrPut(model.id, ::arrayListOf)
+                mergeRuntimePointOwner(definitions, admitted)
             }
         }
-        points = Collections.unmodifiableMap(pointMap)
+        points = Collections.unmodifiableMap(pointMap.mapValues { (_, definitions) ->
+            Collections.unmodifiableList(definitions.toList())
+        })
 
         val custom = linkedMapOf<String, MutableList<RuntimeContribution>>()
         val coreMap = linkedMapOf<String, MutableList<CoreRuntimeContribution>>()
@@ -74,13 +77,19 @@ class PluginExtensionRuntime internal constructor(
                         if (loaded.module.loading == ModuleLoadingModel.OPTIONAL) failures += failure else throw failure
                     }
                 } else {
-                    val point = requireNotNull(points[model.point]) {
+                    val pointDefinitions = requireNotNull(points[model.point]) {
                         "loaded extension ${model.id} references unavailable point ${model.point}"
                     }
                     try {
+                        val contributorLoader = modules.loader(contributorId)
+                        val point = pointDefinitions.singleOrNull { candidate ->
+                            runCatching { contributorLoader.loadClass(candidate.type.name) === candidate.type }
+                                .getOrDefault(false)
+                        } ?: error("contribution does not resolve one exact extension point class")
                         val admitted = admitContribution(
                             point,
                             contributorId,
+                            loaded.plugin.toApiIdentity(),
                             loaded.module.loading,
                             model,
                             moduleIndex,
@@ -107,10 +116,56 @@ class PluginExtensionRuntime internal constructor(
         core = coreMap.mapValuesTo(linkedMapOf()) { (_, values) ->
             values.sortedWith(CORE_CONTRIBUTION_ORDER).toMutableList()
         }
-        points.values.forEach { point -> validateCardinality(point, contributions[point.model.id].orEmpty().size) }
     }
 
-    fun view(moduleId: RuntimeModuleId): ExtensionArea = ExtensionView(moduleId)
+    internal fun view(moduleId: RuntimeModuleId, activation: OperationActivationScope): ExtensionArea =
+        ExtensionView(moduleId, activation)
+
+    internal fun activate(activation: OperationActivationScope) {
+        check(!closed) { "extension runtime is closed" }
+        val callerLoader = modules.loader(
+            RuntimeModuleId(activation.caller.plugin.toPackageIdentity(), activation.caller.moduleId),
+        )
+        val visiblePoints = linkedSetOf<String>()
+        points.forEach { (pointId, definitions) ->
+            val enabledDefinitions = definitions.filter { point ->
+                point.isEnabledIn(activation.bindingPlan, activation.caller)
+            }
+            if (enabledDefinitions.map { it.shape }.distinct().size > 1) {
+                error("extension activation conflict for $pointId: enabled definitions have different shapes")
+            }
+            val visible = enabledDefinitions.filter { point ->
+                runCatching { callerLoader.loadClass(point.type.name) === point.type }.getOrDefault(false)
+            }.distinctBy { it.type }
+            if (visible.isEmpty()) return@forEach
+            require(visible.size == 1) { "caller sees ambiguous extension point class identity: $pointId" }
+            val point = visible.single()
+            visiblePoints += pointId
+            val eligible = contributions[pointId].orEmpty().filter { contribution ->
+                contribution.pointType === point.type &&
+                    activation.bindingPlan.isEnabled(contribution.moduleId.plugin, activation.caller)
+            }
+            val selected = activation.bindingPlan.selectedExtensions(activation.caller, pointId)
+            val resolved = when {
+                selected != null -> {
+                    val byIdentity = eligible.associateBy(RuntimeContribution::exactRef)
+                    require(selected.all { it in byIdentity }) {
+                        "extension binding selects a contribution outside this domain: $pointId"
+                    }
+                    selected.map(byIdentity::getValue)
+                }
+                point.model.cardinality != ExtensionPointCardinalityModel.MANY && eligible.size > 1 ->
+                    error("extension activation conflict for $pointId: multiple contributions for one caller")
+                else -> eligible
+            }
+            validateCardinality(point, resolved.size)
+        }
+        activation.bindingPlan.extensionSelections.filter { it.caller == activation.caller }.forEach { selection ->
+            require(selection.extensionPointId in visiblePoints) {
+                "extension binding references an unavailable point for this caller: ${selection.extensionPointId}"
+            }
+        }
+    }
 
     fun failures(): List<PluginFailure> = Collections.unmodifiableList(failures.toList())
 
@@ -164,22 +219,49 @@ class PluginExtensionRuntime internal constructor(
     }
 
     @Synchronized
-    private fun <T : Any> resolve(requester: RuntimeModuleId, requested: ExtensionPointName<T>): List<T> {
+    private fun <T : Any> resolve(
+        requester: RuntimeModuleId,
+        activation: OperationActivationScope,
+        requested: ExtensionPointName<T>,
+    ): List<T> {
         check(!closed) { "extension runtime is closed" }
-        val point = requireNotNull(points[requested.name]) { "extension point is not loaded: ${requested.name}" }
-        require(point.type === requested.type) { "extension point class identity mismatch for ${requested.name}" }
-        val requesterLoader = modules.loader(requester.pluginId, requester.moduleId)
+        val enabledDefinitions = points[requested.name].orEmpty().filter { candidate ->
+            candidate.isEnabledIn(activation.bindingPlan, activation.caller)
+        }
+        require(enabledDefinitions.map { it.shape }.distinct().size <= 1) {
+            "extension activation conflict for ${requested.name}: enabled definitions have different shapes"
+        }
+        val point = enabledDefinitions.singleOrNull { it.type === requested.type }
+            ?: error("extension point class identity is not loaded for ${requested.name}")
+        val requesterLoader = modules.loader(requester)
         require(requesterLoader.loadClass(point.type.name) === point.type) {
             "extension point ${requested.name} is not visible to $requester"
         }
-        val values = contributions[requested.name].orEmpty().mapNotNull { contribution ->
+        val eligible = contributions[requested.name].orEmpty().filter { contribution ->
+            contribution.pointType === point.type &&
+                activation.bindingPlan.isEnabled(contribution.moduleId.plugin, activation.caller)
+        }
+        val selected = activation.bindingPlan.selectedExtensions(activation.caller, requested.name)
+        val scoped = when {
+            selected != null -> {
+                val byIdentity = eligible.associateBy(RuntimeContribution::exactRef)
+                require(selected.all { it in byIdentity }) {
+                    "extension binding selects a contribution outside this domain: ${requested.name}"
+                }
+                selected.map(byIdentity::getValue)
+            }
+            point.model.cardinality != ExtensionPointCardinalityModel.MANY && eligible.size > 1 ->
+                error("extension activation conflict for ${requested.name}: multiple contributions for one caller")
+            else -> eligible
+        }
+        val values = scoped.mapNotNull { contribution ->
             contribution.failure?.let { failure ->
                 if (contribution.loading == ModuleLoadingModel.OPTIONAL) return@mapNotNull null
                 throw failure
             }
             try {
-                contribution.instance ?: construct(contribution).also {
-                    contribution.instance = it
+                contribution.instancesByDomain[activation.domain] ?: construct(contribution, activation).also {
+                    contribution.instancesByDomain[activation.domain] = it
                     constructed += it
                 }
             } catch (error: Throwable) {
@@ -202,26 +284,35 @@ class PluginExtensionRuntime internal constructor(
         return Collections.unmodifiableList(values.map { requireNotNull(requested.type.cast(it)) })
     }
 
-    private fun construct(contribution: RuntimeContribution): Any = when (val factory = contribution.factory) {
-        is ExtensionFactory.Interface -> factory.constructor.newInstance(contexts.context(contribution.moduleId, null))
+    private fun construct(contribution: RuntimeContribution, activation: OperationActivationScope): Any =
+        when (val factory = contribution.factory) {
+        is ExtensionFactory.Interface -> factory.constructor.newInstance(
+            contexts.context(
+                contribution.moduleId,
+                activation.copy(caller = contribution.exactRef()),
+            ),
+        )
         is ExtensionFactory.Bean -> json.decodeFromJsonElement(factory.serializer, contribution.model.properties)
     }
 
     private fun admitPoint(owner: RuntimeModuleId, model: ExtensionPointModel): RuntimePoint {
         val className = model.interfaceClass ?: requireNotNull(model.beanClass)
-        return RuntimePoint(owner, model, modules.requireOwnedClass(owner, className))
+        val type = modules.requireOwnedClass(owner, className)
+        val shape = "${model.cardinality.name}:$className:${model.interfaceClass != null}"
+        return RuntimePoint(listOf(owner), model, type, shape)
     }
 
     @Suppress("UNCHECKED_CAST")
     private fun admitContribution(
         point: RuntimePoint,
         contributor: RuntimeModuleId,
+        contributorIdentity: PluginIdentity,
         loading: ModuleLoadingModel,
         model: ExtensionModel,
         moduleIndex: Int,
         declarationIndex: Int,
     ): RuntimeContribution {
-        val contributorLoader = modules.loader(contributor.pluginId, contributor.moduleId)
+        val contributorLoader = modules.loader(contributor)
         require(contributorLoader.loadClass(point.type.name) === point.type) {
             "contribution does not see the extension point owner class"
         }
@@ -249,6 +340,8 @@ class PluginExtensionRuntime internal constructor(
         }
         return RuntimeContribution(
             contributor,
+            point.type,
+            contributorIdentity,
             loading,
             model,
             factory,
@@ -278,8 +371,11 @@ class PluginExtensionRuntime internal constructor(
         }
     }
 
-    private inner class ExtensionView(private val requester: RuntimeModuleId) : ExtensionArea {
-        override fun <T : Any> extensions(point: ExtensionPointName<T>): List<T> = resolve(requester, point)
+    private inner class ExtensionView(
+        private val requester: RuntimeModuleId,
+        private val activation: OperationActivationScope,
+    ) : ExtensionArea {
+        override fun <T : Any> extensions(point: ExtensionPointName<T>): List<T> = resolve(requester, activation, point)
     }
 }
 
@@ -299,14 +395,36 @@ internal fun CoreRuntimeContribution.exactRef(): ExactExtensionRef = ExactExtens
     extensionId = model.id,
 )
 
-private data class RuntimePoint(
-    val owner: RuntimeModuleId,
+internal data class RuntimePoint(
+    val owners: List<RuntimeModuleId>,
     val model: ExtensionPointModel,
     val type: Class<*>,
-)
+    val shape: String,
+) {
+    fun isEnabledIn(plan: OperationBindingPlan, caller: ExactExtensionRef): Boolean =
+        owners.any { plan.isEnabled(it.plugin, caller) }
+}
+
+internal fun mergeRuntimePointOwner(definitions: MutableList<RuntimePoint>, admitted: RuntimePoint) {
+    val sameClass = definitions.singleOrNull { it.type === admitted.type }
+    if (sameClass == null) {
+        definitions += admitted
+        return
+    }
+    require(sameClass.shape == admitted.shape) {
+        "extension point ${admitted.model.id} has conflicting definitions for the same class"
+    }
+    if (admitted.owners.any { it !in sameClass.owners }) {
+        definitions[definitions.indexOf(sameClass)] = sameClass.copy(
+            owners = (sameClass.owners + admitted.owners).distinct(),
+        )
+    }
+}
 
 private data class RuntimeContribution(
     val moduleId: RuntimeModuleId,
+    val pointType: Class<*>,
+    val pluginIdentity: PluginIdentity,
     val loading: ModuleLoadingModel,
     val model: ExtensionModel,
     val factory: ExtensionFactory,
@@ -314,8 +432,15 @@ private data class RuntimeContribution(
     val moduleIndex: Int,
     val declarationIndex: Int,
 ) {
-    var instance: Any? = null
+    val instancesByDomain = LinkedHashMap<OperationActivationDomain, Any>()
     var failure: PluginFailure? = null
+
+    fun exactRef(): ExactExtensionRef = ExactExtensionRef(
+        plugin = pluginIdentity,
+        moduleId = moduleId.moduleId,
+        extensionPointId = model.point,
+        extensionId = model.id,
+    )
 }
 
 private sealed interface ExtensionFactory {
@@ -334,9 +459,6 @@ private fun validateCardinality(point: RuntimePoint, size: Int) {
         ExtensionPointCardinalityModel.MANY -> Unit
     }
 }
-
-private fun LoadedPluginModule.runtimeId(): RuntimeModuleId =
-    RuntimeModuleId(plugin.identity.pluginId, module.id)
 
 private fun Throwable.unwrapInvocation(): Throwable =
     (this as? java.lang.reflect.InvocationTargetException)?.targetException ?: this

@@ -6,6 +6,7 @@ import com.ghostlock.logging.rpc.RunHostLoggingSession
 import com.ghostlock.logging.rpc.RunLoggingIdentity
 import com.ghostlock.logging.rpc.WorkerLogItem
 import com.ghostlock.plugin.host.v2.rpc.OperationRefWire
+import com.ghostlock.plugin.host.v2.rpc.OperationCallerWire
 import com.ghostlock.plugin.host.v2.rpc.OperationValueWire
 import com.ghostlock.plugin.host.v2.rpc.PluginRunTerminalWire
 import com.ghostlock.plugin.host.v2.rpc.RunExecuteRequest
@@ -74,7 +75,11 @@ class RunHostKrpcTest {
         val commands = Channel<RunHostCommand>(Channel.UNLIMITED)
         val request = RunExecuteRequest(
             "composite-run",
-            OperationRefWire("dev.test", "surface", "run"),
+            OperationCallerWire(
+                "com.example.fixture", 1, "ANDROID", "ARM64", 31,
+                "main", "ghostlock.consumer", "fixture-consumer",
+            ),
+            OperationRefWire("dev.test.surface", "run"),
             OperationValueWire.Null,
         )
         val events = async { client.execution.execute(request, commands.receiveAsFlow()).toList() }

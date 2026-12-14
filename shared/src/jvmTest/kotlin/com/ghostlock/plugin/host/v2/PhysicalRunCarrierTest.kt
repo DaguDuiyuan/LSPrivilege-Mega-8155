@@ -7,7 +7,12 @@ import com.ghostlock.plugin.api.v2.ConfigurationRecordId
 import com.ghostlock.plugin.api.v2.ConfigurationRef
 import com.ghostlock.plugin.api.v2.ConfigurationTypeId
 import com.ghostlock.plugin.api.v2.ExecutionDomain
+import com.ghostlock.plugin.api.v2.ExactExtensionRef
 import com.ghostlock.plugin.api.v2.FrozenConfigurationSnapshot
+import com.ghostlock.plugin.api.v2.PluginArchitecture
+import com.ghostlock.plugin.api.v2.PluginIdentity
+import com.ghostlock.plugin.api.v2.PluginPlatform
+import com.ghostlock.plugin.api.v2.PluginRuntimeTarget
 import com.ghostlock.plugin.api.v2.PluginTypeId
 import com.ghostlock.plugin.api.v2.ReadablePayload
 import com.ghostlock.plugin.core.v2.PluginMetadataCodecV2
@@ -73,6 +78,40 @@ class PhysicalRunCarrierTest {
     }
 
     @Test
+    fun physicalCarrierFreezesCallerSpecificOperationSelectionsWithExactVersions() {
+        val valid = physicalFixture()
+        val caller = ExactExtensionRef(
+            PluginIdentity("dev.ghostlock.fixture", 1, PluginRuntimeTarget(
+                PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31,
+            )),
+            "main", "ghostlock.consumer", "fixture-consumer",
+        )
+        val selected = ExactExtensionRef(
+            PluginIdentity("dev.ghostlock.provider", 7, PluginRuntimeTarget(
+                PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31,
+            )),
+            "main", "ghostlock.operationSurface", "extractor-v7",
+        )
+        val encoded = PhysicalRunCarrierCodec.encode(
+            valid.build(
+                operationBindings = OperationBindingPlan(
+                    selections = listOf(OperationBindingSelection(caller, "dev.ghostlock.extract", selected)),
+                    domainEnabledInstallations = listOf(
+                        caller.plugin.toPackageIdentity(), selected.plugin.toPackageIdentity(),
+                    ),
+                ),
+            ),
+        )
+
+        val decoded = PhysicalRunCarrierCodec.decode(encoded)
+        assertEquals(1, decoded.operationBindings.size)
+        assertEquals("dev.ghostlock.fixture", decoded.operationBindings.single().caller.pluginId)
+        assertEquals(1, decoded.operationBindings.single().caller.versionCode)
+        assertEquals("dev.ghostlock.provider", decoded.operationBindings.single().implementation.pluginId)
+        assertEquals(7, decoded.operationBindings.single().implementation.versionCode)
+    }
+
+    @Test
     fun frozenLocaleSurvivesCarrierAndMaterializationWithoutReadingSystemDefault() {
         val valid = physicalFixture()
         val physical = valid.build(locale = "en-CA")
@@ -100,8 +139,8 @@ class PhysicalRunCarrierTest {
     fun duplicatePhysicalInputIdentityIsRejected() {
         val decoded = PhysicalRunCarrierCodec.decode(
             minimalDescriptor(files = """
-                [{"id":"same","pluginId":"com.example.fixture","relativePath":"manifest.json","role":"MANIFEST","size":1,"sha256":"${"0".repeat(64)}"},
-                 {"id":"same","pluginId":"com.example.fixture","relativePath":"classes.zip","role":"CODE","size":1,"sha256":"${"1".repeat(64)}"}]
+                [{"id":"same","plugin":{"pluginId":"com.example.fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"relativePath":"manifest.json","role":"MANIFEST","size":1,"sha256":"${"0".repeat(64)}"},
+                 {"id":"same","plugin":{"pluginId":"com.example.fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"relativePath":"classes.zip","role":"CODE","size":1,"sha256":"${"1".repeat(64)}"}]
             """.trimIndent()).encodeToByteArray(),
         )
 
@@ -155,6 +194,9 @@ class PhysicalRunCarrierTest {
 
     private fun minimalDescriptor(files: String = "[]", locale: String = "en"): String = """
         {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST",
+         "activationRootPlugin":{"pluginId":"com.example.fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},
+         "activationRootModuleId":"main","activationRootExtensionPointId":"ghostlock.consumer",
+         "activationRootExtensionId":"fixture-consumer","hostDomainId":"test-domain",
          "locale":"$locale",
          "modules":[],"files":$files,"configurations":[],"artifacts":[]}
     """.trimIndent()
@@ -164,14 +206,14 @@ class PhysicalRunCarrierTest {
         val manifest = """
             {"format":{"major":2,"minor":0},"plugin":{"id":"dev.ghostlock.fixture","versionCode":1,"versionName":"1"},
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],
-             "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[],"services":[],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
+             "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
         val manifestPath = Files.writeString(root.resolve("manifest.json"), manifest)
         val admitted = PluginMetadataCodecV2.admitManifestClosure(manifest, setOf("main")) { _, _ -> null }
         val identity = PluginPackageIdentity.from(admitted)
         val manifestFile = FrozenRunFile(fileId(identity, "manifest.json"), identity, "manifest.json",
             FrozenRunFileRole.MANIFEST, Files.size(manifestPath), runSha256(manifestPath), manifestPath)
-        val module = FrozenRunModule(RuntimeModuleId(identity.pluginId, "main"), identity,
+        val module = FrozenRunModule(RuntimeModuleId(identity, "main"), identity,
             admitted.manifest.main, emptyList())
         return PhysicalFixture(root, identity, manifestFile, module)
     }
@@ -189,8 +231,31 @@ class PhysicalRunCarrierTest {
             artifacts: List<ArtifactSnapshot> = emptyList(),
             owner: AutoCloseable = AutoCloseable {},
             locale: String = "en",
-        ) = FrozenPhysicalRunPreparation("9".repeat(32), 2, 0, PluginRunKind.CONSUMER_ROOT,
-            ExecutionDomain.HOST, locale, modules, files, configurations, artifacts, owner)
+            operationBindings: OperationBindingPlan = OperationBindingPlan(
+                domainEnabledInstallations = listOf(identity),
+            ),
+        ) = FrozenPhysicalRunPreparation(
+            "9".repeat(32), 2, 0, PluginRunKind.CONSUMER_ROOT,
+            ExecutionDomain.HOST,
+            OperationActivationDomain(
+                ExactExtensionRef(
+                    PluginIdentity(
+                        identity.pluginId,
+                        identity.versionCode,
+                        PluginRuntimeTarget(
+                            PluginPlatform.valueOf(identity.target.platform.name),
+                            PluginArchitecture.valueOf(identity.target.architecture.name),
+                            identity.target.minimumPlatformVersion,
+                        ),
+                    ),
+                    module.id.moduleId,
+                    "ghostlock.consumer",
+                    "fixture-consumer",
+                ),
+                "physical-test-domain",
+            ),
+            locale, modules, files, configurations, artifacts, owner, operationBindings,
+        )
     }
 
     private class TestArtifact(override val ref: ArtifactRef) : ArtifactSnapshot {

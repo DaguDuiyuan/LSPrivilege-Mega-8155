@@ -24,7 +24,6 @@ import com.ghostlock.plugin.api.v2.ArtifactIngestResult
 import com.ghostlock.plugin.api.v2.ConsumerInputAssembler
 import com.ghostlock.plugin.api.v2.ConsumerOptions
 import com.ghostlock.plugin.api.v2.ExactExtensionRef
-import com.ghostlock.plugin.api.v2.OperationExecutor
 import com.ghostlock.plugin.api.v2.PluginContext
 import com.ghostlock.plugin.api.v2.PluginFailure
 import com.ghostlock.plugin.api.v2.PluginFailurePhase
@@ -105,7 +104,6 @@ class PluginUiBusyException(message: String) : IllegalStateException(message)
 class PluginUiHost private constructor(
     private val owner: PluginRuntimeSet,
     private val extensions: PluginExtensionRuntime,
-    private val services: PluginServiceRuntime,
     private val contexts: PluginRuntimeContextFactory,
     internal val dataRuntime: PluginDataRuntime,
     private val navigation: PluginNavigation,
@@ -139,19 +137,45 @@ class PluginUiHost private constructor(
                 .map { PluginUiEntry(PluginUiRole.CONFIGURATION_SOURCE, it.exactRef()) }
         }
 
-    fun openConsumer(exactRef: ExactExtensionRef): ConsumerPluginUiSession {
+    fun openConsumer(
+        exactRef: ExactExtensionRef,
+        hostDomainId: String,
+        executionDomain: com.ghostlock.plugin.api.v2.ExecutionDomain,
+    ): ConsumerPluginUiSession = openConsumerWithBindings(
+        exactRef,
+        hostDomainId,
+        executionDomain,
+        OperationBindingPlan.EMPTY,
+    )
+
+    internal fun openConsumerWithBindings(
+        exactRef: ExactExtensionRef,
+        hostDomainId: String,
+        executionDomain: com.ghostlock.plugin.api.v2.ExecutionDomain,
+        bindingPlan: OperationBindingPlan,
+    ): ConsumerPluginUiSession {
         val contribution = beginOpen("open Consumer session") {
             extensions.requireCoreContribution(exactRef).also {
                 require(it.model.point == CONSUMER_POINT) { "exact extension reference is not a Consumer" }
                 require(consumers.contains(it)) { "Consumer is not admitted by this UI Host" }
             }
         }
-        var scope: ScopedServiceContainer? = null
         val acquired = ArrayList<AutoCloseable>()
         try {
+            // Selecting this exact Attack/Consumer contribution establishes the domain root.
+            val activeBindingPlan = bindingPlan.includingDomainInstallation(exactRef.plugin.toPackageIdentity())
             val moduleId = contribution.uiRuntimeId()
-            scope = services.openScope(com.ghostlock.plugin.api.v2.ServiceScope.UI_SESSION)
-            val plugin = contexts.context(moduleId, scope.runtimeScope)
+            val activationDomain = OperationActivationDomain(exactRef, hostDomainId)
+            val operationRoute = dataRuntime.operationRoute(exactRef, activationDomain, executionDomain)
+            val activation = OperationActivationScope(
+                caller = exactRef,
+                domain = activationDomain,
+                contracts = owner.operations.contracts,
+                route = operationRoute,
+                bindingPlan = activeBindingPlan,
+            )
+            dataRuntime.activate(activation)
+            val plugin = contexts.context(moduleId, activation)
             val properties = contribution.properties as ConsumerExtensionBeanModel
             val assemblerClass = modulesClass(moduleId, properties.inputAssemblerClass)
             require(ConsumerInputAssembler::class.java.isAssignableFrom(assemblerClass)) {
@@ -166,14 +190,12 @@ class PluginUiHost private constructor(
             val optionsFactory = construct(optionsFactoryClass, plugin) as ConsumerUiFactory
             val options = optionsFactory.create(uiContext)
             acquired += options
-            val rootOperation = com.ghostlock.plugin.api.v2.OperationRef(
-                com.ghostlock.plugin.api.v2.OperationSurfaceId(
-                    properties.rootOperation.surfaceId.pluginId,
-                    properties.rootOperation.surfaceId.localId,
-                ),
-                com.ghostlock.plugin.api.v2.OperationId(properties.rootOperation.operationId),
+            val rootOperation = com.ghostlock.plugin.api.v2.OperationRef<Any, Any>(
+                properties.rootOperation.contractId,
+                properties.rootOperation.dispatchKey,
             )
-            val operationDescriptor = owner.operations.runtime(rootOperation.surfaceId).descriptor.operations
+            val operationDescriptor = owner.operations.activate(activationDomain, exactRef, activeBindingPlan)
+                .runtime(rootOperation).descriptor.operations
                 .singleOrNull { it.ref == rootOperation }
                 ?: error("Consumer root operation is not admitted")
             val modal = properties.modalContentFactoryClass?.let { className ->
@@ -190,14 +212,16 @@ class PluginUiHost private constructor(
                 options,
                 modal,
                 operationDescriptor,
-                scope,
+                activationDomain,
+                executionDomain,
+                activeBindingPlan,
+                operationRoute as? AutoCloseable,
             )
             register(owned)
             acquired.clear()
-            scope = null
             return owned
         } catch (error: Throwable) {
-            closeAcquired(acquired, scope, error.unwrapInvocation())
+            closeAcquired(acquired, error.unwrapInvocation())
             throw error.unwrapInvocation()
         } finally {
             finishOpen()
@@ -222,23 +246,26 @@ class PluginUiHost private constructor(
                 }
             }
         }
-        var scope: ScopedServiceContainer? = null
         var sourceSession: AutoCloseable? = null
-        var executor: AutoCloseable? = null
         try {
             val moduleId = contribution.uiRuntimeId()
-            scope = services.openScope(com.ghostlock.plugin.api.v2.ServiceScope.UI_SESSION)
-            val plugin = contexts.context(moduleId, scope.runtimeScope)
+            val activationDomain = (consumer as? OwnedConsumerSession)?.activationDomain
+                ?: error("Consumer UI session does not carry an operation activation domain")
+            val operationRoute = dataRuntime.operationRoute(exactRef, activationDomain, executionDomain)
+            val activation = OperationActivationScope(
+                caller = exactRef,
+                domain = activationDomain,
+                contracts = owner.operations.contracts,
+                route = operationRoute,
+                bindingPlan = (consumer as? OwnedConsumerSession)?.bindingPlan
+                    ?: error("Consumer UI session does not carry an operation binding plan"),
+            )
+            dataRuntime.activate(activation)
+            val plugin = contexts.context(moduleId, activation)
             val sourceContext = SourceContextImpl(
                 exactRef,
                 plugin,
-                dataRuntime.sourceOperationExecutor(
-                    exactRef,
-                    (contribution.properties as ConfigurationSourceBeanModel).domains
-                        .mapTo(linkedSetOf()) { com.ghostlock.plugin.api.v2.ExecutionDomain.valueOf(it.name) },
-                ),
             )
-            executor = sourceContext.executor as? AutoCloseable
             val implementation = modulesClass(moduleId, requireNotNull(contribution.model.implementationClass))
             require(ConfigurationSourceFactory::class.java.isAssignableFrom(implementation)) {
                 "${implementation.name} does not implement ConfigurationSourceFactory"
@@ -258,16 +285,16 @@ class PluginUiHost private constructor(
                 target,
                 slot,
                 factory.outputClass.java,
-                executor,
-                scope,
+                activationDomain,
+                executionDomain,
+                activation.bindingPlan,
+                operationRoute as? AutoCloseable,
             )
             register(owned)
             sourceSession = null
-            executor = null
-            scope = null
             return owned
         } catch (error: Throwable) {
-            closeAcquired(listOfNotNull(sourceSession, executor), scope, error.unwrapInvocation())
+            closeAcquired(listOfNotNull(sourceSession), error.unwrapInvocation())
             throw error.unwrapInvocation()
         } finally {
             finishOpen()
@@ -305,7 +332,7 @@ class PluginUiHost private constructor(
         val slot = requireConsumerSlot(consumer, slotId, executionDomain)
         return when (input) {
             is SelectedSourceInput.Configuration -> {
-                val repository = configurationRepositoryForSlot(slot)
+                val repository = configurationRepositoryForSlot(slot, consumer)
                     ?: return SourcePublicationResult.Rejected("EXISTING_CONFIGURATION_SLOT_MISMATCH")
                 when (val selection = repository.resolve(ConfigurationSelectionRequest.Pinned(input.ref))) {
                     is ConfigurationSelectionResult.Selected -> SourcePublicationResult.ConfigurationPublished(
@@ -344,12 +371,13 @@ class PluginUiHost private constructor(
         ref: ConfigurationRef<*>,
     ): SourcePublicationResult {
         val slot = requireConsumerSlot(consumer, slotId, executionDomain)
-        val repository = configurationRepositoryForSlot(slot)
+        val repository = configurationRepositoryForSlot(slot, consumer)
             ?: return SourcePublicationResult.Rejected("FORK_CONFIGURATION_SLOT_MISMATCH")
         if (ref.typeId != repository.typeId) {
             return SourcePublicationResult.Rejected("FORK_CONFIGURATION_TYPE_MISMATCH")
         }
-        return when (val result = dataRuntime.forkConfiguration(ref)) {
+        val activation = (consumer as OwnedConsumerSession).operationActivationScope(owner.operations.contracts)
+        return when (val result = dataRuntime.forkConfiguration(ref, activation)) {
             is ConfigurationCommitResult.Committed -> {
                 val record = repository.observe(com.ghostlock.plugin.api.v2.ConfigurationQuery.All)
                     .first()
@@ -383,7 +411,7 @@ class PluginUiHost private constructor(
     ): List<SelectedSourceInput> {
         val slot = requireConsumerSlot(consumer, slotId, executionDomain)
         val inputs = ArrayList<SelectedSourceInput>()
-        configurationRepositoryForSlot(slot)?.let { repository ->
+        configurationRepositoryForSlot(slot, consumer)?.let { repository ->
             val query = if (target == null) com.ghostlock.plugin.api.v2.ConfigurationQuery.All
             else com.ghostlock.plugin.api.v2.ConfigurationQuery.ForTarget(target)
             repository.observe(query).first()
@@ -406,7 +434,7 @@ class PluginUiHost private constructor(
         source: ConfigurationImportSource,
     ): SourcePublicationResult {
         val slot = requireConsumerSlot(consumer, slotId, executionDomain)
-        val repository = configurationRepositoryForSlot(slot)
+        val repository = configurationRepositoryForSlot(slot, consumer)
             ?: return SourcePublicationResult.Rejected("IMPORT_CONFIGURATION_SLOT_MISMATCH")
         val origin = when (source) {
             is ConfigurationImportSource.Readable -> ConfigurationOrigin.UserImport(null)
@@ -459,6 +487,7 @@ class PluginUiHost private constructor(
     @Suppress("UNCHECKED_CAST")
     private fun configurationRepositoryForSlot(
         slot: RequestSlotDescriptor,
+        consumer: ConsumerPluginUiSession,
     ): ConfigurationRepository<ConfigurationDocument>? {
         val output = slot.type as? com.ghostlock.plugin.api.v2.OperationType.ConfigurationRefType ?: return null
         val type = output.valueType
@@ -468,7 +497,12 @@ class PluginUiHost private constructor(
             it.owner.plugin.identity.pluginId == type.pluginId &&
                 it.owner.module.id == type.moduleId && properties.documentClass == type.className
         } ?: return null
-        return dataRuntime.configurationRepository(ConfigurationTypeId(type.pluginId, repository.model.id))
+        val owned = consumer as? OwnedConsumerSession
+            ?: error("Consumer UI session is not owned by this Host")
+        return dataRuntime.configurationRepository(
+            ConfigurationTypeId(type.pluginId, repository.model.id),
+            owned.operationActivationScope(owner.operations.contracts),
+        )
             as ConfigurationRepository<ConfigurationDocument>
     }
 
@@ -527,7 +561,16 @@ class PluginUiHost private constructor(
             }
         }
         val type = requireNotNull(properties.configurationTypeId)
-        val repository = dataRuntime.configurationRepository(ConfigurationTypeId(type.ownerPluginId, type.localId))
+        val activation = OperationActivationScope(
+            caller = session.entry.exactRef,
+            domain = session.activationDomain,
+            contracts = owner.operations.contracts,
+            route = dataRuntime.operationRoute(session.entry.exactRef, session.activationDomain, session.executionDomain),
+            bindingPlan = session.bindingPlan,
+        )
+        val repository = dataRuntime.configurationRepository(
+            ConfigurationTypeId(type.ownerPluginId, type.localId), activation,
+        )
             as ConfigurationRepository<ConfigurationDocument>
         val result = repository.create(
             ConfigurationCreate(
@@ -688,7 +731,6 @@ class PluginUiHost private constructor(
             owner: PluginRuntimeSet,
             modules: PluginModuleRuntime,
             extensions: PluginExtensionRuntime,
-            services: PluginServiceRuntime,
             contexts: PluginRuntimeContextFactory,
             dataRuntime: PluginDataRuntime,
             navigation: PluginNavigation,
@@ -719,7 +761,7 @@ class PluginUiHost private constructor(
                 }
             val consumers = admit(CONSUMER_POINT, PluginUiRole.CONSUMER)
             val sources = admit(CONFIGURATION_SOURCE_POINT, PluginUiRole.CONFIGURATION_SOURCE)
-            return PluginUiHost(owner, extensions, services, contexts, dataRuntime, navigation, consumers, sources, failures)
+            return PluginUiHost(owner, extensions, contexts, dataRuntime, navigation, consumers, sources, failures)
         }
 
         private fun admitConsumer(modules: PluginModuleRuntime, contribution: CoreRuntimeContribution) {
@@ -752,44 +794,38 @@ class PluginUiHost private constructor(
             require(InteractiveConfigurationSourceFactory::class.java.isAssignableFrom(implementation)) {
                 "$className must implement InteractiveConfigurationSourceFactory"
             }
-            val constructor = pluginContextConstructor(implementation)
-            val factory = constructor.newInstance(contexts.context(contribution.uiRuntimeId(), null))
-                as ConfigurationSourceFactory<*>
-            try {
-                val outputClass = factory.outputClass.java
-                when (properties.outputKind) {
-                    "CONFIGURATION" -> {
-                        val type = requireNotNull(properties.configurationTypeId)
-                        val repository = extensions.coreContributions(CONFIGURATION_REPOSITORY_POINT).singleOrNull {
-                            it.owner.plugin.identity.pluginId == type.ownerPluginId && it.model.id == type.localId
-                        } ?: error("configuration source has no exact document repository")
-                        val repositoryModel = repository.properties as com.ghostlock.plugin.core.v2.ConfigurationRepositoryBeanModel
-                        val exactDocument = modules.requireOwnedClass(repository.uiRuntimeId(), repositoryModel.documentClass)
-                        require(outputClass === exactDocument) {
-                            "configuration source output class differs from its exact repository document"
-                        }
-                    }
-                    "ARTIFACT" -> require(outputClass === SourceArtifact::class.java) {
-                        "artifact source output class must be SourceArtifact"
-                    }
-                    else -> error("configuration source output kind is unsupported")
-                }
-            } finally {
-                (factory as? AutoCloseable)?.close()
+            pluginContextConstructor(implementation)
+            when (properties.outputKind) {
+                "CONFIGURATION" -> requireNotNull(properties.configurationTypeId)
+                "ARTIFACT" -> Unit
+                else -> error("configuration source output kind is unsupported")
             }
         }
     }
 }
 
-private class OwnedConsumerSession(
+internal class OwnedConsumerSession(
     host: PluginUiHost,
     entry: PluginUiEntry,
     private val assembler: ConsumerInputAssembler<*>,
     private val options: ConsumerOptionsSession,
     private val modal: ConsumerModalContentSession?,
     private val rootOperation: com.ghostlock.plugin.api.v2.OperationDescriptor,
-    scope: ScopedServiceContainer,
-) : OwnedPluginUiSession(host, entry, listOfNotNull(options, modal), null, scope), ConsumerPluginUiSession {
+    val activationDomain: OperationActivationDomain,
+    val executionDomain: com.ghostlock.plugin.api.v2.ExecutionDomain,
+    internal val bindingPlan: OperationBindingPlan,
+    private val operationRoute: AutoCloseable?,
+    ) : OwnedPluginUiSession(host, entry, listOfNotNull(options, modal), operationRoute), ConsumerPluginUiSession {
+    fun operationActivationScope(
+        contracts: Collection<com.ghostlock.plugin.api.v2.GeneratedOperationContract<*>>,
+    ): OperationActivationScope = OperationActivationScope(
+        caller = entry.exactRef,
+        domain = activationDomain,
+        contracts = contracts,
+        route = host.dataRuntime.operationRoute(entry.exactRef, activationDomain, executionDomain),
+        bindingPlan = bindingPlan,
+    )
+
     override fun requestSlots(
         executionDomain: com.ghostlock.plugin.api.v2.ExecutionDomain,
     ): List<RequestSlotDescriptor> {
@@ -831,9 +867,11 @@ private class OwnedConfigurationSourceSession(
     val target: TargetFingerprint?,
     val slot: RequestSlotDescriptor,
     val outputClass: Class<*>,
-    executor: AutoCloseable?,
-    scope: ScopedServiceContainer,
-) : OwnedPluginUiSession(host, entry, listOfNotNull(source), executor, scope), ConfigurationSourceUiSession {
+    val activationDomain: OperationActivationDomain,
+    val executionDomain: com.ghostlock.plugin.api.v2.ExecutionDomain,
+    val bindingPlan: OperationBindingPlan,
+    private val operationRoute: AutoCloseable?,
+) : OwnedPluginUiSession(host, entry, listOf(source), operationRoute), ConfigurationSourceUiSession {
     private val produceMutex = Mutex()
     private var activeJob: Job? = null
 
@@ -880,7 +918,6 @@ internal abstract class OwnedPluginUiSession(
     final override val entry: PluginUiEntry,
     private val pluginOwners: List<AutoCloseable>,
     private val childExecutor: AutoCloseable?,
-    private val scope: ScopedServiceContainer,
 ) : PluginUiSession {
     private var state = UiOwnerState.OPEN
     private var attachments = 0
@@ -921,7 +958,6 @@ internal abstract class OwnedPluginUiSession(
         val failures = ArrayList<Throwable>()
         closeInto(childExecutor, failures)
         pluginOwners.asReversed().forEach { closeInto(it, failures) }
-        closeInto(scope, failures)
         host.sessionClosed(this)
         if (failures.isNotEmpty()) {
             val primary = failures.first()
@@ -958,7 +994,6 @@ private data class ConsumerUiContextImpl(
 private data class SourceContextImpl(
     override val identity: ExactExtensionRef,
     override val plugin: PluginContext,
-    override val executor: OperationExecutor,
 ) : SourceContext
 
 private const val CONSUMER_POINT = "ghostlock.consumer"
@@ -975,18 +1010,17 @@ private fun pluginContextConstructor(type: Class<*>): Constructor<*> {
 }
 
 private fun CoreRuntimeContribution.uiRuntimeId() =
-    RuntimeModuleId(owner.plugin.identity.pluginId, owner.module.id)
+    owner.runtimeId()
 
 private fun Any?.unwrapFactory(): Any = requireNotNull(this) { "factory constructor returned null" }
 
 private fun Throwable.unwrapInvocation(): Throwable =
     (this as? InvocationTargetException)?.targetException ?: this
 
-private fun closeAcquired(owners: List<AutoCloseable>, scope: ScopedServiceContainer?, original: Throwable) {
+private fun closeAcquired(owners: List<AutoCloseable>, original: Throwable) {
     owners.forEach { owner ->
         try { owner.close() } catch (cleanup: Throwable) { original.addSuppressed(cleanup) }
     }
-    try { scope?.close() } catch (cleanup: Throwable) { original.addSuppressed(cleanup) }
 }
 
 private fun closeInto(owner: AutoCloseable?, failures: MutableList<Throwable>) {

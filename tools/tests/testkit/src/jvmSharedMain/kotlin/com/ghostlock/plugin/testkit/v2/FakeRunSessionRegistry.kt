@@ -21,7 +21,7 @@ class FakeRunSessionRegistry(
     private val lock = Any()
     private val dispatchers = java.util.List.copyOf(dispatchers)
     private val acquiredOwners = java.util.List.copyOf(acquiredOwners)
-    private val dispatchersBySurface = this.dispatchers.associateBy { it.descriptor.id }
+    private val dispatchersByContract = this.dispatchers.associateBy { it.descriptor.contractId }
     private val mutableFacts = ArrayList<OperationFact>()
     private var nextInvocationSequence = 1L
     private var activeInvocations = 0
@@ -31,7 +31,7 @@ class FakeRunSessionRegistry(
         private set
 
     init {
-        require(dispatchersBySurface.size == this.dispatchers.size) {
+        require(dispatchersByContract.size == this.dispatchers.size) {
             "fake registry contains duplicate operation surfaces"
         }
         require(this.acquiredOwners.toSet().size == this.acquiredOwners.size) {
@@ -49,7 +49,7 @@ class FakeRunSessionRegistry(
             OperationInvocationId(nextInvocationSequence++)
         }
         val outcome = try {
-            val dispatcher = dispatchersBySurface[call.ref.surfaceId]
+            val dispatcher = dispatchersByContract[call.ref.contractId]
             if (dispatcher == null || dispatcher.descriptor.operations.none { it.ref == call.ref }) {
                 OperationOutcome.Refused("operation.not-found", "operation is not registered")
             } else {
@@ -93,7 +93,7 @@ class FakeRunSessionRegistry(
 
 private fun OperationCallResult.toFact(
     invocationId: OperationInvocationId,
-    ref: OperationRef,
+    ref: OperationRef<*, *>,
 ): OperationFact = when (this) {
     is OperationOutcome.Completed -> OperationFact(
         invocationId,

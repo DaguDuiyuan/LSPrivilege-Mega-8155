@@ -9,10 +9,8 @@ import com.ghostlock.logging.runtime.Log4jRuntime
 import com.ghostlock.plugin.api.v2.ArtifactWriter
 import com.ghostlock.plugin.api.v2.ExecutionDomain
 import com.ghostlock.plugin.api.v2.ExternalEffectState
-import com.ghostlock.plugin.api.v2.OperationId
 import com.ghostlock.plugin.api.v2.OperationOutcome
 import com.ghostlock.plugin.api.v2.OperationRef
-import com.ghostlock.plugin.api.v2.OperationSurfaceId
 import com.ghostlock.plugin.api.v2.OperationFact
 import com.ghostlock.plugin.api.v2.OperationInvocationId
 import com.ghostlock.plugin.api.v2.OperationTerminal
@@ -98,7 +96,7 @@ class RunExecutionRpcTest {
             if (value is OperationValue.BytesValue) assertContentEquals(value.value, (decoded as OperationValue.BytesValue).value)
             else assertEquals(value, decoded)
         }
-        val ref = OperationRef(OperationSurfaceId("dev.test", "surface"), OperationId("run"))
+        val ref = OperationRef<Any, Any>("dev.test.contract", "op.sample")
         val outcomes = listOf(
             OperationOutcome.Completed(OperationValue.StringValue("ok"), ExternalEffectState.APPLIED),
             OperationOutcome.Refused("refused.code", "refused"),
@@ -144,7 +142,7 @@ class RunExecutionRpcTest {
             )
         }
         assertFailsWith<IllegalArgumentException> {
-            RunExecutionWireCodec.operationRef(com.ghostlock.plugin.host.v2.rpc.OperationRefWire("bad id", "surface", "run"))
+            RunExecutionWireCodec.operationRef(com.ghostlock.plugin.host.v2.rpc.OperationRefWire("bad id", "op.sample"))
         }
     }
 
@@ -152,8 +150,8 @@ class RunExecutionRpcTest {
     fun `snapshot splits once and physical workspace carries no Q authority`() = runBlocking {
         prepared("split-only").use { prepared ->
             assertFailsWith<IllegalStateException> { prepared.snapshot.split() }
-            assertEquals(setOf("runId", "hostApiMajor", "hostApiMinor", "kind", "executionDomain", "locale", "root", "modules", "files", "configurations", "artifacts", "plugins", "closed"), prepared.workspaceFieldNames().filterNot { it.startsWith("$") }.toSet())
-            assertEquals("run", prepared.invocation.operation.operationId.localId)
+            assertEquals(setOf("runId", "hostApiMajor", "hostApiMinor", "kind", "executionDomain", "activationDomain", "locale", "root", "modules", "files", "configurations", "artifacts", "plugins", "operationBindings", "closed"), prepared.workspaceFieldNames().filterNot { it.startsWith("$") }.toSet())
+            assertEquals(hostFixtureOperationRef(), prepared.invocation.operation)
             assertEquals(OperationValue.ObjectValue::class, prepared.invocation.request::class)
         }
     }
@@ -697,7 +695,7 @@ class RunExecutionRpcTest {
             override fun open(route: String) = Unit
             override fun back() = false
         })
-        val consumer = ui.openConsumer(ui.entries().single().exactRef)
+        val consumer = ui.openConsumer(ui.entries().single().exactRef, "fixture.host", ExecutionDomain.HOST)
         val slot = RequestSlotId("profile")
         val sourceEntry = ui.sourceEntries(consumer, slot, ExecutionDomain.HOST).single()
         val source = ui.openSource(consumer, slot, sourceEntry.exactRef, ExecutionDomain.HOST, TargetFingerprint("fixture", "target-a"))
@@ -705,7 +703,13 @@ class RunExecutionRpcTest {
         source.close()
         val selected = assertIs<SourcePublicationResult.ConfigurationPublished>(publication).completedInput
         val snapshot = runBlocking {
-            coordinator.freezeConsumer(ui, consumer, mapOf(slot to assertIs<SelectedSourceInput.Configuration>(selected)), ExecutionDomain.HOST)
+            coordinator.freezeConsumer(
+                ui,
+                consumer,
+                mapOf(slot to assertIs<SelectedSourceInput.Configuration>(selected)),
+                ExecutionDomain.HOST,
+                "fixture.host",
+            )
         }
         val parts = snapshot.split()
         val workspace = coordinator.materializer().materialize(parts.physical)
@@ -718,6 +722,7 @@ class RunExecutionRpcTest {
         )
         val request = com.ghostlock.plugin.host.v2.rpc.RunExecuteRequest(
             workspace.runId,
+            RunExecutionWireCodec.caller(parts.invocation.caller),
             RunExecutionWireCodec.operationRef(parts.invocation.operation),
             RunExecutionWireCodec.operationValue(parts.invocation.request),
         )
@@ -738,16 +743,17 @@ class RunExecutionRpcTest {
         val operationFragment = resourceText("META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json")
             .trim()
             .replaceFirst("{\"moduleId\":\"main\",", "{")
+        val rootOperation = hostFixtureRootOperationJson()
         val manifest = """
             {"format":{"major":2,"minor":0},"plugin":{"id":"dev.ghostlock.hostfixture","versionCode":1,"versionName":"Host fixture"},
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},
              "files":[{"path":"fixture.jar","sha256":"${sha256(codeBytes)}"}$nativeFile],
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":["fixture.jar"],"extensionPoints":[],"extensions":[
-               {"point":"ghostlock.consumer","id":"fixture-consumer","properties":{"rootOperation":{"surfaceId":{"pluginId":"dev.ghostlock.hostfixture","localId":"attack"},"operationId":"run"},"operationSurfaceIds":[{"pluginId":"dev.ghostlock.hostfixture","localId":"attack"}],"inputAssemblerClass":"dev.ghostlock.hostfixture.HostFixtureConsumerAssembler","optionsFactoryClass":"dev.ghostlock.hostfixture.HostFixtureConsumerUiFactory"}},
+               {"point":"ghostlock.consumer","id":"fixture-consumer","properties":{"rootOperation":$rootOperation,"operationContracts":["attack"],"inputAssemblerClass":"dev.ghostlock.hostfixture.HostFixtureConsumerAssembler","optionsFactoryClass":"dev.ghostlock.hostfixture.HostFixtureConsumerUiFactory"}},
                {"point":"ghostlock.configurationSource","id":"fixture-provider","implementationClass":"dev.ghostlock.hostfixture.HostFixtureSourceFactory","properties":{"outputKind":"CONFIGURATION","configurationTypeId":{"ownerPluginId":"dev.ghostlock.hostfixture","localId":"profile"},"domains":["HOST"]}},
                {"point":"ghostlock.configurationRepository","id":"profile","implementationClass":"dev.ghostlock.hostfixture.HostFixtureRepositoryFactory","properties":{"documentClass":"dev.ghostlock.hostfixture.HostFixtureProfile"}},
                $operationFragment
-             ],"services":[{"interfaceClass":"dev.ghostlock.hostfixture.HostFixtureOperations","implementationClass":"dev.ghostlock.hostfixture.HostFixtureRunService","scope":"RUN_SESSION"}],"stateComponents":[],"nativeLibraries":[$nativeDeclaration],"resources":[],"i18n":[]},"content":[]}
+             ],"nativeLibraries":[$nativeDeclaration],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
         ZipOutputStream(Files.newOutputStream(path)).use { zip ->
             zip.putNextEntry(ZipEntry("manifest.json")); zip.write(manifest.encodeToByteArray()); zip.closeEntry()
@@ -761,6 +767,19 @@ class RunExecutionRpcTest {
 
     private fun resourceText(name: String): String =
         requireNotNull(HostFixtureProfile::class.java.classLoader.getResourceAsStream(name)).use { it.readBytes() }.decodeToString()
+
+    private fun hostFixtureOperationRef(): OperationRef<*, *> {
+        val contract = java.util.ServiceLoader.load(com.ghostlock.plugin.api.v2.GeneratedOperationModule::class.java)
+            .flatMap { it.contracts() }
+            .single { it.contractId == "attack" }
+        val descriptor = requireNotNull(contract.transportAdapter).descriptor
+        val operation = descriptor.operations.single { it.displayNameKey == "fixture.run" }
+        return operation.ref
+    }
+
+    private fun hostFixtureRootOperationJson(): String = hostFixtureOperationRef().let { ref ->
+        "{\"contractId\":\"${ref.contractId}\",\"dispatchKey\":\"${ref.dispatchKey}\"}"
+    }
 
     private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
         .digest(bytes).joinToString("") { "%02x".format(it) }

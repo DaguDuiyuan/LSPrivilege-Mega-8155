@@ -75,7 +75,7 @@ data class OperationInvocationId(
 
 data class OperationFact(
     val invocationId: OperationInvocationId,
-    val ref: OperationRef,
+    val ref: OperationRef<*, *>,
     val terminal: OperationTerminal,
     val effect: ExternalEffectState,
     val reasonCode: String?,

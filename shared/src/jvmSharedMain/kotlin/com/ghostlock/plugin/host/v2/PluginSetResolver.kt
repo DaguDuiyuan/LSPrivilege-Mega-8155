@@ -10,6 +10,7 @@ import java.util.PriorityQueue
 data class LoadedPluginModule(
     val plugin: InstalledPluginPackage,
     val module: ModuleModel,
+    val resolvedDependencies: List<RuntimeModuleId> = emptyList(),
 )
 
 class LoadedPlugin(
@@ -22,12 +23,12 @@ class LoadedPlugin(
 class PluginSet internal constructor(
     plugins: List<LoadedPlugin>,
     moduleOrder: List<LoadedPluginModule>,
-    reverseDependents: Map<String, Set<String>>,
+    reverseDependents: Map<PluginPackageIdentity, Set<PluginPackageIdentity>>,
     private val retainedDirectories: RetainedInstalledDirectories,
 ) : AutoCloseable {
     val plugins: List<LoadedPlugin> = Collections.unmodifiableList(plugins.toList())
     val moduleOrder: List<LoadedPluginModule> = Collections.unmodifiableList(moduleOrder.toList())
-    val reverseDependents: Map<String, Set<String>> = Collections.unmodifiableMap(
+    val reverseDependents: Map<PluginPackageIdentity, Set<PluginPackageIdentity>> = Collections.unmodifiableMap(
         reverseDependents.mapValues { Collections.unmodifiableSet(it.value.toSet()) },
     )
     val installedDirectories: List<Path> get() = retainedDirectories.directories
@@ -82,82 +83,97 @@ class PluginSetResolver(
         }
         val disabledIds = (disabled as DisabledPluginsSnapshot.Available).pluginIds
         val unavailable = LinkedHashMap<String, String>()
-        val selected = LinkedHashMap<String, InstalledPluginPackage>()
-        selections.selections.toSortedMap().forEach { (pluginId, selection) ->
-            val identity = selection.selected ?: return@forEach
+        val selectedPluginIds = selections.globallyEnabledInstallations.mapTo(linkedSetOf()) { it.pluginId }
+        val selected = LinkedHashMap<PluginPackageIdentity, InstalledPluginPackage>()
+        selections.globallyEnabledInstallations.sortedWith(compareBy<PluginPackageIdentity> { it.pluginId }
+            .thenBy { it.versionCode }
+            .thenBy { it.target.platform.name }
+            .thenBy { it.target.architecture.name }
+            .thenBy { it.target.minimumPlatformVersion ?: -1 }).forEach { identity ->
             when {
-                pluginId in disabledIds -> unavailable[pluginId] = "plugin is disabled"
-                inventory.find(identity) == null -> unavailable[pluginId] = "selected payload is missing or invalid"
+                identity.pluginId in disabledIds -> unavailable[identity.pluginId] = "plugin is disabled"
+                inventory.find(identity) == null -> unavailable[identity.pluginId] = "selected payload is missing or invalid"
                 !compatibility.accepts(inventory.find(identity)!!.admitted) ->
-                    unavailable[pluginId] = "selected payload is incompatible"
-                else -> selected[pluginId] = inventory.find(identity)!!
+                    unavailable[identity.pluginId] = "selected payload is incompatible"
+                else -> selected[identity] = inventory.find(identity)!!
             }
         }
 
         val resolver = RequiredClosureResolver(selected, compatibility)
-        val closures = LinkedHashMap<String, Set<ModuleKey>>()
-        selected.keys.sorted().forEach { pluginId ->
+        val closures = LinkedHashMap<PluginPackageIdentity, Set<ModuleKey>>()
+        selected.keys.sortedWith(compareBy<PluginPackageIdentity> { it.pluginId }
+            .thenBy { it.versionCode }
+            .thenBy { it.target.platform.name }
+            .thenBy { it.target.architecture.name }
+            .thenBy { it.target.minimumPlatformVersion ?: -1 }).forEach { identity ->
             try {
-                closures[pluginId] = resolver.resolvePlugin(pluginId)
+                closures[identity] = resolver.resolvePlugin(identity)
             } catch (error: ResolutionFailure) {
-                unavailable[pluginId] = error.message ?: "required closure failed"
+                unavailable[identity.pluginId] = error.message ?: "required closure failed"
             }
         }
         var changed: Boolean
         do {
             changed = false
-            closures.toMap().forEach { (pluginId, closure) ->
-                val failedDependency = closure.firstOrNull { it.pluginId !in closures }
+            closures.toMap().forEach { (identity, closure) ->
+                val failedDependency = closure.firstOrNull { it.identity !in closures }
                 if (failedDependency != null) {
-                    closures.remove(pluginId)
-                    unavailable[pluginId] = "required dependency ${failedDependency.pluginId} is unavailable"
+                    closures.remove(identity)
+                    unavailable[identity.pluginId] = "required dependency ${failedDependency.identity} is unavailable"
                     changed = true
                 }
             }
         } while (changed)
 
         val loadedKeys = closures.values.flatten().toMutableSet()
-        val optionalCandidates = closures.keys.flatMap { pluginId ->
-            selected.getValue(pluginId).admitted.manifest.modules
+        val optionalCandidates = closures.keys.flatMap { identity ->
+            selected.getValue(identity).admitted.manifest.modules
                 .filter { it.loading == ModuleLoadingModel.OPTIONAL }
-                .map { ModuleKey(pluginId, it.id) }
+                .map { ModuleKey(identity, it.id) }
         }.filterNot(loadedKeys::contains).toMutableSet()
         do {
             changed = false
             optionalCandidates.sorted().toList().forEach { key ->
-                val module = selected.getValue(key.pluginId).module(key.moduleId)
+                val module = selected.getValue(key.identity).module(key.moduleId)
                 val targetCompatible = module.target?.let(compatibility::accepts) ?: true
-                if (targetCompatible && module.dependencies.all { dependency ->
-                        dependency.resolveAgainst(selected, loadedKeys) != null
+                val dependenciesAvailable = try {
+                    module.dependencies.all { dependency ->
+                        dependency.resolveAgainst(selected, loadedKeys, key.identity) != null
                     }
-                ) {
+                } catch (error: ResolutionFailure) {
+                    unavailable[key.identity.pluginId] = error.message ?: "optional dependency is ambiguous"
+                    false
+                }
+                if (targetCompatible && dependenciesAvailable) {
                     loadedKeys += key
                     optionalCandidates -= key
                     changed = true
+                } else if (!targetCompatible || !dependenciesAvailable) {
+                    optionalCandidates -= key
                 }
             }
         } while (changed)
 
         val moduleOrder = topologicalOrder(selected, loadedKeys)
-        val pluginOrder = moduleOrder.map { it.plugin.identity.pluginId }.distinct()
-        val loadedPlugins = pluginOrder.map { pluginId ->
-            val installed = selected.getValue(pluginId)
+        val pluginOrder = moduleOrder.map { it.plugin.identity }.distinct()
+        val loadedPlugins = pluginOrder.map { identity ->
+            val installed = selected.getValue(identity)
             LoadedPlugin(
                 installed = installed,
-                modules = moduleOrder.filter { it.plugin.identity.pluginId == pluginId }.map(LoadedPluginModule::module),
+                modules = moduleOrder.filter { it.plugin.identity == identity }.map(LoadedPluginModule::module),
             )
         }
-        val reverse = linkedMapOf<String, MutableSet<String>>()
+        val reverse = linkedMapOf<PluginPackageIdentity, MutableSet<PluginPackageIdentity>>()
         moduleOrder.forEach { loaded ->
-            loaded.module.dependencies.forEach { dependency ->
-                if (dependency.pluginId != loaded.plugin.identity.pluginId) {
-                    reverse.getOrPut(dependency.pluginId, ::linkedSetOf) += loaded.plugin.identity.pluginId
+            loaded.resolvedDependencies.forEach { dependency ->
+                if (dependency.plugin != loaded.plugin.identity) {
+                    reverse.getOrPut(dependency.plugin, ::linkedSetOf) += loaded.plugin.identity
                 }
             }
         }
         val retained = retention.retain(loadedPlugins.map { it.installed.directory })
         val installedIds = inventory.packages.map { it.identity.pluginId }.toSet()
-        val activelySelectedIds = selections.selections.values.filter { it.selected != null }.map { it.pluginId }.toSet()
+        val activelySelectedIds = selectedPluginIds
         return PluginSetBuildResult(
             pluginSet = PluginSet(loadedPlugins, moduleOrder, reverse.mapValues { it.value.toSet() }, retained),
             unavailable = unavailable,
@@ -175,37 +191,44 @@ class PluginSetResolver(
     )
 }
 
-private data class ModuleKey(val pluginId: String, val moduleId: String) : Comparable<ModuleKey> {
+private data class ModuleKey(val identity: PluginPackageIdentity, val moduleId: String) : Comparable<ModuleKey> {
     override fun compareTo(other: ModuleKey): Int =
-        compareValuesBy(this, other, ModuleKey::pluginId, ModuleKey::moduleId)
+        compareValuesBy(this, other,
+            { it.identity.pluginId },
+            { it.identity.versionCode },
+            { it.identity.target.platform.name },
+            { it.identity.target.architecture.name },
+            { it.identity.target.minimumPlatformVersion ?: -1 },
+            ModuleKey::moduleId,
+        )
 }
 
 private class RequiredClosureResolver(
-    private val selected: Map<String, InstalledPluginPackage>,
+    private val selected: Map<PluginPackageIdentity, InstalledPluginPackage>,
     private val compatibility: HostCompatibility,
 ) {
-    fun resolvePlugin(pluginId: String): Set<ModuleKey> {
+    fun resolvePlugin(identity: PluginPackageIdentity): Set<ModuleKey> {
         val resolved = linkedSetOf<ModuleKey>()
         val visiting = linkedSetOf<ModuleKey>()
-        val packageBases = hashSetOf<String>()
+        val packageBases = hashSetOf<PluginPackageIdentity>()
 
         fun resolve(key: ModuleKey) {
             if (key in resolved) return
             if (!visiting.add(key)) throw ResolutionFailure("required dependency cycle includes $key")
-            val installed = selected[key.pluginId]
-                ?: throw ResolutionFailure("required plugin ${key.pluginId} is not selected")
-            if (packageBases.add(key.pluginId)) {
+            val installed = selected[key.identity]
+                ?: throw ResolutionFailure("required plugin ${key.identity} is not selected")
+            if (packageBases.add(key.identity)) {
                 installed.admitted.manifest.modules
                     .filter { it.loading == ModuleLoadingModel.REQUIRED && it.id != key.moduleId }
-                    .forEach { resolve(ModuleKey(key.pluginId, it.id)) }
+                    .forEach { resolve(ModuleKey(key.identity, it.id)) }
             }
             val module = installed.admitted.manifest.modules.singleOrNull { it.id == key.moduleId }
-                ?: throw ResolutionFailure("required module ${key.pluginId}/${key.moduleId} is missing")
+                ?: throw ResolutionFailure("required module ${key.identity}/${key.moduleId} is missing")
             if (module.target?.let(compatibility::accepts) == false) {
-                throw ResolutionFailure("required module ${key.pluginId}/${key.moduleId} is incompatible")
+                throw ResolutionFailure("required module ${key.identity}/${key.moduleId} is incompatible")
             }
             module.dependencies.forEach { dependency ->
-                val target = dependency.resolveAgainst(selected, null)
+                val target = dependency.resolveAgainst(selected, null, key.identity)
                     ?: throw ResolutionFailure("dependency ${dependency.pluginId}/${dependency.moduleId ?: "main"} is missing or out of range")
                 resolve(target)
             }
@@ -213,41 +236,51 @@ private class RequiredClosureResolver(
             resolved += key
         }
 
-        val installed = selected.getValue(pluginId)
+        val installed = selected.getValue(identity)
         installed.admitted.manifest.modules
             .filter { it.loading == ModuleLoadingModel.REQUIRED }
-            .forEach { resolve(ModuleKey(pluginId, it.id)) }
+            .forEach { resolve(ModuleKey(identity, it.id)) }
         return resolved
     }
 }
 
 private fun DependencyModel.resolveAgainst(
-    selected: Map<String, InstalledPluginPackage>,
+    selected: Map<PluginPackageIdentity, InstalledPluginPackage>,
     loaded: Set<ModuleKey>?,
+    requester: PluginPackageIdentity,
 ): ModuleKey? {
-    val plugin = selected[pluginId] ?: return null
-    val version = plugin.identity.versionCode
-    val maximumVersion = this.version.maxVersionCode
-    if (version < this.version.minVersionCode ||
-        (maximumVersion != null && version > maximumVersion)
-    ) return null
-    val targetModule = moduleId ?: plugin.admitted.manifest.main.id
-    val key = ModuleKey(pluginId, targetModule)
-    if (plugin.admitted.manifest.modules.none { it.id == targetModule }) return null
-    if (loaded != null && key !in loaded) return null
-    return key
+    val maximumVersion = version.maxVersionCode
+    val candidates = selected.values.asSequence()
+        .filter { it.identity.pluginId == pluginId }
+        .filter { it.identity.versionCode >= version.minVersionCode }
+        .filter { maximumVersion == null || it.identity.versionCode <= maximumVersion }
+        .filter { installed -> moduleId == null || installed.admitted.manifest.modules.any { it.id == moduleId } }
+        .map { installed ->
+            ModuleKey(installed.identity, moduleId ?: installed.admitted.manifest.main.id)
+        }
+        .filter { key -> loaded == null || key in loaded }
+        .toList()
+    if (candidates.isEmpty()) return null
+    val exactSelf = candidates.singleOrNull { it.identity == requester }
+    if (exactSelf != null) return exactSelf
+    if (candidates.size != 1) {
+        throw ResolutionFailure(
+            "dependency $pluginId/${moduleId ?: "main"} is ambiguous across ${candidates.map { it.identity }}",
+        )
+    }
+    return candidates.single()
 }
 
 private fun topologicalOrder(
-    selected: Map<String, InstalledPluginPackage>,
+    selected: Map<PluginPackageIdentity, InstalledPluginPackage>,
     loaded: Set<ModuleKey>,
 ): List<LoadedPluginModule> {
     val outgoing = loaded.associateWith { linkedSetOf<ModuleKey>() }.toMutableMap()
     val indegree = loaded.associateWith { 0 }.toMutableMap()
     loaded.forEach { consumer ->
-        val module = selected.getValue(consumer.pluginId).module(consumer.moduleId)
+        val module = selected.getValue(consumer.identity).module(consumer.moduleId)
         module.dependencies.forEach { dependency ->
-            val provider = dependency.resolveAgainst(selected, loaded) ?: return@forEach
+            val provider = dependency.resolveAgainst(selected, loaded, consumer.identity) ?: return@forEach
             if (outgoing.getValue(provider).add(consumer)) {
                 indegree[consumer] = indegree.getValue(consumer) + 1
             }
@@ -259,8 +292,10 @@ private fun topologicalOrder(
     val result = ArrayList<LoadedPluginModule>(loaded.size)
     while (ready.isNotEmpty()) {
         val key = ready.remove()
-        val plugin = selected.getValue(key.pluginId)
-        result += LoadedPluginModule(plugin, plugin.module(key.moduleId))
+        val plugin = selected.getValue(key.identity)
+        val model = plugin.module(key.moduleId)
+        val dependencies = model.dependencies.mapNotNull { it.resolveAgainst(selected, loaded, key.identity) }
+        result += LoadedPluginModule(plugin, model, dependencies.map { RuntimeModuleId(it.identity, it.moduleId) })
         outgoing.getValue(key).sorted().forEach { consumer ->
             val next = indegree.getValue(consumer) - 1
             indegree[consumer] = next

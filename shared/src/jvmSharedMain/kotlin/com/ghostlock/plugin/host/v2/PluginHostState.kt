@@ -15,12 +15,15 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 
 internal class PluginSelectionStore(private val root: Path) {
     private val selectionsRoot = root.resolve("selections")
+    private val enabledInstallationsPath = selectionsRoot.resolve("enabled-installations.json")
     private val json = Json { ignoreUnknownKeys = false }
 
     fun readAll(): SelectionSnapshot {
@@ -31,6 +34,7 @@ internal class PluginSelectionStore(private val root: Path) {
             files.sorted().forEach { file ->
                 val name = file.fileName.toString()
                 if (!name.endsWith(".json")) return@forEach
+                if (file == enabledInstallationsPath) return@forEach
                 val pluginId = name.removeSuffix(".json")
                 try {
                     PluginMetadataCodecV2.requireIdentifier(pluginId)
@@ -46,7 +50,8 @@ internal class PluginSelectionStore(private val root: Path) {
                 }
             }
         }
-        return SelectionSnapshot(selections.toMap(), corrupt.toSet())
+        val enabled = readEnabledInstallations(selections.values)
+        return SelectionSnapshot(selections.toMap(), corrupt.toSet(), enabled)
     }
 
     fun write(selection: PluginSelection) {
@@ -54,6 +59,21 @@ internal class PluginSelectionStore(private val root: Path) {
             selectionsRoot.resolve("${selection.pluginId}.json"),
             encode(selection).toString().encodeToByteArray(),
         )
+        selection.selected?.let { identity ->
+            writeEnabledInstallations(readAll().globallyEnabledInstallations + identity)
+        }
+    }
+
+    fun enable(identity: PluginPackageIdentity) {
+        writeEnabledInstallations(readAll().globallyEnabledInstallations + identity)
+    }
+
+    fun disable(identity: PluginPackageIdentity) {
+        writeEnabledInstallations(readAll().globallyEnabledInstallations - identity)
+    }
+
+    fun disablePlugin(pluginId: String) {
+        writeEnabledInstallations(readAll().globallyEnabledInstallations.filterNot { it.pluginId == pluginId }.toSet())
     }
 
     fun reconcileBundled(
@@ -107,6 +127,36 @@ internal class PluginSelectionStore(private val root: Path) {
             selected = root["selected"].identityOrNull(),
             lastKnownGood = root["lastKnownGood"].identityOrNull(),
             source = PluginSelectionSource.valueOf(root.requiredString("source")),
+        )
+    }
+
+    private fun readEnabledInstallations(selections: Collection<PluginSelection>): Set<PluginPackageIdentity> {
+        if (Files.notExists(enabledInstallationsPath, LinkOption.NOFOLLOW_LINKS)) {
+            return selections.mapNotNullTo(linkedSetOf(), PluginSelection::selected)
+        }
+        require(Files.isRegularFile(enabledInstallationsPath, LinkOption.NOFOLLOW_LINKS)) {
+            "global installation enable state is not a regular file"
+        }
+        val identities = json.parseToJsonElement(
+            Files.readString(enabledInstallationsPath, StandardCharsets.UTF_8),
+        ).jsonArray.mapNotNull { element ->
+            element.identityOrNull()
+        }
+        require(identities.size == identities.toSet().size) { "duplicate globally enabled installation" }
+        return identities.toSet()
+    }
+
+    private fun writeEnabledInstallations(identities: Set<PluginPackageIdentity>) {
+        val canonical = identities.sortedWith(
+            compareBy<PluginPackageIdentity> { it.pluginId }
+                .thenBy { it.versionCode }
+                .thenBy { it.target.platform.name }
+                .thenBy { it.target.architecture.name }
+                .thenBy { it.target.minimumPlatformVersion ?: -1 },
+        )
+        atomicWrite(
+            enabledInstallationsPath,
+            JsonArray(canonical.map(::encodeIdentity)).toString().encodeToByteArray(),
         )
     }
 }

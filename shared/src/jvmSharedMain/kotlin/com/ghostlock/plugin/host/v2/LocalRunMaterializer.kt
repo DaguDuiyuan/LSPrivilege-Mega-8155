@@ -34,6 +34,7 @@ class MaterializedRunWorkspace internal constructor(
     val hostApiMinor: Int,
     val kind: PluginRunKind,
     val executionDomain: ExecutionDomain,
+    internal val activationDomain: OperationActivationDomain,
     val locale: String,
     val root: Path,
     val modules: List<FrozenRunModule>,
@@ -41,6 +42,7 @@ class MaterializedRunWorkspace internal constructor(
     val configurations: List<MaterializedConfiguration>,
     val artifacts: List<MaterializedArtifact>,
     internal val plugins: List<InstalledPluginPackage>,
+    internal val operationBindings: OperationBindingPlan,
 ) : AutoCloseable {
     private var closed = false
 
@@ -180,6 +182,7 @@ class LocalRunMaterializer(private val root: Path) {
                 preparation.hostApiMinor,
                 preparation.kind,
                 preparation.executionDomain,
+                preparation.activationDomain,
                 preparation.locale,
                 destination,
                 java.util.List.copyOf(preparation.modules),
@@ -187,6 +190,7 @@ class LocalRunMaterializer(private val root: Path) {
                 java.util.List.copyOf(finalConfigurations),
                 java.util.List.copyOf(finalArtifacts),
                 java.util.List.copyOf(plugins),
+                preparation.operationBindings,
             )
         } catch (error: Throwable) {
             try {
@@ -211,6 +215,10 @@ internal fun validateFrozenPhysicalPreparation(preparation: FrozenPhysicalRunPre
     require(preparation.modules.isNotEmpty()) { "run module closure must not be empty" }
     require(preparation.modules.map { it.id }.toSet().size == preparation.modules.size) {
         "run module identities must be unique"
+    }
+    val frozenModuleIds = preparation.modules.mapTo(hashSetOf()) { it.id }
+    require(preparation.modules.flatMap { it.resolvedDependencies }.all { it in frozenModuleIds }) {
+        "run module dependency closure is incomplete"
     }
     require(preparation.files.map { it.id }.toSet().size == preparation.files.size) { "run file ids must be unique" }
     require(preparation.files.map { it.plugin to it.relativePath }.toSet().size == preparation.files.size) {
@@ -249,7 +257,7 @@ internal fun validateFrozenPhysicalPreparation(preparation: FrozenPhysicalRunPre
         }
         require(PluginPackageIdentity.from(admitted) == identity) { "run manifest identity differs from frozen plugin" }
         modules.forEach { frozen ->
-            require(frozen.id.pluginId == identity.pluginId) { "run module identity differs from frozen plugin" }
+            require(frozen.id.plugin == identity) { "run module identity differs from frozen plugin" }
             require(decoded.modules.singleOrNull { it.id == frozen.id.moduleId } == frozen.model) {
                 "run module declaration differs from manifest"
             }

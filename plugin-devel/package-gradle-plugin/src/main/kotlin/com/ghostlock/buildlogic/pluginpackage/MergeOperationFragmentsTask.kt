@@ -96,8 +96,6 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
                 "generated operation module is not declared exactly once in source manifest: $moduleId"
             }
             val module = matchingModules.single()
-            val services = module.get("services") as? ArrayNode
-                ?: fail("module $moduleId must declare services[]")
             requireBuild(fragment.path("point").textValue() == OPERATION_POINT) {
                 "generated operation fragment has wrong point: ${file.name}"
             }
@@ -110,15 +108,16 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
                 ?: fail("generated operation fragment properties must be an object: $pluginId/$localId")
             requireBuild(
                 properties.fieldNames().asSequence().toSet() ==
-                    setOf("surfaceId", "serviceInterface", "dispatcherClass", "requestEncoderClass", "descriptorResource"),
+                    setOf("contractId", "contributionClass", "dispatcherClass", "requestEncoderClass", "descriptorResource"),
             ) { "generated operation fragment has unexpected properties: $pluginId/$localId" }
-            val surfaceId = properties.get("surfaceId") as? ObjectNode
-                ?: fail("generated operation fragment surfaceId must be an object: $pluginId/$localId")
-            requireBuild(surfaceId.path("pluginId").textValue() == pluginId && surfaceId.path("localId").textValue() == localId) {
-                "generated operation surface identity mismatch: $pluginId/$localId"
+            requireBuild(properties.path("contractId").textValue() == localId) {
+                "generated operation contract identity mismatch: $localId"
             }
-            val serviceInterface = properties.path("serviceInterface").textValue()
-                ?: fail("generated operation serviceInterface must be a string: $pluginId/$localId")
+            val contributionClass = properties.path("contributionClass").textValue()
+                ?: fail("generated operation contributionClass must be a string: $pluginId/$localId")
+            requireBuild(contributionClass.isNotBlank()) {
+                "generated operation contributionClass must not be blank: $pluginId/$localId"
+            }
             val dispatcherClass = properties.path("dispatcherClass").textValue()
                 ?: fail("generated operation dispatcherClass must be a string: $pluginId/$localId")
             requireBuild(dispatcherClass.isNotBlank()) {
@@ -128,12 +127,6 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
                 ?: fail("generated operation requestEncoderClass must be a string: $pluginId/$localId")
             requireBuild(requestEncoderClass.isNotBlank()) {
                 "generated operation requestEncoderClass must not be blank: $pluginId/$localId"
-            }
-            val matchingServices = services.filter {
-                it.path("interfaceClass").textValue() == serviceInterface && it.path("scope").textValue() == "RUN_SESSION"
-            }
-            requireBuild(matchingServices.size == 1) {
-                "operation surface $pluginId/$localId must match exactly one RUN_SESSION service in module $moduleId"
             }
             val descriptorResource = properties.path("descriptorResource").textValue()
                 ?: fail("generated operation descriptorResource must be a string: $pluginId/$localId")
@@ -147,9 +140,8 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
                 "generated operation descriptor is referenced more than once: $descriptorResource"
             }
             requireBuild(
-                generatedDescriptor.path("id").path("pluginId").textValue() == pluginId &&
-                    generatedDescriptor.path("id").path("localId").textValue() == localId &&
-                    generatedDescriptor.path("serviceInterface").textValue() == serviceInterface,
+                generatedDescriptor.path("contractId").textValue() == localId &&
+                    generatedDescriptor.path("contributionClass").textValue() == contributionClass,
             ) { "generated operation descriptor identity mismatch: $descriptorResource" }
             generatedExtensionsByModule.getOrPut(moduleId) { mutableListOf() }
                 .add(fragment.deepCopy().also { it.remove("moduleId") })

@@ -32,8 +32,6 @@ import com.ghostlock.plugin.api.v2.ConfigurationVerification
 import com.ghostlock.plugin.api.v2.ConfigurationOrigin
 import com.ghostlock.plugin.api.v2.HostConfigurationAttribution
 import com.ghostlock.plugin.api.v2.FrozenConfigurationSnapshot
-import com.ghostlock.plugin.api.v2.GhostLockOperation
-import com.ghostlock.plugin.api.v2.GhostLockOperationSurface
 import com.ghostlock.plugin.api.v2.OperationOutcome
 import com.ghostlock.plugin.api.v2.OperationOutcome.Completed
 import com.ghostlock.plugin.api.v2.ExternalEffectState
@@ -66,12 +64,13 @@ data class HostFixtureRequest(
     @RunDocument(fromRef = "profile") val document: HostFixtureProfile?,
 )
 
-@GhostLockOperationSurface(localId = "attack", displayNameKey = "fixture.attack")
+@Operation(id = "attack", displayNameKey = "fixture.attack")
 interface HostFixtureOperations {
-    @GhostLockOperation(localId = "run", displayNameKey = "fixture.run", domains = [com.ghostlock.plugin.api.v2.ExecutionDomain.HOST])
+    @Operation(id = "run", displayNameKey = "fixture.run", domains = [com.ghostlock.plugin.api.v2.ExecutionDomain.HOST])
     suspend fun run(request: HostFixtureRequest): OperationOutcome<String>
 }
 
+@Contribution
 class HostFixtureRunService(private val plugin: PluginContext) :
     HostFixtureOperations,
     RunSessionStopHandler,

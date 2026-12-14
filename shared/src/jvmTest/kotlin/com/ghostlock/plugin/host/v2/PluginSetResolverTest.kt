@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.test.assertNotEquals
 
 class PluginSetResolverTest {
     @Test
@@ -24,7 +25,7 @@ class PluginSetResolverTest {
             listOf("dev.fixture.provider", "dev.fixture.consumer"),
             result.pluginSet.plugins.map { it.installed.identity.pluginId },
         )
-        assertEquals(setOf("dev.fixture.consumer"), result.pluginSet.reverseDependents["dev.fixture.provider"])
+        assertEquals(setOf(consumer.identity), result.pluginSet.reverseDependents[provider.identity])
         result.pluginSet.close()
     }
 
@@ -84,6 +85,87 @@ class PluginSetResolverTest {
 
         assertTrue(result.pluginSet.plugins.any { it.installed.identity.pluginId == "dev.fixture.exact" })
         assertTrue("dev.fixture.too-new" in result.unavailable)
+        result.pluginSet.close()
+    }
+
+    @Test
+    fun `same plugin versions remain distinct through PluginSet and module loader index`() {
+        val root = createTempDirectory("plugin-host-multi-version")
+        val installer = PluginPackageInstaller(root, ANDROID_ARM64_HOST)
+        val v1 = installer.install(
+            dataPluginArchive(root.resolve("same-v1.glplugin.zip"), "dev.fixture.same", versionCode = 1),
+        )
+        val v2 = installer.install(
+            dataPluginArchive(root.resolve("same-v2.glplugin.zip"), "dev.fixture.same", versionCode = 2),
+        )
+        val result = build(root, v1, v2)
+        val identities = result.pluginSet.plugins.map { it.installed.identity }
+
+        assertEquals(setOf(v1.identity, v2.identity), identities.toSet())
+        assertNotEquals(identities[0], identities[1])
+        val opened = arrayListOf<RuntimeModuleId>()
+        val runtime = PluginModuleRuntime.open(
+            result.pluginSet,
+            object : ModuleClassLoaderFactory {
+                override fun open(
+                    source: ModuleCodeSource,
+                    dependencies: List<ModuleRuntimeClassLoader>,
+                    platformLoader: ClassLoader,
+                ) = object : ModuleRuntimeClassLoader {
+                    override val classLoader: ClassLoader = platformLoader
+                    override val ownedClassNames: Set<String> = emptySet()
+                    override val visibleClassNames: Set<String> = emptySet()
+                    override fun close() = Unit
+                }.also { opened += source.id }
+            },
+        )
+
+        assertEquals(setOf(v1.identity, v2.identity), opened.map { it.plugin }.toSet())
+        assertEquals(2, runtime.loaders.size)
+        runtime.close()
+    }
+
+    @Test
+    fun `installed but globally disabled version is not admitted`() {
+        val root = createTempDirectory("plugin-host-disabled-version")
+        val installer = PluginPackageInstaller(root, ANDROID_ARM64_HOST)
+        val v1 = installer.install(
+            dataPluginArchive(root.resolve("disabled-v1.glplugin.zip"), "dev.fixture.versioned", versionCode = 1),
+        )
+        val v2 = installer.install(
+            dataPluginArchive(root.resolve("enabled-v2.glplugin.zip"), "dev.fixture.versioned", versionCode = 2),
+        )
+        val selections = PluginSelectionStore(root).also { it.write(selection(v2)) }
+        val result = PluginSetResolver(
+            ANDROID_ARM64_HOST,
+            InstalledDirectoryRetention(root.resolve("plugins")),
+        ).build(
+            PluginInventoryScanner(root).scan(),
+            selections.readAll(),
+            DisabledPluginsSnapshot.Available(emptySet()),
+        )
+
+        assertEquals(listOf(v2.identity), result.pluginSet.plugins.map { it.installed.identity })
+        assertTrue(v1.identity !in result.pluginSet.plugins.map { it.installed.identity })
+        result.pluginSet.close()
+    }
+
+    @Test
+    fun `dependency matching multiple enabled versions fails as ambiguous`() {
+        val root = createTempDirectory("plugin-host-ambiguous-version")
+        val providerV1 = install(root, "dev.fixture.multi-provider", versionCode = 1)
+        val providerV2 = install(root, "dev.fixture.multi-provider", versionCode = 2)
+        val consumer = install(
+            root,
+            "dev.fixture.multi-consumer",
+            mainDependencies = dependency("dev.fixture.multi-provider", min = 1, max = 2),
+        )
+
+        val result = build(root, providerV1, providerV2, consumer)
+
+        assertTrue("dev.fixture.multi-consumer" in result.unavailable)
+        assertTrue(result.unavailable.getValue("dev.fixture.multi-consumer").contains("ambiguous"))
+        assertEquals(2, result.pluginSet.plugins.count { it.installed.identity.pluginId == providerV1.identity.pluginId })
         result.pluginSet.close()
     }
 
@@ -155,12 +237,14 @@ class PluginSetResolverTest {
     private fun install(
         root: java.nio.file.Path,
         id: String,
+        versionCode: Long = 1,
         mainDependencies: String = "",
         optionalDependency: String? = null,
     ): InstalledPluginPackage = PluginPackageInstaller(root, ANDROID_ARM64_HOST).install(
         dataPluginArchive(
             root.resolve("$id.glplugin.zip"),
             id,
+            versionCode = versionCode,
             mainDependencies = mainDependencies,
             optionalDependency = optionalDependency,
         ),

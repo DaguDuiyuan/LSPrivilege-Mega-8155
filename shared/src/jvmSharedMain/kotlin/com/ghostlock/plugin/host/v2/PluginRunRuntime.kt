@@ -18,7 +18,6 @@ import com.ghostlock.plugin.api.v2.PluginContext
 import com.ghostlock.plugin.api.v2.PluginTypeId
 import com.ghostlock.plugin.api.v2.RunArtifact
 import com.ghostlock.plugin.api.v2.RunResources
-import com.ghostlock.plugin.api.v2.ServiceScope
 import java.util.concurrent.CompletableFuture
 import java.util.Collections
 import java.lang.reflect.Modifier
@@ -86,15 +85,17 @@ class PluginRunSession internal constructor(
                 }
                 onOperationAdmission?.invoke(operationAdmitted)
                 if (operationAdmitted) {
-                    outcome = runtime.registry.invoke(OperationCall(runtime.invocation.operation, runtime.invocation.request))
+                    outcome = runtime.registry.invokeRoot(
+                        OperationCall(runtime.invocation.operation, runtime.invocation.request),
+                        runtime.invocation.caller,
+                    )
                 }
             } catch (error: Throwable) {
                 runtimeFailure = safeRunDetail(error)
             } finally {
                 synchronized(this@PluginRunSession) { closing = true }
                 mutableState.value = PluginRunSessionState.Closing
-                val stopDeliveryToAwait = synchronized(this@PluginRunSession) { stopDelivery }
-                stopDeliveryToAwait?.runCatching { join() }
+                synchronized(this@PluginRunSession) { stopDelivery }?.runCatching { join() }
                     ?.fold(
                         onSuccess = { failures -> failures.forEach(runtime::logCleanupFailure) },
                         onFailure = runtime::logCleanupFailure,
@@ -155,10 +156,8 @@ class PluginRunRuntime private constructor(
     internal val invocation: FrozenOperationInvocation,
     private val pluginSet: PluginSet,
     private val modules: PluginModuleRuntime,
-    private val services: PluginServiceRuntime,
     private val extensions: PluginExtensionRuntime,
     private val contexts: PluginRuntimeContextFactory,
-    private val runScope: ScopedServiceContainer,
     internal val registry: OperationRegistryImpl,
     private val configurationDecoders: List<AdmittedRunDecoder>,
 ) {
@@ -212,7 +211,7 @@ class PluginRunRuntime private constructor(
 
     internal fun recordedFacts(): List<OperationFact> = registry.facts()
 
-    internal fun requestStopHandlers(): List<Throwable> = runScope.requestStopHandlers()
+    internal fun requestStopHandlers(): List<Throwable> = registry.requestStopHandlers()
 
     internal fun logCleanupFailure(error: Throwable) {
         contexts.logCleanupFailure("stop handlers", error)
@@ -225,12 +224,10 @@ class PluginRunRuntime private constructor(
         }
         val steps = buildList {
             add("dispatchers" to { registry.close() })
-            add("run-session-services" to { runScope.close() })
             configurationDecoders.asReversed().forEach { decoder ->
                 add("configuration-decoder:${decoder.typeId.localId}" to { decoder.decoder.close() })
             }
             add("extensions" to { extensions.close() })
-            add("services" to { services.close() })
             add("module-loaders" to { modules.close() })
             add("plugin-set" to { pluginSet.close() })
             add("logger-scope" to { contexts.close() })
@@ -277,42 +274,48 @@ class PluginRunRuntime private constructor(
                     nativeLibrarySearchPathByModule = nativeLibrarySearchPathByModule,
                 ).also(opened::add)
                 val loaded = pluginSet.moduleOrder.associateBy {
-                    RuntimeModuleId(it.plugin.identity.pluginId, it.module.id)
+                    it.runtimeId()
                 }
                 val contexts = PluginRuntimeContextFactory(loaded, environment).also(opened::add)
-                val services = PluginServiceRuntime(pluginSet, modules, contexts).also(opened::add)
                 val extensions = PluginExtensionRuntime(pluginSet, modules, contexts).also(opened::add)
                 contexts.extensions = extensions::view
-                contexts.services = services::view
-                val admission = OperationRuntimeAdmission(modules, services, extensions, contexts)
-                val expected = admission.runtime(invocation.operation.surfaceId)
+                val admission = OperationRuntimeAdmission(modules, extensions, contexts)
+                val expected = admission.activate(
+                    workspace.activationDomain,
+                    invocation.caller,
+                    workspace.operationBindings,
+                ).runtime(invocation.operation)
                 val operation = requireNotNull(expected.descriptor.operations.singleOrNull {
                     it.ref == invocation.operation
                 }) { "materialized primary operation is not admitted" }
                 require(operationValueMatches(operation.requestType, invocation.request)) {
                     "frozen operation request differs from the admitted request type"
                 }
-                val runScope = services.openScope(ServiceScope.RUN_SESSION).also(opened::add)
+                val registry = OperationRegistryImpl(
+                    admission,
+                    contexts,
+                    workspace.activationDomain,
+                    workspace.operationBindings,
+                ).also(opened::add)
                 val decoderOwner = ConfigurationDecoderOwner(admitConfigurationDecoders(
                     workspace,
                     modules,
                     extensions,
                     contexts,
-                    runScope,
+                    admission.contracts,
+                    registry,
                 ))
                 opened.add(decoderOwner)
                 val resources = FrozenRunResources(workspace, modules, decoderOwner.decoders)
-                val registry = OperationRegistryImpl(admission, runScope, resources).also(opened::add)
+                registry.bindResources(resources)
                 opened.remove(decoderOwner)
                 return PluginRunRuntime(
                     workspace,
                     invocation,
                     pluginSet,
                     modules,
-                    services,
                     extensions,
                     contexts,
-                    runScope,
                     registry,
                     decoderOwner.decoders,
                 )
@@ -361,12 +364,13 @@ private fun admitConfigurationDecoders(
     modules: PluginModuleRuntime,
     extensions: PluginExtensionRuntime,
     contexts: PluginRuntimeContextFactory,
-    runScope: ScopedServiceContainer,
+    contracts: Collection<com.ghostlock.plugin.api.v2.GeneratedOperationContract<*>>,
+    registry: OperationRegistryImpl,
 ): List<AdmittedRunDecoder> {
     val requiredTypes = workspace.configurations.associateBy { it.ref.typeId }
     val admitted = ArrayList<AdmittedRunDecoder>()
     extensions.coreContributions("ghostlock.configurationRepository").forEach { contribution ->
-        val moduleId = RuntimeModuleId(contribution.owner.plugin.identity.pluginId, contribution.owner.module.id)
+        val moduleId = contribution.owner.runtimeId()
         val properties = contribution.properties as? com.ghostlock.plugin.core.v2.ConfigurationRepositoryBeanModel
             ?: error("configuration repository contribution has invalid properties")
         val typeId = ConfigurationTypeId(moduleId.pluginId, contribution.model.id)
@@ -385,7 +389,16 @@ private fun admitConfigurationDecoders(
             Modifier.isPublic(it.modifiers) && it.parameterTypes.contentEquals(arrayOf(PluginContext::class.java))
         } ?: error("configuration repository factory must have one public (PluginContext) constructor")
         val identity = contribution.exactRef()
-        val pluginContext = contexts.context(moduleId, runScope.runtimeScope)
+        val pluginContext = contexts.context(
+            moduleId,
+            OperationActivationScope(
+                caller = identity,
+                domain = workspace.activationDomain,
+                contracts = contracts,
+                route = registry.routeFor(identity, workspace.activationDomain),
+                bindingPlan = workspace.operationBindings,
+            ),
+        )
         val factory = constructor.newInstance(pluginContext) as ConfigurationRepositoryFactory<*>
         require(factory.typeId == typeId) { "configuration repository factory type id differs from its contribution" }
         require(factory.documentClass.java.name == properties.documentClass) {
@@ -440,7 +453,9 @@ private class FrozenRunResources(
             require(decoder.documentClass.java.name == frozen.valueType.className) {
                 "configuration document class differs from the frozen run type"
             }
-            val exactClass = modules.loader(frozen.valueType.pluginId, frozen.valueType.moduleId)
+            val exactClass = modules.loader(
+                modules.resolveUniqueModule(frozen.valueType.pluginId, frozen.valueType.moduleId),
+            )
                 .loadClass(frozen.valueType.className)
             require(exactClass === decoder.documentClass.java) {
                 "configuration document class has the wrong runtime owner"
@@ -477,7 +492,9 @@ private class FrozenRunResources(
         }
         @Suppress("UNCHECKED_CAST")
         val value = requireNotNull(decodedConfigurations[ref.recordId]) { "configuration was not predecoded" } as T
-        val exactClass = modules.loader(frozen.valueType.pluginId, frozen.valueType.moduleId)
+            val exactClass = modules.loader(
+                modules.resolveUniqueModule(frozen.valueType.pluginId, frozen.valueType.moduleId),
+            )
             .loadClass(frozen.valueType.className)
         require(exactClass.isInstance(value)) { "configuration value has the wrong runtime owner" }
         return value
@@ -500,16 +517,16 @@ private fun MaterializedRunWorkspace.toPluginSet(): PluginSet {
         val sourceModel = installed.admitted.manifest.modules.singleOrNull { it.id == frozen.id.moduleId }
             ?: error("materialized module is absent from its manifest")
         require(sourceModel == frozen.model) { "materialized module declaration differs from the frozen closure" }
-        LoadedPluginModule(installed, sourceModel)
+        LoadedPluginModule(installed, sourceModel, frozen.resolvedDependencies)
     }
     val loadedPlugins = order.map { it.plugin }.distinctBy { it.identity }.map { installed ->
         LoadedPlugin(installed, order.filter { it.plugin.identity == installed.identity }.map { it.module })
     }
-    val reverse = linkedMapOf<String, MutableSet<String>>()
+    val reverse = linkedMapOf<PluginPackageIdentity, MutableSet<PluginPackageIdentity>>()
     order.forEach { loaded ->
-        loaded.module.dependencies.forEach { dependency ->
-            if (dependency.pluginId != loaded.plugin.identity.pluginId) {
-                reverse.getOrPut(dependency.pluginId, ::linkedSetOf) += loaded.plugin.identity.pluginId
+        loaded.resolvedDependencies.forEach { dependency ->
+            if (dependency.plugin != loaded.plugin.identity) {
+                reverse.getOrPut(dependency.plugin, ::linkedSetOf) += loaded.plugin.identity
             }
         }
     }

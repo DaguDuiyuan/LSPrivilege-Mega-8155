@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 
 class PluginStateAndRecoveryTest {
     @Test
-    fun `one corrupt selection does not damage another selection`() {
+    fun `corrupt update metadata is reported without overriding global enablement`() {
         val root = createTempDirectory("plugin-host-selection")
         val store = PluginSelectionStore(root)
         val a = installData(root, "dev.fixture.a")
@@ -33,6 +33,7 @@ class PluginStateAndRecoveryTest {
         assertEquals(setOf("dev.fixture.a"), snapshot.corruptPluginIds)
         assertEquals(b.identity, snapshot.selections.getValue("dev.fixture.b").selected)
         assertNull(snapshot.selections["dev.fixture.a"])
+        assertEquals(setOf(a.identity, b.identity), snapshot.globallyEnabledInstallations)
 
         val result = PluginSetResolver(
             ANDROID_ARM64_HOST,
@@ -42,7 +43,10 @@ class PluginStateAndRecoveryTest {
             snapshot,
             DisabledPluginsSnapshot.Available(emptySet()),
         )
-        assertEquals(listOf("dev.fixture.b"), result.pluginSet.plugins.map { it.installed.identity.pluginId })
+        assertEquals(
+            listOf("dev.fixture.a", "dev.fixture.b"),
+            result.pluginSet.plugins.map { it.installed.identity.pluginId }.sorted(),
+        )
         result.pluginSet.close()
     }
 

@@ -55,13 +55,37 @@ internal data class DtoField(
 
 internal data class OperationModel(
     val methodName: String,
-    val localId: String,
+    val suspend: Boolean,
+    val dispatchKey: String,
+    val shapeEntry: String,
     val displayNameKey: String,
     val domains: List<String>,
     val request: TypeNode,
     val requestSlots: List<RequestSlotModel>,
     val result: TypeNode,
 )
+
+internal data class OperationParameterModel(
+    val name: String,
+    val sourceType: String,
+    val vararg: Boolean,
+)
+
+internal data class CallableModel(
+    val methodName: String,
+    val suspend: Boolean,
+    val dispatchKey: String,
+    val shapeEntry: String,
+    val displayNameKey: String,
+    val domains: List<String>,
+    val parameters: List<OperationParameterModel>,
+    val extensionReceiverType: String?,
+    val returnType: String,
+    val sourceCall: String?,
+    val sourceInstanceMember: Boolean,
+)
+
+internal enum class ContributionBindingKind { CLASS, FACTORY, STATIC_CALL }
 
 internal data class RequestSlotModel(
     val id: String,
@@ -81,6 +105,14 @@ internal data class SurfaceModel(
     val localId: String,
     val displayNameKey: String,
     val operations: List<OperationModel>,
+    val callables: List<CallableModel>,
+    val bindingKind: ContributionBindingKind = ContributionBindingKind.CLASS,
+    val implementationExpression: String? = null,
+    val implementationUsesPluginContext: Boolean = false,
+    val implementationClassName: String = "",
+    val syntheticContract: Boolean = false,
+    val contractIsClass: Boolean = false,
+    val implementationIsObject: Boolean = false,
 )
 
 internal class ProcessingFailure(message: String) : IllegalArgumentException(message)

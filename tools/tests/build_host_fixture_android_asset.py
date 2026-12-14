@@ -100,6 +100,11 @@ def main() -> None:
     code_bytes = output.read_bytes()
     code_digest = digest(code_bytes)
     operation = json.loads(resources[OPERATION])
+    operation_descriptor = json.loads(resources[DESCRIPTOR])
+    root_dispatch = next(
+        item for item in operation_descriptor["operations"]
+        if item["displayNameKey"] == "fixture.run"
+    )
     manifest = {
         "format": {"major": 2, "minor": 0},
         "plugin": {"id": PLUGIN_ID, "versionCode": 1, "versionName": "Host fixture"},
@@ -111,8 +116,11 @@ def main() -> None:
             "codeRoots": ["fixture-dex.jar"], "extensionPoints": [],
             "extensions": [
                 {"point": "ghostlock.consumer", "id": "fixture-consumer", "properties": {
-                    "rootOperation": {"surfaceId": {"pluginId": PLUGIN_ID, "localId": "attack"}, "operationId": "run"},
-                    "operationSurfaceIds": [{"pluginId": PLUGIN_ID, "localId": "attack"}],
+                    "rootOperation": {
+                        "contractId": operation_descriptor["contractId"],
+                        "dispatchKey": root_dispatch["dispatchKey"],
+                    },
+                    "operationContracts": [operation_descriptor["contractId"]],
                     "inputAssemblerClass": f"{PLUGIN_ID}.HostFixtureConsumerAssembler",
                     "optionsFactoryClass": f"{PLUGIN_ID}.HostFixtureConsumerUiFactory"}},
                 {"point": "ghostlock.configurationSource", "id": "fixture-provider",
@@ -124,9 +132,7 @@ def main() -> None:
                     "documentClass": f"{PLUGIN_ID}.HostFixtureProfile"}},
                 operation,
             ],
-            "services": [{"interfaceClass": f"{PLUGIN_ID}.HostFixtureOperations",
-                          "implementationClass": f"{PLUGIN_ID}.HostFixtureRunService", "scope": "RUN_SESSION"}],
-            "stateComponents": [], "nativeLibraries": [], "resources": [], "i18n": [],
+            "nativeLibraries": [], "resources": [], "i18n": [],
         },
         "content": [],
     }

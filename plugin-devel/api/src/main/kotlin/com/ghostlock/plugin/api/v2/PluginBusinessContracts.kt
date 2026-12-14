@@ -35,7 +35,6 @@ data class SourceOpenInput(
 interface SourceContext {
     val identity: ExactExtensionRef
     val plugin: PluginContext
-    val executor: OperationExecutor
 }
 
 interface ConfigurationSourceFactory<T : Any> {
@@ -63,20 +62,6 @@ sealed interface SourceResult<out T : Any> {
 
 interface ConsumerInputAssembler<Q : Any> {
     fun build(sources: Map<RequestSlotId, SelectedSourceInput>, options: ConsumerOptions): Q
-}
-
-interface OperationClient<Q : Any, R : Any> {
-    val ref: OperationRef
-    fun encode(request: Q): EncodedOperationRequest
-    fun decode(result: OperationCallResult): OperationOutcome<R>
-}
-
-interface OperationExecutor {
-    suspend fun <Q : Any, R : Any> execute(
-        client: OperationClient<Q, R>,
-        request: Q,
-        executionDomain: ExecutionDomain,
-    ): OperationOutcome<R>
 }
 
 interface RootRequestBinder<Q : Any> {

@@ -127,8 +127,7 @@ abstract class PackageGlPluginV2Task : DefaultTask() {
                 "source module must declare loading and dependencies"
             }
             val allowedModule = setOf(
-                "id", "loading", "dependencies", "extensionPoints", "extensions", "services",
-                "stateComponents", "resources", "i18n",
+                "id", "loading", "dependencies", "extensionPoints", "extensions", "resources", "i18n",
             )
             requireBuild(module.fieldNames().asSequence().all { it in allowedModule }) {
                 "source module contains non-authoring or unknown fields"
@@ -154,6 +153,7 @@ abstract class PackageGlPluginV2Task : DefaultTask() {
 
     private fun deriveManifest(source: JsonNode, bindings: List<Binding>, stage: File): ObjectNode {
         val result = source.deepCopy<ObjectNode>()
+        result.put("apiVersion", 2)
         val target = result.putObject("target")
         target.put("platform", targetPlatform.get())
         target.put("architecture", targetArchitecture.get())
@@ -273,7 +273,18 @@ abstract class PackageGlPluginV2Task : DefaultTask() {
     }
 
     private fun fileTable(files: List<File>): List<FileDeclaration> = files.map { file ->
-        FileDeclaration(file.relativeTo(stagingDirectory.get().asFile).invariantSeparatorsPath, digest(file))
+        val path = file.relativeTo(stagingDirectory.get().asFile).invariantSeparatorsPath
+        FileDeclaration(path, usageFor(path), digest(file))
+    }
+
+    private fun usageFor(path: String): String = when {
+        path.startsWith("modules/") && "/code/" in path -> "code"
+        path.startsWith("native/") -> "native-search"
+        path.startsWith("resources/") -> "resource"
+        path.startsWith("data/") -> "data"
+        path.startsWith("i18n/") -> "i18n"
+        path.startsWith("META-INF/ghostlock/operation-descriptors/") -> "module-registration"
+        else -> fail("cannot derive files[].usage for staged payload: $path")
     }
 
     private fun stageOperationDescriptors(stage: File) {
@@ -391,7 +402,7 @@ abstract class PackageGlPluginV2Task : DefaultTask() {
         val i18nLocale: String?,
         val files: List<String>,
     )
-    private data class FileDeclaration(val path: String, val sha256: String)
+    private data class FileDeclaration(val path: String, val usage: String, val sha256: String)
     private data class ElfFacts(val elfClass: Int, val machine: Int)
     private companion object {
         const val MANIFEST_PATH = "manifest.json"

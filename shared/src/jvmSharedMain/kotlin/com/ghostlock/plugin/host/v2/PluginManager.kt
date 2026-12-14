@@ -38,6 +38,18 @@ class PluginManager(
 
     fun setDisabled(pluginIds: Set<String>) = mutateState { disabled.replace(pluginIds) }
 
+    fun setGloballyEnabled(identity: PluginPackageIdentity, enabled: Boolean) = mutateState {
+        if (enabled) {
+            val installed = requireNotNull(scanner.scan().find(identity)) {
+                "cannot enable a missing or invalid plugin package"
+            }
+            require(compatibility.accepts(installed.admitted)) { "cannot enable an incompatible plugin package" }
+            selections.enable(identity)
+        } else {
+            selections.disable(identity)
+        }
+    }
+
     fun repairDisabled(pluginIds: Set<String>) = mutateState { disabled.repair(pluginIds) }
 
     fun select(identity: PluginPackageIdentity, source: PluginSelectionSource) = mutateState {
@@ -70,13 +82,15 @@ class PluginManager(
     }
 
     fun unselect(pluginId: String) = mutateState {
-        val previous = selections.readAll().selections[pluginId] ?: return@mutateState
-        selections.write(previous.copy(selected = null))
+        val previous = selections.readAll().selections[pluginId]
+        if (previous != null) selections.write(previous.copy(selected = null))
+        selections.disablePlugin(pluginId)
     }
 
     fun requestUninstall(identity: PluginPackageIdentity): Boolean = mutateState {
         val current = selections.readAll().selections[identity.pluginId]
         if (current?.selected == identity) selections.write(current.copy(selected = null))
+        selections.disable(identity)
         val directory = root.resolve("plugins").resolve(identity.pluginId).resolve(identity.directoryName)
         val validOccupant = scanner.scan().packages.singleOrNull { it.directory == directory }
         require(validOccupant == null || validOccupant.identity == identity) {

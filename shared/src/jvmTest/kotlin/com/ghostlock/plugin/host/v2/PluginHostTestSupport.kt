@@ -2,6 +2,7 @@ package com.ghostlock.plugin.host.v2
 
 import com.ghostlock.plugin.core.v2.ArchitectureModel
 import com.ghostlock.plugin.core.v2.PlatformModel
+import com.ghostlock.plugin.core.v2.TargetModel
 import com.ghostlock.plugin.testkit.v2.PluginPackageFixture
 import java.nio.file.Files
 import java.nio.file.Path
@@ -35,13 +36,13 @@ internal fun dataPluginArchive(
         val target = optionalMinimumPlatformVersion?.let { minimum ->
             "\"target\":{\"platform\":\"ANDROID\",\"architecture\":\"ARM64\",\"minimumPlatformVersion\":$minimum},"
         } ?: ""
-        """{"id":"optional","loading":"OPTIONAL",$target"dependencies":[$it],"codeRoots":[],"extensionPoints":[],"extensions":[],"services":[],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[]}"""
+        """{"id":"optional","loading":"OPTIONAL",$target"dependencies":[$it],"codeRoots":[],"extensionPoints":[],"extensions":[],"nativeLibraries":[],"resources":[],"i18n":[]}"""
     } ?: ""
     val mainTarget = mainMinimumPlatformVersion?.let { minimum ->
         "\"target\":{\"platform\":\"ANDROID\",\"architecture\":\"ARM64\",\"minimumPlatformVersion\":$minimum},"
     } ?: ""
     val manifest = """
-        {"format":{"major":2,"minor":0},"plugin":{"id":"$id","versionCode":$versionCode,"versionName":"$versionCode"},"target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],"main":{"id":"main","loading":"REQUIRED",$mainTarget"dependencies":$dependencyArray,"codeRoots":[],"extensionPoints":[],"extensions":[],"services":[],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[$content]}
+        {"format":{"major":2,"minor":0},"plugin":{"id":"$id","versionCode":$versionCode,"versionName":"$versionCode"},"target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],"main":{"id":"main","loading":"REQUIRED",$mainTarget"dependencies":$dependencyArray,"codeRoots":[],"extensionPoints":[],"extensions":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[$content]}
     """.trimIndent()
     ZipOutputStream(Files.newOutputStream(path)).use { zip ->
         zip.putNextEntry(ZipEntry("manifest.json"))
@@ -72,3 +73,12 @@ internal fun dependency(pluginId: String, moduleId: String? = null, min: Long = 
 
 internal fun selection(installed: InstalledPluginPackage, source: PluginSelectionSource = PluginSelectionSource.EXTERNAL) =
     PluginSelection(installed.identity.pluginId, installed.identity, null, source)
+
+internal fun runtimeModuleId(pluginId: String, moduleId: String, versionCode: Long = 1) = RuntimeModuleId(
+    PluginPackageIdentity(
+        pluginId,
+        versionCode,
+        TargetModel(PlatformModel.ANDROID, ArchitectureModel.ARM64, 31),
+    ),
+    moduleId,
+)

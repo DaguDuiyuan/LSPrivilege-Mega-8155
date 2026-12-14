@@ -35,7 +35,6 @@ class PluginDataRuntime private constructor(
     private val root: Path,
     private val extensions: PluginExtensionRuntime,
     private val modules: PluginModuleRuntime,
-    private val services: PluginServiceRuntime,
     private val contexts: PluginRuntimeContextFactory,
     private val io: PluginDataIo,
 ) : AutoCloseable {
@@ -43,7 +42,12 @@ class PluginDataRuntime private constructor(
     private val packageConfigurations = LinkedHashMap<String, Path>()
     private val packageArtifacts = LinkedHashMap<String, Path>()
     private val artifactFlows = HashMap<String, MutableStateFlow<List<ArtifactRecord>>>()
-    private val repositories = LinkedHashMap<ConfigurationTypeId, AdmittedConfigurationRepository>()
+    private val repositories = LinkedHashMap<RepositoryActivationKey, AdmittedConfigurationRepository>()
+    private val activatedDomains = LinkedHashSet<OperationActivationDomain>()
+    private val activatedOperationCallers = LinkedHashSet<Pair<OperationActivationDomain, ExactExtensionRef>>()
+    private val operationBindingPlans = LinkedHashMap<OperationActivationDomain, OperationBindingPlan>()
+    private var packageResourcesProjected = false
+    private val operationRoutes = LinkedHashMap<Pair<ExactExtensionRef, OperationActivationDomain>, GeneratedOperationRoute>()
     private val dataFailures = ArrayList<PluginFailure>()
     private var state = DataRuntimeState.OPEN
     private var activeOperations = 0
@@ -63,23 +67,75 @@ class PluginDataRuntime private constructor(
         catalog = PluginDataCatalog(root, ::validateStoredConfiguration, ::validateStoredArtifact)
         artifacts = ArtifactManagerImpl()
         isolatePreexistingH4Failures()
-        admitConfigurationRepositories()
-        projectPackageResources()
         reclaimOrphans()
     }
 
     fun failures(): List<PluginFailure> = synchronized(this) { extensions.failures() + dataFailures.toList() }
 
-    internal fun configurationRepository(typeId: ConfigurationTypeId): ConfigurationRepository<out ConfigurationDocument> =
-        synchronized(this) {
-            requireOpen("obtain a configuration repository")
-            requireNotNull(repositories[typeId]) { "configuration repository is not admitted: $typeId" }.repository
+    @Synchronized
+    internal fun activate(activation: OperationActivationScope) {
+        requireOpen("activate PluginDataRuntime")
+        val existingPlan = operationBindingPlans[activation.domain]
+        require(existingPlan == null || existingPlan == activation.bindingPlan) {
+            "operation binding plan changed after activation began"
         }
+        activation.bindingPlan.domainEnabledInstallations.forEach { identity ->
+            require(owner.pluginSet.plugins.any { it.installed.identity == identity }) {
+                "domain-enabled installation is not globally enabled and loaded: $identity"
+            }
+        }
+        activation.bindingPlan.requireDomainEnabledSelections()
+        require(activation.caller.plugin.toPackageIdentity() in activation.bindingPlan.domainEnabledInstallations) {
+            "activation caller is not enabled in this domain: ${activation.caller}"
+        }
+        if (existingPlan == null) operationBindingPlans[activation.domain] = activation.bindingPlan
+        extensions.activate(activation)
+        val operationKey = activation.domain to activation.caller
+        if (operationKey !in activatedOperationCallers) {
+            owner.operations.activate(activation.domain, activation.caller, activation.bindingPlan)
+            activatedOperationCallers += operationKey
+        }
+        if (activation.domain in activatedDomains) return
+        admitConfigurationRepositories(activation)
+        try {
+            if (!packageResourcesProjected) {
+                projectPackageResources(activation)
+                packageResourcesProjected = true
+            }
+            activatedDomains += activation.domain
+        } catch (error: Throwable) {
+            repositories.entries.filter { it.key.domain == activation.domain }.toList().forEach { (key, admitted) ->
+                repositories.remove(key)
+                runCatching { admitted.repository.close() }.exceptionOrNull()?.let(error::addSuppressed)
+            }
+            throw error
+        }
+    }
+
+    @Synchronized
+    internal fun operationBindingPlan(domain: OperationActivationDomain): OperationBindingPlan =
+        requireNotNull(operationBindingPlans[domain]) {
+            "operation activation domain has no Host binding plan"
+        }
+
+    internal fun configurationRepository(
+        typeId: ConfigurationTypeId,
+        activation: OperationActivationScope,
+    ): ConfigurationRepository<out ConfigurationDocument> {
+        activate(activation)
+        return synchronized(this) {
+            requireOpen("obtain a configuration repository")
+            requireNotNull(repositories[RepositoryActivationKey(activation.domain, typeId)]) {
+                "configuration repository is not admitted for this activation: $typeId"
+            }.repository
+        }
+    }
 
     internal suspend fun forkConfiguration(
         ref: ConfigurationRef<*>,
+        activation: OperationActivationScope,
     ): ConfigurationCommitResult<ConfigurationDocument> {
-        val repository = configurationRepository(ref.typeId)
+        val repository = configurationRepository(ref.typeId, activation)
         @Suppress("UNCHECKED_CAST")
         return (repository as ConfigurationRepository<ConfigurationDocument>).forkAsHost(
             ref as ConfigurationRef<ConfigurationDocument>,
@@ -90,10 +146,16 @@ class PluginDataRuntime private constructor(
 
     internal fun releaseUiLease() = releasePayloadLease()
 
-    internal suspend fun freezeRunConfiguration(ref: ConfigurationRef<*>): FrozenRunConfigurationSource {
+    internal suspend fun freezeRunConfiguration(
+        ref: ConfigurationRef<*>,
+        activation: OperationActivationScope,
+    ): FrozenRunConfigurationSource {
+        val repository = configurationRepository(ref.typeId, activation)
         val admitted = synchronized(this) {
             requireOpen("freeze a run configuration")
-            requireNotNull(repositories[ref.typeId]) { "configuration repository is not admitted: ${ref.typeId}" }
+            requireNotNull(repositories[RepositoryActivationKey(activation.domain, ref.typeId)]) {
+                "configuration repository is not admitted for this activation: ${ref.typeId}"
+            }
         }
         val stored = requireNotNull(catalog.configuration(ref.recordId.value)) {
             "configuration record is unavailable"
@@ -101,7 +163,7 @@ class PluginDataRuntime private constructor(
         stored.requireRunEligible(ref)
         val snapshot = requireNotNull(configurationStorage.read(ref)) { "configuration snapshot is unavailable" }
         require(snapshot.ref == ref) { "configuration storage returned another ref" }
-        val documentClass = admitted.repository.documentClass.java
+        val documentClass = repository.documentClass.java
         val typeOwner = modules.ownerOf(documentClass)
         return FrozenRunConfigurationSource(
             snapshot = snapshot,
@@ -111,13 +173,40 @@ class PluginDataRuntime private constructor(
 
     internal suspend fun freezeRunArtifact(ref: ArtifactRef): ArtifactSnapshot = artifacts.snapshot(ref)
 
-    internal fun sourceOperationExecutor(
-        source: ExactExtensionRef,
-        allowedDomains: Set<ExecutionDomain>,
-    ): OperationExecutor = synchronized(this) {
-        requireOpen("create a source Tool executor")
-        requireNotNull(runCoordinator) { "source Tool child runtime is unavailable" }
-    }.sourceOperationExecutor(source, allowedDomains)
+    internal fun operationRoute(
+        caller: ExactExtensionRef,
+        activationDomain: OperationActivationDomain,
+        executionDomain: ExecutionDomain,
+    ): GeneratedOperationRoute = synchronized(this) {
+        requireOpen("create an Operation route")
+        val key = caller to activationDomain
+        operationRoutes.getOrPut(key) {
+            object : GeneratedOperationRoute, AutoCloseable {
+                private var delegate: GeneratedOperationRoute? = null
+
+                private fun route(): GeneratedOperationRoute = synchronized(this@PluginDataRuntime) {
+                    requireOpen("invoke an Operation")
+                    delegate ?: requireNotNull(runCoordinator) { "Operation child runtime is unavailable" }
+                        .operationRoute(caller, activationDomain, executionDomain, operationBindingPlan(activationDomain))
+                        .also { delegate = it }
+                }
+
+                override suspend fun invoke(
+                    ref: OperationRef<*, *>,
+                    arguments: List<Any?>,
+                ): Any? = route().invoke(ref, arguments)
+
+                override fun invokeBlocking(
+                    ref: OperationRef<*, *>,
+                    arguments: List<Any?>,
+                ): Any? = route().invokeBlocking(ref, arguments)
+
+                override fun close() {
+                    (delegate as? AutoCloseable)?.close()
+                }
+            }
+        }
+    }
 
     internal fun bindRunCoordinator(coordinator: PluginRunCoordinator) = synchronized(this) {
         requireOpen("bind a run coordinator")
@@ -142,6 +231,15 @@ class PluginDataRuntime private constructor(
         }
         try {
             closeConfigurationRepositories()
+            val failures = ArrayList<Throwable>()
+            synchronized(this) { operationRoutes.values.toList().asReversed() }
+                .forEach { route -> runCatching { (route as? AutoCloseable)?.close() }.exceptionOrNull()?.let(failures::add) }
+            if (failures.isNotEmpty()) {
+                val first = failures.removeAt(0)
+                failures.forEach(first::addSuppressed)
+                throw first
+            }
+            synchronized(this) { operationRoutes.clear() }
         } catch (error: Throwable) {
             synchronized(this) { state = DataRuntimeState.OPEN }
             throw error
@@ -150,7 +248,7 @@ class PluginDataRuntime private constructor(
         synchronized(this) { state = DataRuntimeState.CLOSED }
     }
 
-    private fun admitConfigurationRepositories() {
+    private fun admitConfigurationRepositories(activation: OperationActivationScope) {
         extensions.coreContributions(CONFIGURATION_REPOSITORY_POINT).forEach { contribution ->
             var factory: ConfigurationRepositoryFactory<*>? = null
             var repository: ConfigurationRepository<*>? = null
@@ -171,7 +269,10 @@ class PluginDataRuntime private constructor(
                 require(constructors.size == 1 && implementation.constructors.size == 1) {
                     "$implementationName must have exactly one public (PluginContext) constructor"
                 }
-                val plugin = contexts.context(moduleId, null)
+                val plugin = contexts.context(
+                    moduleId,
+                    activation.copy(caller = contribution.exactRef()),
+                )
                 factory = constructors.single().newInstance(plugin) as ConfigurationRepositoryFactory<*>
                 require(factory.typeId == typeId) { "configuration repository factory type id differs from its contribution" }
                 val exactDocument = modules.requireOwnedClass(moduleId, properties.documentClass)
@@ -193,8 +294,13 @@ class PluginDataRuntime private constructor(
                 require(repository.documentClass.java === exactDocument) {
                     "configuration repository document class differs from its factory"
                 }
-                require(repositories.put(typeId, AdmittedConfigurationRepository(contribution, repository)) == null) {
-                    "duplicate configuration repository type $typeId"
+                require(
+                    repositories.put(
+                        RepositoryActivationKey(activation.domain, typeId),
+                        AdmittedConfigurationRepository(contribution, repository),
+                    ) == null
+                ) {
+                    "duplicate configuration repository type $typeId for activation"
                 }
                 repository = null
             } catch (error: Throwable) {
@@ -226,7 +332,7 @@ class PluginDataRuntime private constructor(
 
     private fun isolatePreexistingH4Failures() {
         extensions.failures().filter { failure -> failure.subject.substringBefore('/') in H4_POINTS }
-            .groupBy { failure -> RuntimeModuleId(failure.plugin.id, failure.module.id) }
+            .groupBy { failure -> RuntimeModuleId(failure.plugin.toPackageIdentity(), failure.module.id) }
             .forEach { (moduleId, failures) ->
                 H4_POINTS.flatMap(extensions::coreContributions)
                     .filter { it.owner.dataRuntimeId() == moduleId }
@@ -235,7 +341,7 @@ class PluginDataRuntime private constructor(
             }
     }
 
-    private fun projectPackageResources() {
+    private fun projectPackageResources(activation: OperationActivationScope) {
         val contributions = (
             extensions.coreContributions(CONFIGURATION_RESOURCE_POINT) +
                 extensions.coreContributions(ARTIFACT_RESOURCE_POINT)
@@ -245,7 +351,7 @@ class PluginDataRuntime private constructor(
             try {
                 val configurations = moduleContributions
                     .filter { it.model.point == CONFIGURATION_RESOURCE_POINT }
-                    .map(::projectConfigurationResource)
+                    .map { projectConfigurationResource(it, activation) }
                 val artifacts = moduleContributions
                     .filter { it.model.point == ARTIFACT_RESOURCE_POINT }
                     .map(::projectArtifactResource)
@@ -262,10 +368,15 @@ class PluginDataRuntime private constructor(
         refreshAll()
     }
 
-    private fun projectConfigurationResource(contribution: CoreRuntimeContribution): Pair<StoredConfiguration, Path> {
+    private fun projectConfigurationResource(
+        contribution: CoreRuntimeContribution,
+        activation: OperationActivationScope,
+    ): Pair<StoredConfiguration, Path> {
         val properties = contribution.properties as ConfigurationResourceBeanModel
         val typeId = properties.configurationTypeId.toApi()
-        val admitted = requireNotNull(repositories[typeId]) { "configuration resource repository is not admitted" }.repository
+        val admitted = requireNotNull(repositories[RepositoryActivationKey(activation.domain, typeId)]) {
+            "configuration resource repository is not admitted for activation"
+        }.repository
         val resource = contribution.owner.module.resources.single { it.id == properties.resourceId }
         val path = packageResourcePath(contribution, resource)
         val bytes = Files.readAllBytes(path)
@@ -729,11 +840,10 @@ class PluginDataRuntime private constructor(
             root: Path,
             extensions: PluginExtensionRuntime,
             modules: PluginModuleRuntime,
-            services: PluginServiceRuntime,
             contexts: PluginRuntimeContextFactory,
             io: PluginDataIo,
         ): PluginDataRuntime = PluginDataRuntime(
-            owner, root.toAbsolutePath().normalize(), extensions, modules, services, contexts, io,
+            owner, root.toAbsolutePath().normalize(), extensions, modules, contexts, io,
         )
     }
 }
@@ -759,6 +869,11 @@ private fun hashFile(path: Path): String {
 }
 
 private enum class DataRuntimeState { OPEN, CLOSING, CLOSED }
+
+private data class RepositoryActivationKey(
+    val domain: OperationActivationDomain,
+    val typeId: ConfigurationTypeId,
+)
 
 private data class AdmittedConfigurationRepository(
     val contribution: CoreRuntimeContribution,
@@ -826,7 +941,7 @@ private fun readAll(input: ArtifactReader): ByteArray {
 }
 
 private fun ConfigurationTypeIdModel.toApi() = ConfigurationTypeId(ownerPluginId, localId)
-private fun LoadedPluginModule.dataRuntimeId() = RuntimeModuleId(plugin.identity.pluginId, module.id)
+private fun LoadedPluginModule.dataRuntimeId() = runtimeId()
 private fun packageRecordId(contribution: CoreRuntimeContribution) =
     packageResourceRecordId(
         contribution.owner.plugin.toApiIdentity(),

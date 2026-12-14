@@ -80,6 +80,7 @@ internal class RunExecutionSessionService(
         val opened = try {
             require(request.runId == workspace.runId) { "run execution RPC runId mismatch" }
             val invocation = FrozenOperationInvocation(
+                RunExecutionWireCodec.caller(request.caller),
                 RunExecutionWireCodec.operationRef(request.operation),
                 RunExecutionWireCodec.operationValue(request.request),
             )

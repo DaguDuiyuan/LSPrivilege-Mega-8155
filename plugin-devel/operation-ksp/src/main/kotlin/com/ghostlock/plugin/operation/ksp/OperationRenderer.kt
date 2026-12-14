@@ -3,35 +3,70 @@ package com.ghostlock.plugin.operation.ksp
 import com.google.devtools.ksp.processing.CodeGenerator
 import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.symbol.KSClassDeclaration
+import com.google.devtools.ksp.symbol.KSDeclaration
 import java.io.OutputStream
 
 internal class OperationRenderer(
     private val codeGenerator: CodeGenerator,
 ) {
-    fun generate(model: SurfaceModel, declaration: KSClassDeclaration) {
-        val source = renderSource(model)
-        codeGenerator.createNewFile(
-            Dependencies(false, requireNotNull(declaration.containingFile)),
-            model.packageName,
-            model.generatedStem + "Generated",
-        ).writeUtf8(source)
-        val fragmentName = (model.pluginId + "_" + model.moduleId + "_" + model.localId)
-            .replace(Regex("[^A-Za-z0-9_.-]"), "_")
-        codeGenerator.createNewFile(
-            Dependencies(false, requireNotNull(declaration.containingFile)),
-            "META-INF.ghostlock.operations",
-            fragmentName,
-            "json",
-        ).writeUtf8(renderFragment(model))
-        codeGenerator.createNewFile(
-            Dependencies(false, requireNotNull(declaration.containingFile)),
-            "META-INF.ghostlock.operation-descriptors",
-            fragmentName,
-            "json",
-        ).writeUtf8(renderDescriptorResource(model))
+    fun generateModule(models: List<SurfaceModel>) {
+        val dependencies = Dependencies(false, *emptyArray())
+        val source = buildString {
+            appendLine("package com.ghostlock.generated")
+            appendLine()
+            appendLine("import com.ghostlock.plugin.api.v2.GeneratedOperationModule")
+            appendLine("import com.ghostlock.plugin.api.v2.GeneratedOperationContract")
+            appendLine("import com.ghostlock.plugin.api.v2.GeneratedOperationContribution")
+            appendLine()
+            appendLine("public class GhostLockGeneratedOperationModule : GeneratedOperationModule {")
+            appendLine("    override fun contracts(): List<GeneratedOperationContract<*>> = listOf(")
+            models.forEach { model ->
+                appendLine("        ${model.packageName}.${model.generatedStem}GeneratedContract(),")
+            }
+            appendLine("    )")
+            appendLine("    override fun contributions(): List<GeneratedOperationContribution<*>> = listOf(")
+            models.forEach { model ->
+                appendLine("        ${model.packageName}.${model.generatedStem}GeneratedContribution(),")
+            }
+            appendLine("    )")
+            appendLine("}")
+        }
+        codeGenerator.createNewFile(dependencies, "com.ghostlock.generated", "GhostLockGeneratedOperationModule")
+            .writeUtf8(source)
+        codeGenerator.createNewFileByPath(
+            dependencies,
+            "META-INF/services/com.ghostlock.plugin.api.v2.GeneratedOperationModule",
+            extensionName = "",
+        ).writeUtf8("com.ghostlock.generated.GhostLockGeneratedOperationModule\n")
     }
 
-    private fun renderSource(model: SurfaceModel): String = buildString {
+    fun generate(model: SurfaceModel, declaration: KSDeclaration) {
+        val dependencies = Dependencies(false, requireNotNull(declaration.containingFile))
+        if (model.operations.isNotEmpty()) {
+            val transportSource = renderTransportSource(model)
+            codeGenerator.createNewFile(dependencies, model.packageName, model.generatedStem + "Transport")
+                .writeUtf8(transportSource)
+            val fragmentName = resourceName(model)
+            codeGenerator.createNewFileByPath(
+                dependencies,
+                "META-INF/ghostlock/operations/$fragmentName",
+                extensionName = "json",
+            ).writeUtf8(renderFragment(model))
+            codeGenerator.createNewFileByPath(
+                dependencies,
+                "META-INF/ghostlock/operation-descriptors/$fragmentName",
+                extensionName = "json",
+            ).writeUtf8(renderDescriptorResource(model))
+        }
+        val localSource = renderLocalSource(model)
+        codeGenerator.createNewFile(
+            dependencies,
+            model.packageName,
+            model.generatedStem + "Local",
+        ).writeUtf8(localSource)
+    }
+
+    private fun renderTransportSource(model: SurfaceModel): String = buildString {
         appendLine("package ${model.packageName}")
         appendLine()
         appendLine("import com.ghostlock.plugin.api.v2.*")
@@ -181,13 +216,14 @@ internal class OperationRenderer(
         appendLine()
         appendLine("private object ${model.generatedStem}Descriptor {")
         appendLine("    val value = OperationSurfaceDescriptor(")
-        appendLine("        OperationSurfaceId(${quote(model.pluginId)}, ${quote(model.localId)}),")
+        val canonicalShape = model.operations.map(OperationModel::shapeEntry).sorted().joinToString(";")
+        appendLine("        ${quote(model.localId)},")
+        appendLine("        ${quote(canonicalShape)},")
         appendLine("        ${quote(model.displayNameKey)},")
-        appendLine("        ${quote(model.qualifiedInterfaceName)},")
         appendLine("        listOf(")
         model.operations.forEach { operation ->
             appendLine("            OperationDescriptor(")
-            appendLine("                OperationRef(OperationSurfaceId(${quote(model.pluginId)}, ${quote(model.localId)}), OperationId(${quote(operation.localId)})),")
+            appendLine("                OperationRef<Any, Any>(${quote(model.localId)}, ${quote(operation.dispatchKey)}),")
             appendLine("                ${quote(operation.displayNameKey)},")
             appendLine("                ${descriptor(operation.request)},")
             appendLine("                ${descriptor(operation.result)},")
@@ -207,45 +243,37 @@ internal class OperationRenderer(
         appendLine("public class ${model.generatedStem}RequestEncoder : OperationRequestEncoder {")
         appendLine("    override val descriptor: OperationSurfaceDescriptor = ${model.generatedStem}Descriptor.value")
         appendLine()
-        appendLine("    override fun encode(operation: OperationRef, request: Any): EncodedOperationRequest {")
-        appendLine("        require(operation.surfaceId == descriptor.id) { \"operation surface mismatch\" }")
-        appendLine("        return when (operation.operationId.localId) {")
+        appendLine("    override fun encode(operation: OperationRef<*, *>, request: Any): EncodedOperationRequest {")
+        appendLine("        require(operation.contractId == ${quote(model.localId)}) { \"operation contract mismatch\" }")
+        appendLine("        return when (operation.dispatchKey) {")
         model.operations.forEachIndexed { index, operation ->
-            appendLine("            ${quote(operation.localId)} -> encode$index(operation, request)")
+            appendLine("            ${quote(operation.dispatchKey)} -> encode$index(operation, request)")
         }
         appendLine("            else -> throw IllegalArgumentException(\"operation is not declared\")")
         appendLine("        }")
         appendLine("    }")
         appendLine()
-        appendLine("    override fun client(operation: OperationRef): OperationClient<*, *>? {")
-        appendLine("        if (operation.surfaceId != descriptor.id) return null")
-        appendLine("        return when (operation.operationId.localId) {")
+        appendLine("    override fun decodeResult(operation: OperationRef<*, *>, result: OperationCallResult): Any? {")
+        appendLine("        require(operation.contractId == ${quote(model.localId)}) { \"operation contract mismatch\" }")
+        appendLine("        return when (operation.dispatchKey) {")
         model.operations.forEachIndexed { index, operation ->
-            appendLine("            ${quote(operation.localId)} -> object : OperationClient<${operation.request.sourceType}, ${operation.result.sourceType}> {")
-            appendLine("                override val ref = OperationRef(descriptor.id, OperationId(${quote(operation.localId)}))")
-            appendLine("                override fun encode(request: ${operation.request.sourceType}) = this@${model.generatedStem}RequestEncoder.encode(ref, request)")
-            appendLine("                override fun decode(result: OperationCallResult): OperationOutcome<${operation.result.sourceType}> = when (result) {")
-            appendLine("                    is OperationOutcome.Completed -> try {")
-            appendLine("                        OperationOutcome.Completed(${model.generatedStem}Codec.decodeResult$index(result.value), result.effect)")
-            appendLine("                    } catch (failure: RuntimeException) {")
-            appendLine("                        OperationOutcome.Unknown(\"operation.result.invalid\", \"operation result is invalid\", ExternalEffectState.UNKNOWN)")
-            appendLine("                    }")
-            appendLine("                    is OperationOutcome.Refused -> result")
-            appendLine("                    is OperationOutcome.Failed -> result")
-            appendLine("                    is OperationOutcome.Cancelled -> result")
-            appendLine("                    is OperationOutcome.Unknown -> result")
-            appendLine("                }")
+            appendLine("            ${quote(operation.dispatchKey)} -> when (result) {")
+            appendLine("                is OperationOutcome.Completed -> OperationOutcome.Completed(${model.generatedStem}Codec.decodeResult$index(result.value), result.effect)")
+            appendLine("                is OperationOutcome.Refused -> result")
+            appendLine("                is OperationOutcome.Failed -> result")
+            appendLine("                is OperationOutcome.Cancelled -> result")
+            appendLine("                is OperationOutcome.Unknown -> result")
             appendLine("            }")
         }
-        appendLine("            else -> null")
+        appendLine("            else -> throw IllegalArgumentException(\"operation is not declared\")")
         appendLine("        }")
         appendLine("    }")
         appendLine()
-        appendLine("    override fun requestBinder(operation: OperationRef): RootRequestBinder<*>? {")
-        appendLine("        if (operation.surfaceId != descriptor.id) return null")
-        appendLine("        return when (operation.operationId.localId) {")
+        appendLine("    override fun requestBinder(operation: OperationRef<*, *>): RootRequestBinder<*>? {")
+        appendLine("        if (operation.contractId != ${quote(model.localId)}) return null")
+        appendLine("        return when (operation.dispatchKey) {")
         model.operations.forEachIndexed { index, operation ->
-            appendLine("            ${quote(operation.localId)} -> object : RootRequestBinder<${operation.request.sourceType}> {")
+            appendLine("            ${quote(operation.dispatchKey)} -> object : RootRequestBinder<${operation.request.sourceType}> {")
             appendLine("                override fun encode(request: ${operation.request.sourceType}) = this@${model.generatedStem}RequestEncoder.encode(operation, request)")
             appendLine("                override fun hydrate(request: ${operation.request.sourceType}, resources: RunResources) = ${model.generatedStem}Codec.hydrate$index(request, resources)")
             appendLine("            }")
@@ -255,7 +283,7 @@ internal class OperationRenderer(
         appendLine("    }")
         model.operations.forEachIndexed { index, operation ->
             appendLine()
-            appendLine("    private fun encode$index(operation: OperationRef, request: Any): EncodedOperationRequest {")
+            appendLine("    private fun encode$index(operation: OperationRef<*, *>, request: Any): EncodedOperationRequest {")
             val exactRequestClass = (operation.request as? TypeNode.Dto)?.owner?.className
             if (exactRequestClass != null) {
                 appendLine("        require(request.javaClass == $exactRequestClass::class.java) { \"operation request class mismatch\" }")
@@ -280,17 +308,17 @@ internal class OperationRenderer(
         appendLine()
         appendLine("public class ${model.generatedStem}Dispatcher(")
         appendLine("    private val resources: RunResources,")
-        appendLine("    private val serviceProvider: () -> ${model.qualifiedInterfaceName},")
+        appendLine("    private val implementation: Any,")
         appendLine(") : OperationDispatcher {")
         appendLine("    override val descriptor: OperationSurfaceDescriptor = ${model.generatedStem}Descriptor.value")
         appendLine()
         appendLine("    override suspend fun invoke(call: OperationCall): OperationCallResult {")
-        appendLine("        if (call.ref.surfaceId != descriptor.id) {")
+        appendLine("        if (call.ref.contractId != ${quote(model.localId)}) {")
         appendLine("            return OperationOutcome.Refused(\"operation.surface.mismatch\", \"operation surface mismatch\")")
         appendLine("        }")
-        appendLine("        return when (call.ref.operationId.localId) {")
+        appendLine("        return when (call.ref.dispatchKey) {")
         model.operations.forEachIndexed { index, operation ->
-            appendLine("            ${quote(operation.localId)} -> invoke$index(call.request)")
+            appendLine("            ${quote(operation.dispatchKey)} -> invoke$index(call.request)")
         }
         appendLine("            else -> OperationOutcome.Refused(\"operation.missing\", \"operation is not declared\")")
         appendLine("        }")
@@ -313,7 +341,7 @@ internal class OperationRenderer(
             appendLine("            return OperationOutcome.Refused(\"operation.request.resource-invalid\", \"operation request resources are invalid\")")
             appendLine("        }")
             appendLine("        return try {")
-            appendLine("            when (val outcome = serviceProvider().`${operation.methodName}`(hydrated)) {")
+            appendLine("            when (val outcome = (implementation as ${model.qualifiedInterfaceName}).`${operation.methodName}`(hydrated)) {")
             appendLine("                is OperationOutcome.Completed -> OperationOutcome.Completed(")
             appendLine("                    ${model.generatedStem}Codec.encode$index(outcome.value),")
             appendLine("                    outcome.effect,")
@@ -332,6 +360,188 @@ internal class OperationRenderer(
         }
         appendLine("}")
     }
+
+    private fun renderLocalSource(model: SurfaceModel): String = buildString {
+        appendLine("package ${model.packageName}")
+        appendLine()
+        appendLine("import com.ghostlock.plugin.api.v2.*")
+        appendLine()
+        val contractName = model.interfaceName
+        if (model.syntheticContract || model.contractIsClass) {
+            appendLine("public interface $contractName {")
+            model.callables.forEach { callable ->
+                appendLine("    ${renderFunctionSignature(callable)}")
+            }
+            appendLine("}")
+            appendLine()
+        }
+        if (model.contractIsClass) {
+            appendLine("private interface ${model.generatedStem}BoundTarget { val instance: ${model.implementationClassName} }")
+            appendLine()
+        }
+        val contractType = model.qualifiedInterfaceName
+        val shape = model.callables.map(CallableModel::shapeEntry).sorted().joinToString(";")
+        appendLine("public class ${model.generatedStem}GeneratedContract : GeneratedOperationContract<$contractType> {")
+        appendLine("    override val contractClass: Class<$contractType> = $contractType::class.java")
+        appendLine("    override val contractId: String = ${quote(model.localId)}")
+        appendLine("    override val shape: String = ${quote(shape)}")
+        if (model.operations.isNotEmpty()) {
+            appendLine("    override val transportAdapter: OperationRequestEncoder = ${model.generatedStem}RequestEncoder()")
+        }
+        appendLine("    override val localDispatcher: GeneratedOperationLocalDispatcher = ${model.generatedStem}LocalDispatcher()")
+        appendLine("    override fun createProxy(route: GeneratedOperationRoute): $contractType =")
+        appendLine("        object : $contractType {")
+        appendProxyMethods(model, contractName, "            ")
+        appendLine("        }")
+        appendLine("}")
+        appendLine()
+        appendLine("public class ${model.generatedStem}GeneratedContribution : GeneratedOperationContribution<$contractType> {")
+        appendLine("    private val generatedContract = ${model.generatedStem}GeneratedContract()")
+        appendLine("    override val contractClass: Class<$contractType> get() = generatedContract.contractClass")
+        appendLine("    override val contractId: String = generatedContract.contractId")
+        appendLine("    override val shape: String = generatedContract.shape")
+        appendLine("    override val contributionId: String = ${quote(model.implementationExpression ?: model.implementationClassName)}")
+        appendLine("    override val localDispatcher: GeneratedOperationLocalDispatcher get() = generatedContract.localDispatcher")
+        appendLine("    override val transportAdapter: OperationRequestEncoder? get() = generatedContract.transportAdapter")
+        appendLine("    override fun createProxy(route: GeneratedOperationRoute): $contractType = generatedContract.createProxy(route)")
+        appendLine("    override fun create(context: PluginContext): $contractType {")
+        when {
+            model.bindingKind == ContributionBindingKind.STATIC_CALL -> {
+                appendLine("        return object : $contractType {")
+                appendContributionMethods(model, "            ", target = null)
+                appendLine("        }")
+            }
+            model.syntheticContract || model.contractIsClass -> {
+                val targetExpression = when (model.bindingKind) {
+                    ContributionBindingKind.CLASS -> if (model.implementationIsObject) model.implementationExpression
+                        else if (model.implementationUsesPluginContext) "${model.implementationExpression}(context)" else "${model.implementationExpression}()"
+                    ContributionBindingKind.FACTORY -> if (model.implementationUsesPluginContext) "${model.implementationExpression}(context)" else "${model.implementationExpression}()"
+                    ContributionBindingKind.STATIC_CALL -> error("handled above")
+                }
+                appendLine("        val target = $targetExpression")
+                appendLine("        return object : $contractType${if (model.contractIsClass) ", ${model.generatedStem}BoundTarget" else ""} {")
+                if (model.contractIsClass) appendLine("            override val instance = target as ${model.implementationClassName}")
+                appendContributionMethods(model, "            ", "target")
+                appendLine("        }")
+            }
+            model.bindingKind == ContributionBindingKind.FACTORY -> {
+                val expression = if (model.implementationUsesPluginContext) "${model.implementationExpression}(context)" else "${model.implementationExpression}()"
+                appendLine("        return $expression")
+            }
+            model.implementationIsObject -> appendLine("        return ${model.implementationExpression}")
+            model.implementationUsesPluginContext -> appendLine("        return ${model.implementationExpression}(context)")
+            else -> appendLine("        return ${model.implementationExpression}()")
+        }
+        appendLine("    }")
+        appendLine("}")
+        appendLine()
+        appendLine("public class ${model.generatedStem}LocalDispatcher : GeneratedOperationLocalDispatcher {")
+        if (model.contractIsClass) {
+            appendLine("    private fun resolveTarget(value: Any): ${model.implementationClassName} =")
+            appendLine("        (value as? ${model.generatedStem}BoundTarget)?.instance ?: value as ${model.implementationClassName}")
+        }
+        appendLine("    override fun invokeBlocking(ref: OperationRef<*, *>, target: Any, arguments: List<Any?>): Any? {")
+        appendLine("        require(ref.contractId == ${quote(model.localId)}) { \"operation contract mismatch\" }")
+        appendLine("        return when (ref.dispatchKey) {")
+        model.callables.filterNot(CallableModel::suspend).forEach { callable ->
+            appendLine("            ${quote(callable.dispatchKey)} -> invoke_${stableSuffix(callable.dispatchKey)}(target, arguments)")
+        }
+        appendLine("            else -> error(\"operation is not a synchronous member of this contract\")")
+        appendLine("        }")
+        appendLine("    }")
+        appendLine("    override suspend fun invoke(ref: OperationRef<*, *>, target: Any, arguments: List<Any?>): Any? {")
+        appendLine("        require(ref.contractId == ${quote(model.localId)}) { \"operation contract mismatch\" }")
+        appendLine("        return when (ref.dispatchKey) {")
+        model.callables.forEach { callable ->
+            appendLine("            ${quote(callable.dispatchKey)} -> invoke_${stableSuffix(callable.dispatchKey)}(target, arguments)")
+        }
+        appendLine("            else -> error(\"operation is not a member of this contract\")")
+        appendLine("        }")
+        appendLine("    }")
+        model.callables.forEach { callable ->
+            appendLine("    private ${if (callable.suspend) "suspend " else ""}fun invoke_${stableSuffix(callable.dispatchKey)}(target: Any, arguments: List<Any?>): Any? {")
+            appendLine("        require(arguments.size == ${callable.parameters.size + if (callable.extensionReceiverType == null) 0 else 1}) { \"operation argument count mismatch\" }")
+            val invokeArgs = buildList {
+                if (callable.extensionReceiverType != null) add("arguments[0] as ${callable.extensionReceiverType}")
+                callable.parameters.forEachIndexed { index, parameter ->
+                    val offset = if (callable.extensionReceiverType == null) 0 else 1
+                    add(if (parameter.vararg) "*(arguments[${index + offset}] as Array<out ${parameter.sourceType}>)" else "arguments[${index + offset}] as ${parameter.sourceType}")
+                }
+            }
+            val invocationType = if (model.contractIsClass) model.implementationClassName else contractType
+            val actualTarget = if (model.contractIsClass) "resolveTarget(target)" else "target as $invocationType"
+            val call = if (callable.extensionReceiverType != null) {
+                val receiver = invokeArgs.first()
+                val params = invokeArgs.drop(1).joinToString(", ")
+                "with($actualTarget) { $receiver.`${callable.methodName}`($params) }"
+            } else "($actualTarget).`${callable.methodName}`(${invokeArgs.joinToString(", ")})"
+            appendLine("        return $call")
+            appendLine("    }")
+        }
+        appendLine("}")
+        if (model.syntheticContract) {
+            appendLine()
+            model.callables.forEach { callable ->
+                val params = (callable.extensionReceiverType?.let { "receiver: $it" }.orEmpty().let { if (it.isBlank()) emptyList() else listOf(it) } + callable.parameters.map(::renderParameter)).joinToString(", ")
+                val genericArgs = callable.parameters.map { it.sourceType } + callable.returnType
+                val callArgs = buildList {
+                    if (callable.extensionReceiverType != null) add("receiver")
+                    callable.parameters.forEachIndexed { index, parameter ->
+                        add(if (parameter.vararg) "*${parameter.name}" else parameter.name)
+                    }
+                }.joinToString(", ")
+                appendLine("public ${if (callable.suspend) "suspend " else ""}fun Operations.`${callable.methodName}`(${params}): ${callable.returnType} {")
+                appendLine("    val proxy = resolve($contractType::class.java)")
+                val invoke = if (callable.extensionReceiverType != null) "with(proxy) { receiver.`${callable.methodName}`(${callArgs}) }" else "proxy.`${callable.methodName}`($callArgs)"
+                appendLine("    return $invoke")
+                appendLine("}")
+            }
+        }
+    }
+
+    private fun StringBuilder.appendProxyMethods(model: SurfaceModel, contractName: String, indent: String) {
+        model.callables.forEach { callable ->
+            val receiver = callable.extensionReceiverType?.let { "$it." }.orEmpty()
+            val params = callable.parameters.joinToString(", ") { renderParameter(it) }
+            val args = buildList {
+                if (callable.extensionReceiverType != null) add("this")
+                callable.parameters.forEach { parameter -> add(if (parameter.vararg) "${parameter.name}.toList()" else parameter.name) }
+            }.joinToString(", ")
+            val flattenedArgs = if (args.isEmpty()) "emptyList()" else "listOf<Any?>($args)"
+            appendLine("${indent}override ${if (callable.suspend) "suspend " else ""}fun $receiver`${callable.methodName}`($params): ${callable.returnType} {")
+            appendLine("${indent}    val ref = OperationRef<Any, Any>(${quote(model.localId)}, ${quote(callable.dispatchKey)})")
+            appendLine("${indent}    val result = ${if (callable.suspend) "route.invoke(ref, $flattenedArgs)" else "route.invokeBlocking(ref, $flattenedArgs)"}")
+            appendLine("${indent}    return result as ${callable.returnType}")
+            appendLine("${indent}}")
+        }
+    }
+
+    private fun StringBuilder.appendContributionMethods(model: SurfaceModel, indent: String, target: String?) {
+        model.callables.forEach { callable ->
+            val receiver = callable.extensionReceiverType?.let { "$it." }.orEmpty()
+            val params = callable.parameters.joinToString(", ") { renderParameter(it) }
+            val args = callable.parameters.joinToString(", ") { parameter ->
+                if (parameter.vararg) "*${parameter.name}" else parameter.name
+            }
+            val receiverCall = callable.extensionReceiverType?.let { "this.`${callable.methodName}`($args)" }
+            val call = when {
+                target != null && callable.sourceInstanceMember -> "($target as ${model.implementationClassName}).`${callable.methodName}`($args)"
+                target != null -> "($target as ${model.qualifiedInterfaceName}).`${callable.methodName}`($args)"
+                receiverCall != null -> "with(${callable.sourceCall?.substringBeforeLast('.')}) { $receiverCall }"
+                else -> "${callable.sourceCall}($args)"
+            }
+            appendLine("${indent}override ${if (callable.suspend) "suspend " else ""}fun $receiver`${callable.methodName}`($params): ${callable.returnType} = $call")
+        }
+    }
+
+    private fun renderFunctionSignature(callable: CallableModel): String {
+        val receiver = callable.extensionReceiverType?.let { "$it." }.orEmpty()
+        val params = callable.parameters.joinToString(", ") { renderParameter(it) }
+        return "${if (callable.suspend) "suspend " else ""}fun $receiver`${callable.methodName}`($params): ${callable.returnType}"
+    }
+
+    private fun renderParameter(parameter: OperationParameterModel): String =
+        "${if (parameter.vararg) "vararg " else ""}`${parameter.name}`: ${parameter.sourceType}"
 
     private fun decode(type: TypeNode, expression: String): String = if (type.nullable) {
         "if ($expression === OperationValue.Null) null else ${decodeNonNull(type, expression)}"
@@ -609,8 +819,8 @@ internal class OperationRenderer(
         append("\"point\":\"ghostlock.operationSurface\",")
         append("\"id\":${json(model.localId)},")
         append("\"properties\":{")
-        append("\"surfaceId\":{\"pluginId\":${json(model.pluginId)},\"localId\":${json(model.localId)}},")
-        append("\"serviceInterface\":${json(model.qualifiedInterfaceName)},")
+        append("\"contractId\":${json(model.localId)},")
+        append("\"contributionClass\":${json(model.packageName + "." + model.generatedStem + "GeneratedContribution")},")
         append("\"dispatcherClass\":${json(model.packageName + "." + model.generatedStem + "Dispatcher")},")
         append("\"requestEncoderClass\":${json(model.packageName + "." + model.generatedStem + "RequestEncoder")},")
         append("\"descriptorResource\":${json("META-INF/ghostlock/operation-descriptors/$resourceName.json")}")
@@ -618,15 +828,17 @@ internal class OperationRenderer(
     }
 
     private fun renderDescriptorResource(model: SurfaceModel): String = buildString {
+        val shape = model.operations.map(OperationModel::shapeEntry).sorted().joinToString(";")
         append('{')
-        append("\"id\":{\"pluginId\":${json(model.pluginId)},\"localId\":${json(model.localId)}},")
+        append("\"contractId\":${json(model.localId)},")
+        append("\"shape\":${json(shape)},")
         append("\"displayNameKey\":${json(model.displayNameKey)},")
-        append("\"serviceInterface\":${json(model.qualifiedInterfaceName)},")
+        append("\"contributionClass\":${json(model.packageName + "." + model.generatedStem + "GeneratedContribution")},")
         append("\"operations\":[")
         model.operations.forEachIndexed { index, operation ->
             if (index > 0) append(',')
             append('{')
-            append("\"id\":${json(operation.localId)},")
+            append("\"dispatchKey\":${json(operation.dispatchKey)},")
             append("\"displayNameKey\":${json(operation.displayNameKey)},")
             append("\"domains\":[${operation.domains.joinToString { json(it) }}],")
             append("\"requestType\":${jsonType(operation.request)},")
@@ -676,6 +888,9 @@ internal class OperationRenderer(
         "{\"pluginId\":${json(owner.pluginId)},\"moduleId\":${json(owner.moduleId)},\"className\":${json(owner.className)}}"
 
     private fun quote(value: String): String = json(value)
+
+    private fun stableSuffix(value: String): String = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(value.toByteArray(Charsets.UTF_8)).take(6).joinToString("") { "%02x".format(it) }
 
     private fun json(value: String): String = buildString {
         append('"')

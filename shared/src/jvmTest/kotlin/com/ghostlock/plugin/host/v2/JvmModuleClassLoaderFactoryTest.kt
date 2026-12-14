@@ -20,12 +20,12 @@ class JvmModuleClassLoaderFactoryTest {
         val factory = JvmModuleClassLoaderFactory()
         val hostJnaLoader = Native::class.java.classLoader
         val first = factory.open(
-            ModuleCodeSource(RuntimeModuleId("fixture.first", "main"), listOf(firstCode)),
+            ModuleCodeSource(runtimeModuleId("fixture.first", "main"), listOf(firstCode)),
             emptyList(),
             hostJnaLoader,
         )
         val second = factory.open(
-            ModuleCodeSource(RuntimeModuleId("fixture.second", "main"), listOf(secondCode)),
+            ModuleCodeSource(runtimeModuleId("fixture.second", "main"), listOf(secondCode)),
             listOf(first),
             hostJnaLoader,
         )
@@ -50,7 +50,7 @@ class JvmModuleClassLoaderFactoryTest {
         val factory = JvmModuleClassLoaderFactory()
         val loader = factory.open(
             ModuleCodeSource(
-                RuntimeModuleId("fixture.native", "main"),
+                runtimeModuleId("fixture.native", "main"),
                 listOf(emptyJar(root.resolve("native-owner.jar"))),
                 listOf(root),
             ),
@@ -83,7 +83,7 @@ class JvmModuleClassLoaderFactoryTest {
         val platform = Native::class.java.classLoader
         val dependency = factory.open(
             ModuleCodeSource(
-                RuntimeModuleId("fixture.dependency", "main"),
+                runtimeModuleId("fixture.dependency", "main"),
                 listOf(emptyJar(root.resolve("dependency.jar"))),
                 listOf(dependencyDirectory),
             ),
@@ -92,7 +92,7 @@ class JvmModuleClassLoaderFactoryTest {
         )
         val owner = factory.open(
             ModuleCodeSource(
-                RuntimeModuleId("fixture.owner", "main"),
+                runtimeModuleId("fixture.owner", "main"),
                 listOf(emptyJar(root.resolve("owner.jar"))),
                 listOf(ownerDirectory, dependencyDirectory),
             ),
@@ -101,7 +101,7 @@ class JvmModuleClassLoaderFactoryTest {
         )
         val unrelated = factory.open(
             ModuleCodeSource(
-                RuntimeModuleId("fixture.unrelated", "main"),
+                runtimeModuleId("fixture.unrelated", "main"),
                 listOf(emptyJar(root.resolve("unrelated.jar"))),
                 listOf(unrelatedDirectory),
             ),
@@ -137,9 +137,9 @@ class JvmModuleClassLoaderFactoryTest {
 
     @Test
     fun runtimeNativeClosureKeepsOwnerFirstDependencyVisibleAndUnrelatedAbsent() {
-        val owner = RuntimeModuleId("fixture.owner", "main")
-        val dependency = RuntimeModuleId("fixture.dependency", "main")
-        val unrelated = RuntimeModuleId("fixture.unrelated", "main")
+        val owner = runtimeModuleId("fixture.owner", "main")
+        val dependency = runtimeModuleId("fixture.dependency", "main")
+        val unrelated = runtimeModuleId("fixture.unrelated", "main")
         val ownerPath = Path.of("/frozen/owner")
         val dependencyPath = Path.of("/frozen/dependency")
         val unrelatedPath = Path.of("/frozen/unrelated")

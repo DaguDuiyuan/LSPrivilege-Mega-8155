@@ -5,9 +5,12 @@ import java.nio.file.Path
 import java.util.Collections
 
 data class RuntimeModuleId(
-    val pluginId: String,
+    val plugin: PluginPackageIdentity,
     val moduleId: String,
-)
+) {
+    val pluginId: String get() = plugin.pluginId
+    val versionCode: Long get() = plugin.versionCode
+}
 
 data class ModuleCodeSource(
     val id: RuntimeModuleId,
@@ -38,10 +41,18 @@ class PluginModuleRuntime private constructor(
     )
     private var closed = false
 
-    fun loader(pluginId: String, moduleId: String): ClassLoader =
-        requireNotNull(loaders[RuntimeModuleId(pluginId, moduleId)]) {
-            "module is not loaded: $pluginId/$moduleId"
+    fun loader(id: RuntimeModuleId): ClassLoader =
+        requireNotNull(loaders[id]) {
+            "module is not loaded: $id"
         }
+
+    internal fun resolveUniqueModule(pluginId: String, moduleId: String): RuntimeModuleId {
+        val matches = runtimeLoaders.keys.filter { it.pluginId == pluginId && it.moduleId == moduleId }
+        require(matches.size == 1) {
+            "module reference $pluginId/$moduleId is ambiguous across ${matches.size} loaded installations"
+        }
+        return matches.single()
+    }
 
     fun requireOwnedClass(moduleId: RuntimeModuleId, className: String): Class<*> {
         val runtime = requireNotNull(runtimeLoaders[moduleId]) { "module is not loaded: $moduleId" }
@@ -86,19 +97,12 @@ class PluginModuleRuntime private constructor(
             platformLoader: ClassLoader = requireNotNull(PluginContext::class.java.classLoader),
             nativeLibrarySearchPathByModule: Map<RuntimeModuleId, List<Path>> = emptyMap(),
         ): PluginModuleRuntime {
-            val loaded = pluginSet.moduleOrder.associateBy {
-                RuntimeModuleId(it.plugin.identity.pluginId, it.module.id)
-            }
+            val loaded = pluginSet.moduleOrder.associateBy { it.runtimeId() }
             val loaders = linkedMapOf<RuntimeModuleId, ModuleRuntimeClassLoader>()
             try {
                 pluginSet.moduleOrder.forEach { loadedModule ->
-                    val id = RuntimeModuleId(loadedModule.plugin.identity.pluginId, loadedModule.module.id)
-                    val dependencies = loadedModule.module.dependencies.map { dependency ->
-                        val dependencyPlugin = pluginSet.plugins.singleOrNull {
-                            it.installed.identity.pluginId == dependency.pluginId
-                        } ?: error("resolved PluginSet is missing dependency ${dependency.pluginId}")
-                        val dependencyModuleId = dependency.moduleId ?: dependencyPlugin.installed.admitted.manifest.main.id
-                        val dependencyId = RuntimeModuleId(dependency.pluginId, dependencyModuleId)
+                    val id = loadedModule.runtimeId()
+                    val dependencies = loadedModule.resolvedDependencies.map { dependencyId ->
                         requireNotNull(loaders[dependencyId]) {
                             "module loader order is not dependency-first for $dependencyId"
                         }
@@ -109,18 +113,9 @@ class PluginModuleRuntime private constructor(
                         moduleNativeSearchPath(
                             id,
                             pluginSet.moduleOrder.associate { module ->
-                                RuntimeModuleId(module.plugin.identity.pluginId, module.module.id) to
-                                    module.module.dependencies.map { dependency ->
-                                        val dependencyPlugin = requireNotNull(pluginSet.plugins.singleOrNull {
-                                            it.installed.identity.pluginId == dependency.pluginId
-                                        }) { "resolved PluginSet is missing dependency ${dependency.pluginId}" }
-                                        RuntimeModuleId(
-                                            dependency.pluginId,
-                                            dependency.moduleId ?: dependencyPlugin.installed.admitted.manifest.main.id,
-                                        )
-                                    }
+                                module.runtimeId() to module.resolvedDependencies
                             },
-                            pluginSet.moduleOrder.map { RuntimeModuleId(it.plugin.identity.pluginId, it.module.id) },
+                            pluginSet.moduleOrder.map(LoadedPluginModule::runtimeId),
                             nativeLibrarySearchPathByModule,
                         ),
                     )
@@ -159,6 +154,8 @@ class PluginModuleRuntime private constructor(
 
     }
 }
+
+internal fun LoadedPluginModule.runtimeId() = RuntimeModuleId(plugin.identity, module.id)
 
 internal fun moduleNativeSearchPath(
     root: RuntimeModuleId,

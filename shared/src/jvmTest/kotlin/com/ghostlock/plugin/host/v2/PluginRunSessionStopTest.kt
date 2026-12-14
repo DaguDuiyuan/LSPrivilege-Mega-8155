@@ -278,7 +278,7 @@ class PluginRunSessionStopTest {
             override fun open(route: String) = Unit
             override fun back() = false
         })
-        val consumer = ui.openConsumer(ui.entries().single().exactRef)
+        val consumer = ui.openConsumer(ui.entries().single().exactRef, "fixture.host", ExecutionDomain.HOST)
         val slot = RequestSlotId("profile")
         val sourceEntry = ui.sourceEntries(consumer, slot, ExecutionDomain.HOST).single()
         val source = ui.openSource(
@@ -297,6 +297,7 @@ class PluginRunSessionStopTest {
                 consumer,
                 mapOf(slot to assertIs<SelectedSourceInput.Configuration>(selected)),
                 ExecutionDomain.HOST,
+                "fixture.host",
             )
         }
         return PreparedRun(
@@ -319,16 +320,17 @@ class PluginRunSessionStopTest {
         val operationFragment = resourceText("META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json")
             .trim()
             .replaceFirst("{\"moduleId\":\"main\",", "{")
+        val rootOperation = hostFixtureRootOperationJson()
         val manifest = """
             {"format":{"major":2,"minor":0},"plugin":{"id":"dev.ghostlock.hostfixture","versionCode":1,"versionName":"Host fixture"},
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},
              "files":[{"path":"fixture.jar","sha256":"${sha256(codeBytes)}"}],
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":["fixture.jar"],"extensionPoints":[],"extensions":[
-               {"point":"ghostlock.consumer","id":"fixture-consumer","properties":{"rootOperation":{"surfaceId":{"pluginId":"dev.ghostlock.hostfixture","localId":"attack"},"operationId":"run"},"operationSurfaceIds":[{"pluginId":"dev.ghostlock.hostfixture","localId":"attack"}],"inputAssemblerClass":"dev.ghostlock.hostfixture.HostFixtureConsumerAssembler","optionsFactoryClass":"dev.ghostlock.hostfixture.HostFixtureConsumerUiFactory"}},
+               {"point":"ghostlock.consumer","id":"fixture-consumer","properties":{"rootOperation":$rootOperation,"operationContracts":["attack"],"inputAssemblerClass":"dev.ghostlock.hostfixture.HostFixtureConsumerAssembler","optionsFactoryClass":"dev.ghostlock.hostfixture.HostFixtureConsumerUiFactory"}},
                {"point":"ghostlock.configurationSource","id":"fixture-provider","implementationClass":"dev.ghostlock.hostfixture.HostFixtureSourceFactory","properties":{"outputKind":"CONFIGURATION","configurationTypeId":{"ownerPluginId":"dev.ghostlock.hostfixture","localId":"profile"},"domains":["HOST"]}},
                {"point":"ghostlock.configurationRepository","id":"profile","implementationClass":"dev.ghostlock.hostfixture.HostFixtureRepositoryFactory","properties":{"documentClass":"dev.ghostlock.hostfixture.HostFixtureProfile"}},
                $operationFragment
-             ],"services":[{"interfaceClass":"dev.ghostlock.hostfixture.HostFixtureOperations","implementationClass":"dev.ghostlock.hostfixture.HostFixtureRunService","scope":"RUN_SESSION"}],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
+             ],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
         ZipOutputStream(Files.newOutputStream(path)).use { zip ->
             zip.putNextEntry(ZipEntry("manifest.json"))
@@ -343,6 +345,15 @@ class PluginRunSessionStopTest {
 
     private fun resourceText(name: String): String =
         requireNotNull(HostFixtureProfile::class.java.classLoader.getResourceAsStream(name)).use { it.readBytes() }.decodeToString()
+
+    private fun hostFixtureRootOperationJson(): String {
+        val contract = java.util.ServiceLoader.load(com.ghostlock.plugin.api.v2.GeneratedOperationModule::class.java)
+            .flatMap { it.contracts() }
+            .single { it.contractId == "attack" }
+        val descriptor = requireNotNull(contract.transportAdapter).descriptor
+        val operation = descriptor.operations.single { it.displayNameKey == "fixture.run" }
+        return "{\"contractId\":\"${descriptor.contractId}\",\"dispatchKey\":\"${operation.ref.dispatchKey}\"}"
+    }
 
     private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
         .digest(bytes).joinToString("") { "%02x".format(it) }

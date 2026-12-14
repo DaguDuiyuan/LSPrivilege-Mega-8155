@@ -7,6 +7,7 @@ import com.ghostlock.plugin.api.v2.OperationCallResult
 import com.ghostlock.plugin.api.v2.OperationDispatcher
 import com.ghostlock.plugin.api.v2.OperationFact
 import com.ghostlock.plugin.api.v2.RunResources
+import com.ghostlock.plugin.api.v2.RunSessionStopHandler
 import com.ghostlock.plugin.api.v2.OperationInvocationId
 import com.ghostlock.plugin.api.v2.OperationOutcome
 import com.ghostlock.plugin.api.v2.OperationRef
@@ -15,31 +16,51 @@ import com.ghostlock.plugin.api.v2.OperationSurfaceDescriptor
 import com.ghostlock.plugin.api.v2.OperationType
 import com.ghostlock.plugin.api.v2.OperationTerminal
 import com.ghostlock.plugin.api.v2.OperationValue
-import com.ghostlock.plugin.api.v2.ServiceKey
+import com.ghostlock.plugin.api.v2.ExactExtensionRef
+import com.ghostlock.plugin.api.v2.GeneratedOperationRoute
+import kotlinx.coroutines.runBlocking
 import java.lang.reflect.InvocationTargetException
 import java.util.Collections
+import java.util.IdentityHashMap
 import kotlinx.coroutines.CancellationException
 
 class OperationRegistryImpl internal constructor(
     private val admission: OperationRuntimeAdmission,
-    private val scope: ScopedServiceContainer,
-    private val resources: RunResources,
+    private val contexts: PluginRuntimeContextFactory,
+    private val activationDomain: OperationActivationDomain,
+    private val bindingPlan: OperationBindingPlan,
 ) : OperationRegistry, AutoCloseable {
-    private val dispatchers = LinkedHashMap<com.ghostlock.plugin.api.v2.OperationSurfaceId, OperationDispatcher>()
+    private val dispatchers = LinkedHashMap<ExactExtensionRef, OperationDispatcher>()
+    private val operationInstances = LinkedHashMap<ExactExtensionRef, Any>()
+    private val activatedBindings = LinkedHashMap<ActivatedOperationBindingKey, ActivatedOperationBindings>()
+    private val contributionInstances = ArrayList<Any>()
     private val recordedFacts = ArrayList<OperationFact>()
     private var nextInvocation = 1L
     private var accepting = true
+    private var stopHandlersRequested = false
     private var closed = false
+    private lateinit var resources: RunResources
+
+    internal fun bindResources(value: RunResources) {
+        check(!this::resources.isInitialized) { "operation registry resources are already bound" }
+        resources = value
+    }
 
     override fun surfaces(): List<OperationSurfaceDescriptor> = admission.surfaces
 
     override suspend fun invoke(call: OperationCall): OperationCallResult {
+        return invokeRoot(call, activationDomain.attackRoot)
+    }
+
+    internal suspend fun invokeRoot(call: OperationCall, caller: ExactExtensionRef): OperationCallResult {
         val invocation = synchronized(this) {
             check(accepting && !closed) { "operation registry is not accepting invocations" }
-            val runtime = admission.runtimeOrNull(call.ref.surfaceId) ?: return OperationOutcome.Refused(
-                "operation.surface.not-admitted",
-                "operation surface is not admitted",
-            )
+            val runtime = runCatching {
+                bindingsFor(caller, activationDomain, call.ref.contractId).runtime(call.ref)
+            }.getOrElse { return OperationOutcome.Refused(
+                "operation.binding.unavailable",
+                it.message ?: "operation binding is unavailable",
+            ) }
             val descriptor = runtime.descriptor.operations.singleOrNull { it.ref == call.ref }
                 ?: return OperationOutcome.Refused(
                     "operation.not-admitted",
@@ -51,7 +72,7 @@ class OperationRegistryImpl internal constructor(
                     "operation is unavailable in this execution domain",
                 )
             }
-            val dispatcher = dispatchers.getOrPut(call.ref.surfaceId) { construct(runtime) }
+            val dispatcher = dispatchers.getOrPut(runtime.caller) { construct(runtime) }
             PendingInvocation(OperationInvocationId(nextInvocation++), dispatcher, descriptor.successValueType)
         }
         val outcome = try {
@@ -94,6 +115,18 @@ class OperationRegistryImpl internal constructor(
         accepting = false
     }
 
+    internal fun requestStopHandlers(): List<Throwable> {
+        val handlers = synchronized(this) {
+            if (stopHandlersRequested || closed) return emptyList()
+            stopHandlersRequested = true
+            val seen = Collections.newSetFromMap(IdentityHashMap<RunSessionStopHandler, Boolean>())
+            contributionInstances.filterIsInstance<RunSessionStopHandler>().filter(seen::add)
+        }
+        return handlers.mapNotNull { handler ->
+            runCatching(handler::requestStop).exceptionOrNull()
+        }
+    }
+
     @Synchronized
     override fun close() {
         if (closed) return
@@ -109,21 +142,108 @@ class OperationRegistryImpl internal constructor(
                 }
             }
         }
+        val closedContributions = Collections.newSetFromMap(
+            IdentityHashMap<AutoCloseable, Boolean>(),
+        )
+        contributionInstances.asReversed().forEach { contribution ->
+            if (contribution is AutoCloseable && closedContributions.add(contribution)) {
+                try {
+                    contribution.close()
+                } catch (error: Throwable) {
+                    failures += error
+                }
+            }
+        }
         dispatchers.clear()
-        if (failures.isNotEmpty()) throw PluginRuntimeCloseException("operation dispatcher cleanup failed", failures)
+        operationInstances.clear()
+        activatedBindings.clear()
+        contributionInstances.clear()
+        if (failures.isNotEmpty()) throw PluginRuntimeCloseException("operation registry cleanup failed", failures)
     }
 
     private fun construct(runtime: AdmittedOperationSurfaceRuntime): OperationDispatcher {
-        @Suppress("UNCHECKED_CAST")
-        val serviceType = runtime.serviceInterface as Class<Any>
-        val provider = {
-            scope.view(runtime.owner).service(ServiceKey(serviceType))
-        }
+        val route = routeFor(runtime.caller, activationDomain)
+        val implementation = contributionInstance(runtime, activationDomain, route)
         return try {
-            runtime.dispatcherConstructor.newInstance(resources, provider) as OperationDispatcher
+            runtime.dispatcherConstructor.newInstance(resources, implementation) as OperationDispatcher
         } catch (error: Throwable) {
+            operationInstances.remove(runtime.caller)
+            contributionInstances.remove(implementation)
             throw (error as? InvocationTargetException)?.targetException ?: error
         }
+    }
+
+    private fun contributionInstance(
+        runtime: AdmittedOperationSurfaceRuntime,
+        domain: OperationActivationDomain,
+        route: GeneratedOperationRoute,
+    ): Any = synchronized(this) {
+        operationInstances[runtime.caller]?.let { return@synchronized it }
+        val activation = OperationActivationScope(
+            caller = runtime.caller,
+            domain = domain,
+            contracts = admission.contracts,
+            route = route,
+            bindingPlan = bindingPlan,
+        )
+        val pluginContext = contexts.context(runtime.owner, activation)
+        val implementation = runtime.contributionFactory.create(pluginContext)
+        contributionInstances += implementation
+        operationInstances[runtime.caller] = implementation
+        implementation
+    }
+
+    internal fun routeFor(
+        caller: ExactExtensionRef,
+        domain: OperationActivationDomain,
+    ): GeneratedOperationRoute = object : GeneratedOperationRoute {
+        override suspend fun invoke(ref: OperationRef<*, *>, arguments: List<Any?>): Any? {
+            val (runtime, implementation) = localBinding(caller, domain, ref)
+            return runtime.factory.localDispatcher.invoke(ref, implementation, arguments)
+        }
+
+        override fun invokeBlocking(ref: OperationRef<*, *>, arguments: List<Any?>): Any? {
+            val (runtime, implementation) = localBinding(caller, domain, ref)
+            return runtime.factory.localDispatcher.invokeBlocking(ref, implementation, arguments)
+        }
+    }
+
+    private fun localBinding(
+        caller: ExactExtensionRef,
+        domain: OperationActivationDomain,
+        ref: OperationRef<*, *>,
+    ): Pair<AdmittedLocalOperationContribution, Any> {
+        require(domain == activationDomain) { "operation call belongs to another activation domain" }
+        require(caller.plugin.id.isNotBlank() && caller.extensionId.isNotBlank()) {
+            "operation caller identity is invalid"
+        }
+        val runtime = admission.localBinding(domain, caller, bindingPlan, ref)
+        val implementation = synchronized(this) {
+            operationInstances[runtime.identity] ?: run {
+                val activation = OperationActivationScope(
+                    caller = runtime.identity,
+                    domain = domain,
+                    contracts = admission.contracts,
+                    route = routeFor(runtime.identity, domain),
+                    bindingPlan = bindingPlan,
+                )
+                val created = runtime.factory.create(contexts.context(runtime.owner, activation))
+                operationInstances[runtime.identity] = created
+                contributionInstances += created
+                created
+            }
+        }
+        return runtime to implementation
+    }
+
+    private fun bindingsFor(
+        caller: ExactExtensionRef,
+        domain: OperationActivationDomain,
+        contractId: String,
+    ): ActivatedOperationBindings = synchronized(this) {
+        require(domain == activationDomain) { "operation call belongs to another activation domain" }
+        val key = ActivatedOperationBindingKey(domain, caller, contractId)
+        activatedBindings.getOrPut(key) { admission.activate(domain, caller, bindingPlan) }
     }
 }
 
@@ -189,7 +309,7 @@ private fun OperationValue.exactConfigurationRefObject(): Boolean {
         (fields["revision"] as? OperationValue.SignedIntegerValue)?.canonicalDecimal?.toLongOrNull()?.let { it > 0 } == true
 }
 
-private fun OperationCallResult.toFact(id: OperationInvocationId, ref: OperationRef): OperationFact = when (this) {
+    private fun OperationCallResult.toFact(id: OperationInvocationId, ref: OperationRef<*, *>): OperationFact = when (this) {
     is OperationOutcome.Completed -> OperationFact(id, ref, OperationTerminal.COMPLETED, effect, null)
     is OperationOutcome.Refused -> OperationFact(id, ref, OperationTerminal.REFUSED, ExternalEffectState.NONE, code)
     is OperationOutcome.Failed -> OperationFact(id, ref, OperationTerminal.FAILED, effect, code)

@@ -4,7 +4,7 @@ import java.util.Collections
 import java.util.LinkedHashSet
 
 class OperationDescriptor(
-    val ref: OperationRef,
+    val ref: OperationRef<*, *>,
     val displayNameKey: String,
     val requestType: OperationType,
     val successValueType: OperationType,
@@ -23,7 +23,7 @@ class OperationDescriptor(
         }
     }
 
-    operator fun component1(): OperationRef = ref
+    operator fun component1(): OperationRef<*, *> = ref
 
     operator fun component2(): String = displayNameKey
 
@@ -36,7 +36,7 @@ class OperationDescriptor(
     operator fun component6(): List<RequestSlotDescriptor> = requestSlots
 
     fun copy(
-        ref: OperationRef = this.ref,
+        ref: OperationRef<*, *> = this.ref,
         displayNameKey: String = this.displayNameKey,
         requestType: OperationType = this.requestType,
         successValueType: OperationType = this.successValueType,
@@ -94,72 +94,58 @@ class RequestSlotDescriptor(
 }
 
 class OperationSurfaceDescriptor(
-    val id: OperationSurfaceId,
+    val contractId: String,
+    val shape: String,
     val displayNameKey: String,
-    val serviceInterface: String,
     operations: List<OperationDescriptor>,
 ) {
     val operations: List<OperationDescriptor> = java.util.List.copyOf(operations)
 
     init {
+        ApiValidation.manifestId(contractId, "contractId")
+        ApiValidation.text(shape, "shape")
         ApiValidation.manifestId(displayNameKey, "displayNameKey")
-        ApiValidation.jvmClassName(serviceInterface, "serviceInterface")
         require(this.operations.isNotEmpty()) { "operations must not be empty" }
-        require(this.operations.all { it.ref.surfaceId == id }) {
-            "every operation must belong to this surface"
+        require(this.operations.all { it.ref.contractId == contractId }) {
+            "all operations in a generated contract must share its contract id"
         }
-        require(this.operations.map { it.ref.operationId }.toSet().size == this.operations.size) {
-            "operation ids must be unique within a surface"
+        require(this.operations.map { it.ref.dispatchKey }.toSet().size == this.operations.size) {
+            "operation dispatch keys must be unique within a contract"
         }
     }
 
-    operator fun component1(): OperationSurfaceId = id
-
-    operator fun component2(): String = displayNameKey
-
-    operator fun component3(): String = serviceInterface
-
+    operator fun component1(): String = contractId
+    operator fun component2(): String = shape
+    operator fun component3(): String = displayNameKey
     operator fun component4(): List<OperationDescriptor> = operations
 
     fun copy(
-        id: OperationSurfaceId = this.id,
+        contractId: String = this.contractId,
+        shape: String = this.shape,
         displayNameKey: String = this.displayNameKey,
-        serviceInterface: String = this.serviceInterface,
         operations: List<OperationDescriptor> = this.operations,
-    ): OperationSurfaceDescriptor = OperationSurfaceDescriptor(
-        id,
-        displayNameKey,
-        serviceInterface,
-        operations,
-    )
+    ): OperationSurfaceDescriptor = OperationSurfaceDescriptor(contractId, shape, displayNameKey, operations)
 
     override fun equals(other: Any?): Boolean = other is OperationSurfaceDescriptor &&
-        id == other.id &&
-        displayNameKey == other.displayNameKey &&
-        serviceInterface == other.serviceInterface &&
-        operations == other.operations
+        contractId == other.contractId && shape == other.shape &&
+        displayNameKey == other.displayNameKey && operations == other.operations
 
-    override fun hashCode(): Int = arrayOf(
-        id,
-        displayNameKey,
-        serviceInterface,
-        operations,
-    ).contentHashCode()
+    override fun hashCode(): Int = arrayOf(contractId, shape, displayNameKey, operations).contentHashCode()
 
     override fun toString(): String =
-        "OperationSurfaceDescriptor(id=$id, displayNameKey=$displayNameKey, " +
-            "serviceInterface=$serviceInterface, operations=$operations)"
+        "OperationSurfaceDescriptor(contractId=$contractId, shape=$shape, displayNameKey=$displayNameKey, " +
+            "operations=$operations)"
 }
 
 data class OperationCall(
-    val ref: OperationRef,
+    val ref: OperationRef<*, *>,
     val request: OperationValue,
 )
 
 typealias OperationCallResult = OperationOutcome<OperationValue>
 
 class EncodedOperationRequest(
-    val operation: OperationRef,
+    val operation: OperationRef<*, *>,
     val value: OperationValue,
     configurationRefs: List<ConfigurationRef<*>>,
     artifactRefs: List<ArtifactRef>,
@@ -171,11 +157,12 @@ class EncodedOperationRequest(
 interface OperationRequestEncoder {
     val descriptor: OperationSurfaceDescriptor
 
-    fun encode(operation: OperationRef, request: Any): EncodedOperationRequest
+    fun encode(operation: OperationRef<*, *>, request: Any): EncodedOperationRequest
 
-    fun client(operation: OperationRef): OperationClient<*, *>? = null
+    /** Decodes a container result back to the typed OperationOutcome declared by the contract. */
+    fun decodeResult(operation: OperationRef<*, *>, result: OperationCallResult): Any?
 
-    fun requestBinder(operation: OperationRef): RootRequestBinder<*>? = null
+    fun requestBinder(operation: OperationRef<*, *>): RootRequestBinder<*>? = null
 }
 
 interface OperationDispatcher {

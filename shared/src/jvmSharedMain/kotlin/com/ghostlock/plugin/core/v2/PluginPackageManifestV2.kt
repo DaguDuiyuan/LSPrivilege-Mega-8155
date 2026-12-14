@@ -67,8 +67,6 @@ data class ModuleModel(
     val codeRoots: List<String>,
     val extensionPoints: List<ExtensionPointModel>,
     val extensions: List<ExtensionModel>,
-    val services: List<ServiceModel>,
-    val stateComponents: List<StateComponentModel>,
     val nativeLibraries: List<NativeLibraryModel>,
     val resources: List<ResourceModel>,
     val i18n: List<I18nBundleModel>,
@@ -90,21 +88,6 @@ data class ExtensionModel(
     val properties: JsonObject,
     val order: Int?,
     val coreProperties: CoreExtensionPropertiesModel?,
-)
-
-enum class ServiceScopeModel { HOST, PLUGIN, UI_SESSION, RUN_SESSION }
-
-data class ServiceModel(
-    val interfaceClass: String,
-    val implementationClass: String,
-    val scope: ServiceScopeModel,
-)
-
-data class StateComponentModel(
-    val id: String,
-    val implementationClass: String,
-    val stateClass: String,
-    val storage: String,
 )
 
 data class NativeLibraryModel(
@@ -132,14 +115,9 @@ data class AdmittedPluginPackageV2(
     val operationSurfaces: List<OperationSurfaceDeclarationModel>,
 )
 
-data class OperationSurfaceIdModel(
-    val pluginId: String,
-    val localId: String,
-)
-
 data class OperationRefModel(
-    val surfaceId: OperationSurfaceIdModel,
-    val operationId: String,
+    val contractId: String,
+    val dispatchKey: String,
 )
 
 data class PluginTypeIdModel(
@@ -202,7 +180,7 @@ sealed interface OperationTypeModel {
 }
 
 data class OperationDeclarationModel(
-    val id: String,
+    val dispatchKey: String,
     val displayNameKey: String,
     val domains: Set<OperationDomainModel>,
     val requestType: OperationTypeModel,
@@ -218,9 +196,10 @@ data class OperationRequestSlotModel(
 )
 
 data class OperationSurfaceDeclarationModel(
-    val id: OperationSurfaceIdModel,
+    val contractId: String,
+    val shape: String,
     val displayNameKey: String,
-    val serviceInterface: String,
+    val contributionClass: String,
     val operations: List<OperationDeclarationModel>,
 )
 
@@ -233,7 +212,7 @@ sealed interface CoreExtensionPropertiesModel
 
 data class ConsumerExtensionBeanModel(
     val rootOperation: OperationRefModel,
-    val operationSurfaceIds: List<OperationSurfaceIdModel>,
+    val operationContracts: List<String>,
     val inputAssemblerClass: String,
     val optionsFactoryClass: String,
     val modalContentFactoryClass: String?,
@@ -267,8 +246,8 @@ data class ArtifactResourceBeanModel(
 ) : CoreExtensionPropertiesModel
 
 data class OperationSurfaceBeanModel(
-    val surfaceId: OperationSurfaceIdModel,
-    val serviceInterface: String,
+    val contractId: String,
+    val contributionClass: String,
     val dispatcherClass: String,
     val requestEncoderClass: String,
     val descriptorResource: String,

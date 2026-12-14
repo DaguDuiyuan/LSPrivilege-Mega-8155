@@ -162,8 +162,6 @@ private object ManifestParser {
             "codeRoots",
             "extensionPoints",
             "extensions",
-            "services",
-            "stateComponents",
             "nativeLibraries",
             "resources",
             "i18n",
@@ -177,8 +175,6 @@ private object ManifestParser {
             codeRoots = reader.array("codeRoots").strings("$label.codeRoots").map(::requirePath),
             extensionPoints = reader.array("extensionPoints").objects("$label.extensionPoints").map(::extensionPoint),
             extensions = reader.array("extensions").objects("$label.extensions").map(::extension),
-            services = reader.array("services").objects("$label.services").map(::service),
-            stateComponents = reader.array("stateComponents").objects("$label.stateComponents").map(::stateComponent),
             nativeLibraries = reader.array("nativeLibraries").objects("$label.nativeLibraries").map(::nativeLibrary),
             resources = reader.array("resources").objects("$label.resources").map(::resource),
             i18n = reader.array("i18n").objects("$label.i18n").map(::i18n),
@@ -241,12 +237,12 @@ private object ManifestParser {
     private fun coreProperties(point: String, value: JsonObject): CoreExtensionPropertiesModel? = when (point) {
         "ghostlock.consumer" -> value.reader(
             point,
-            setOf("rootOperation", "operationSurfaceIds", "inputAssemblerClass", "optionsFactoryClass"),
-            setOf("rootOperation", "operationSurfaceIds", "inputAssemblerClass", "optionsFactoryClass", "modalContentFactoryClass"),
+            setOf("rootOperation", "operationContracts", "inputAssemblerClass", "optionsFactoryClass"),
+            setOf("rootOperation", "operationContracts", "inputAssemblerClass", "optionsFactoryClass", "modalContentFactoryClass"),
         ).let { reader ->
             ConsumerExtensionBeanModel(
                 rootOperation = operationRef(reader.obj("rootOperation")),
-                operationSurfaceIds = reader.array("operationSurfaceIds").objects("$point.operationSurfaceIds").map(::operationSurfaceId),
+                operationContracts = reader.array("operationContracts").strings("$point.operationContracts").map(::requireId),
                 inputAssemblerClass = requireClassName(reader.string("inputAssemblerClass")),
                 optionsFactoryClass = requireClassName(reader.string("optionsFactoryClass")),
                 modalContentFactoryClass = reader.optionalString("modalContentFactoryClass")?.let(::requireClassName),
@@ -315,11 +311,11 @@ private object ManifestParser {
         }
         "ghostlock.operationSurface" -> value.reader(
             point,
-            setOf("surfaceId", "serviceInterface", "dispatcherClass", "requestEncoderClass", "descriptorResource"),
+            setOf("contractId", "contributionClass", "dispatcherClass", "requestEncoderClass", "descriptorResource"),
         ).let { reader ->
             OperationSurfaceBeanModel(
-                surfaceId = operationSurfaceId(reader.obj("surfaceId")),
-                serviceInterface = requireClassName(reader.string("serviceInterface")),
+                contractId = reader.id("contractId"),
+                contributionClass = requireClassName(reader.string("contributionClass")),
                 dispatcherClass = requireClassName(reader.string("dispatcherClass")),
                 requestEncoderClass = requireClassName(reader.string("requestEncoderClass")),
                 descriptorResource = reader.path("descriptorResource"),
@@ -328,42 +324,14 @@ private object ManifestParser {
         else -> null
     }
 
-    private fun operationSurfaceId(value: JsonObject): OperationSurfaceIdModel {
-        val reader = value.reader("operationSurfaceId", setOf("pluginId", "localId"))
-        return OperationSurfaceIdModel(reader.id("pluginId"), reader.id("localId"))
-    }
-
     private fun operationRef(value: JsonObject): OperationRefModel {
-        val reader = value.reader("operationRef", setOf("surfaceId", "operationId"))
-        val operationId = reader.id("operationId")
-        return OperationRefModel(operationSurfaceId(reader.obj("surfaceId")), operationId)
+        val reader = value.reader("operationRef", setOf("contractId", "dispatchKey"))
+        return OperationRefModel(reader.id("contractId"), reader.stableCode("dispatchKey"))
     }
 
     private fun configurationTypeId(value: JsonObject): ConfigurationTypeIdModel {
         val reader = value.reader("configurationTypeId", setOf("ownerPluginId", "localId"))
         return ConfigurationTypeIdModel(reader.id("ownerPluginId"), reader.id("localId"))
-    }
-
-    private fun service(value: JsonObject): ServiceModel {
-        val reader = value.reader("service", setOf("interfaceClass", "implementationClass", "scope"))
-        return ServiceModel(
-            interfaceClass = requireClassName(reader.string("interfaceClass")),
-            implementationClass = requireClassName(reader.string("implementationClass")),
-            scope = reader.enum("scope"),
-        )
-    }
-
-    private fun stateComponent(value: JsonObject): StateComponentModel {
-        val reader = value.reader(
-            "stateComponent",
-            setOf("id", "implementationClass", "stateClass", "storage"),
-        )
-        return StateComponentModel(
-            id = reader.id("id"),
-            implementationClass = requireClassName(reader.string("implementationClass")),
-            stateClass = requireClassName(reader.string("stateClass")),
-            storage = reader.id("storage"),
-        )
     }
 
     private fun nativeLibrary(value: JsonObject): NativeLibraryModel {
@@ -420,6 +388,7 @@ internal class ObjectReader(
     fun string(name: String): String = element(name).asString("$label.$name")
     fun optionalString(name: String): String? = value[name]?.asString("$label.$name")
     fun id(name: String): String = requireId(string(name))
+    fun stableCode(name: String): String = requireStableCode(string(name))
     fun path(name: String): String = requirePath(string(name))
     fun sha256(name: String): String = string(name).also {
         require(SHA256.matches(it)) { "$label.$name is not lowercase SHA-256" }
@@ -465,11 +434,16 @@ internal fun fail(message: String): Nothing = throw IllegalArgumentException(mes
 
 private const val SAFE_INTEGER = 9_007_199_254_740_991L
 private val ID = Regex("[A-Za-z][A-Za-z0-9_.-]{0,127}")
+private val STABLE_CODE = Regex("[A-Za-z0-9][A-Za-z0-9._:/-]*")
 private val SHA256 = Regex("[0-9a-f]{64}")
 private val CLASS_NAME = Regex("(?:[A-Za-z_$][A-Za-z0-9_$]*\\.)+[A-Za-z_$][A-Za-z0-9_$]*")
 
 internal fun requireId(value: String): String = value.also {
     require(ID.matches(it)) { "invalid identifier: $it" }
+}
+
+internal fun requireStableCode(value: String): String = value.also {
+    require(STABLE_CODE.matches(it)) { "invalid stable code: $it" }
 }
 
 internal fun requirePath(value: String): String = value.also {

@@ -68,6 +68,17 @@ data class PluginPackageIdentity(
     }
 }
 
+internal fun com.ghostlock.plugin.api.v2.PluginIdentity.toPackageIdentity(): PluginPackageIdentity =
+    PluginPackageIdentity(
+        pluginId = id,
+        versionCode = versionCode,
+        target = TargetModel(
+            platform = PlatformModel.valueOf(target.platform.name),
+            architecture = ArchitectureModel.valueOf(target.architecture.name),
+            minimumPlatformVersion = target.minimumPlatformVersion,
+        ),
+    )
+
 data class InstalledPluginPackage(
     val identity: PluginPackageIdentity,
     val directory: Path,
@@ -106,6 +117,7 @@ data class PluginSelection(
 data class SelectionSnapshot(
     val selections: Map<String, PluginSelection>,
     val corruptPluginIds: Set<String>,
+    val globallyEnabledInstallations: Set<PluginPackageIdentity> = emptySet(),
 )
 
 sealed interface DisabledPluginsSnapshot {

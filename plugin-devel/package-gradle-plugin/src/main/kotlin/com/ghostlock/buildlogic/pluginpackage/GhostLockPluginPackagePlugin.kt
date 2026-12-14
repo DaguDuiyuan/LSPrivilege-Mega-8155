@@ -23,6 +23,7 @@ abstract class GhostLockPluginPackageExtension @Inject constructor(
 ) {
     abstract val sourceManifest: RegularFileProperty
     abstract val schemaFile: RegularFileProperty
+    abstract val operationModuleId: Property<String>
     val targets: NamedDomainObjectContainer<PluginTargetSpec> = project.container(PluginTargetSpec::class.java) { name ->
         project.objects.newInstance(PluginTargetSpec::class.java, name, project)
     }
@@ -73,28 +74,28 @@ class GhostLockPluginPackagePlugin : Plugin<Project> {
             JsonMapper.builder().build().readTree(text)?.path("plugin")?.path("id")?.textValue()
                 ?: throw org.gradle.api.GradleException("source manifest must declare plugin.id")
         }
-        val operationModuleByService = providers.fileContents(extension.sourceManifest).asText.map { text ->
+        val operationModuleId = providers.fileContents(extension.sourceManifest).asText.map { text ->
             val root = JsonMapper.builder().build().readTree(text)
                 ?: throw org.gradle.api.GradleException("source manifest must be JSON")
-            val owners = linkedMapOf<String, String>()
             val modules = buildList {
                 root.path("main").takeIf { it.isObject }?.let(::add)
                 root.path("content").takeIf { it.isArray }?.forEach(::add)
             }
-            modules.forEach { module ->
-                val moduleId = module.path("id").textValue()
-                    ?: throw org.gradle.api.GradleException("source module must declare id")
-                module.path("services").takeIf { it.isArray }?.forEach { service ->
-                    val serviceInterface = service.path("interfaceClass").textValue()
-                        ?: throw org.gradle.api.GradleException("source service must declare interfaceClass")
-                    val previousOwner = owners.putIfAbsent(serviceInterface, moduleId)
-                    require(previousOwner == null || previousOwner == moduleId) {
-                        "service interface is declared by multiple source modules: $serviceInterface"
-                    }
+            val declared = modules.mapNotNull { it.path("id").textValue() }
+            val configured = extension.operationModuleId.orNull
+            if (configured != null) {
+                require(declared.contains(configured)) {
+                    "operationModuleId '$configured' must name a module declared by the source manifest"
                 }
+                configured
+            } else {
+                if (declared.size != 1) {
+                    throw org.gradle.api.GradleException(
+                        "source manifest declares ${declared.size} modules; set ghostlockPluginPackage.operationModuleId for this producer project",
+                    )
+                }
+                declared.single()
             }
-            owners.entries.sortedBy { it.key }
-                .joinToString("\n") { (serviceInterface, moduleId) -> "$serviceInterface=$moduleId" }
         }
 
         val operationProcessor = configurations.create("ghostlockOperationProcessor") {
@@ -113,7 +114,7 @@ class GhostLockPluginPackagePlugin : Plugin<Project> {
             pluginManager.apply("com.google.devtools.ksp")
             extensions.configure(KspExtension::class.java) {
                 arg("ghostlock.pluginId", sourcePluginId)
-                arg("ghostlock.operationModuleByService", operationModuleByService)
+                arg("ghostlock.moduleId", operationModuleId)
             }
         }
         listOf(

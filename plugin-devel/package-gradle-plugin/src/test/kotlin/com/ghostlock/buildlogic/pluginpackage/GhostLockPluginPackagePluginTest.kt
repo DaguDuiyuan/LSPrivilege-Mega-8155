@@ -141,9 +141,8 @@ class GhostLockPluginPackagePluginTest {
 
     @Test
     fun `operation facts flow from a selected provider output without changing source manifest`() {
-        val source = sourceManifest().replace("\"services\":[]", "\"services\":[{\"interfaceClass\":\"fixture.Ops\",\"implementationClass\":\"fixture.OpsImpl\",\"scope\":\"RUN_SESSION\"}]")
         val operationBinding = "operationOutputs.from(tasks.named(\"produceOperations\"))"
-        val project = fixture("operations", source, targetBlock("androidArm64", "ANDROID", "ARM64", 31, operationBinding))
+        val project = fixture("operations", sourceManifest(), targetBlock("androidArm64", "ANDROID", "ARM64", 31, operationBinding))
         val result = run(project, "packageAndroidArm64GlPlugin")
         assertEquals(TaskOutcome.SUCCESS, result.task(":produceOperations")?.outcome)
         assertTrue(manifest(project.resolve("build/outputs/glplugin/androidArm64/fixture.glplugin.zip"))
@@ -160,7 +159,7 @@ class GhostLockPluginPackagePluginTest {
         assertEquals(TaskOutcome.SUCCESS, result.task(":kspKotlin")?.outcome)
         assertEquals(TaskOutcome.SUCCESS, result.task(":jar")?.outcome)
         val manifest = manifest(project.resolve("build/outputs/glplugin/androidArm64/fixture.glplugin.zip"))
-        assertEquals("fixture.Ops", manifest.path("main").path("services").single().path("interfaceClass").asText())
+        assertFalse(manifest.path("main").has("services"))
         assertEquals("ghostlock.operationSurface", manifest.path("main").path("extensions").single().path("point").asText())
         val archive = project.resolve("build/outputs/glplugin/androidArm64/fixture.glplugin.zip")
         ZipFile(archive.toFile()).use { zip ->
@@ -170,23 +169,10 @@ class GhostLockPluginPackagePluginTest {
     }
 
     @Test
-    fun `one target merges KSP fragments owned by multiple source modules`() {
+    fun `multi-module producer must select its operation module explicitly`() {
         val project = kspFixture("multi-module-ksp", multiModule = true)
-        val result = run(project, "packageAndroidArm64GlPlugin")
-        assertEquals(TaskOutcome.SUCCESS, result.task(":kspKotlin")?.outcome, result.output)
-        val archive = project.resolve("build/outputs/glplugin/androidArm64/fixture.glplugin.zip")
-        val manifest = manifest(archive)
-        val main = manifest.path("main")
-        val content = manifest.path("content").single()
-        assertEquals("mainOps", main.path("extensions").single().path("id").asText())
-        assertEquals("contentOps", content.path("extensions").single().path("id").asText())
-        assertEquals("fixture.MainOps", main.path("services").single().path("interfaceClass").asText())
-        assertEquals("fixture.ContentOps", content.path("services").single().path("interfaceClass").asText())
-        ZipFile(archive.toFile()).use { zip ->
-            assertTrue(zip.getEntry("META-INF/ghostlock/operation-descriptors/dev.fixture_main_mainOps.json") != null)
-            assertTrue(zip.getEntry("META-INF/ghostlock/operation-descriptors/dev.fixture_content_contentOps.json") != null)
-        }
-        assertPayloadHashes(archive, manifest)
+        val result = runAndFail(project, "packageAndroidArm64GlPlugin")
+        assertTrue(result.output.contains("source manifest declares 2 modules; set ghostlockPluginPackage.operationModuleId"), result.output)
     }
 
     @Test
@@ -199,7 +185,7 @@ class GhostLockPluginPackagePluginTest {
 
         val archive = project.resolve("build/outputs/glplugin/androidArm64/fixture.glplugin.zip")
         val manifest = manifest(archive)
-        assertEquals("fixture.Ops", manifest.path("main").path("services").single().path("interfaceClass").asText())
+        assertFalse(manifest.path("main").has("services"))
         assertEquals("fixture_private", manifest.path("main").path("nativeLibraries").single().path("logicalName").asText())
         assertEquals("resources/main/asset/asset.bin", manifest.path("main").path("resources").first().path("path").asText())
         assertEquals("data/main/profile/profile.json", manifest.path("main").path("resources").last().path("path").asText())
@@ -344,14 +330,11 @@ class GhostLockPluginPackagePluginTest {
             }
         """.trimIndent())
         val manifestWithOperations = if (multiModule) {
-            sourceManifest()
-                .replace("\"services\":[]", "\"services\":[{\"interfaceClass\":\"fixture.MainOps\",\"implementationClass\":\"fixture.MainOpsImpl\",\"scope\":\"RUN_SESSION\"}]")
-                .replace("\"content\":[]", "\"content\":[{\"id\":\"content\",\"loading\":\"REQUIRED\",\"dependencies\":[],\"extensionPoints\":[],\"extensions\":[],\"services\":[{\"interfaceClass\":\"fixture.ContentOps\",\"implementationClass\":\"fixture.ContentOpsImpl\",\"scope\":\"RUN_SESSION\"}],\"stateComponents\":[],\"resources\":[],\"i18n\":[]}]")
-        } else {
             sourceManifest().replace(
-                "\"services\":[]", "\"services\":[{\"interfaceClass\":\"fixture.Ops\",\"implementationClass\":\"fixture.OpsImpl\",\"scope\":\"RUN_SESSION\"}]",
+                "\"content\":[]",
+                "\"content\":[{\"id\":\"content\",\"loading\":\"REQUIRED\",\"dependencies\":[],\"extensionPoints\":[],\"extensions\":[],\"resources\":[],\"i18n\":[]} ]",
             )
-        }
+        } else sourceManifest()
         val manifestSource = if (completeConsumer) {
             manifestWithOperations.replace("\"resources\":[]", "\"resources\":[{\"id\":\"asset\",\"mediaType\":\"application/octet-stream\"},{\"id\":\"profile\",\"mediaType\":\"application/json\"}]")
         } else manifestWithOperations
@@ -375,10 +358,13 @@ class GhostLockPluginPackagePluginTest {
             Files.writeString(project.resolve("src/main/kotlin/fixture/Ops.kt"), """
                 package fixture
                 import com.ghostlock.plugin.api.v2.*
-                @GhostLockOperationSurface(localId = "ops", displayNameKey = "ops.title")
+                @Operation(id = "ops", displayNameKey = "ops.title")
                 interface Ops {
-                    @GhostLockOperation(localId = "run", displayNameKey = "ops.run", domains = [ExecutionDomain.HOST])
+                    @Operation(displayNameKey = "ops.run", domains = [ExecutionDomain.HOST])
                     suspend fun run(request: String): OperationOutcome<String>
+                }
+                @Contribution class OpsImpl : Ops {
+                    override suspend fun run(request: String) = OperationOutcome.Completed(request, ExternalEffectState.NONE)
                 }
             """.trimIndent())
         }
@@ -386,19 +372,25 @@ class GhostLockPluginPackagePluginTest {
             Files.writeString(project.resolve("src/main/kotlin/fixture/MainOps.kt"), """
                 package fixture
                 import com.ghostlock.plugin.api.v2.*
-                @GhostLockOperationSurface(localId = "mainOps", displayNameKey = "main.ops.title")
+                @Operation(id = "mainOps", displayNameKey = "main.ops.title")
                 interface MainOps {
-                    @GhostLockOperation(localId = "run", displayNameKey = "main.ops.run", domains = [ExecutionDomain.HOST])
+                    @Operation(displayNameKey = "main.ops.run", domains = [ExecutionDomain.HOST])
                     suspend fun run(request: String): OperationOutcome<String>
+                }
+                @Contribution class MainOpsImpl : MainOps {
+                    override suspend fun run(request: String) = OperationOutcome.Completed(request, ExternalEffectState.NONE)
                 }
             """.trimIndent())
             Files.writeString(project.resolve("src/main/kotlin/fixture/ContentOps.kt"), """
                 package fixture
                 import com.ghostlock.plugin.api.v2.*
-                @GhostLockOperationSurface(localId = "contentOps", displayNameKey = "content.ops.title")
+                @Operation(id = "contentOps", displayNameKey = "content.ops.title")
                 interface ContentOps {
-                    @GhostLockOperation(localId = "run", displayNameKey = "content.ops.run", domains = [ExecutionDomain.HOST])
+                    @Operation(displayNameKey = "content.ops.run", domains = [ExecutionDomain.HOST])
                     suspend fun run(request: String): OperationOutcome<String>
+                }
+                @Contribution class ContentOpsImpl : ContentOps {
+                    override suspend fun run(request: String) = OperationOutcome.Completed(request, ExternalEffectState.NONE)
                 }
             """.trimIndent())
         }
@@ -508,7 +500,9 @@ class GhostLockPluginPackagePluginTest {
         return project
     }
 
-    private fun buildScript(schema: Path, target: String): String = """
+    private fun buildScript(schema: Path, target: String): String {
+        val generatedOpsStem = "OpsOperation_${stableSuffix("ops")}"
+        return """
         plugins { id("com.ghostlock.plugin-package") }
         val codeOutput = layout.buildDirectory.file("producers/main.jar")
         val produceCode = tasks.register("produceCode") {
@@ -540,8 +534,8 @@ class GhostLockPluginPackagePluginTest {
         val produceOperations = tasks.register("produceOperations") {
             outputs.dir(operationsDirectory)
             doLast {
-                fragmentOutput.get().asFile.apply { parentFile.mkdirs(); writeText("{\"moduleId\":\"main\",\"point\":\"ghostlock.operationSurface\",\"id\":\"ops\",\"properties\":{\"surfaceId\":{\"pluginId\":\"dev.fixture\",\"localId\":\"ops\"},\"serviceInterface\":\"fixture.Ops\",\"dispatcherClass\":\"fixture.OpsDispatcher\",\"requestEncoderClass\":\"fixture.OpsRequestEncoder\",\"descriptorResource\":\"META-INF/ghostlock/operation-descriptors/dev.fixture_main_ops.json\"}}") }
-                descriptorOutput.get().asFile.apply { parentFile.mkdirs(); writeText("{\"id\":{\"pluginId\":\"dev.fixture\",\"localId\":\"ops\"},\"displayNameKey\":\"ops.title\",\"serviceInterface\":\"fixture.Ops\",\"operations\":[]}") }
+                fragmentOutput.get().asFile.apply { parentFile.mkdirs(); writeText("{\"moduleId\":\"main\",\"point\":\"ghostlock.operationSurface\",\"id\":\"ops\",\"properties\":{\"contractId\":\"ops\",\"contributionClass\":\"fixture.${generatedOpsStem}GeneratedContribution\",\"dispatcherClass\":\"fixture.${generatedOpsStem}Dispatcher\",\"requestEncoderClass\":\"fixture.${generatedOpsStem}RequestEncoder\",\"descriptorResource\":\"META-INF/ghostlock/operation-descriptors/dev.fixture_main_ops.json\"}}") }
+                descriptorOutput.get().asFile.apply { parentFile.mkdirs(); writeText("{\"contractId\":\"ops\",\"contributionClass\":\"fixture.${generatedOpsStem}GeneratedContribution\",\"displayNameKey\":\"ops.title\",\"operations\":[]}") }
             }
         }
         ghostlockPluginPackage {
@@ -550,16 +544,20 @@ class GhostLockPluginPackagePluginTest {
             targets { $target }
         }
     """.trimIndent()
+    }
 
     private fun targetBlock(name: String, platform: String, architecture: String, min: Int?, body: String? = null): String =
         "register(\"$name\") { platform.set(\"$platform\"); architecture.set(\"$architecture\"); " +
             (min?.let { "minPlatform.set($it); " } ?: "") +
             "${if (body?.startsWith("operationOutputs.") == true) "$body; " else ""}artifacts { ${if (body?.startsWith("operationOutputs.") == true) "" else body ?: "register(\"classes\") { moduleId.set(\"main\"); role.set(\"CODE\"); from(tasks.named(\"produceCode\")) }"} } }"
 
-    private fun sourceManifest(): String = """{"format":{"major":2,"minor":0},"plugin":{"id":"dev.fixture","versionCode":1,"versionName":"Fixture"},"hostApi":{"major":2,"minMinor":0},"main":{"id":"main","loading":"REQUIRED","dependencies":[],"extensionPoints":[],"extensions":[],"services":[],"stateComponents":[],"resources":[],"i18n":[]},"content":[]}"""
+    private fun sourceManifest(): String = """{"format":{"major":2,"minor":0},"plugin":{"groupId":"dev.fixture","id":"dev.fixture","versionCode":1,"versionName":"Fixture"},"hostApi":{"major":2,"minMinor":0},"main":{"id":"main","loading":"REQUIRED","dependencies":[],"extensionPoints":[],"extensions":[],"resources":[],"i18n":[]},"content":[]}"""
+
+    private fun stableSuffix(value: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(value.toByteArray()).take(6).joinToString("") { "%02x".format(it) }
 
     private fun contentModule(id: String): String =
-        """{"id":"$id","loading":"REQUIRED","dependencies":[],"extensionPoints":[],"extensions":[],"services":[],"stateComponents":[],"resources":[],"i18n":[]}"""
+        """{"id":"$id","loading":"REQUIRED","dependencies":[],"extensionPoints":[],"extensions":[],"resources":[],"i18n":[]}"""
 
     private fun fakeArm64Elf(): ByteArray = ByteArray(20).apply {
         this[0] = 0x7f.toByte(); this[1] = 'E'.code.toByte(); this[2] = 'L'.code.toByte(); this[3] = 'F'.code.toByte()

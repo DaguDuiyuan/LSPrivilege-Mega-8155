@@ -48,21 +48,6 @@ interface ExtensionArea {
     fun <T : Any> extensions(point: ExtensionPointName<T>): List<T>
 }
 
-enum class ServiceScope {
-    HOST,
-    PLUGIN,
-    UI_SESSION,
-    RUN_SESSION,
-}
-
-class ServiceKey<T : Any>(
-    val type: Class<T>,
-)
-
-interface ServiceContainer {
-    fun <T : Any> service(key: ServiceKey<T>): T
-}
-
 interface PluginMessages {
     val locale: StateFlow<String>
 
@@ -72,38 +57,16 @@ interface PluginMessages {
 interface PluginContext {
     val plugin: PluginIdentity
     val module: ModuleIdentity
+    val operations: Operations
     val extensions: ExtensionArea
-    val services: ServiceContainer
     val messages: PluginMessages
     fun logger(name: String): Logger
-}
-
-data class StateIssue(
-    val code: String,
-    val message: String,
-) {
-    init {
-        ApiValidation.stableCode(code, "state issue code")
-        require(message.isNotBlank()) { "state issue message must not be blank" }
-    }
-}
-
-interface PluginStateComponent<T : Any> {
-    val state: StateFlow<T>
-
-    fun getState(): T
-
-    fun validate(state: T): List<StateIssue>
-
-    fun loadState(state: T)
 }
 
 enum class PluginFailurePhase {
     LOAD_CLASS,
     VALIDATE,
     CONSTRUCT,
-    RESTORE_STATE,
-    PERSIST_STATE,
     CLOSE,
 }
 

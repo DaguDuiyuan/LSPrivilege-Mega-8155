@@ -4,7 +4,7 @@
 
 > 时间视点：当前有效活跃计划按依赖顺序完成后的合并目标；当前事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> 状态边界（2026-12-13）：SDK v2 replacement 目标已按用户确认收敛；实现、production cutover、真实43499/Extractor、Android App/Shizuku运行与设备证据仍为 NOT_RUN。Desktop Container、writer/post-processing、contract工件发布、D8-only-JAR、advanced KRPC/custom scripting均为远期项目，不在本图细化。
+> 状态边界（2026-12-13）：SDK v2 replacement 与真正 bundled Diagnose v2 纵切目标已按用户要求收敛；实现、production cutover、Android App/Shizuku运行与设备证据仍为 NOT_RUN。真实43499/Extractor、Desktop Container、optional native Diagnose probe、writer/post-processing、contract工件发布、D8-only-JAR、advanced KRPC/custom scripting均为后继项目，不在本图细化。
 
 ## 1. 包、安装、Registry 与 isolation domain
 
@@ -52,32 +52,29 @@ flowchart TB
   CONTAINER -->|dispatch in worker| DISPATCH
 ```
 
-Attack 可提供多个 UI profile，或明确选择 Host 最简日志终端模板；SDK 不强制每个插件实现专属 UI。普通 Operation proxy 直达已绑定 dispatcher，不经过 Container。只有 AttackSession 的攻击路径经过 Host 提供的 Container：Host → `AttackSession.execute(bound Container)` → core → `Container.execute(OperationRef,Q)`。Container 成功交付 OperationOutcome<R>，或报告独立 RunInfrastructureFailure；基础设施失败只释放 run 占用并通知 session/UI，不生成业务 outcome。Operation保留函数或类合同，普通与suspend签名原样代理；不设OperationClient、OperationExecutor或OperationCatalog。PluginContext提供插件身份、logger、文件/存储/资源、typed proxy与contribution访问，但不暴露Container。公共ServiceContainer、ProviderSlot、PluginStateComponent/PersistentStateStore、RunCleanupFact、semanticContentRoot和强制interaction lane均不属于目标。
+Attack 可提供多个 UI profile，或明确选择 Host 最简日志终端模板；SDK 不强制每个插件实现专属 UI。普通 Operation proxy 直达已绑定 dispatcher，不经过 Container。只有 AttackSession 的攻击路径经过 Host 提供的 Container：Host只调用一次`AttackSession.execute(bound Container)`，core再调用`Container.execute(OperationRef,Q)`。Container成功交付OperationOutcome<R>，或抛RunInfrastructureFailure；session透传，Host在execute边界捕获、释放run占用并由当前AttackUiScope显示。`onResult`只接收真实OperationOutcome。Operation保留函数或类合同，普通与suspend签名原样代理；不设OperationClient、OperationExecutor或OperationCatalog。PluginContext提供插件身份、logger、文件/存储/资源、typed proxy与contribution访问，但不暴露Container。公共ServiceContainer、ProviderSlot、PluginStateComponent/PersistentStateStore、RunCleanupFact、semanticContentRoot和强制interaction lane均不属于目标。
 
-## 3. 43499 + Extractor 的资源与攻击调用链
+## 3. Bundled Diagnose v2 产品纵向调用链
 
 ```mermaid
 sequenceDiagram
   actor User
   participant Host as Host run page
-  participant Core as 43499 AttackSession
-  participant Selector as ResourceSelector<Profile>
-  participant Provider as Extractor Provider UI
-  participant Tool as typed Extractor proxy
+  participant Core as Diagnose AttackSession
+  participant Selector as ResourceSelector<DiagnosePlan>
+  participant Provider as Live Plan Provider UI
   participant Library as ResourceLibrary
-  participant Container as bound App/Shizuku Container
-  participant Worker as attack worker
-  participant Operation as 43499 root Operation
+  participant Container as App UID Container (first loop)
+  participant Worker as Diagnose worker
+  participant Operation as Diagnose root Operation
 
   Host->>Host: establish domain rooted at exact Attack contribution/install + Host domain ID
-  Host->>Host: resolve/activate caller-specific Operation, EP and ResourceCodec bindings
+  Host->>Host: resolve exact root and Provider bindings
   Host->>Core: create AttackSession and show selected UI
-  User->>Selector: choose live extraction
+  User->>Selector: choose Live Provider plan
   Selector->>Provider: embed provider-specific options
-  Provider->>Tool: extract(request)
-  Tool-->>Provider: ProfileDocument T
-  Provider-->>Selector: publish T
-  Selector->>Library: create/update T
+  Provider-->>Selector: publish DiagnosePlanDocument T
+  Selector->>Library: generated/default codec + commit T
   Library-->>Selector: committed ResourceRef<T>
   Selector->>Core: accept ref after commit
   User->>Host: click unified Run
@@ -86,26 +83,29 @@ sequenceDiagram
     Core-->>Host: AttackInputException
     Host-->>User: remain on preparation page
   else complete Q
-    Core-->>Host: Q
+    Core-->>Host: first-loop Q with ResourceRef
+    Host->>Host: bind App UID Container
     Host->>Core: execute(bound Container)
     Core->>Container: execute(root OperationRef, Q)
     Container->>Worker: materialize and dispatch
     alt OperationOutcome delivered
       Worker->>Operation: invoke(Q)
-      Operation-->>Worker: OperationOutcome<R>
+      Operation-->>Worker: OperationOutcome<DiagnoseReport>
       Worker-->>Container: one final outcome
       Container-->>Core: OperationOutcome<R>
-      Core-->>Host: onResult updates runtime UI
+      Host->>Core: onResult(actual OperationOutcome)
+      Host-->>User: AttackUiScope renders final R
     else worker panic/death or transport interruption
-      Container-->>Host: RunInfrastructureFailure
-      Host->>Host: release run occupancy
-      Host-->>Core: notify infrastructure failure observer
+      Container-->>Core: throw RunInfrastructureFailure
+      Core-->>Host: propagate exception from execute
+      Host->>Host: catch at execute boundary + release occupancy
+      Host-->>User: AttackUiScope renders infrastructure failure
       Note over Core,Host: No R or OperationOutcome is synthesized
     end
   end
 ```
 
-Provider只输出T。ResourceSelector按需嵌入，自动保存后才更新core；失败、取消或迟到结果不覆盖当前引用。ResourceLibrary托管group-scoped typed resource CRUD/index，ArtifactStore托管KO、boot image等stream/path/ref；PluginStorage提供plugin-scoped install/data/cache，PluginFiles读取manifest引用文件，示例 manifest 路径为 `plugins/<plugin>/plugin.conf`。Host scoped DataStore是便利入口，不禁止插件自行使用DataStore、Room或文件。
+首闭环使用真正 bundled Diagnose package、Live Provider、generated/default codec、ResourceLibrary commit/select、一个 suspend transported root、App UID Container与final R，并验证fresh install与restart后的exact binding。Existing/import、Artifact、hooks、额外Operation/EP、Payload/Finish、Fluent/settings/files/logs/decision、Shizuku及多版本管理均为后续增量，不是首闭环gate。后续每项须有Diagnose production consumer、具名实现边界和用户可观察作用；fixture不算consumer。RunInfrastructureFailure作为异常经AttackSession.execute传播，Host在该调用边界释放occupancy并由AttackUiScope单独显示；onResult只接收真实OperationOutcome。
 
 ## 4. Container、日志与UI环境
 
@@ -129,18 +129,24 @@ flowchart LR
 
 Host运行按钮是唯一普通攻击入口，但core插件拥有攻击编排并自行经Container调用一个或多个Operation。高级控制通信可后续用KRPC扩展，不是SDK v2首批强制合同。取消先请求插件合作式清理；cleanup或日志收尾失败只记录，不重写已经产生的攻击结果。插件为主动安装的可信代码；Host不额外禁止其JNA/JNI/System.load或内部优化。
 
-## 5. 目标实施顺序
+## 5. 消费者驱动的活跃计划增量
 
 ```mermaid
 flowchart LR
-  DOC[SDK/Host authority replacement] --> API[typed proxy + ordinary EP/Contribution]
-  API --> PACK[HOCON package + unified installer/Registry/domain bindings]
-  PACK --> RESOURCE[ResourceLibrary/ArtifactStore/Selector]
-  RESOURCE --> ATTACK[AttackDefinition/Session + Host UI frame]
-  ATTACK --> ANDROID[App/Shizuku Container integration]
-  ANDROID --> SLICE[43499 + Extractor production vertical slice]
-  SLICE --> DEVICE[applicable Android/AVD/device proof]
-  DEVICE -. later .-> FUTURE[Desktop, contract publishing, D8, writer, advanced KRPC/custom]
+  START[approved Diagnose v2 vertical] --> FIRST[First runnable increment<br/>real bundled source + package<br/>Attack/Session + one Document/Provider<br/>one transported Operation + App UID<br/>Host Run/overlay + final R]
+  FIRST --> OBSERVE[first product loop evidence<br/>fresh install + restart binding + run]
+
+  OBSERVE --> OP[Later only with named caller:<br/>additional Operation/EP]
+  OBSERVE --> DATA[Later only with named caller:<br/>import/Artifact/custom hooks]
+  OBSERVE --> CTX[Later only with named caller:<br/>Fluent/settings/files/logs]
+  OBSERVE --> HOST[Later Diagnose consumer:<br/>Shizuku + multi-version UI]
+
+  OP --> FULL[active-plan Diagnose coverage]
+  DATA --> FULL
+  CTX --> FULL
+  HOST --> FULL
+  FULL --> DEVICE[capability-specific Android/device proof]
+  DEVICE -. later .-> FUTURE[43499/Extractor, optional native probe, Desktop, contract publishing, D8, writer, advanced KRPC/custom]
 ```
 
-本图只陈述最终目标，不把设计批准、已有旧实现或fixture测试冒充production实现。
+首增量不是先完成SDK/Host foundation再接插件，而是同批创建真实Diagnose源码、最小最终合同、Host通路和fixture。后续能力可以并行规划；每一项开始实现前都按具名production caller、实现/物理/版本边界与用户可观察作用再审，fixture不能替代consumer。未完成后续项不阻断已观察的首闭环。本图只陈述活跃计划目标，不把设计批准、已有旧实现或fixture测试冒充production实现。

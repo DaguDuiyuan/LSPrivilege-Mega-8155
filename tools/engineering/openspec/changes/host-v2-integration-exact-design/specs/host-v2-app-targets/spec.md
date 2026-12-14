@@ -17,7 +17,7 @@ Host App MUST 从已启用且有效的 AttackDefinition contributions 构建攻�
 
 ### Requirement: Android 先行且 Desktop 延后
 
-本批 MUST 支持 Android App UID 与 Shizuku execution domain；Desktop Container MUST 保持 TODO，不得用未实现的 DESKTOP_CHILD 合同污染 Android SDK。
+首闭环 MUST 支持 Android App UID Container。Shizuku execution domain 是后续Diagnose consumer增量，不是首闭环门；Desktop Container MUST 保持 TODO，不得用未实现的 DESKTOP_CHILD 合同污染 Android SDK。
 
 #### Scenario: Desktop 使用提取器 UI
 

@@ -52,7 +52,7 @@ PluginContext SHALL expose Operations, Extensions, ResourceLibrary, ArtifactStor
 
 ### Requirement: AttackSession owns Q and attack orchestration
 
-AttackDefinition SHALL be a contribution to the Host global MULTIPLE Attack point and SHALL create one core-owned AttackSession. AttackSession SHALL provide getQ(), execute(bound Container) and final onResult(OperationOutcome<R>). Host SHALL not inspect or rewrite Q.
+AttackDefinition SHALL be a contribution to the Host global MULTIPLE Attack point and SHALL create one core-owned AttackSession. AttackSession SHALL provide getQ(), execute(bound Container) and final onResult(OperationOutcome<R>). Host SHALL call execute once; the session owns all Operation orchestration through that Container. Host SHALL not inspect or rewrite Q.
 
 #### Scenario: Host starts an attack
 
@@ -71,15 +71,27 @@ Container SHALL map OperationRef<Q,R> plus complete Q to the selected RunHost ca
 - **THEN** the core/plugin UI may implement that control flow
 - **AND** the ordinary Container contract remains unchanged
 
+For the Android first slice, public ExecutionDomain SHALL use the exact values APP_UID and SHIZUKU_SHELL. The current implementation value HOST SHALL be migrated rather than treated as the target name; Desktop SHALL not add a placeholder execution value before its Container exists.
+
 ### Requirement: Infrastructure failure stays outside business outcome
 
-Worker death, panic or transport interruption that prevents delivery of an OperationOutcome SHALL be reported separately as RunInfrastructureFailure. Host SHALL close run occupancy and expose the failure to the AttackSession/UI observation surface; it SHALL NOT synthesize R or OperationOutcome.
+Container SHALL throw the public `RunInfrastructureFailure` Exception (message and optional cause) when it cannot deliver an OperationOutcome. AttackSession.execute SHALL propagate it; Host SHALL catch it at that call boundary, release occupancy and display it through AttackUiScope. `onResult` SHALL receive only a delivered OperationOutcome. No result union or failure callback is added.
 
 #### Scenario: RunHost transport closes before terminal
 
 - **WHEN** the RunHost transport closes without a business terminal
-- **THEN** Host releases the run occupancy and reports RunInfrastructureFailure
-- **AND** the AttackSession/UI observes no fabricated business outcome
+- **THEN** Container throws RunInfrastructureFailure through AttackSession.execute
+- **AND** Host catches it at the execute call boundary, releases occupancy and displays it in AttackUiScope without calling onResult
+
+### Requirement: Generated transport metadata owns reference discovery
+
+The generated transport adapter SHALL enumerate ResourceRef and ArtifactRef values carried by Q without Host reflecting over business fields. Container SHALL freeze the exact declared revisions with the encoded request; worker-scoped resource ports SHALL resolve only those frozen refs. Missing, changed, materialization or decode failure before invocation SHALL surface as RunInfrastructureFailure rather than R.
+
+#### Scenario: Resource changed after preparation
+
+- **WHEN** a declared ResourceRef revision cannot be frozen for dispatch
+- **THEN** the root Operation is not invoked
+- **AND** Host reports infrastructure failure without fabricating OperationOutcome
 
 ### Requirement: Host cleanup does not rewrite business outcome
 
@@ -109,3 +121,13 @@ KSP/Gradle SHALL generate contract descriptors, proxies, dispatchers, instance b
 
 - **WHEN** a plugin author annotates a supported function or class
 - **THEN** generated build output supplies its proxy and dispatcher glue
+
+### Requirement: Resource behavior uses flat ordinary contributions
+
+ProviderDefinition, ResourceCodec, ResourceMatcher and ResourceCrudHooks SHALL be ordinary flat Extension Point contributions resolved for the current caller/domain. ProviderDefinition SHALL create an on-demand ResourceProvider UI/session and SHALL NOT own persistence, selection or a nested Provider registry. CRUD hooks SHALL NOT own Host transactions, indexes, physical paths or delete retry.
+
+#### Scenario: Multiple providers serve one type
+
+- **WHEN** a ResourceSelector opens a type with several effective ProviderDefinition contributions
+- **THEN** it lists those definitions under the current caller/domain binding
+- **AND** opens only the Provider selected by the user

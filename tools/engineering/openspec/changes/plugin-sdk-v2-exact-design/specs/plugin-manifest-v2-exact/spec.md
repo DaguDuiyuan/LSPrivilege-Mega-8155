@@ -10,6 +10,13 @@ Every independently installable plugin SHALL contain one plugin.conf HOCON manif
 - **THEN** the package plugin generates one plugin.conf object matching the API schema
 - **AND** hand-authored and generated facts do not create two authorities
 
+The plugin identity in that manifest SHALL include both groupId and pluginId so independently installed versions and group-owned user resources do not rely on distribution directory inference.
+
+#### Scenario: Two groups reuse a local plugin id
+
+- **WHEN** packages declare the same pluginId under different groupId values
+- **THEN** Host treats them as different installation coordinates
+
 ### Requirement: Group contains isolated plugin directories
 
 A .glplugin.zip group SHALL contain separate plugins/<plugin>/ directories. Group is a distribution/selection boundary, not a shared plugin identity. Users MAY install any subset; each plugin SHALL install, enable, update and coexist by version independently.

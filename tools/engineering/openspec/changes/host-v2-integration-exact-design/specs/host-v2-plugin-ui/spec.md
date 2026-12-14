@@ -28,3 +28,13 @@ Host MUST 为插件 UI 提供 Compose Multiplatform、标准 AndroidX owners、t
 
 - **WHEN** 插件不调用 Fluent SDK
 - **THEN** Host 仍加载其标准 Compose UI 与资源
+
+### Requirement: Runtime overlay separates decision, logs and final result
+
+Host MUST allow the selected AttackUiProfile to present a final result only from a delivered OperationOutcome; any later decision/log component remains distinct from R. RunInfrastructureFailure MUST be surfaced separately through the current AttackUiScope and MUST NOT invoke onResult. Decision and log components are not required for the first Diagnose loop.
+
+#### Scenario: Later Diagnose decision increment waits for Continue
+
+- **WHEN** Diagnose local preflight publishes its Continue/Stop state
+- **THEN** the overlay shows that state and scoped logs without a final report
+- **AND** only Continue starts the bound Container

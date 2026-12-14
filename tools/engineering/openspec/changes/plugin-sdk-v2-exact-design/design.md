@@ -6,7 +6,7 @@
 
 本设计细化 [P-BACKEND-X-002/决策06](../plugin-architecture/design.md#p-backend-x-002-decision-06)，模式为 **CDA EVOLUTION**。它是公开 SDK class/interface、生成合同、manifest 和插件开发体验的唯一 current authority；Host 物理实现只在 host-v2-integration-exact-design 细化。
 
-2026-12-13 用户确认本文方向。当前源码/API dump 仍含 OperationClient、public state/service、ProviderSlot 前身和旧 runtime machinery；这些只表示未完成实现，不反向约束目标。除已删除 v1 Diagnose 模块外，本文全部实现与运行证据均 NOT_RUN。
+2026-12-13 用户确认本文方向，并明确批准创建真正随产品交付的 [bundled Diagnose v2](../builtin-diagnose-plugin/design.md)，尽量用一条连贯场景纵向验收 SDK 后继续实施。当前 `b3343a8f` 已实现 generated Operation local/transport activation 的一部分，但 API dump 仍含 public state/service、ProviderSlot/Consumer 前身和旧 runtime machinery；这些只表示迁移未完成，不反向约束目标。Diagnose v2、资源/UI/Container 产品链及运行证据均 NOT_RUN。
 
 ## 1. 最小公开类型
 
@@ -30,8 +30,11 @@
 | AttackSession<Q,R> | core preparation、Q、Container 编排和最终 R callback。 |
 | AttackInputException | 可修正的 preparation 输入错误。 |
 | Container | Host 绑定的 RunHost 执行工具。 |
+| ExecutionDomain | Android 首批精确值为 APP_UID / SHIZUKU_SHELL；Desktop 不预占枚举值。 |
 | ResourceRef<T> / ResourceType<T> | typed indexed resource 身份与类型。 |
 | ResourceCodec<T> | 非默认格式的可选 codec contribution。 |
+| ResourceMatcher<T> | type owner 对查询/导入候选做语义匹配；不决定物理索引。 |
+| ResourceCrudHooks<T> | create/update/delete 的 type-owned validation/normalization 与 commit 后观察；不接管 Host transaction。 |
 | ResourceLibrary | typed resource query/CRUD/import/copy。 |
 | ArtifactRef / ArtifactStore | 大文件 ingest/open/materialize。 |
 | PluginStorage | scoped FileSystem 与 install/data/cache。 |
@@ -64,7 +67,10 @@ settings 是 Host scoped 的便捷入口，不是唯一持久化方式。插件�
 | AttackUiScope<Q,R> | 暴露 core state、运行请求、业务 outcome 与基础设施失败观察，不暴露 worker/native 直跑入口。 |
 | ResourceProvider<T> | 按需 UI 完成后输出普通 T。 |
 | ResourceProviderScope<T> | publish(T)；不保存、不索引、不选择。 |
+| ProviderDefinition<T> | 普通 MULTIPLE contribution；提供稳定来源身份、展示信息与按需 ResourceProvider factory。 |
 | ResourceSelector<T> | 组合 existing/import/providers，保存 T 并返回 ResourceRef。 |
+| ResourceEditor<T> | type owner 提供的 Compose editor；提交仍走 ResourceLibrary 并处理 revision conflict。 |
+| MinimalRunLog | SDK/Host 提供的按 run/plugin 过滤最简日志 Compose 组件。 |
 
 不存在全局 PluginUi、ProviderContribution、Provider registry 或 nested ExtensionArea。Tool 默认无 UI；需要界面时以独立具名 EP contribution 获得入口。
 
@@ -134,7 +140,7 @@ interface AttackSession<Q : Any, R : Any> {
 }
 ~~~
 
-`execute` returns `OperationOutcome<R>` only when business execution returns one; an infrastructure interruption escapes as `RunInfrastructureFailure` and is observed separately by the Host-owned run/UI observation surface. The Host never manufactures a business outcome to fill that gap.
+`execute` returns `OperationOutcome<R>` only when business execution returns one; an infrastructure interruption escapes as the one public exception form `RunInfrastructureFailure` and is observed separately by the Host-owned run/UI observation surface. `RunInfrastructureFailure` is a public `Exception` carrying a message and optional cause. Container creates/throws it when it cannot deliver an OperationOutcome; AttackSession.execute propagates it without translation or swallowing; Host catches this exact type at the `AttackSession.execute` call boundary, releases run occupancy and exposes it to the current AttackUiScope. `onResult` accepts only a delivered `OperationOutcome<R>` and is never called for infrastructure failure. This uses normal exception propagation rather than a result union, callback channel or synthetic outcome.
 
 AttackDefinition 提供稳定 attack identity、root Operation 和 session factory。AttackSession 是 core preparation owner；UI profile 只读取/修改 core 声明的状态，不另建 Q authority。Host 只列 Attack contributions、完成 domain activation、创建 session、呈现插件提供或明确选用的 UI profile/最简 Host 模板、提供统一运行按钮并在运行前绑定 Container。
 
@@ -155,7 +161,11 @@ suspend fun <Q : Any, R : Any> execute(
 ): OperationOutcome<R>
 ~~~
 
-Container 复用现有 RunHost 的 PFD/private workspace/bind/prepare/start/stop/close/destroy/death physical lifecycle，但不公开 AIDL、PFD、workspace 或 carrier DTO。收到 OperationOutcome<R> 才是业务完成；worker panic/death、transport interruption 等无法交付结果时，Container 以独立 RunInfrastructureFailure 结束基础设施调用，Host 释放 run 占用并将该观察事实提供给 AttackSession/UI。它不转换成 R 或 OperationOutcome。协程取消发送 cooperative stop；Operation 自行清理并退出。Host 不默认强杀，不定义 OperationControl，也不要求每个攻击实现 KRPC 双向控制。Desktop 与高级 decision transport 均远期。
+public class RunInfrastructureFailure(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+Container 复用现有 RunHost 的 PFD/private workspace/bind/prepare/start/stop/close/destroy/death physical lifecycle，但不公开 AIDL、PFD、workspace 或 carrier DTO。收到 OperationOutcome<R> 才是业务完成；worker panic/death、transport interruption及dispatch前ref freeze/materialize/decode failure等无法交付结果时，Container 抛出RunInfrastructureFailure，AttackSession.execute向调用者传播，Host只在execute调用边界捕获并释放run占用，再向当前AttackUiScope展示该事实。Host把RunInfrastructureFailure与OperationOutcome分开处理，`onResult`只传入实际收到的OperationOutcome。它不转换成 R 或 OperationOutcome，不新增union、result callback或平行terminal通道。协程取消发送 cooperative stop；Operation 自行清理并退出。Host 不默认强杀，不定义 OperationControl，也不要求每个攻击实现 KRPC 双向控制。Desktop 与高级 decision transport 均远期。
+
+generated transport adapter从Q同源生成encoded request及其引用的ResourceRef/ArtifactRef sidecar；Host不反射或解释Q字段。Container在dispatch前冻结sidecar所列exact ref/revision并与request同属一个run snapshot，worker-scoped ResourceLibrary/ArtifactStore只解析该snapshot声明的ref。缺失、revision变化、materialize/decode失败在Operation入口前作为RunInfrastructureFailure结束，不合成R。首个Diagnose闭环只需要ResourceRef；ArtifactRef在后续consumer增量复用同一规则。
 
 ## 6. Provider、Resource 与 Artifact
 
@@ -168,7 +178,9 @@ interface Backend43499ProfileProvider : ResourceProvider<ProfileDocument>
 
 Extractor 只实现该接口并在按需 UI 完成后 publish(document)。ResourceSelector<ProfileDocument> 按需列出 Host built-in existing/import 与当前 caller/domain 已绑定的 Provider contributions；它调用 Provider，收到 T 后执行 ResourceLibrary.create(T)，只有持久化成功才把 ResourceRef<T> 交给 AttackSession。失败、取消、UI 切换后的迟到结果均不更新当前选择。
 
-Provider 不依赖保存插件、不知道目录/数据库/codec/CRUD。每个 ResourceType 有 SDK/KSP 默认 codec；ResourceCodec<T> contribution 可按当前 caller/domain 为该 type 覆盖默认 codec。Host 以 `(ResourceType, domain, caller)` 解析并冻结唯一有效 codec：没有显式覆盖时用默认 codec；有一个已绑定覆盖时用它；多个未消歧覆盖是 activation conflict，不按插件加载顺序择一。Host 物理实现控制目录、事务和索引，type owner 控制类型/validation/editor 语义。
+Provider 不依赖保存插件、不知道目录/数据库/codec/CRUD。`ProviderDefinition<T>` 是平坦 MULTIPLE contribution，Host/Selector 用它列出有效来源并只在用户选择后打开 `ResourceProvider<T>`；它不是 ProviderSlot 或 nested registry。每个 ResourceType 有 SDK/KSP 默认 codec；ResourceCodec<T> contribution 可按当前 caller/domain 为该 type 覆盖默认 codec。Host 以 `(ResourceType, domain, caller)` 解析并冻结唯一有效 codec：没有显式覆盖时用默认 codec；有一个已绑定覆盖时用它；多个未消歧覆盖是 activation conflict，不按插件加载顺序择一。
+
+同一 type 可贡献 `ResourceMatcher<T>`、`ResourceCrudHooks<T>` 与 UI 侧 `ResourceEditor<T>`。matcher 只回答候选是否适配，CRUD hooks 只在 Host transaction 内做 bounded validation/normalization 与 commit 后观察，editor 只产生待提交值；Host 仍唯一控制目录、transaction、revision conflict、索引和 delete retry。任何 hook/editor 失败都不更新 selection，也不产生 Attack outcome。
 
 包内 data-only、用户导入与现场提取进入同一 Library 查询视图；包内资源只读，编辑时复制到用户库。用户资源按 plugin group 保留，插件升级/并存不覆盖它们。自动选择由 attack/core 直接调用 Library query 实现，不新增 selector extension。
 
@@ -206,13 +218,15 @@ dependencies 使用完整 `(groupId, pluginId)` 坐标，依赖版本由 Host �
 
 ## 9. 开发者纵向流程
 
-### 9.1 43499 core
+### 9.1 Bundled Diagnose v2
 
-开发者定义 Q/R、root Operation、AttackDefinition/Session、Provider EP 和至少一个 UI profile，或显式选择 Host 最简模板；native 源码随插件工程构建，产出的 SO 由 package plugin 收入 files/native-search 目录。运行时 getQ() 组合 CPU、尝试次数、ResourceRef、Payload 和 Finish，Host 绑定 Container 后由 session 调用 Operation。
+第一条 production vertical 是 [bundled Diagnose v2](../builtin-diagnose-plugin/design.md)，不是临时 backend 或 fixture。首个可运行增量同时创建真实源码/package及其消费的最小最终合同：AttackDefinition/Session、一个Plan Provider、一个typed Document/ResourceLibrary commit、一个transported root、App UID Container、preparation/runtime UI与final R。不得先实现全部SDK/Host foundation再开始插件。
 
-### 9.2 Extractor Provider
+同一活跃计划后续能力只有在Diagnose出现具名production caller、实现/物理/版本边界与用户可观察作用时才增加；未通过该判据的Operation/EP shape仅可由focused fixture覆盖，不算Diagnose consumer，也不阻断首闭环。Artifact、Payload/Finish、PluginFiles/Storage/settings/logger/Fluent、Shizuku和多版本控制同样按实际caller逐项进入。首个root只含当前使用的 `DiagnoseRequestV1`；若后续真实consumer需要新的Payload/Finish输入，则用新single-function contract identity，不改旧shape。默认 App UID且不要求native/JNA。真实 bundled archive始终走与外部插件相同的installer/runtime。
 
-开发者依赖 43499 的 contract artifact，实现 ProfileProvider 与 Compose 输入页；用 typed Extractor proxy 处理 boot.img，最后 publish ProfileDocument。无需实现保存、CRUD、选择器、OperationClient、Service 或 Host SPI。
+### 9.2 43499 + Extractor
+
+43499/Extractor 仍是后继真实攻击迁移，不阻断安全 Diagnose vertical。届时开发者依赖 core contract artifact，实现 Profile Provider 与 Compose 输入页；用 typed Extractor proxy 处理 boot.img，最后 publish ProfileDocument。无需实现保存、CRUD、选择器、OperationClient、Service 或 Host SPI。其 native、Payload/Finish、攻击副作用和真机门按自身设计另行关闭，不能借 Diagnose PASS 宣称 supported。
 
 ### 9.3 Custom
 
@@ -220,7 +234,7 @@ dependencies 使用完整 `(groupId, pluginId)` 坐标，依赖版本由 Host �
 
 ## 10. 迁移与删除
 
-首批整体替换：
+按真实 Diagnose consumer 增量替换；下列项目是合并目标，不是一批必须同时完成的前置清单：
 
 - OperationClient/OperationExecutor/OperationCatalog → typed proxy/Operations；
 - public ServiceKey/Scope/Container 与 service manifest → ordinary contribution/factory + generated instance binding；
@@ -230,35 +244,34 @@ dependencies 使用完整 `(groupId, pluginId)` 坐标，依赖版本由 Host �
 - SDK-wide interaction lane → 首版无强制控制协议，真实需求到来再基于 transport 设计；
 - RunCleanupFact/cleanup verdict → internal log only；
 - semanticContentRoot/aggregate ZIP identity → optional per-file integrity；
-- Diagnose special loader/projection → ordinary future v2 contribution。
+- Diagnose special loader/projection → real ordinary bundled Diagnose v2 contribution through the unified installer/runtime；不创建 v1 compatibility。
 
-不迁移白盒/黑盒旧测试；按新合同重写。旧实现只有在仍被当前工作树构建引用时可暂留为迁移事实，但不得进入 target schema/API 或兼容层。
+每个增量只删除已被该真实调用链取代的旧实现/测试，并按新合同重写适用测试；不以未到达的后续能力阻断首闭环。旧实现只有在仍被当前工作树真实引用时可暂留为迁移事实，但不得进入 target schema/API 或兼容层。
 
 ## 11. 作者自检调用链
 
-具体输入：A301SO 用户选择 43499，CPU=4、尝试次数=20，进入“加载配置”，选择 Boot Image Extractor，选一个 boot.img 并启用完整分析。
+以下是本活跃计划后续增量全部落地后的扩展链，不是首闭环前置门；首闭环调用链见 [Diagnose design §11](../builtin-diagnose-plugin/design.md#11-author-self-check-walkthrough)。具体输入：用户打开 bundled Diagnose v2，选择 Live Plan Provider、导入一个 attachment、选择当前 Payload/Finish、输入 label=sdk，点击 Host Run并在runtime overlay选择Continue。
 
-1. Host 以用户选定的精确 43499 Attack contribution/installation 与 Host domain ID 建立 isolation domain，先解析并激活该 caller 的 Operation/EP/ResourceCodec bindings，再创建唯一 AttackSession；graphical UI 只修改该 session core state。
-2. ResourceSelector 解析 43499 Provider EP，创建 Extractor contribution；Provider 经 typed proxy 运行提取并 publish ProfileDocument。
-3. Selector 调用 Library；只有 commit 成功才得到 ResourceRef<ProfileDocument> 并写回 session。若用户在提取中切换 Provider，旧 generation 结果即使完成也不更新 ref。
-4. 用户点击 Host 运行；Host 先调用 getQ，得到含 CPU=4、tries=20、profileRef、Payload/Finish 的完整 Q。
-5. Host 按全局设置绑定 Shizuku Container 并调用 session.execute；core 经 Container 执行 root Operation。UI 没有 Container，不能在 Compose 线程直跑 native。
-6. worker 解析 Q 所需 ref/artifact，Operation 使用插件 JNA/native 并返回一个 outcome；Host cleanup 失败只记录日志。
-7. outcome 分支：Container 把收到的 OperationOutcome<R> 交给 AttackSession.onResult，UI 展示插件给出的结果。无 outcome 分支：worker panic/退出或 transport 中断时，Container 报告 RunInfrastructureFailure，Host 释放本次 run 占用并把基础设施事实通知 AttackSession/UI 观察面；不得合成 R、OperationOutcome 或插件业务失败。已提交 profile 仍留在 Library。
+1. Host 用精确 Diagnose Attack contribution/installation 与 Host domain ID 建立 isolation domain，解析并激活 Operation、SINGLE/MULTIPLE EP、Provider/resource-hook bindings 后才创建唯一 AttackSession。
+2. ResourceSelector 打开 Live ProviderDefinition；Provider publish DiagnosePlanDocument，Selector 只在 hooks/codec/Library commit 与 generation check 都成功后写回 ResourceRef。ArtifactStore 独立返回 ArtifactRef。
+3. First-loop preparation uses only the Live Provider and generated/default ResourceLibrary codec. No extra local Operation contract is added for label normalization, plan summarization or attachment matching without a named production need.
+4. Host Run 调 getQ，得到含 ResourceRef、ArtifactRef、Payload、Finish、label/nonce 的完整 Q。session 在 runtime overlay 发布 plugin-local Continue/Stop；此时 logs/decision 不是 R。
+5. Continue 后 Host 按全局设置绑定默认 App UID（或用户明确选择的 Shizuku）Container；session 只把 root OperationRef+Q 送入 Container。UI 没有 Container。
+6. worker 解析 frozen ref/artifact、读取 PluginFiles data、观察 Payload/Finish、写 Log4j2 并返回一个 outcome；Diagnose 不要求 JNA/native。Host cleanup 失败只记日志。
+7. outcome 分支：Host把Container delivered的OperationOutcome<DiagnoseReport>交给AttackSession.onResult，UI展示report。无outcome分支：Container抛RunInfrastructureFailure，AttackSession.execute向Host传播，Host在该调用边界释放run占用并由AttackUiScope展示；不调用onResult，也不合成R/outcome。已提交plan仍在Host ResourceLibrary。
 
 该推演关闭了 Provider 保存 owner、Q authority 与执行入口三处易错交接；不证明实现、Android carrier 或设备行为。
 
 ## 12. Verification contracts
 
-- API/schema forbidden scan 覆盖被删除 public 概念及 Container-in-PluginContext。
-- KSP fixtures 覆盖函数/class、normal/suspend、static/object/companion、显式实例/factory 及 shape 冲突。
-- binding fixtures 覆盖多版本、global+domain enable、per-caller 实现选择与 SINGLE 冲突。
-- Resource fixtures 覆盖 commit-before-ref、取消/迟到、package copy-on-edit、artifact streaming 和无感 codec。
-- failure/domain fixtures 覆盖 panic/no-outcome 不造业务结果、精确 Attack root activation、同一 ResourceType 多版本 codec 由 binding 选择，以及标准 usage 驱动 loader。
-- Compose fixtures 使用标准 Compose UI test 验证 owners/resources/i18n、UI 切换保持 core state 和 Provider 嵌入。
-- package fixtures 覆盖 HOCON/Gradle DSL、group 部分安装、独立升级、多版本、JAR/DEX/multidex、AAR 展开、native target/search 和 optional SHA。
-- Android/设备验证按上层设计：App/Shizuku Container、cooperative stop、唯一 outcome、日志 RPC/barrier 及真实 43499 真机门。
+- 首闭环：API/schema只冻结Attack/session、typed Document/ResourceLibrary、one Provider、one transported root/Container及所需forbidden scan；真正bundled archive经统一installer运行，restart继续读取最小exact Attack/domain binding，App UID返回final R。
+- 后续Operation增量：KSP fixtures与Diagnose caller逐项覆盖函数/class、normal/suspend、多参、static/object/companion、显式实例/factory及shape冲突。
+- 后续binding增量：Diagnose caller/Host UI与fixtures覆盖多版本、global+domain enable、per-caller实现选择、SINGLE/MULTIPLE冲突；不要求先造完整管理中心。
+- 后续Resource/context/UI增量：Diagnose逐项消费existing/import、codec/matcher/editor/CRUD hooks、Artifact、PluginFiles/Storage/settings、Fluent/MinimalRunLog，fixture同批覆盖失败/迟到/ownership。
+- 后续Container增量：Shizuku、cooperative stop、panic/no-outcome、日志RPC/barrier在相应Diagnose caller到达时验证；它们不阻断已成立的App UID首闭环。
+- package fixtures随真实usage增量覆盖HOCON/Gradle DSL、部分安装、多版本、DEX/AAR/native-search/optional SHA；未声明的未来usage不作为首包门。
+- 真实 43499 的 native/攻击副作用/设备门保持后继自身 gate，Diagnose 不能替代。
 
 ## 13. Deferred
 
-Desktop Container、高级 UI↔worker KRPC decision API、完整 Custom Lua/JS/WebUI、Exporter、在线插件仓库/签名与安全附加、发布后数据迁移、D8 单 JAR 工具、日志 writer/post-processing、最终 Host 插件管理/binding UI。除非进入对应批次，不在当前 API 预留强制抽象。
+Desktop Container、高级 UI↔worker KRPC decision API、完整 Custom Lua/JS/WebUI、Exporter、在线插件仓库/签名与安全附加、发布后数据迁移、D8 单 JAR 工具、日志 writer/post-processing、真实 43499/Extractor 迁移，以及 optional portable native/JNA Diagnose probe。Host 插件管理/exact binding UI 的最小可用链已因 Diagnose 产品纵切进入本批，不再整体列为远期。除非进入对应批次，不预留其它强制抽象。

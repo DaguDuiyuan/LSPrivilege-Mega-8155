@@ -19,3 +19,13 @@ Host MUST 在没有 bundled plugin 时完成启动并展示空的攻击目录；
 - **WHEN** APK assets 中提供一个标准 v2 plugin package
 - **THEN** Host 通过统一 installer 安装它
 - **AND** 后续运行不区分其最初来自 APK 还是用户导入
+
+### Requirement: Diagnose v2 是真实首个 bundled Attack
+
+Host MUST 从真正 `bundled-plugins/diagnose` product package 加载 API-v2 Attack contribution。它 MUST NOT 用 host fixture、legacy BackendCatalogProjection、diagnostic-v1 entry、special RunHost loader 或 compatibility facade 代替。
+
+#### Scenario: Product opens Diagnose preparation
+
+- **WHEN** bundled Diagnose v2 已经由统一 installer 安装且 exact domain binding 有效
+- **THEN** Host 从普通 Attack contribution 列表打开其 AttackSession/UI
+- **AND** 不调用 diagnostic-v1 production path

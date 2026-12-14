@@ -1,24 +1,29 @@
-## Deprecated current authority
-
-2026-12-06 用户裁定：BXP3-B1 的 diagnostic-v1 APK/Host JNA 隔离设计与门禁是待删除遗留，不是 v2 兼容目标。其要求 APK DEX/runtimeClasspath/`lib/` 不含 JNA 的验收已退役；不得用它约束 SDK Maven 传递 JNA、Android Host `jnidispatch` packaging 或 trusted plugin 的 JNA/JNI/FFI 使用。本文后续内容只保留原 v1 设计和运行记录；后续架构以 `plugin-architecture`、`plugin-sdk-v2-exact-design` 与 `host-v2-integration-exact-design` 为准。生产当前仍 `diagnostic-v1` 是实现事实，不会把该 v1 边界续成目标。
-
 ## Why
 
-BXP3-B1 builtin Diagnose vertical 的原批准设计与验收沿革。本文不再是当前有效目标或 production gate；既有结果只按原 Beads 历史记录解释。
+The SDK v2 replacement has generated typed Operation activation, packaging and Host runtime foundations, but the product still has no v2 Attack contribution that a user can select, prepare and run. The old `diagnostic-v1`/`gl-aww` route was deleted and is not a compatibility target. Without a real bundled plugin, fixture-only coverage can make individual SDK mechanisms pass while the installer, exact-version binding, Host UI, resources, Container and result path remain disconnected.
 
 ## What Changes
 
-此 change 的原批准范围、任务依赖与门禁仅作为 v1 历史保存，不继承为 v2 产品限制；后继有效合同见当前 Plugin architecture/SDK/Host authorities。
+- Reopen this existing change as the current authority for a real `bundled-plugins/diagnose` API-v2 product plugin. Preserve the v1 lineage only as history; no v1 entry point, package shape, wire field, semantic content root, special loader or compatibility facade returns.
+- Deliver one coherent safe-diagnostics journey: choose the exact Diagnose Attack installation, prepare a typed diagnostic plan from an existing resource, import or live Provider, optionally attach an Artifact, run through the Host-selected App UID or Shizuku Container, answer a plugin-owned runtime decision, and receive one final typed report.
+- Grow public SDK/Host capability through the real Diagnose consumer. The first runnable increment closes only AttackDefinition/AttackSession, one typed Document committed/selected through ResourceLibrary, one Provider contribution with embedded UI, one typed Operation through Container, the Host Run button/runtime overlay and final R. Later increments in the same active plan add the other Operation shapes, SINGLE/MULTIPLE points, richer resource/artifact hooks, Payload/Finish, Fluent, settings/files/storage, logging, Shizuku and multi-version controls as Diagnose production code begins to use each one.
+- Put the real package under `bundled-plugins/diagnose`; APK discovery must feed its standard `.glplugin.zip` to the same installer, Registry, activation, classloader and runtime used by imported plugins. Test fixtures may remain under `tools/tests`, but no fixture or Host special case may stand in for the product plugin.
+- Persist the first loop's exact Attack/default-domain choice in the final Host binding store, then add global/domain enable and exact Operation/Extension multi-version controls through later real Host UI increments. Multiple installed versions remain independently addressable; builtin source is metadata only.
+- Treat “broad SDK coverage” as a coverage matrix, not a one-shot prerequisite. No SDK/Host capability is implemented ahead of a named Diagnose production consumer plus fixture, and missing later coverage does not block the first runnable loop.
+- Keep Desktop Container, advanced worker-to-UI decision transport, online repositories/signing and a native/JNA probe deferred. Diagnose must run without native code or elevated privilege. The package/loader native-search contract is still verified by fixtures; a production probe may be added only after the portable native producer is closed independently.
 
 ## Capabilities
 
+### Added Capabilities
+
+- `bundled-diagnose-v2`: a product-shipped API-v2 Attack and its end-to-end user/developer contract.
+
 ### Modified Capabilities
 
-- runhost-wire：B1 v1 archive-PFD wire 与 semantic content root 是 deprecated residue/to-remove，不是 v2 wire compatibility target。
+- `runhost-wire`: the ordinary API-v2 Container route carries Diagnose Q and final outcome without any diagnostic-v1 archive or result contract.
 
 ## Impact
 
-- `gl-dek`：P-BACKEND-X-002：BXP3-B1 剩余 source implementation；状态、依赖、批准与实际证据由Beads唯一维护。
-- `gl-3ki`：P-BACKEND-X-002：BXP3-B1 普通与包边界验证；状态、依赖、批准与实际证据由Beads唯一维护。
-- `gl-bvj`：P-BACKEND-X-002：BXP3-B1 AVD 双域与进程死亡验证；状态、依赖、批准与实际证据由Beads唯一维护。
-- `gl-xme`：P-BACKEND-X-002：BXP3-B1 ARM64 真机验证；状态、依赖、批准与实际证据由Beads唯一维护。
+- Design authorities: `plugin-architecture`, `plugin-sdk-v2-exact-design`, `host-v2-integration-exact-design`, this change, the API-v2 parsed-manifest schema and the active-plan target UML.
+- Expected implementation areas: `bundled-plugins/diagnose`, `plugin-devel/{api,ui-api,operation-ksp,package-gradle-plugin}`, `shared` Host v2 runtime/resource/UI integration, Android App bundled discovery and product UI.
+- This is a material L-level design revision. The user authorized creating Diagnose v2 and directed implementation to start consumer-first; exact production implementation remains gated by non-author design review and the resulting approval. No implementation or runtime/device result is claimed by this design update.

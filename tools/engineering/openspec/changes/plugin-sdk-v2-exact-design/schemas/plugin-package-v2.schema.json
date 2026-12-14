@@ -66,16 +66,17 @@
     },
     "plugin": {
       "type": "object",
-      "required": ["groupId", "id", "versionCode", "versionName"],
+      "required": ["groupId", "pluginId", "versionCode", "versionName"],
       "properties": {
         "groupId": {
           "$ref": "#/$defs/id"
         },
-        "id": {
+        "pluginId": {
           "$ref": "#/$defs/id"
         },
         "versionCode": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 1
         },
         "versionName": {
           "type": "string"

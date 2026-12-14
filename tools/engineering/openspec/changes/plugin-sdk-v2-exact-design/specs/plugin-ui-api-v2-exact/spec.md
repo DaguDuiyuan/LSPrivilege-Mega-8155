@@ -30,6 +30,16 @@ ResourceProvider<T> SHALL expose optional/normal Compose UI for source-specific 
 - **THEN** its Compose UI may collect boot image and analysis options
 - **AND** publish one ProfileDocument without knowing storage details
 
+### Requirement: Resource editor commits through the managed Library
+
+ResourceEditor<T> SHALL provide type-owned Compose editing while ResourceLibrary remains the transaction, revision and physical storage owner. Editor or ResourceCrudHooks failure SHALL leave the currently selected ResourceRef unchanged and SHALL NOT create an Attack outcome.
+
+#### Scenario: Editor loses a revision race
+
+- **WHEN** the edited resource revision changed before commit
+- **THEN** ResourceLibrary reports the current revision to the editor
+- **AND** the selector does not silently replace the current ref
+
 ### Requirement: ResourceSelector embeds providers and Host built-ins
 
 ResourceSelector<T> SHALL present Host built-in existing/import routes and effective Provider contributions. After Provider publish it SHALL persist T through ResourceLibrary and update AttackSession only after commit succeeds.
@@ -66,3 +76,13 @@ An AttackDefinition MAY explicitly select a provided terminal/log template. Host
 
 - **WHEN** AttackDefinition explicitly references the terminal template
 - **THEN** Host renders it without adding retry decisions
+
+### Requirement: Minimal run logs do not define business results
+
+The UI SDK SHALL provide a minimal Compose log component scoped to the active run/plugin logger. Log records, flush failure and presentation filters SHALL NOT create or rewrite R or OperationOutcome.
+
+#### Scenario: Final result follows log output
+
+- **WHEN** logs have been displayed and the Operation later delivers an outcome
+- **THEN** the runtime overlay renders the final result from that outcome
+- **AND** not from the observed log text

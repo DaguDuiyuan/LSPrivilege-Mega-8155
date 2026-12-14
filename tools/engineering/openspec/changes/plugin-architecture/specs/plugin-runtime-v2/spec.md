@@ -12,13 +12,13 @@ The selected core Attack contribution SHALL create an `AttackSession<Q,R>` that 
 
 ### Requirement: Infrastructure failure is not a business outcome
 
-When worker death, panic, or transport interruption prevents delivery of an OperationOutcome, Container SHALL report a distinct `RunInfrastructureFailure`. Host SHALL release the physical run occupancy and expose that fact to the AttackSession/UI observation surface. Host SHALL NOT synthesize R, OperationOutcome, or plugin-declared business failure. Host cleanup after a received outcome SHALL remain best-effort and SHALL NOT rewrite it.
+Container SHALL throw the public `RunInfrastructureFailure` Exception (message and optional cause) when it cannot deliver an OperationOutcome. AttackSession.execute SHALL propagate it; Host SHALL catch it at that call boundary, release occupancy and display it through AttackUiScope. `onResult` SHALL receive only a delivered OperationOutcome. No result union or failure callback is added.
 
 #### Scenario: Worker panics before returning
 
 - **WHEN** the worker exits after partial execution without delivering OperationOutcome
-- **THEN** Host reports RunInfrastructureFailure and closes the run occupancy
-- **AND** AttackSession/UI can observe the infrastructure fact
+- **THEN** Container throws RunInfrastructureFailure through AttackSession.execute
+- **AND** Host catches it at the execute call boundary, releases occupancy and shows it in AttackUiScope without calling onResult
 - **AND** no business result is fabricated
 
 #### Scenario: Cleanup fails after an outcome
@@ -46,3 +46,13 @@ An AttackSession MAY implement internal retry, prompt, cancellation handling and
 - **WHEN** an AttackSession wants confirmation before an internal retry
 - **THEN** its selected UI/control implementation may provide that interaction
 - **AND** ordinary Operation invocation remains unchanged
+
+### Requirement: First product vertical is ordinary bundled Diagnose v2
+
+The first API-v2 product Attack SHALL be the real bundled Diagnose v2 package. It SHALL use the unified installer, exact caller/domain activation, ordinary AttackSession/UI/Resource/Container contracts and a non-privileged App UID default. Host SHALL NOT retain or recreate a diagnostic-v1 special loader, projection, wire or compatibility facade.
+
+#### Scenario: Host starts bundled Diagnose
+
+- **WHEN** the exact Diagnose Attack contribution is globally and domain enabled
+- **THEN** Host creates it through the same runtime path as an imported contribution
+- **AND** its final report comes from the ordinary transported Operation outcome

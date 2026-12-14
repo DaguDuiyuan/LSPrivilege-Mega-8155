@@ -11,6 +11,7 @@ Host integration drafts still assume ProviderSlot, mandatory interaction/termina
 - Host reuses install/classloader/RunHost/logging physical assets while removing old Consumer/ProviderSlot/Service/state/cleanup/semantic-root contracts.
 - No mandatory interaction RPC is introduced; advanced KRPC and Desktop Container remain deferred.
 - Empty builtin plugin state is valid. The removed diagnostic-v1 module and special production path are not compatibility requirements.
+- The first non-empty product vertical is a real bundled Diagnose v2 package delivered together with only the minimum Host foundations it consumes. The first loop uses unified install, a narrow final exact Attack/default-domain record, one managed Document/Provider route, standard Run/overlay UI and App UID final R; richer binding UI, resource routes, logs and Shizuku arrive as later Diagnose-driven increments. Fixture-only packages and v1 special paths cannot satisfy cutover.
 
 ## Impact
 

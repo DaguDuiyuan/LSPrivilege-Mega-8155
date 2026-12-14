@@ -24,6 +24,14 @@ An Attack UI MAY expose a ResourceSelector when that Attack needs a typed resour
 - **WHEN** the user opens the selector's existing-resource route
 - **THEN** Host provides the resource query/selection UI without invoking Provider UI
 
+Provider discovery SHALL use ordinary caller/domain-bound ProviderDefinition contributions. Type-owned codec, matcher, editor and CRUD hooks SHALL remain flat contributions; Host SHALL retain transaction, revision, index and path ownership.
+
+#### Scenario: Editor validation fails
+
+- **WHEN** a type-owned hook rejects an edited value before commit
+- **THEN** Host publishes no new revision
+- **AND** the previously selected ResourceRef remains unchanged
+
 ### Requirement: ResourceLibrary owns managed resource persistence
 
 Host SHALL provide ResourceLibrary persistence and resource selection support. It SHALL use the generated default codec for a ResourceType unless a single caller/domain binding selects a ResourceCodec contribution for that type. Multiple unresolved codec contributions SHALL fail activation explicitly; loading order SHALL NOT select a codec. ResourceLibrary user resources SHALL be group-scoped; PluginStorage SHALL remain plugin-scoped for install files and plugin-owned data/cache.

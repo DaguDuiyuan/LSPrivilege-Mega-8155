@@ -28,3 +28,13 @@ Host MUST 允许同一 pluginId 多版本并存，并分开保存 global enabled
 - **WHEN** 两个版本都全局启用但一个 domain 只把 v2 Operation 绑定给 43499 caller
 - **THEN** 43499 typed proxy 调用 v2
 - **AND** 其他 domain 可以绑定 v1
+
+### Requirement: 产品 UI 持久化 exact enable 与 binding
+
+首闭环 MUST 以最终store持久化单一bundled Diagnose exact Attack/default domain record，而不要求完整管理中心。后续多版本增量中，Host MUST 在真实产品管理/绑定 UI 中展示每个 exact installation 的 global/domain enabled 状态及需消歧的 Operation/Extension/Resource contribution binding，并写回同一store、重启后继续生效。fixture-only state MUST NOT 满足本要求。
+
+#### Scenario: Diagnose 两版本跨重启
+
+- **WHEN** 两个 Diagnose v2 installation 被不同 domain 绑定且 Host 重启
+- **THEN** 新 session 继续使用各 domain 保存的 exact version
+- **AND** bundled update 不覆盖用户选择

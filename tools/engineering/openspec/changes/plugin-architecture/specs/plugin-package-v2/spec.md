@@ -10,6 +10,8 @@ A `.glplugin.zip` SHALL contain one or more independent plugin directories, each
 - **THEN** the installer installs that plugin directory and its declared required dependencies only
 - **AND** it does not require copying sibling plugin source or unrelated payload
 
+Each plugin identity SHALL contain a complete `(groupId, pluginId)` coordinate; distribution directory names SHALL NOT substitute for either field.
+
 ### Requirement: Manifest files are the payload authority
 
 Each plugin's `files[]` SHALL be the only authority for files in its package. Each entry SHALL identify a path, a standard or plugin-specific usage and whether it names a file or directory; SHA-256 is optional and an absent or empty value means no per-file hash check. Directory naming conventions MAY guide package tooling but SHALL NOT override manifest references. Unknown usages SHALL be retained and made available to the declaring plugin rather than rejected by Host.

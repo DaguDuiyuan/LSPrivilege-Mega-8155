@@ -25,6 +25,16 @@ SDK/KSP SHALL provide a default codec for a ResourceType. A type owner MAY contr
 - **THEN** Host uses the explicit caller/domain binding if present
 - **AND** otherwise activation reports an unresolved conflict instead of selecting by load order
 
+### Requirement: Matcher and CRUD hooks preserve Host ownership
+
+A ResourceType MAY have caller/domain-bound ResourceMatcher and ResourceCrudHooks contributions. Matcher SHALL only decide semantic suitability of a candidate. CRUD hooks MAY validate or normalize before Host commit and observe a completed commit, but Host SHALL remain the sole transaction/index/path owner.
+
+#### Scenario: Validation rejects an update
+
+- **WHEN** the type hook rejects the proposed value before commit
+- **THEN** ResourceLibrary does not publish a new revision
+- **AND** the previous ResourceRef remains selected
+
 ### Requirement: Provider publishes before selection changes
 
 Provider SHALL publish T to ResourceSelector. ResourceSelector SHALL commit T through ResourceLibrary before writing ResourceRef<T> into AttackSession. Failed, cancelled or stale publication SHALL leave the previous selection unchanged.

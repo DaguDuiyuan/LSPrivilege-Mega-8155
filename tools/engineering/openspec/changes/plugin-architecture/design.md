@@ -6,7 +6,7 @@
 
 本设计是插件系统的上层唯一当前架构 authority；`plugin-sdk-v2-exact-design` 细化公开合同，`host-v2-integration-exact-design` 细化 Host 消费与 Android carrier，不得另立平行 SDK。模式为 **CDA EVOLUTION**：复用安装、类加载、App/Shizuku RunHost、Compose、Log4j2 与 Gradle producer 资产，替换未发布且已被用户裁定推翻的旧 v2 表面。
 
-2026-12-13 用户确认本次收缩：typed Operation proxy、普通 Extension Point/Contribution、`AttackDefinition`/`AttackSession`、Host 绑定后注入的 `Container`、`ResourceLibrary`/`ArtifactStore`/`PluginStorage`/`PluginFiles`、Provider 只产出 `T`、Compose Multiplatform UI、Fluent 推荐集成、Log4j2 统一日志、HOCON `plugin.conf` 与独立多版本安装。它取代 public `OperationClient`/`OperationExecutor`/`OperationCatalog`、public Service、`ProviderSlot`、`PluginStateComponent`/`PersistentStateStore`、SDK-wide interaction lane、`RunCleanupFact`、aggregate `semanticContentRoot` 及 Diagnose 专用路线。
+2026-12-13 用户确认本次收缩：typed Operation proxy、普通 Extension Point/Contribution、`AttackDefinition`/`AttackSession`、Host 绑定后注入的 `Container`、`ResourceLibrary`/`ArtifactStore`/`PluginStorage`/`PluginFiles`、Provider 只产出 `T`、Compose Multiplatform UI、Fluent 推荐集成、Log4j2 统一日志、HOCON `plugin.conf` 与独立多版本安装。随后用户明确批准创建真正 bundled [Diagnose v2](../builtin-diagnose-plugin/design.md)作为第一条产品/SDK纵切，再继续实现。它取代 public `OperationClient`/`OperationExecutor`/`OperationCatalog`、public Service、`ProviderSlot`、`PluginStateComponent`/`PersistentStateStore`、SDK-wide interaction lane、`RunCleanupFact`、aggregate `semanticContentRoot` 及 Diagnose 专用路线。
 
 当前工作树已经删除 `bundled-plugins/diagnose` 及其 APK/Gradle/CMake 直接装配；目前没有内置 production backend。旧硬编码 loader/projection 与未完成 v2 实现仍是待迁移源码事实，不是目标合同。除该删除事实外，本设计、Android v2 调用、AVD/真机均 `NOT_RUN`。
 
@@ -91,9 +91,9 @@ Host 选择 Attack 后创建一个 core-owned `AttackSession`，并选择一个�
 
 1. Host 调 `getQ()`；可修正输入用 `AttackInputException` 返回准备页。
 2. Host 按全局设置绑定 App UID 或 Shizuku Container。
-3. Host 调 `AttackSession.execute(container)`；core 插件可直接调用 root Operation，也可编排多个 Operation、内部重试或用户确认。
-4. Container 把 Operation/Q 交给现有 RunHost physical carrier；worker 执行并返回唯一 `OperationOutcome<R>`。
-5. `AttackSession.onResult(outcome)` 更新所选 runtime UI。Host runtime close 失败只记日志，不改写 outcome。
+3. Host 仅调用一次 `AttackSession.execute(container)`；core 插件可直接调用 root Operation，也可编排多个Operation与用户确认。
+4. Container 把Operation/Q交给现有RunHost physical carrier；worker执行并返回`OperationOutcome<R>`。若Container不能交付业务终态，它抛公开`RunInfrastructureFailure : Exception`，AttackSession.execute透传，Host在execute调用边界捕获、释放occupancy并交给当前AttackUiScope显示。
+5. `AttackSession.onResult(outcome)`只接收实际交付的OperationOutcome并更新所选runtime UI；基础设施异常不调用onResult。Host runtime close失败只记日志，不改写outcome。
 
 协程取消映射为 cooperative stop request；Operation 自己响应、清理并退出。首版不定义 `OperationControl`、不默认强杀进程，也不冻结全 SDK interaction/decision RPC。未来确有复杂攻击需要时，基于通用 transport/KRPC 单独设计，不污染普通 Operation。
 
@@ -101,7 +101,7 @@ Host 选择 Attack 后创建一个 core-owned `AttackSession`，并选择一个�
 
 `ResourceLibrary` 是 Host 托管的 typed resource CRUD/query port；实现可用成熟数据库/文件系统，但插件只见 `ResourceRef<T>`、`ResourceType<T>` 与可选 `ResourceCodec<T>`。默认序列化可以由 SDK/KSP 托管，特殊格式由 contribution 提供；Host 不理解字段语义。
 
-`ResourceSelector<T>` 的正常路线是：Provider `publish(T)` → Library 持久化成功 → 返回 `ResourceRef<T>` → 更新 Attack preparation。失败、取消或迟到结果不得改变当前选择。包内 data-only、用户导入与现场提取进入同一查询视图；包内受保护资源编辑时复制到用户库。用户资源按 plugin group 保存并跨插件更新保留。
+`ResourceSelector<T>` 的正常路线是：`ProviderDefinition<T>` ordinary contribution → on-demand Provider `publish(T)` → Library 持久化成功 → 返回 `ResourceRef<T>` → 更新 Attack preparation。失败、取消或迟到结果不得改变当前选择。包内 data-only、用户导入与现场提取进入同一查询视图；包内受保护资源编辑时复制到用户库。用户资源按 plugin group 保存并跨插件更新保留。type-owned codec/matcher/editor/CRUD hooks仍由caller/domain binding解析；Host保持transaction/index/path owner，禁止借hooks恢复Provider repository或public service。
 
 KO、boot.img 等大型/原始文件走 `ArtifactStore` 与 `ArtifactRef`，不强迫转换为 ByteArray/Document。`PluginStorage` 提供 scoped FileSystem/install/data/cache 路径；`PluginFiles` 按 manifest path/usage 读取包内文件。Editor 可编辑普通文件或调用 ResourceLibrary 更新 indexed resource；Host 不造 VFS。Exporter 暂不进入首批。
 
@@ -120,29 +120,29 @@ KO、boot.img 等大型/原始文件走 `ArtifactStore` 与 `ArtifactRef`，不�
 
 安装后只解压到统一版本化 plugin 目录，不像系统包散落文件。安装目录是事实 authority，Registry 是可持久化、可按需重建的缓存。Builtin 与外置插件只在来源不同：APK 首次启动把 builtin group 交给同一 installer，之后使用同一 Registry、启用、binding、更新和卸载路线。
 
-## 9. 迁移顺序
+## 9. 消费者驱动的迁移增量
 
-1. 就地更新 SDK/OpenSpec authority，删除被取代的 public Service、ProviderSlot、interaction lane、state component 与旧身份/cleanup目标。
-2. 冻结 Core/UI/Generated SPI 的最小 class/interface shape；实现 contract generation、typed proxy、flat EP/Contribution 与 module registration。
-3. 实现 PluginContext、ResourceLibrary/ArtifactStore/PluginStorage/PluginFiles、Compose environment 与 ResourceSelector。
-4. 把 `Container` 映射到现有 App/Shizuku RunHost physical carrier；旧 Flow/BackendSpec/Diagnose loader退出。
-5. 用真实 43499 core + Extractor Provider 建立第一条纵向切片，再迁移其他 backend；不为未迁移 backend 保留临时假接口。
+不得把 SDK/Host 基础设施列成 Diagnose 开始前的串行门槛。每个增量同时交付：真实 Diagnose production caller、它需要的最小最终 public/generated contract、对应 Host 实现和focused fixture；未被当前caller使用的能力不先实现。
+
+1. 首个可运行增量直接创建 `bundled-plugins/diagnose`，并同批只冻结/实现 AttackDefinition/Session、一个typed Document/ResourceLibrary、一个Provider UI、一个transported root/App UID Container、Host Run/overlay/final R与统一installer所需shape。
+2. 后续同一活跃计划逐项让Diagnose真实消费local Operation其它形态、SINGLE/MULTIPLE、existing/import/Artifact、resource hooks、Payload/Finish、Fluent、settings/files/storage/logging、Shizuku和多版本binding UI；每项与自己的fixture同批关闭，互不冒充。
+3. 旧public Service/ProviderSlot/interaction/state/identity/cleanup及v1 Flow/BackendSpec/Diagnose特殊路径，只在ordinary vertical替代其最后真实caller的增量删除；不建兼容层，也不为将来能力留假接口。
+4. 安全Diagnose纵切成立后，真实43499 core + Extractor仍按自身攻击/native/设备判据迁移，不能反向成为SDK首闭环前置。
 
 不设置兼容期：v1 未发布且 bundled Diagnose 已删除。迁移中可以暂时存在不可达旧源码，但目标实现完成时 public API/schema/wire/production registration 必须零引用旧概念。
 
 ## 10. Fitness functions 与验证
 
-- API dump/forbidden scan：public SDK 无 `OperationClient`/`OperationExecutor`/`OperationCatalog`、Service、ProviderSlot、PluginStateComponent、RunCleanupFact 与 Container-in-PluginContext。
-- contract fixtures：普通/suspend、函数/class、static/object/companion/实例工厂都生成保持原形的 proxy；caller/domain binding 唯一且冲突可观察。
-- Resource vertical test：Provider 发布 T 后只有持久化成功才更新 `ResourceRef<T>`；失败/取消/迟到结果零更新；Artifact 不经过 ByteArray Document。
-- package fixtures：HOCON/Gradle DSL 生成同一语义，group 内 plugin 可独立安装/升级，多版本并存，files usage/target/optional SHA 生效，Registry 可由安装目录重建。
-- Android carrier tests：Host 绑定的 App/Shizuku Container 执行 Operation/Q；cooperative stop、唯一 outcome、日志 RPC/barrier与物理 workspace owner保持现有正确语义。
-- Compose tests：Attack UI切换保留 core state；Provider UI按需嵌入；标准 owners/resources/i18n可用。
-- 43499 真机门：只有真实 core、Payload/Finish、stop/cleanup、panic风险窗口和产品结果通过原真机判据，才能声明攻击支持；设计/host/AVD测试均不能替代。
+- 首闭环产品门：真正bundled package经统一installer fresh install/restart，最小exact Attack/default domain record、one Provider→typed ResourceRef、App UID Container、Host Run/overlay和唯一final R可观察；fixture不替代产品。
+- forbidden scan随首个触及增量开始，并在每次public surface扩展时继续保证无OperationClient/Executor/Catalog、Service、ProviderSlot、PluginStateComponent、RunCleanupFact及Container-in-PluginContext。
+- 后续contract/binding增量：普通/suspend、函数/class、多参、static/object/companion/实例工厂、SINGLE/MULTIPLE与多版本binding，只有Diagnose caller+fixture同批存在时才关闭。
+- 后续Resource/context/UI增量：existing/import、codec/matcher/editor/CRUD hooks、Artifact、Fluent/settings/files/storage/logs各自由Diagnose production path和failure fixture证明。
+- 后续Android增量：Shizuku、cooperative stop、panic/no-outcome、日志RPC/barrier与物理workspace在对应Diagnose consumer到达时证明；不阻断App UID首闭环。
+- 43499 真机门保持后继独立：只有真实 core、Payload/Finish、stop/cleanup、panic风险窗口和产品结果通过原真机判据，才能声明攻击支持；Diagnose/设计/host/AVD测试均不能替代。
 
 ## 11. 明确远期
 
-Desktop Container、高级 UI↔worker KRPC decision API、完整 Custom Lua/JS/WebUI、Exporter、在线插件仓库/签名与附加安全、发布后 Resource 数据迁移、D8 单 JAR远期工具、日志 writer/post-processing、最终 Host 插件管理与 binding UI。它们只记录目标与重访触发，不冻结首批接口。
+Desktop Container、高级 UI↔worker KRPC decision API、完整 Custom Lua/JS/WebUI、Exporter、在线插件仓库/签名与附加安全、发布后 Resource 数据迁移、D8 单 JAR远期工具、日志 writer/post-processing、真实43499/Extractor，以及 optional native/JNA Diagnose probe。Diagnose 所需最小 Host 插件管理与 exact binding UI 已进入当前纵切，不再整体远期。它们只记录目标与重访触发，不冻结首批接口。
 
 ## 12. 未关闭验证项
 

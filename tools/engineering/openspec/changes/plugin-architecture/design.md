@@ -8,7 +8,7 @@
 
 2026-12-13 用户确认本次收缩：typed Operation proxy、普通 Extension Point/Contribution、`AttackDefinition`/`AttackSession`、Host 绑定后注入的 `Container`、`ResourceLibrary`/`ArtifactStore`/`PluginStorage`/`PluginFiles`、Provider 只产出 `T`、Compose Multiplatform UI、Fluent 推荐集成、Log4j2 统一日志、HOCON `plugin.conf` 与独立多版本安装。随后用户明确批准创建真正 bundled [Diagnose v2](../builtin-diagnose-plugin/design.md)作为第一条产品/SDK纵切，再继续实现。它取代 public `OperationClient`/`OperationExecutor`/`OperationCatalog`、public Service、`ProviderSlot`、`PluginStateComponent`/`PersistentStateStore`、SDK-wide interaction lane、`RunCleanupFact`、aggregate `semanticContentRoot` 及 Diagnose 专用路线。
 
-当前工作树已经删除 `bundled-plugins/diagnose` 及其 APK/Gradle/CMake 直接装配；目前没有内置 production backend。旧硬编码 loader/projection 与未完成 v2 实现仍是待迁移源码事实，不是目标合同。除该删除事实外，本设计、Android v2 调用、AVD/真机均 `NOT_RUN`。
+当前工作树已删除 diagnostic-v1 bundled source 和其 APK/Gradle/CMake 直接装配，但仍保留部分旧业务 catalog/run 与 v1 loader/API/assets/test 残留；这些是待删除的源码事实，不是目标合同。新的 bundled Diagnose v2 首切片已实现；Host 通用化与旧产品路径删除仍待实施，Android device/AVD 运行仍 `NOT_RUN`。
 
 ## 1. 能力与不变量
 
@@ -125,15 +125,18 @@ KO、boot.img 等大型/原始文件走 `ArtifactStore` 与 `ArtifactRef`，不�
 不得把 SDK/Host 基础设施列成 Diagnose 开始前的串行门槛。每个增量同时交付：真实 Diagnose production caller、它需要的最小最终 public/generated contract、对应 Host 实现和focused fixture；未被当前caller使用的能力不先实现。
 
 1. 首个可运行增量直接创建 `bundled-plugins/diagnose`，并同批只冻结/实现 AttackDefinition/Session、一个typed Document/ResourceLibrary、一个Provider UI、一个transported root/App UID Container、Host Run/overlay/final R与统一installer所需shape。
-2. 后续同一活跃计划逐项让Diagnose真实消费local Operation其它形态、SINGLE/MULTIPLE、existing/import/Artifact、resource hooks、Payload/Finish、Fluent、settings/files/storage/logging、Shizuku和多版本binding UI；每项与自己的fixture同批关闭，互不冒充。
-3. 旧public Service/ProviderSlot/interaction/state/identity/cleanup及v1 Flow/BackendSpec/Diagnose特殊路径，只在ordinary vertical替代其最后真实caller的增量删除；不建兼容层，也不为将来能力留假接口。
-4. 安全Diagnose纵切成立后，真实43499 core + Extractor仍按自身攻击/native/设备判据迁移，不能反向成为SDK首闭环前置。
+2. 当前 Host 通用化增量把 APK bundled 输入收敛为 generated archive index，把 Attack/domain/Operation/Extension 选择收敛到一份 generic per-domain activation record，并让 Host 按 exact contribution ref 枚举/打开 Attack；v2 的 `NoAttackSelected/Loading/Ready/Unavailable` 是唯一产品运行状态。`AndroidDiagnoseV2Bootstrap`、`DiagnoseAttackBindingStore`、Diagnose-named panel/controller，以及旧业务 catalog/run selector 与 RunViewModel fallback 均退出。
+3. 同批把 Diagnose plan Provider 移到独立安装插件；core拥有typed Document/EP合同，Provider通过required manifest dependency与caller/domain binding贡献实现。真实产品链证明跨ClassLoader contribution，两个provider版本的fixture证明不同domain可选不同exact contribution且不按加载顺序回退。
+4. 后续同一活跃计划逐项让Diagnose真实消费local Operation其它形态、SINGLE/MULTIPLE、existing/import/Artifact、resource hooks、Payload/Finish、Fluent、settings/files/storage/logging、Shizuku和多版本binding UI；每项与自己的fixture同批关闭，互不冒充。
+5. 删除旧产品层 `BackendCatalogProjection`、`BackendSelectionAdapter`、`BackendSessionStore`、`BackendPresentationRegistry`、`DiagnoseBackendUi`、`BuiltinPluginSeeder`、`AndroidPluginCatalogStore` 和旧 builtin index authority，以及 diagnostic-v1 loader/API/assets/gates与仅服务这些路径的测试。保留直接由 v2 Container 调用的通用 RunHost/IRunHost physical carrier、Binder/PFD/workspace、RPC transport 与日志基础设施；按真实 v2 caller 移除 diagnostic-v1 假设并按需改名。旧 public Service/ProviderSlot/interaction/state/identity/cleanup及 v1 Flow/BackendSpec 同样退出，不建兼容层，也不为将来能力留假接口。
+6. 安全Diagnose纵切成立后，真实43499 core + Extractor仍按自身攻击/native/设备判据迁移，不能反向成为SDK首闭环前置。
 
-不设置兼容期：v1 未发布且 bundled Diagnose 已删除。迁移中可以暂时存在不可达旧源码，但目标实现完成时 public API/schema/wire/production registration 必须零引用旧概念。
+不设置兼容期：v1 未发布，diagnostic-v1 bundled source 已删除。当前工作树仍有本批明确列出的旧业务 Host 源码，不能写成已经清理；目标实现完成时旧产品选择、v1 API/schema/wire/registration 和专用 loader 必须零引用，通用物理 RunHost 仅保留 v2 直接调用的部分。
 
 ## 10. Fitness functions 与验证
 
-- 首闭环产品门：真正bundled package经统一installer fresh install/restart，最小exact Attack/default domain record、one Provider→typed ResourceRef、App UID Container、Host Run/overlay和唯一final R可观察；fixture不替代产品。
+- Host通用化产品门：generated bundled index包含真实core/provider archives；通用bootstrap/store/panel/controller零Diagnose identity；exact Attack/root/UI/Provider/default domain record可重启恢复；Provider只能从独立installation/classloader贡献并经ResourceLibrary→App UID Container→唯一final R，fixture不替代这条产品链。
+- Host通用化边界门：0/1/2 Attack seed、index/install failure、record corruption/missing ref、同provider双版本冲突/跨domain选择/卸载后不回退以及fresh Android compile均有focused fixture；forbidden scan证明旧业务 catalog/run、RunPage fallback 与 diagnostic-v1 产品注册/加载/API/assets/gates已移除；v2 `NoAttackSelected`、`Loading`、`Unavailable`状态下legacy action调用数为零，`Ready`只执行已选exact Attack。另验证 generic physical RunHost/RPC/logging仍由v2 Container直接调用。
 - forbidden scan随首个触及增量开始，并在每次public surface扩展时继续保证无OperationClient/Executor/Catalog、Service、ProviderSlot、PluginStateComponent、RunCleanupFact及Container-in-PluginContext。
 - 后续contract/binding增量：普通/suspend、函数/class、多参、static/object/companion/实例工厂、SINGLE/MULTIPLE与多版本binding，只有Diagnose caller+fixture同批存在时才关闭。
 - 后续Resource/context/UI增量：existing/import、codec/matcher/editor/CRUD hooks、Artifact、Fluent/settings/files/storage/logs各自由Diagnose production path和failure fixture证明。

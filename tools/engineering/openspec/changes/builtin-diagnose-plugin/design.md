@@ -10,18 +10,19 @@ This change is the current vertical-slice authority below:
 
 Mode: **CDA EVOLUTION**. The repository stays in service while a real API-v2 Attack replaces the empty-product state and later retired v1 residues. This document does not create parallel SDK types.
 
-Evidence at `b3343a8fd652de40d0b188c1a43ce98b70183ba0`:
+Evidence at `6ca1e64acd61ba631e8a2e9118cbb12bcd8ffd20`:
 
 | ID | Claim | Class | Effect |
 |---|---|---|---|
 | E1 | User approved creating Diagnose v2 and directed SDK/Host foundations to grow in parallel from its real consumers rather than precede it. | USER-STATED | The first implementation increment includes real bundled source plus only its minimum final contracts/Host path. |
-| E2 | `bundled-plugins/` has no source plugin; old build output is not source authority. | VERIFIED | Product delivery cannot be proved by `tools/tests` fixtures or stale build artifacts. |
-| E3 | Generated typed Operation contracts, local dispatch and caller/domain activation exist after `b3343a8f`; Attack, Resource, final UI and product wiring do not. | VERIFIED | Preserve the Operation work; stage the remaining owners instead of claiming the vertical exists. |
+| E2 | `bundled-plugins/diagnose` now builds a real product package and APK assembly carries the same archive bytes through generated assets. | VERIFIED | The first loop is implementation evidence, but its Diagnose-named Host bootstrap/store/panel are not a general Host. |
+| E3 | Generated typed Operation contracts, caller/domain activation, Attack/Provider/ResourceLibrary, APP_UID Container and final UI are connected for one package. | VERIFIED | Preserve the working vertical while replacing only its product special cases. |
 | E4 | Current public API/Host still contains retired Consumer/configuration/source and name-based extension structures. | VERIFIED | Diagnose v2 consumes the replacement contracts; no compatibility facade is added. |
 | E5 | NativeLoggerBridge exists with JVM tests, while a bundled-v2 native producer/runtime probe is absent. | VERIFIED | Native/JNA is optional and non-blocking; real production native search remains unclaimed. |
 | E6 | Desktop Container behavior is not implemented. | VERIFIED | Android/JVM is the delivery target; Desktop remains explicit TODO. |
+| E7 | `AndroidDiagnoseV2Bootstrap`, `DiagnoseAttackBindingStore`, `DiagnoseV2RunPanel` and the same-package Provider encode one product by name; `UiCompositionOwner` and `GhostLockApp` currently disagree on the panel signature. | VERIFIED | The next increment generalizes bootstrap, activation state and UI composition and must restore fresh compilation. |
 
-All Diagnose v2 implementation, package, App/Shizuku execution and device evidence is `NOT_RUN`. Design validation proves only document consistency.
+Diagnose package/JVM vertical and Android assembly evidence exists at the named commit. Android device/AVD execution, Shizuku, native and Desktop remain `NOT_RUN`; this design update does not upgrade those claims.
 
 Historical lineage: this change previously held the BXP3-B1 `diagnostic-v1` design and `gl-dek/gl-3ki/gl-bvj/gl-xme` evidence pointers. On 2026-12-06 the user retired that target, including its JNA isolation and semantic-content-root gates; on 2026-12-02 the user had already removed the old native/profile residue and retired `gl-aww`. Those events explain the empty source directory, but none of their API, package, loader, wire or acceptance contracts are inherited. Git history and the named Beads records remain the audit trail; this file is the single current Diagnose authority.
 
@@ -37,7 +38,7 @@ Diagnose v2 is a safe product-shipped Attack used both by users and as the SDK v
 6. The worker reads declared package data, referenced resource/artifact, Payload and Finish values, emits Log4j2 events, performs read-only environment checks, and returns one `OperationOutcome<DiagnoseReport>`.
 7. The runtime overlay presents logs while running and renders only the final report after the outcome. Host infrastructure failure is shown separately and never fabricated as a report.
 
-The baseline is one independently installable plugin, one Attack, one graphical UI profile, one typed resource type and one transported root Operation. There is no service, ProviderSlot, public state/executor/catalog, compatibility plugin, second installer, second resource authority or mandatory native library. SDK/Host work and plugin work advance in the same increment: every newly implemented capability must already have a Diagnose production call site and a focused fixture.
+The first runnable baseline used one independently installable plugin. The current Host-generalization baseline keeps that core coordinate and moves the plan Provider into one second independently installable plugin in the same product group. Together they provide one Attack, one graphical UI profile, one typed resource type and one transported root Operation. There is no service, ProviderSlot, public state/executor/catalog, compatibility plugin, second installer, second resource authority or mandatory native library. SDK/Host work and plugin work advance with the production consumer they serve.
 
 ### 1.1 Explicit non-goals
 
@@ -55,6 +56,7 @@ The baseline is one independently installable plugin, one Attack, one graphical 
 | Boundary | Diagnose production consumer | Minimum SDK/Host work delivered with it | Acceptance boundary |
 |---|---|---|---|
 | **First runnable loop** | real package skeleton; `AttackDefinition`/`AttackSession`; `DiagnosePlanDocument`; one live Provider UI; one suspend root Operation; preparation page and runtime overlay | standard package/install path; minimum exact Attack/domain selection persisted on the final binding store; ResourceLibrary create/read/select with generated/default codec; one Provider contribution; App UID Container; Host Run button; final `OperationOutcome<DiagnoseReport>` | fresh APK install opens real Diagnose, commits/selects one plan, runs through App UID and renders final R; no fixture substitutes for the package |
+| **Host-generalization increment** | unchanged Diagnose core plus a real independently packaged plan Provider | generated bundled-archive index; generic bootstrap/runtime state; one generic per-domain activation store; exact-ref Attack opening; generic App composition/run panel; external Provider dependency/contribution; multi-version provider binding fixtures | no Host production class/path/branch names Diagnose; real Provider class is owned by another installation; restart restores exact Attack/root/UI/Provider selections; ambiguity never uses loading order |
 | **Later increments in this active plan** | only where Diagnose gains a named user-visible feature or independent implementation boundary: existing/import, optional Artifact, custom codec/matcher/editor/CRUD hooks, additional Operation/EP shapes, Payload/Finish, Fluent, settings, PluginFiles/Storage, minimal logs/FD bridge, Shizuku and multi-version/domain UI | only the final contracts/Host behavior required by that actual consumer; a focused fixture covers the seam | each capability requires a named production caller, implementation/physical/version boundary, and observable effect; a fixture alone is test coverage, not a production consumer |
 | **Deferred non-blocking** | none in the baseline | portable native/JNA probe and native-search runtime proof; Desktop Container; worker-originated decision transport; online repository/signing; full Custom runtime; 43499/Extractor | no API placeholder or gate in the Diagnose loop; reopen only for a real consumer and its own evidence |
 
@@ -64,7 +66,9 @@ For that loop, generated transport metadata enumerates the ResourceRef values ca
 
 ## 2. Package and installation
 
-Production source lives at `bundled-plugins/diagnose`. It builds one ordinary `.glplugin.zip` group containing one independently installable plugin with exact coordinate `com.ghostlock.firstparty/diagnose` and its own `plugin.conf`. Version code starts at 1 and increases per independently installable release. The APK contains that archive as discovery input only. Startup passes it to `PluginManager.installBundled`; after installation, source provenance does not change Registry, activation, classloader or runtime semantics.
+Core production source remains at `bundled-plugins/diagnose` with exact coordinate `com.ghostlock.firstparty/diagnose`. The Host-generalization increment adds `bundled-plugins/diagnose-plan-provider` with exact coordinate `com.ghostlock.firstparty/diagnose-plan-provider`. Each builds its own ordinary `.glplugin.zip`, manifest and independently advancing version. Android product assembly supplies both through one generated bundled-archive index; startup passes both to `PluginManager.installBundled`. After installation, source provenance does not change Registry, activation, classloader or runtime semantics.
+
+The core package owns `DiagnosePlanDocument`, its `ResourceType` contract, the Attack, UI profile and provider Extension Point. The provider package owns only its `ProviderDefinition`/`ResourceProvider` implementation and declares a required manifest dependency on the core module. Its build-time contract dependency is not packaged into the provider archive. External contract publication remains a separate future design; this monorepo proof may use a non-runtime Gradle project dependency without copying source or core implementation payload.
 
 Across the active-plan increments, the package grows its manifest `files[]` by real usage rather than declaring empty coverage:
 
@@ -118,7 +122,7 @@ Generated proxies preserve declared ordinary/suspend signatures and parameters. 
 
 ### 3.3 Extension Points
 
-The first loop owns one Live Provider contribution. Additional Diagnose Extension Points are introduced only for a named independent caller/implementation boundary and user-visible behavior. A `DiagnoseFormatter` or other production contract must not exist solely to demonstrate SINGLE/MULTIPLE cardinality. Provider and any later resource hooks remain ordinary flat contributions; no nested registry or Provider-specific manifest kind is introduced.
+The core owns the plan Provider Extension Point but no longer contributes a fallback implementation. `diagnose-plan-provider` owns the one real Live Provider contribution. Additional Diagnose Extension Points are introduced only for a named independent caller/implementation boundary and user-visible behavior. A `DiagnoseFormatter` or other production contract must not exist solely to demonstrate SINGLE/MULTIPLE cardinality. Provider and any later resource hooks remain ordinary flat contributions; no nested registry or Provider-specific manifest kind is introduced.
 
 ## 4. Provider, ResourceLibrary and ArtifactStore
 
@@ -128,9 +132,9 @@ The first loop embeds the live Provider route and commits its typed output. Late
 
 1. **Existing** queries `ResourceLibrary` by `ResourceType<DiagnosePlanDocument>` and a Diagnose matcher.
 2. **Import** asks Host for a user file, decodes it with the active codec and commits it to the Library.
-3. **Provider** lists effective `ProviderDefinition<DiagnosePlanDocument>` contributions. Diagnose contributes `LiveDiagnosePlanProvider`, whose Compose UI publishes a plain document.
+3. **Provider** lists effective `ProviderDefinition<DiagnosePlanDocument>` contributions. The independently installed `diagnose-plan-provider` contributes `LiveDiagnosePlanProvider`, whose Compose UI publishes a plain document.
 
-`ProviderDefinition<T>` is an ordinary MULTIPLE contribution with stable identity, display metadata and a factory for an on-demand `ResourceProvider<T>` session. The provider only publishes T or cancellation/error. `ResourceSelector` checks its generation, calls `ResourceLibrary.create`, and updates AttackSession only after commit. It owns no persistence, index or current-selection state.
+`ProviderDefinition<T>` is an ordinary contribution with stable identity, display metadata and a factory for an on-demand `ResourceProvider<T>` session. The current plan point remains ONE because the implemented preparation call addresses only the point and the product has one provider route; its exact contribution is nevertheless persisted so a second installed version cannot win by loading order. A later source-selector increment may introduce a MANY point only together with the UI/API that selects one contribution among different provider kinds. The provider only publishes T or cancellation/error. `ResourceSelector` checks its generation, calls `ResourceLibrary.create`, and updates AttackSession only after commit. It owns no persistence, index or current-selection state.
 
 Later increments make the Diagnose type contribute:
 
@@ -147,16 +151,16 @@ An optional attachment is ingested through `ArtifactStore`, returned as `Artifac
 
 ### 5.1 Plugin/domain management
 
-The first loop persists the exact bundled Attack installation and default App UID domain through the final Host binding store and shows the selected Attack in the ordinary run page. Later increments add a narrow product binding surface that displays every installed Diagnose version and edits:
+The first loop persisted one exact bundled Attack through a Diagnose-named file. The Host-generalization increment replaces it, without compatibility migration, with the generic per-domain activation record defined by Host v2. That record restores the exact Attack, root Operation, selected UI profile and external Provider contribution and shows the selected Attack through the generic run panel. Later increments add a narrow product binding surface that displays every installed Diagnose version and edits:
 
 - global enabled state for the exact installation;
 - enabled state for the selected Host isolation domain;
 - the exact Attack contribution root;
 - per-caller Operation, SINGLE EP, MULTIPLE EP and Resource hook/provider selections where ambiguity exists.
 
-Domain enable and global enable are conjunctive. The Host may seed the single bundled Diagnose version as globally enabled and selected for the default domain only on true first install. That first-loop record uses the final exact binding representation. Later UI and imported versions edit the same record; user choices win over bundle updates. Disabling or rebinding affects new sessions/runs, not an active run. Invalid or missing bindings remain visible and block activation; Host does not pick by load order.
+Domain enable and global enable are conjunctive and stored separately. The Host may seed the default APP_UID domain only on true first install and only when exactly one globally enabled Attack candidate exists; it also records the sole eligible root/UI/SINGLE Provider contributions exactly. Later UI and imported versions edit the same generic record; user choices win over bundle updates. Disabling or rebinding affects new sessions/runs, not an active run. Invalid or missing bindings remain visible and block activation; Host does not pick by load order.
 
-This is product state, not a fixture-only JSON. The existing backend-key selection/projection is replaced at cutover by exact Attack contribution selection. There is no public Catalog type; installed directory/Registry and Host UI model stay Host-internal.
+This is product state, not a fixture-only JSON. The existing backend-key selection/projection and legacy RunViewModel route are removed; exact Attack contribution/domain selection is the only product run authority. The Host run state distinguishes `NoAttackSelected`, `Loading`, `Ready(exactAttackRef, domainId)` and `Unavailable(reason)`. `NoAttackSelected`, `Loading` and `Unavailable` cannot call an execution action; only `Ready` can. No v2 state falls back to legacy. There is no public Catalog type; installed directory/Registry and Host UI model stay Host-internal.
 
 ### 5.2 Preparation and runtime UI
 
@@ -215,20 +219,21 @@ A real callback from an optional portable C probe, `native-search` runtime resol
 
 There is no “finish the SDK/Host foundation, then start the plugin” dependency. Each increment contains four inseparable pieces: real Diagnose production usage, the minimum final SDK contract, the minimum final Host behavior, and a focused fixture. One working tree still has one writer; the parallelism is architectural/work-item parallelism, not competing writes.
 
-1. **Runnable vertical increment:** create the real `bundled-plugins/diagnose` source/package skeleton together with only the Attack/session, typed Document/ResourceLibrary, one Provider UI, one transported Operation/App UID Container and Host run/overlay/final-R contracts it consumes. APK discovery uses the unified installer immediately. Cut over only the minimum old Host selection/run path needed by this vertical; do not build a full management center.
-2. **Capability increments:** extend the same plugin one capability at a time according to §1.2. The implementing patch must add the Diagnose call site and its fixture with the SDK/Host capability; a fixture without product consumption does not close the row. Independent rows may be planned in parallel, but each row is reviewable and runnable on its own prerequisites.
-3. **Android evidence increments:** prove the runnable App UID loop first, then add Shizuku and failure/device observations when their Diagnose consumer increments land. A later failed row does not revoke the already observed first loop; it blocks only its own claim.
+1. **Runnable vertical increment（implemented）：** real `bundled-plugins/diagnose`, Attack/session, typed Document/ResourceLibrary, same-package Provider, one transported Operation/App UID Container and Host run/overlay/final R.
+2. **Host-generalization increment（current）：** generate a bundled archive index, replace Diagnose bootstrap/store/panel with generic Host components, move Provider into a second real package, open Attack/UI/Provider by persisted exact refs and prove per-domain provider-version selection. Remove the legacy business catalog/run selector and RunPage RunViewModel fallback, plus diagnostic-v1 loader/API/assets/gates and tests serving only these product paths. Preserve generic RunHost physical carrier/RPC/logging only when directly called by v2 Container. Do not add plugin management UI.
+3. **Capability increments：** extend the product one capability at a time according to §1.2. The implementing patch must add the Diagnose call site and its fixture with the SDK/Host capability; a fixture without product consumption does not close the row.
+4. **Android evidence increments：** prove the runnable App UID loop first, then add Shizuku and failure/device observations when their Diagnose consumer increments land. A later failed row does not revoke the already observed first loop; it blocks only its own claim.
 
-Removal of v1 Diagnose/backend special projection/loader occurs only where the ordinary vertical replaces its last real caller; it is never adapted into a compatibility path. Current-state UML changes with implementation, while this design changes only the active-plan target view.
+The current source still contains the legacy business catalog/run projection and diagnostic-v1 residues. Their removal is an implementation target of this Host-generalization increment, not a completed fact. Do not adapt them into a compatibility route. Retain only generic RunHost physical carrier, RPC and logging pieces with direct v2 Container callers; update the current-state UML when implementation lands.
 
 ## 10. Verification and acceptance chain
 
-### 10.1 First runnable loop gates
+### 10.1 Current Host-generalized product gates
 
 - real `bundled-plugins/diagnose` source builds a standard package and APK discovery feeds the unified installer;
-- the package contributes one AttackDefinition/AttackSession, one typed plan, one live Provider UI and one suspend transported root;
+- the core package contributes one AttackDefinition/AttackSession, one typed plan contract and one suspend transported root; a second real package contributes the live Provider;
 - Host commits/selects the plan through ResourceLibrary, exposes its ordinary Run button, binds App UID Container and renders final DiagnoseReport in the runtime overlay;
-- restart uses the same final exact Attack/domain binding record; no full multi-version management UI is required yet;
+- generic Host bootstrap/panel/store contain no Diagnose identity, restart uses the same exact Attack/root/UI/Provider/domain binding record, and no full multi-version management UI is required yet;
 - one focused fixture accompanies each of those production paths.
 
 ### 10.2 Later active-plan gates
@@ -243,7 +248,8 @@ Removal of v1 Diagnose/backend special projection/loader occurs only where the o
 
 These are accumulated gates attached to their matching coverage-matrix rows, not one gate that must all pass before the first runnable loop:
 
-- build the real `bundled-plugins/diagnose` archive and inspect its manifest/files/generated registrations;
+- build the real core and provider archives, inspect both manifests/files/generated registrations and verify the APK generated index carries both exact archive byte streams;
+- load Provider only from the provider installation/classloader; verify removing the core dependency or selecting two provider versions without a binding fails activation rather than falling back;
 - package it in the APK, fresh-install through the unified installer, rebuild Registry from installed directories and activate the exact Attack contribution;
 - import/install a second fixture version, bind different domains/callers to exact versions, restart Host and observe persisted global+domain choices;
 - first loop: run the prepared plan through App UID, observing the committed/frozen ResourceRef, one transported outcome and final report; later Shizuku, Payload/Finish, local preflight, decision and logs are gated only with their corresponding real consumer increments;

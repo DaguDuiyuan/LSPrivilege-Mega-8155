@@ -4,7 +4,7 @@
 
 本设计只定义 Host 如何消费 [SDK v2 exact design](../plugin-sdk-v2-exact-design/design.md#sdk-v2-exact-design)。SDK 类型、Provider/Resource语义与manifest不在此重复定义。
 
-当前工作树已经删除 bundled diagnostic-v1 source、APK seed producer及直接Gradle/CMake装配；Host可在零builtin Attack时READY。用户已批准以真正 [bundled Diagnose v2](../builtin-diagnose-plugin/design.md)作为第一条产品纵切。旧BackendCatalogProjection/RunHostPluginLoader等v1硬编码源码仍待迁移，不能再被描述为production authority。本文所述v2 Host/Android运行仍NOT_RUN。
+截至 `6ca1e64acd61ba631e8a2e9118cbb12bcd8ffd20`，真正 bundled Diagnose v2 已经经过标准 package、APK asset、installer、runtime、ResourceLibrary、APP_UID Container 与 RunPage 纵切；JVM/Android 构建证据不等于设备运行。当前 Android Host 仍通过 `AndroidDiagnoseV2Bootstrap`、`DiagnoseAttackBindingStore`、`DiagnoseV2RunPanel` 三处按 Diagnose 命名和选择，因此只证明首条纵切，不是可复用 Host。当前工作树还保留了旧业务 catalog/run 投影和 Diagnose v1 loader/API/assets/tests；本批设计要求直接删除这些产品路径，以 v2 Attack 为唯一产品运行权威。保留实际由 v2 Container 使用的通用 App/Shizuku RunHost physical carrier、Binder/PFD/workspace、RPC transport 与日志基础设施，并按其直接 v2 调用者改名或移除旧 v1 假设。当前这些删除尚未实现。
 
 ## 1. 可复用资产与必须退出的合同
 
@@ -33,9 +33,45 @@ Host按到达的消费者增量建立以下binding；只有首闭环root/Provide
 
 冲突在activation阶段可观察；插件不自行搜索版本。一次AttackRun冻结该run使用的PluginSet/bindings，安装或启用变化只影响新run。
 
+### 2.1 Bundled archive discovery is product assembly, not plugin identity
+
+`androidApp` uses one Gradle-owned bundled-plugin archive input collection. Product assembly stages every configured `.glplugin.zip` under `ghostlock-plugins/` and generates one asset index containing archive paths only. The index does not repeat plugin coordinate, version, target, contribution, hash or dependency metadata: each package manifest remains the sole identity/content authority. Runtime reads the index, copies every listed archive to private temporary input, and passes the complete collection to `PluginManager.installBundled`. There is no `diagnose.glplugin.zip` constant or `if (pluginId == diagnose)` branch in Host runtime.
+
+The build still explicitly decides which plugin archives ship with the product; generalization does not make APK contents depend on filesystem scanning or an online repository. Duplicate/missing index paths or an archive rejected by the ordinary installer make v2 bootstrap fail with the named archive. Already committed independent installations remain valid and the next startup retries the same idempotent install route; Host does not invent group rollback. `installBundled` may seed global selection only through its existing first-install reconciliation and never overwrites an existing user selection.
+
+### 2.2 One generic activation store
+
+`PluginActivationStore` replaces `DiagnoseAttackBindingStore`. It persists one atomic record per Host domain ID with:
+
+- Host domain ID and `ExecutionDomain`;
+- exact domain-enabled `PluginPackageIdentity` values;
+- the selected Attack `ExactExtensionRef`;
+- caller/contract to exact Operation contribution selections;
+- caller/extension-point to ordered exact contribution selections, including the selected Attack UI profile and SINGLE Provider point.
+
+Global enable remains solely in `PluginSelectionStore`; the activation record does not duplicate a `globallyEnabled` flag. An installation participates only when global enable and this domain record both include it. The store serializes Host identity models only, never plugin Q/R/Document fields. On open, Host reconstructs `OperationBindingPlan`, verifies every exact installation/ref against the current admitted runtime, and fails activation without rewriting the record when an installation, contribution or contract is missing or incompatible.
+
+On true first install, a default APP_UID domain may be seeded only when the globally enabled runtime exposes exactly one Attack contribution. Host resolves its one available root Operation, UI profile and each SINGLE Provider contribution and writes those exact selections before opening the AttackSession. Zero or multiple Attack candidates are an unresolved selection, not a reason to pick by load order. Later Attack selection edits this same record; no migration from the unpublished Diagnose-specific store is retained.
+
+### 2.3 Exact Attack discovery and opening
+
+`AttackRuntimeHost` lists `AttackRuntimeEntry(id, exactRef)` for the active domain and opens by `ExactExtensionRef`, not by display/business `id`. Duplicate business IDs across installed versions are therefore presentable but never ambiguous internally. The application composition root owns one generic v2 runtime state and one generic Attack run panel/controller; no public/App class or callback is Diagnose-named. The run state is only `NoAttackSelected`, `Loading`, `Ready(exactAttackRef, domainId)` or `Unavailable(reason)`; the selected exact Attack/domain and binding record are the sole product run target. No state invokes a legacy action. An unavailable or loading v2 target cannot execute. The v2 Attack selector is the only backend selection UI.
+
+The current backend-key catalog, projection, session store, presentation registry and legacy RunViewModel action are migration residues and are removed in this increment, along with the Diagnose v1 special loader/API/assets/gates and tests that exist only for those product paths. The old backend-key setting is not migrated into a second run authority; v2 starts from its exact Attack/domain selection. If a single globally enabled Attack is available on true first install, Host may seed it; with zero or multiple candidates Host presents no selected Attack and does not guess. The selected v2 route being absent, still loading or unavailable disables/rejects Run and never calls a removed fallback.
+
+The Host creates the Attack context with the persisted caller/domain plan, resolves the exact selected UI contribution, and then lets the AttackDefinition enumerate its Provider points. No Host code knows Diagnose provider point IDs, implementation classes, resource type IDs or Attack IDs.
+
+### 2.4 Independent Provider proof and multi-version behavior
+
+The existing `com.ghostlock.firstparty/diagnose` package remains the core Attack owner but no longer contains its plan Provider implementation. A second bundled package, `com.ghostlock.firstparty/diagnose-plan-provider`, contributes `ProviderDefinition<DiagnosePlanDocument>` to the point defined by the core package. Its manifest declares a required dependency on the exact core coordinate/module contract boundary. In the monorepo it may compile against the core contract with a non-packaged Gradle dependency; publishing contracts for external repositories remains deferred and the provider package must not embed the core implementation jar.
+
+Both archives enter the same generated APK asset index, ordinary installer, Registry and domain activation. The real product path must load the Provider from its own installation/classloader, commit its document through ResourceLibrary and deliver only the resulting `ResourceRef` to the core AttackSession. This is the production consumer proving cross-plugin contribution; a same-package fallback Provider is removed.
+
+Host tests additionally install two independently admitted versions of the provider. With both domain-enabled, the ONE Provider point fails activation unless the caller/domain extension selection names exactly one contribution. Two domain records may select different provider versions for the same core Attack simultaneously. The selected exact provider survives runtime reopen; removing it leaves the record visible but invalid and does not fall back to another version. No management UI is required in this increment.
+
 ## 3. Host App UI 与 AttackSession
 
-Host运行页拥有Attack选择器和统一运行按钮。选择一个AttackDefinition并完成domain activation后，Host创建一个core AttackSession，并解析插件提供或明确选择的AttackUiProfile/Host最简终端模板；profile切换只销毁UI-local state，保留core preparation。Host不要求每个Attack具备固定的ResourceSelector入口；Attack UI可按需嵌入零个或多个ResourceSelector。
+Host运行页拥有Attack选择器和统一运行按钮。当前通用化增量从 activation store 读取 exact Attack，枚举模型已经支持以后选择器展示所有 `AttackRuntimeEntry`；完整管理 UI 仍后续。选择一个AttackDefinition并完成domain activation后，Host创建一个core AttackSession，并解析已绑定的 AttackUiProfile/Host最简终端模板；profile切换只销毁UI-local state，保留core preparation。Host不要求每个Attack具备固定的ResourceSelector入口；Attack UI可按需嵌入零个或多个ResourceSelector。
 
 Host在插件Compose根提供LocalPluginContext、标准Lifecycle/ViewModel/SavedState owners、theme/window/locale、Compose resources与推荐Fluent环境。Host只共享实际提供的依赖包，不以整个androidx命名空间拒绝插件私有库。
 
@@ -81,8 +117,8 @@ Host parent loader为SDK及其明确共享依赖提供稳定identity，包括选
 
 以下是本活跃计划后续能力全部到达后的合并目标，不是首闭环前置。首闭环只取其中统一安装、exact Attack/default App UID binding、Live Provider→ResourceRef、一个suspend transported root与final report路径；Shizuku及其他能力属于后续增量。
 
-1. APK发现真正 `bundled-plugins/diagnose` package并交给普通installer；首闭环Registry/run page读取exact Attack/default domain record，后续产品管理UI才展示多版本global/domain enabled与binding。后续用户选择不得被bundle更新覆盖。
-2. Host列出exact Diagnose AttackDefinition，完成首闭环root与Provider binding后创建AttackSession和graphical UI；其他Operation、EP、resource-hook binding在真实consumer到达时加入。
+1. Android product assembly把 core 与独立 plan-provider archive 写入 generated bundled index；通用 bootstrap 逐项交给普通installer。Registry/run page读取generic exact Attack/default domain record，后续产品管理UI才展示多版本global/domain enabled与binding。后续用户选择不得被bundle更新覆盖。
+2. Host列出所有 active exact AttackDefinition，以存储的 exact ref 打开 Diagnose core，按同一 caller/domain binding 解析来自独立插件的 Provider 与 UI contribution；其他Operation、EP、resource-hook binding在真实consumer到达时加入。
 3. 用户在ResourceSelector选择existing/import/Live Provider。Provider publish DiagnosePlanDocument；codec/hooks/Library commit成功且generation仍有效后Selector才把ResourceRef写回session。ArtifactStore独立返回optional ArtifactRef。
 4. 首闭环preparation只需Live Provider与generated/default codec；root Q含ResourceRef。额外local Operation、Artifact、Payload/Finish等仅在对应Diagnose production consumer满足具名caller/边界/用户可观察作用判据后增量加入。
 5. runtime overlay显示plugin-local Continue/Stop与MinimalRunLog；decision/logs不等于R。Continue后Host按全局设置绑定默认App UID或用户明确选择的Shizuku Container。
@@ -93,7 +129,7 @@ Host parent loader为SDK及其明确共享依赖提供稳定identity，包括选
 
 ## 8. Consumer-driven production increments
 
-Host不得先实现完整SDK foundation再等待plugin。首个增量与真实 `bundled-plugins/diagnose` 同时交付：统一installer discovery、最小exact Attack/default-domain record、one Provider/typed ResourceLibrary path、Attack preparation/run/overlay、App UID Container mapping和final R。它只删除该纵切已经替代的旧Host caller。
+首个增量已经与真实 `bundled-plugins/diagnose` 同时交付。当前 Host 通用化增量直接替换首切片的 Diagnose 专用 bootstrap/store/panel，同时把 Provider 移到独立真实 package；它不预建完整管理中心，也不等待 43499。只有这条 product path 与 focused fixtures 同时通过，才可声称 Host 不依赖 Diagnose 特判。
 
 后续增量由同一Diagnose production caller逐项拉入existing/import/Artifact/hooks、其它Operation/EP、Payload/Finish、Fluent/settings/files/storage/logging、Shizuku及多版本binding UI。每项先满足具名caller、实现/物理/版本边界和用户可观察作用，再同批增加Host implementation与focused fixture；fixture本身不算consumer，也不宣称product closure。
 
@@ -101,7 +137,8 @@ Host不得先实现完整SDK foundation再等待plugin。首个增量与真实 `
 
 ## 9. 验证
 
-- 首闭环fixtures/product：real package fresh install/restart、minimum exact Attack/default-domain record、one Provider→ResourceRef commit、App UID Container与final report；fixture不能替代真实package。
+- 通用化 product：generated bundled index中至少有 Diagnose core 与独立 provider 两个真实 archive；通用 bootstrap 不含 Diagnose ID/path/class，exact Attack/default-domain record从 generic store恢复，Provider从另一 installation/classloader产生Document并经 ResourceLibrary/Container得到final report。
+- 通用化 fixtures：0/1/2 Attack first-install seed；missing/index/install failure；generic record round-trip/corruption/missing ref；same provider v1/v2 conflict、per-domain exact selection与runtime reopen；selected provider卸载后不得load-order fallback；`UiCompositionOwner`/App/RunPage通用签名 fresh compile。
 - 后续Registry/binding：部分安装/升级/多版本、global+domain UI、contract conflict、SINGLE/MULTIPLE与per-caller selection在相应Diagnose consumer到达时验证。
 - 后续UI/Resource/context：existing/import、codec/matcher/editor/CRUD hooks、Artifact、Fluent/settings/files/storage、decision/MinimalRunLog逐项与Diagnose production caller同批验证。
 - 后续Android：Shizuku、PFD/workspace、cooperative stop、host death、panic/no-outcome和logging barrier按相应consumer增量验证，不阻断App UID首闭环。
@@ -109,4 +146,4 @@ Host不得先实现完整SDK foundation再等待plugin。首个增量与真实 `
 
 ## 10. Deferred
 
-Desktop Container、高级UI↔worker KRPC decision API、完整Custom runtime、Exporter、在线仓库/签名、发布后Resource迁移、D8工具、日志writer、真实43499/Extractor与optional native/JNA Diagnose probe。Diagnose所需最小Host管理/exact binding UI属于当前纵切。远期项不阻断Android首批，也不授权预建公共抽象。
+完整 Host 插件管理/绑定 UI、Desktop Container、高级UI↔worker KRPC decision API、完整Custom runtime、Exporter、在线仓库/签名、contract工件对外发布、发布后Resource迁移、D8工具、日志writer、真实43499/Extractor与optional native/JNA Diagnose probe。业务 legacy catalog/run 与 Diagnose v1 产品路径的删除属于本批，不是远期项。它们不阻断本批通用 bootstrap/store/panel 与跨插件 Provider，也不授权预建公共抽象。

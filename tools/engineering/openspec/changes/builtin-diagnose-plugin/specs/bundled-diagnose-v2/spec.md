@@ -32,6 +32,76 @@ The product SHALL build Diagnose v2 from `bundled-plugins/diagnose` into a stand
 - **THEN** the same exact Attack/default App UID binding is restored from the final persistent store
 - **AND** the installed package and resource remain available without multi-version management UI
 
+### Requirement: Diagnose proves product-neutral Host bootstrap and binding
+
+Host production bootstrap, activation store, composition owner, run panel and controller SHALL contain no Diagnose path, coordinate, class or contribution special case. The two real Diagnose archives SHALL arrive through the generated bundled-archive index and ordinary installer.
+
+#### Scenario: Product opens Diagnose through generic Host state
+
+- **WHEN** the two bundled archives are installed on a fresh product state
+- **THEN** the generic Host seeds and restores the exact Diagnose Attack/root/UI/Provider selections for APP_UID
+- **AND** the preparation UI obtains the Provider from the provider package's installation/classloader
+
+#### Scenario: Generic Host state cannot restore
+
+- **WHEN** the stored Attack or Provider exact reference is missing or incompatible
+- **THEN** the generic v2 run panel reports activation unavailable without creating an AttackSession
+- **AND** the sole v2 run authority remains unavailable and invokes no execution action
+
+### Requirement: V2 Attack is the only product run authority
+
+The product SHALL use exact Attack/domain/binding selection as its sole run target with `NoAttackSelected`, `Loading`, `Ready(exactAttackRef, domainId)` and `Unavailable(reason)` semantics. Legacy business catalog/run selection and RunViewModel fallback SHALL be removed. A non-Ready state SHALL NOT invoke any attack implementation.
+
+#### Scenario: No Attack is selected
+
+- **WHEN** no exact Attack/domain record is selected
+- **THEN** Run is disabled or the panel presents `NoAttackSelected`
+- **AND** no legacy action is available or invoked
+
+#### Scenario: V2 target is loading or unavailable
+
+- **WHEN** the selected exact v2 Attack is loading or activation has failed
+- **THEN** Run remains unavailable and the panel reports the v2 state
+- **AND** no old RunViewModel/backend route is invoked
+
+#### Scenario: V2 target is ready
+
+- **WHEN** an exact Attack/domain binding is `Ready`
+- **THEN** Host invokes only that Attack with its persisted bindings
+- **AND** another installation with the same business ID is not executed
+
+#### Scenario: Legacy product path scan
+
+- **WHEN** the Host-generalization increment is complete
+- **THEN** forbidden-source scan finds no legacy business catalog/run selector, diagnostic-v1 product registration/loader/API/assets/gates, or tests that only serve those paths
+- **AND** generic RunHost/IRunHost physical carrier, RPC and logging remain only where the v2 Container calls them
+
+### Requirement: Diagnose Provider has a required core dependency
+
+The provider package SHALL declare a required manifest dependency on the Diagnose core coordinate/module that owns `DiagnosePlanDocument`, its ResourceType contract and the Provider Extension Point. Its build-time contract dependency SHALL NOT copy the core implementation payload into the provider archive. Publishing that contract outside the monorepo is deferred.
+
+#### Scenario: Provider is installed without its core
+
+- **WHEN** Registry resolves the provider installation but cannot resolve its required Diagnose core dependency
+- **THEN** the provider module is unavailable and contributes no ProviderDefinition
+- **AND** Host does not construct a second copy of the contract class
+
+### Requirement: Diagnose proves exact Provider version selection
+
+The product path SHALL use the independent Provider as its real document source. Host fixtures SHALL additionally admit two package versions of that Provider and verify caller/domain exact selection. This fixture extends the real production caller; it does not substitute an in-package Provider or fake Host service.
+
+#### Scenario: Two provider versions have no exact selection
+
+- **WHEN** both versions are domain-enabled for the Diagnose caller and its SINGLE plan Provider point has no exact selection
+- **THEN** activation fails before provider UI/session construction
+- **AND** loading order does not choose a version
+
+#### Scenario: Two domains pin different provider versions
+
+- **WHEN** APP_UID domain A selects provider v1 and domain B selects provider v2 for the same core Attack
+- **THEN** each domain commits the document produced by its exact provider installation
+- **AND** runtime reopen retains both bindings
+
 ### Requirement: Diagnose is safe and native-optional
 
 The first loop SHALL complete through Kotlin/JVM and generated SDK contracts in the App UID Container. Shizuku, JNA, JNI, native-search and a native probe SHALL NOT be first-loop gates. Any later Shizuku increment SHALL retain the same success criteria across execution domains.

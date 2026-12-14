@@ -4,27 +4,31 @@
 
 > 时间视点：当前有效活跃计划按依赖顺序完成后的合并目标；当前事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> 状态边界（2026-12-13）：SDK v2 replacement 与真正 bundled Diagnose v2 纵切目标已按用户要求收敛；实现、production cutover、Android App/Shizuku运行与设备证据仍为 NOT_RUN。真实43499/Extractor、Desktop Container、optional native Diagnose probe、writer/post-processing、contract工件发布、D8-only-JAR、advanced KRPC/custom scripting均为后继项目，不在本图细化。
+> 状态边界（2026-12-14）：首个 bundled Diagnose v2 package/Host/Resource/App-UID 纵切已实现并通过 JVM 与 APK assembly 证据，但 Android device/AVD 运行仍为 NOT_RUN。当前活跃增量是 Host 通用化：generated bundled archive index、generic per-domain activation store、exact-ref Attack panel、独立插件贡献的 Diagnose Provider，以及删除旧业务 Host 运行路径。当前源码仍有旧 catalog/run 与 diagnostic-v1 残留，设计目标不能当作已完成。完整管理UI、真实43499/Extractor、Desktop Container、optional native Diagnose probe、writer/post-processing、contract工件对外发布、D8-only-JAR、advanced KRPC/custom scripting均为后继项目。
 
 ## 1. 包、安装、Registry 与 isolation domain
 
 ```mermaid
 flowchart LR
   SRC[plugin sources<br/>Kotlin Java C C++] --> BUILD[Gradle package plugin + KSP]
-  BUILD --> GROUP[glplugin.zip<br/>group directory]
-  GROUP --> P1["plugins/&lt;plugin&gt;/plugin.conf"]
-  P1 --> INSTALL[unified installer]
-  APK[builtin package in APK assets] --> INSTALL
+  BUILD --> CORE[diagnose core glplugin.zip]
+  BUILD --> PROVIDER[independent plan-provider glplugin.zip]
+  CORE --> BINDEX[generated APK bundled archive index<br/>paths only]
+  PROVIDER --> BINDEX
+  BINDEX --> INSTALL[unified installer]
   IMPORT[external imported package] --> INSTALL
   INSTALL --> DIR[versioned install directories<br/>authority]
   DIR --> REG[rebuildable persistent Registry cache]
-  REG --> DOMAIN[isolation domain<br/>global enabled AND domain enabled]
+  REG --> GLOBAL[global exact installation enable]
+  GLOBAL --> DOMAIN[generic per-domain activation record<br/>domain enabled + selected exact Attack]
+  DOMAIN --> RUNSTATE[sole product run state<br/>NoAttackSelected / Loading / Ready / Unavailable]
+  RUNSTATE --> RUN[Host Run executes only the Ready exact Attack]
   DOMAIN --> OPB[caller + contract binding to one Operation implementation]
   DOMAIN --> EP1[caller + SINGLE EP to one contribution]
   DOMAIN --> EPN[MULTIPLE EP to effective contribution list]
 ```
 
-每个插件有自己的 HOCON plugin.conf；组只组织分发，不成为插件内容权威。files[]以usage识别用途，sha256非空才校验。插件多版本可并存，选择实现由Host域绑定解决，不由调用者搜索磁盘。builtin与外置插件进入同一installer/runtime。
+每个插件manifest仍是内容/身份唯一权威；generated asset index只列archive路径，不重复coordinate/version/target/hash/contribution。产品build显式决定bundled输入，runtime不认识Diagnose文件名或ID。插件多版本可并存，global enable只在PluginSelectionStore，domain enable与Attack/Operation/Extension exact refs只在generic activation record；builtin与外置插件进入同一installer/runtime。
 
 ## 2. SDK surfaces 与 Attack 所有权
 
@@ -52,7 +56,7 @@ flowchart TB
   CONTAINER -->|dispatch in worker| DISPATCH
 ```
 
-Attack 可提供多个 UI profile，或明确选择 Host 最简日志终端模板；SDK 不强制每个插件实现专属 UI。普通 Operation proxy 直达已绑定 dispatcher，不经过 Container。只有 AttackSession 的攻击路径经过 Host 提供的 Container：Host只调用一次`AttackSession.execute(bound Container)`，core再调用`Container.execute(OperationRef,Q)`。Container成功交付OperationOutcome<R>，或抛RunInfrastructureFailure；session透传，Host在execute边界捕获、释放run占用并由当前AttackUiScope显示。`onResult`只接收真实OperationOutcome。Operation保留函数或类合同，普通与suspend签名原样代理；不设OperationClient、OperationExecutor或OperationCatalog。PluginContext提供插件身份、logger、文件/存储/资源、typed proxy与contribution访问，但不暴露Container。公共ServiceContainer、ProviderSlot、PluginStateComponent/PersistentStateStore、RunCleanupFact、semanticContentRoot和强制interaction lane均不属于目标。
+Host运行按钮是唯一普通攻击入口，v2 exact Attack/domain/bindings 是产品唯一运行权威。run state 只有 `NoAttackSelected`、`Loading`、`Ready(exactAttackRef, domainId)`、`Unavailable(reason)`；只有 Ready 可以创建 session 并进入 Container，其余状态不调起任何攻击实现。Attack 可提供多个 UI profile，或明确选择 Host 最简日志终端模板；SDK 不强制每个插件实现专属 UI。普通 Operation proxy 直达已绑定 dispatcher，不经过 Container。只有 AttackSession 的攻击路径经过 Host 提供的 Container：Host只调用一次`AttackSession.execute(bound Container)`，core再调用`Container.execute(OperationRef,Q)`。Container成功交付OperationOutcome<R>，或抛RunInfrastructureFailure；session透传，Host在execute边界捕获、释放run占用并由当前AttackUiScope显示。`onResult`只接收真实OperationOutcome。Operation保留函数或类合同，普通与suspend签名原样代理；不设OperationClient、OperationExecutor或OperationCatalog。PluginContext提供插件身份、logger、文件/存储/资源、typed proxy与contribution访问，但不暴露Container。公共ServiceContainer、ProviderSlot、PluginStateComponent/PersistentStateStore、RunCleanupFact、semanticContentRoot和强制interaction lane均不属于目标。
 
 ## 3. Bundled Diagnose v2 产品纵向调用链
 
@@ -62,14 +66,14 @@ sequenceDiagram
   participant Host as Host run page
   participant Core as Diagnose AttackSession
   participant Selector as ResourceSelector<DiagnosePlan>
-  participant Provider as Live Plan Provider UI
+  participant Provider as independent plan-provider plugin
   participant Library as ResourceLibrary
   participant Container as App UID Container (first loop)
   participant Worker as Diagnose worker
   participant Operation as Diagnose root Operation
 
-  Host->>Host: establish domain rooted at exact Attack contribution/install + Host domain ID
-  Host->>Host: resolve exact root and Provider bindings
+  Host->>Host: restore generic domain record with exact Attack/root/UI/Provider refs
+  Host->>Host: verify global AND domain enable and all exact bindings
   Host->>Core: create AttackSession and show selected UI
   User->>Selector: choose Live Provider plan
   Selector->>Provider: embed provider-specific options
@@ -105,7 +109,7 @@ sequenceDiagram
   end
 ```
 
-首闭环使用真正 bundled Diagnose package、Live Provider、generated/default codec、ResourceLibrary commit/select、一个 suspend transported root、App UID Container与final R，并验证fresh install与restart后的exact binding。Existing/import、Artifact、hooks、额外Operation/EP、Payload/Finish、Fluent/settings/files/logs/decision、Shizuku及多版本管理均为后续增量，不是首闭环gate。后续每项须有Diagnose production consumer、具名实现边界和用户可观察作用；fixture不算consumer。RunInfrastructureFailure作为异常经AttackSession.execute传播，Host在该调用边界释放occupancy并由AttackUiScope单独显示；onResult只接收真实OperationOutcome。
+Host通用化目标保留真正 bundled Diagnose core，并把Live Provider移入独立安装插件。App只提供archive输入集合；generic bootstrap、activation store、composition owner、run panel/controller不含Diagnose identity。Host按persisted `ExactExtensionRef` 打开Attack/UI/Provider；同一Provider两个版本在无SINGLE binding时activation失败，不按loading order选择，两个domain可分别持有不同exact version。Existing/import、Artifact、hooks、Payload/Finish、Fluent/settings/files/logs/decision、Shizuku及完整管理UI仍为后续增量。RunInfrastructureFailure作为异常经AttackSession.execute传播，Host在该调用边界释放occupancy并由AttackUiScope单独显示；onResult只接收真实OperationOutcome。
 
 ## 4. Container、日志与UI环境
 
@@ -133,8 +137,8 @@ Host运行按钮是唯一普通攻击入口，但core插件拥有攻击编排并
 
 ```mermaid
 flowchart LR
-  START[approved Diagnose v2 vertical] --> FIRST[First runnable increment<br/>real bundled source + package<br/>Attack/Session + one Document/Provider<br/>one transported Operation + App UID<br/>Host Run/overlay + final R]
-  FIRST --> OBSERVE[first product loop evidence<br/>fresh install + restart binding + run]
+  START[implemented Diagnose v2 first vertical] --> GENERAL[Current Host-generalization increment<br/>generated archive index<br/>generic activation store/panel<br/>independent Provider plugin]
+  GENERAL --> OBSERVE[general Host evidence<br/>real cross-plugin Provider<br/>exact restart binding<br/>provider-version domain selection]
 
   OBSERVE --> OP[Later only with named caller:<br/>additional Operation/EP]
   OBSERVE --> DATA[Later only with named caller:<br/>import/Artifact/custom hooks]
@@ -149,4 +153,4 @@ flowchart LR
   DEVICE -. later .-> FUTURE[43499/Extractor, optional native probe, Desktop, contract publishing, D8, writer, advanced KRPC/custom]
 ```
 
-首增量不是先完成SDK/Host foundation再接插件，而是同批创建真实Diagnose源码、最小最终合同、Host通路和fixture。后续能力可以并行规划；每一项开始实现前都按具名production caller、实现/物理/版本边界与用户可观察作用再审，fixture不能替代consumer。未完成后续项不阻断已观察的首闭环。本图只陈述活跃计划目标，不把设计批准、已有旧实现或fixture测试冒充production实现。
+当前增量保留已工作的v2首闭环，把它从Diagnose专用接线改为generic Host，并删除旧业务 catalog/run selector、RunPage fallback 与 diagnostic-v1 产品 loader/API/assets/gates及其专属测试；同时用第二个真实 package 证明跨插件 contribution。只保留被 v2 Container 直接调用的通用 RunHost physical carrier、RPC 与日志路径。后续能力可以并行规划；每一项开始实现前仍按具名production caller、实现/物理/版本边界与用户可观察作用再审，fixture不能替代consumer。本图只陈述活跃计划目标，不把设计批准或JVM/APK证据冒充Android device运行。

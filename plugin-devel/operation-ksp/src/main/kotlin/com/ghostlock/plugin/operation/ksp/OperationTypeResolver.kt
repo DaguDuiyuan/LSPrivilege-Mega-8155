@@ -9,6 +9,7 @@ import com.google.devtools.ksp.symbol.Nullability
 import com.google.devtools.ksp.symbol.Variance
 
 internal class OperationTypeResolver(
+    private val groupId: String,
     private val pluginId: String,
     private val moduleId: String,
     private val options: Map<String, String>,
@@ -58,6 +59,11 @@ internal class OperationTypeResolver(
                     type.renderSource(),
                 )
             }
+            "com.ghostlock.plugin.api.v2.ResourceRef" -> TypeNode.ResourceRefNode(
+                resolveOwner(type.singleArgument(qualifiedName)),
+                nullable,
+                type.renderSource(),
+            )
             "com.ghostlock.plugin.api.v2.ArtifactRef" -> TypeNode.ArtifactRefNode(
                 nullable,
                 type.renderSource(),
@@ -122,11 +128,15 @@ internal class OperationTypeResolver(
             fields.filter { it.runDocumentFromRef != null }.forEach { derived ->
                 val refField = fields.singleOrNull { it.name == derived.runDocumentFromRef }
                     ?: fail("@RunDocument field $qualifiedName.${derived.name} references missing ref field ${derived.runDocumentFromRef}")
-                val refType = refField.type as? TypeNode.ConfigurationRefNode
-                    ?: fail("@RunDocument field $qualifiedName.${derived.name} must reference a ConfigurationRef")
+                val refType = refField.type
+                val refOwner = when (refType) {
+                    is TypeNode.ConfigurationRefNode -> refType.valueOwner
+                    is TypeNode.ResourceRefNode -> refType.valueOwner
+                    else -> fail("@RunDocument field $qualifiedName.${derived.name} must reference a ConfigurationRef or ResourceRef")
+                }
                 val docType = derived.type as? TypeNode.Dto
                     ?: fail("@RunDocument field $qualifiedName.${derived.name} must be a plugin DTO")
-                if (refType.valueOwner != docType.owner) {
+                if (refOwner != docType.owner) {
                     fail("@RunDocument field $qualifiedName.${derived.name} type owner differs from ${refField.name}")
                 }
             }
@@ -144,15 +154,15 @@ internal class OperationTypeResolver(
             ?: fail("plugin-owned type ${type.renderSource()} has no qualified name")
         requireSerializable(declaration)
         if (declaration.containingFile != null) {
-            return TypeOwner(pluginId, moduleId, qualifiedName)
+            return TypeOwner(groupId, pluginId, moduleId, qualifiedName)
         }
         val encoded = options[TYPE_OWNER_PREFIX + qualifiedName]
             ?: fail("dependency DTO owner is ambiguous for $qualifiedName; set $TYPE_OWNER_PREFIX$qualifiedName")
         val parts = encoded.split('/')
-        if (parts.size != 2 || parts.any { !stableCode.matches(it) }) {
-            fail("owner for $qualifiedName must be pluginId/moduleId")
+        if (parts.size != 3 || parts.any { !stableCode.matches(it) }) {
+            fail("owner for $qualifiedName must be groupId/pluginId/moduleId")
         }
-        return TypeOwner(parts[0], parts[1], qualifiedName)
+        return TypeOwner(parts[0], parts[1], parts[2], qualifiedName)
     }
 
     private fun requireSerializable(declaration: KSClassDeclaration) {
@@ -237,6 +247,7 @@ internal class OperationTypeResolver(
             "kotlin.collections.Map",
             "java.util.Map",
             "com.ghostlock.plugin.api.v2.ConfigurationRef",
+            "com.ghostlock.plugin.api.v2.ResourceRef",
         )
         val unsupportedSerializationShapeAnnotations = setOf(
             "kotlinx.serialization.Contextual",

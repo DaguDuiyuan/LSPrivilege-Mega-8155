@@ -1,0 +1,57 @@
+{
+  "format": 2,
+  "plugin": {
+    "groupId": "com.ghostlock.firstparty",
+    "pluginId": "diagnose",
+    "versionCode": 1,
+    "versionName": "1.0.0",
+    "name": "Diagnose",
+    "vendor": "GhostLock"
+  },
+  "hostApi": { "major": 2, "minMinor": 0 },
+  "main": {
+    "id": "diagnose",
+    "loading": "REQUIRED",
+    "dependencies": [],
+    "extensionPoints": [
+      {
+        "id": "ghostlock.attack",
+        "interfaceClass": "com.ghostlock.plugin.api.v2.AttackDefinition",
+        "cardinality": "MANY"
+      },
+      {
+        "id": "ghostlock.attackUiProfile",
+        "interfaceClass": "com.ghostlock.plugin.ui.v2.AttackUiProfile",
+        "cardinality": "MANY"
+      },
+      {
+        "id": "com.ghostlock.firstparty.diagnose.planProviders",
+        "interfaceClass": "com.ghostlock.plugin.api.v2.ProviderDefinition",
+        "cardinality": "ONE"
+      }
+    ],
+    "extensions": [
+      {
+        "point": "ghostlock.attack",
+        "id": "com.ghostlock.firstparty.diagnose",
+        "implementationClass": "com.ghostlock.firstparty.diagnose.DiagnoseAttackDefinition",
+        "properties": { "operationContractId": "diagnose.run.v1" }
+      },
+      {
+        "point": "ghostlock.attackUiProfile",
+        "id": "com.ghostlock.firstparty.diagnose",
+        "implementationClass": "com.ghostlock.firstparty.diagnose.DiagnoseUiProfile",
+        "properties": {}
+      },
+      {
+        "point": "com.ghostlock.firstparty.diagnose.planProviders",
+        "id": "com.ghostlock.firstparty.diagnose.defaultPlan",
+        "implementationClass": "com.ghostlock.firstparty.diagnose.ResourceProviderDefinition",
+        "properties": {}
+      }
+    ],
+    "resources": [],
+    "i18n": []
+  },
+  "content": []
+}

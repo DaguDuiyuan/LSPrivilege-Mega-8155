@@ -48,6 +48,7 @@ private class GhostLockOperationProcessor(
         }
         val deferred = annotated.filterNot { it.validate(apiFeatures = apiFeatures) }
         if (deferred.isNotEmpty()) return deferred
+        val groupId = requiredStableOption(GROUP_ID_OPTION)
         val pluginId = requiredStableOption(PLUGIN_ID_OPTION)
         val moduleByContract = operationModuleMapping()
         val contributions = resolver.getSymbolsWithAnnotation(CONTRIBUTION_ANNOTATION)
@@ -57,8 +58,8 @@ private class GhostLockOperationProcessor(
         annotated.forEach { symbol ->
             try {
                 when (symbol) {
-                    is KSClassDeclaration -> models += symbol.toContractModel(pluginId, moduleByContract, contributions) to symbol
-                    is KSFunctionDeclaration -> models += symbol.toFunctionModel(pluginId, moduleByContract, contributions) to symbol
+                    is KSClassDeclaration -> models += symbol.toContractModel(groupId, pluginId, moduleByContract, contributions) to symbol
+                    is KSFunctionDeclaration -> models += symbol.toFunctionModel(groupId, pluginId, moduleByContract, contributions) to symbol
                     else -> fail("@Operation is supported on classes and functions")
                 }
             } catch (failure: ProcessingFailure) {
@@ -99,6 +100,7 @@ private class GhostLockOperationProcessor(
     }
 
     private fun KSClassDeclaration.toContractModel(
+        groupId: String,
         pluginId: String,
         moduleByContract: Map<String, String>,
         contributions: List<com.google.devtools.ksp.symbol.KSAnnotated>,
@@ -140,6 +142,7 @@ private class GhostLockOperationProcessor(
             if (contractIsClass) "${simpleName.asString()}Operations" else simpleName.asString(),
             if (contractIsClass) "${packageName.asString()}.${simpleName.asString()}Operations" else qualifiedName,
             stem,
+            groupId,
             pluginId,
             moduleId,
             localId,
@@ -157,6 +160,7 @@ private class GhostLockOperationProcessor(
     }
 
     private fun KSFunctionDeclaration.toFunctionModel(
+        groupId: String,
         pluginId: String,
         moduleByContract: Map<String, String>,
         contributions: List<com.google.devtools.ksp.symbol.KSAnnotated>,
@@ -206,6 +210,7 @@ private class GhostLockOperationProcessor(
             interfaceName = syntheticContractName(localId),
             qualifiedInterfaceName = "$packageName.${syntheticContractName(localId)}",
             generatedStem = generatedStem(localId, callableOwnerName()),
+            groupId = groupId,
             pluginId = pluginId,
             moduleId = moduleId,
             localId = localId,
@@ -310,7 +315,7 @@ private class GhostLockOperationProcessor(
         val annotation = annotations.singleOrNull { it.qualifiedName() == OPERATION_ANNOTATION }
         val displayName = annotation?.optionalStringArgument("displayNameKey").orEmpty().ifBlank { "$contractId.$name" }
         val domains = annotation?.optionalEnumArrayArgument("domains")?.takeIf(List<String>::isNotEmpty)
-            ?: inheritedDomains.ifEmpty { listOf("HOST") }
+            ?: inheritedDomains.ifEmpty { listOf("APP_UID") }
         return CallableModel(
             methodName = name,
             suspend = Modifier.SUSPEND in modifiers,
@@ -400,7 +405,9 @@ private class GhostLockOperationProcessor(
     ): OperationModel? {
         return try {
             if (parameters.size != 1 || extensionReceiver != null) return null
-            val typeResolver = OperationTypeResolver(pluginId, moduleId, options)
+            val typeResolver = OperationTypeResolver(
+                requiredStableOption(GROUP_ID_OPTION), pluginId, moduleId, options,
+            )
             val outcome = returnType?.resolve() ?: return null
             if (outcome.declaration.qualifiedName?.asString() != OUTCOME_TYPE || outcome.arguments.size != 1) return null
             val resultArgument = outcome.arguments.single().type ?: return null
@@ -513,6 +520,10 @@ private class GhostLockOperationProcessor(
                     if (artifactKind.isNotEmpty()) fail("configuration request slot $id must not declare artifactKind")
                     "CONFIGURATION"
                 }
+                is TypeNode.ResourceRefNode -> {
+                    if (artifactKind.isNotEmpty()) fail("resource request slot $id must not declare artifactKind")
+                    "RESOURCE"
+                }
                 is TypeNode.ArtifactRefNode -> {
                     if (artifactKind.isBlank()) fail("artifact request slot $id must declare artifactKind")
                     requireStable(artifactKind, "request slot $id artifactKind")
@@ -596,6 +607,7 @@ private class GhostLockOperationProcessor(
         const val REQUEST_SLOT_ANNOTATION = "com.ghostlock.plugin.api.v2.RequestSlot"
         const val OUTCOME_TYPE = "com.ghostlock.plugin.api.v2.OperationOutcome"
         const val PLUGIN_ID_OPTION = "ghostlock.pluginId"
+        const val GROUP_ID_OPTION = "ghostlock.groupId"
         const val MODULE_MAPPING_OPTION = "ghostlock.operationModuleByContract"
         const val DEFAULT_MODULE_ID_OPTION = "ghostlock.moduleId"
         // Canonical manifest identifier grammar: plugin-package-v2.schema.json#/$defs/id.

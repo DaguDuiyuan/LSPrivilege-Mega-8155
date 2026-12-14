@@ -6,11 +6,12 @@ import com.ghostlock.plugin.api.v2.ArtifactSnapshot
 import com.ghostlock.plugin.api.v2.ConfigurationRecordId
 import com.ghostlock.plugin.api.v2.ConfigurationRef
 import com.ghostlock.plugin.api.v2.ConfigurationTypeId
+import com.ghostlock.plugin.api.v2.ResourceRef
 import com.ghostlock.plugin.api.v2.ExecutionDomain
 import com.ghostlock.plugin.api.v2.ExactExtensionRef
 import com.ghostlock.plugin.api.v2.FrozenConfigurationSnapshot
-import com.ghostlock.plugin.api.v2.PluginTypeId
 import com.ghostlock.plugin.api.v2.PluginIdentity
+import com.ghostlock.plugin.api.v2.PluginTypeId
 import com.ghostlock.plugin.api.v2.PluginRuntimeTarget
 import com.ghostlock.plugin.api.v2.PluginPlatform
 import com.ghostlock.plugin.api.v2.PluginArchitecture
@@ -41,6 +42,7 @@ internal data class PhysicalRunDescriptor(
     val files: List<PhysicalFileDescriptor>,
     val configurations: List<PhysicalConfigurationDescriptor> = emptyList(),
     val artifacts: List<PhysicalArtifactDescriptor> = emptyList(),
+    val resources: List<PhysicalResourceDescriptor> = emptyList(),
     val operationBindings: List<PhysicalOperationBindingDescriptor> = emptyList(),
     val domainEnabledInstallations: List<PhysicalPackageIdentityDescriptor> = emptyList(),
     val extensionBindings: List<PhysicalExtensionBindingDescriptor> = emptyList(),
@@ -64,6 +66,7 @@ internal data class PhysicalRunDescriptor(
     val moduleId: String,
 )
 @Serializable internal data class PhysicalPackageIdentityDescriptor(
+    val groupId: String,
     val pluginId: String,
     val versionCode: Long,
     val platform: String,
@@ -73,10 +76,12 @@ internal data class PhysicalRunDescriptor(
 @Serializable internal data class PhysicalConfigurationDescriptor(
     val fileId: String,
     val recordId: String,
+    val ownerGroupId: String,
     val ownerPluginId: String,
     val typeLocalId: String,
     val payloadDigest: String,
     val revision: Long,
+    val valueGroupId: String,
     val valuePluginId: String,
     val valueModuleId: String,
     val valueClassName: String,
@@ -89,6 +94,16 @@ internal data class PhysicalRunDescriptor(
     val mediaType: String,
     val size: Long,
 )
+@Serializable internal data class PhysicalResourceDescriptor(
+    val id: String,
+    val revision: Long,
+    val typeId: String,
+    val valueGroupId: String,
+    val valuePluginId: String,
+    val valueModuleId: String,
+    val valueClassName: String,
+    val bytes: ByteArray,
+)
 @Serializable internal data class PhysicalOperationBindingDescriptor(
     val caller: PhysicalExtensionRefDescriptor,
     val contractId: String,
@@ -100,6 +115,7 @@ internal data class PhysicalRunDescriptor(
     val contributions: List<PhysicalExtensionRefDescriptor>,
 )
 @Serializable internal data class PhysicalExtensionRefDescriptor(
+    val groupId: String,
     val pluginId: String,
     val versionCode: Long,
     val platform: String,
@@ -174,11 +190,18 @@ internal fun physicalPreparationFromCarrier(
     }
     val configurations = descriptor.configurations.map { value ->
         val ref = ConfigurationRef<Any>(ConfigurationRecordId(value.recordId),
-            ConfigurationTypeId(value.ownerPluginId, value.typeLocalId), value.payloadDigest, value.revision)
+            ConfigurationTypeId(com.ghostlock.plugin.api.v2.PluginCoordinate(value.ownerGroupId, value.ownerPluginId), value.typeLocalId), value.payloadDigest, value.revision)
         FrozenRunConfiguration(FrozenConfigurationSnapshot(ref, Files.readAllBytes(sources.getValue(value.fileId))),
-            PluginTypeId(value.valuePluginId, value.valueModuleId, value.valueClassName))
+            PluginTypeId(com.ghostlock.plugin.api.v2.PluginCoordinate(value.valueGroupId, value.valuePluginId), value.valueModuleId, value.valueClassName))
     }
     val artifacts = descriptor.artifacts.map { value -> CarrierArtifactSnapshot(value, sources.getValue(value.fileId)) }
+    val resources = descriptor.resources.map { value ->
+        FrozenRunResource(
+            ResourceRef<Any>(value.id, value.revision, value.typeId),
+            PluginTypeId(com.ghostlock.plugin.api.v2.PluginCoordinate(value.valueGroupId, value.valuePluginId), value.valueModuleId, value.valueClassName),
+            value.bytes,
+        )
+    }
     val rootIdentity = requireNotNull(identities[descriptor.activationRootPlugin.toIdentity()]) {
         "activation root plugin is not included in the frozen package set"
     }
@@ -233,7 +256,7 @@ internal fun physicalPreparationFromCarrier(
     }
     return FrozenPhysicalRunPreparation(runId, descriptor.hostApiMajor, descriptor.hostApiMinor,
         PluginRunKind.valueOf(descriptor.kind), ExecutionDomain.valueOf(descriptor.executionDomain), activationDomain, descriptor.locale,
-        modules, files, configurations, artifacts, owner, operationBindings)
+        modules, files, configurations, artifacts, owner, operationBindings, resources)
 }
 
 private fun FrozenPhysicalRunPreparation.toDescriptor(): PhysicalRunDescriptor = PhysicalRunDescriptor(
@@ -259,17 +282,31 @@ private fun FrozenPhysicalRunPreparation.toDescriptor(): PhysicalRunDescriptor =
         PhysicalConfigurationDescriptor(
             fileId = "configuration:$index",
             recordId = value.snapshot.ref.recordId.value,
-            ownerPluginId = value.snapshot.ref.typeId.ownerPluginId,
+            ownerGroupId = value.snapshot.ref.typeId.owner.groupId,
+            ownerPluginId = value.snapshot.ref.typeId.owner.pluginId,
             typeLocalId = value.snapshot.ref.typeId.localId,
             payloadDigest = value.snapshot.ref.payloadDigest,
             revision = value.snapshot.ref.revision,
-            valuePluginId = value.valueType.pluginId,
+            valueGroupId = value.valueType.coordinate.groupId,
+            valuePluginId = value.valueType.coordinate.pluginId,
             valueModuleId = value.valueType.moduleId,
             valueClassName = value.valueType.className,
         )
     },
     artifacts = artifacts.mapIndexed { index, value ->
         PhysicalArtifactDescriptor("artifact:$index", value.ref.id, value.ref.kind, value.digest, value.mediaType, value.size)
+    },
+    resources = resources.map { value ->
+        PhysicalResourceDescriptor(
+            id = value.ref.id,
+            revision = value.ref.revision,
+            typeId = value.ref.typeId,
+            valueGroupId = value.valueType.coordinate.groupId,
+            valuePluginId = value.valueType.coordinate.pluginId,
+            valueModuleId = value.valueType.moduleId,
+            valueClassName = value.valueType.className,
+            bytes = value.bytes,
+        )
     },
     operationBindings = operationBindings.selections.map { value ->
         PhysicalOperationBindingDescriptor(
@@ -289,7 +326,8 @@ private fun FrozenPhysicalRunPreparation.toDescriptor(): PhysicalRunDescriptor =
 )
 
 private fun ExactExtensionRef.toWireRef() = PhysicalExtensionRefDescriptor(
-    pluginId = plugin.id,
+    groupId = plugin.coordinate.groupId,
+    pluginId = plugin.coordinate.pluginId,
     versionCode = plugin.versionCode,
     platform = plugin.target.platform.name,
     architecture = plugin.target.architecture.name,
@@ -300,7 +338,8 @@ private fun ExactExtensionRef.toWireRef() = PhysicalExtensionRefDescriptor(
 )
 
 private fun PluginPackageIdentity.toDescriptor() = PhysicalPackageIdentityDescriptor(
-    pluginId,
+    coordinate.groupId,
+    coordinate.pluginId,
     versionCode,
     target.platform.name,
     target.architecture.name,
@@ -308,7 +347,7 @@ private fun PluginPackageIdentity.toDescriptor() = PhysicalPackageIdentityDescri
 )
 
 private fun PhysicalPackageIdentityDescriptor.toIdentity() = PluginPackageIdentity(
-    pluginId,
+    com.ghostlock.plugin.api.v2.PluginCoordinate(groupId, pluginId),
     versionCode,
     com.ghostlock.plugin.core.v2.TargetModel(
         com.ghostlock.plugin.core.v2.PlatformModel.valueOf(platform),
@@ -318,11 +357,11 @@ private fun PhysicalPackageIdentityDescriptor.toIdentity() = PluginPackageIdenti
 )
 
 private fun com.ghostlock.plugin.core.v2.PluginPackageManifestV2.toPackageIdentity() =
-    PluginPackageIdentity(plugin.id, plugin.versionCode, target)
+    PluginPackageIdentity(plugin.coordinate, plugin.versionCode, target)
 
 private fun PhysicalExtensionRefDescriptor.toApiRef() = ExactExtensionRef(
     plugin = PluginIdentity(
-        id = pluginId,
+        coordinate = com.ghostlock.plugin.api.v2.PluginCoordinate(groupId, pluginId),
         versionCode = versionCode,
         target = PluginRuntimeTarget(
             platform = PluginPlatform.valueOf(platform),

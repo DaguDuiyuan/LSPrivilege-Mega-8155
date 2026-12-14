@@ -38,9 +38,10 @@ class PluginPackageInstaller(
             var installed = PluginDirectoryReader.read(staging, requireSealedAndroidCodeRoots = false)
             require(compatibility.accepts(installed.admitted)) { "plugin is incompatible with this Host" }
             val destination = pluginsRoot
-                .resolve(installed.identity.pluginId)
+                .resolve(installed.identity.coordinate.groupId)
+                .resolve(installed.identity.coordinate.pluginId)
                 .resolve(installed.identity.directoryName)
-            require(destination.parent.parent == pluginsRoot) { "invalid plugin install destination" }
+            require(destination.parent.parent.parent == pluginsRoot) { "invalid plugin install destination" }
             sealAndroidCodeRoots(installed)
             installed = PluginDirectoryReader.read(staging)
             Files.createDirectories(destination.parent)
@@ -98,10 +99,12 @@ class PluginPackageInstaller(
     private fun recoverReplacementBackups() {
         if (!Files.isDirectory(pluginsRoot, LinkOption.NOFOLLOW_LINKS)) return
         val marker = ".replace-"
-        Files.list(pluginsRoot).use { pluginDirs ->
-            pluginDirs.filter { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }.forEach { pluginDir ->
-                Files.list(pluginDir).use { entries ->
-                    entries.filter { it.fileName.toString().contains(marker) }.sorted().forEach { backup ->
+        Files.list(pluginsRoot).use { groupDirs ->
+            groupDirs.filter { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }.forEach { groupDir ->
+                Files.list(groupDir).use { pluginDirs ->
+                    pluginDirs.filter { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }.forEach { pluginDir ->
+                        Files.list(pluginDir).use { entries ->
+                            entries.filter { it.fileName.toString().contains(marker) }.sorted().forEach { backup ->
                         val name = backup.fileName.toString()
                         val boundary = name.lastIndexOf(marker)
                         require(boundary > 0) { "invalid package replacement backup name" }
@@ -118,6 +121,8 @@ class PluginPackageInstaller(
                             }
                             else -> error("replacement backup and destination are both unreadable: ${backup.fileName}")
                         }
+                            }
+                        }
                     }
                 }
             }
@@ -127,7 +132,8 @@ class PluginPackageInstaller(
     private fun readMatchingDestination(directory: Path, expectedDirectoryName: String? = null): InstalledPluginPackage {
         val installed = PluginDirectoryReader.read(directory)
         val expectedName = expectedDirectoryName ?: directory.fileName.toString()
-        require(installed.identity.pluginId == directory.parent.fileName.toString()) {
+        require(installed.identity.coordinate.pluginId == directory.parent.fileName.toString() &&
+            installed.identity.coordinate.groupId == directory.parent.parent.fileName.toString()) {
             "package directory differs from plugin coordinate"
         }
         require(installed.identity.directoryName == expectedName) {
@@ -194,16 +200,21 @@ class PluginInventoryScanner(private val root: Path) {
         if (!Files.isDirectory(pluginsRoot)) return@withLock InstalledInventory(emptyList(), emptyList())
         val valid = ArrayList<InstalledPluginPackage>()
         val invalid = ArrayList<InvalidInstalledPackage>()
-        Files.list(pluginsRoot).use { pluginDirs ->
-            pluginDirs.filter { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }.sorted().forEach { pluginDir ->
-                Files.list(pluginDir).use { versions ->
-                    versions.filter {
+        Files.list(pluginsRoot).use { groupDirs ->
+            groupDirs.filter { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }.sorted().forEach { groupDir ->
+                Files.list(groupDir).use { pluginDirs ->
+                    pluginDirs.filter { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }.sorted().forEach { pluginDir ->
+                        Files.list(pluginDir).use { versions ->
+                            versions.filter {
                         Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) && ".replace-" !in it.fileName.toString()
-                    }.sorted().forEach { directory ->
+                            }.sorted().forEach { directory ->
                         try {
                             val installed = PluginDirectoryReader.read(directory)
-                            require(installed.identity.pluginId == pluginDir.fileName.toString()) {
+                            require(installed.identity.coordinate.pluginId == pluginDir.fileName.toString()) {
                                 "plugin directory id differs from manifest"
+                            }
+                            require(installed.identity.coordinate.groupId == groupDir.fileName.toString()) {
+                                "plugin directory group differs from manifest"
                             }
                             require(installed.identity.directoryName == directory.fileName.toString()) {
                                 "version-target directory differs from manifest"
@@ -211,6 +222,8 @@ class PluginInventoryScanner(private val root: Path) {
                             valid += installed
                         } catch (error: Exception) {
                             invalid += InvalidInstalledPackage(directory, error.message ?: error::class.java.simpleName)
+                        }
+                            }
                         }
                     }
                 }
@@ -228,7 +241,7 @@ internal object PluginDirectoryReader {
         }
         val manifest = PluginMetadataCodecV2.decodeManifest(Files.readString(manifestPath, StandardCharsets.UTF_8))
         return PluginPackageIdentity(
-            pluginId = manifest.plugin.id,
+            coordinate = manifest.plugin.coordinate,
             versionCode = manifest.plugin.versionCode,
             target = manifest.target,
         )

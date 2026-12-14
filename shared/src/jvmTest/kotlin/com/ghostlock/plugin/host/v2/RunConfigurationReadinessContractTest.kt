@@ -3,6 +3,7 @@ package com.ghostlock.plugin.host.v2
 import com.ghostlock.plugin.api.v2.ConfigurationRecordId
 import com.ghostlock.plugin.api.v2.ConfigurationRef
 import com.ghostlock.plugin.api.v2.ConfigurationTypeId
+import com.ghostlock.plugin.api.v2.PluginCoordinate
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
@@ -32,6 +33,7 @@ class RunConfigurationReadinessContractTest {
         revision: Long = 1,
     ) = StoredConfiguration(
         recordId = "record",
+        ownerGroupId = "dev.fixture",
         ownerPluginId = "fixture.sdk",
         typeLocalId = "profile",
         payloadDigest = DIGEST,
@@ -47,7 +49,7 @@ class RunConfigurationReadinessContractTest {
         val DIGEST = "a".repeat(64)
         val ref = ConfigurationRef<Any>(
             ConfigurationRecordId("record"),
-            ConfigurationTypeId("fixture.sdk", "profile"),
+            ConfigurationTypeId(PluginCoordinate("dev.fixture", "fixture.sdk"), "profile"),
             DIGEST,
             1,
         )

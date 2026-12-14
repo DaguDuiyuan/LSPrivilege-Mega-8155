@@ -70,9 +70,14 @@ class GhostLockPluginPackagePlugin : Plugin<Project> {
         extension.schemaFile.convention(rootProject.layout.projectDirectory.file(
             "tools/engineering/openspec/changes/plugin-sdk-v2-exact-design/schemas/plugin-package-v2.schema.json",
         ))
-        val sourcePluginId = providers.fileContents(extension.sourceManifest).asText.map { text ->
-            JsonMapper.builder().build().readTree(text)?.path("plugin")?.path("id")?.textValue()
-                ?: throw org.gradle.api.GradleException("source manifest must declare plugin.id")
+        val sourcePluginCoordinate = providers.fileContents(extension.sourceManifest).asText.map { text ->
+            val plugin = JsonMapper.builder().build().readTree(text)?.path("plugin")
+                ?: throw org.gradle.api.GradleException("source manifest must declare plugin")
+            val groupId = plugin.path("groupId").textValue()
+                ?: throw org.gradle.api.GradleException("source manifest must declare plugin.groupId")
+            val pluginId = plugin.path("pluginId").textValue()
+                ?: throw org.gradle.api.GradleException("source manifest must declare plugin.pluginId")
+            groupId to pluginId
         }
         val operationModuleId = providers.fileContents(extension.sourceManifest).asText.map { text ->
             val root = JsonMapper.builder().build().readTree(text)
@@ -113,7 +118,8 @@ class GhostLockPluginPackagePlugin : Plugin<Project> {
             kspApplied = true
             pluginManager.apply("com.google.devtools.ksp")
             extensions.configure(KspExtension::class.java) {
-                arg("ghostlock.pluginId", sourcePluginId)
+                arg("ghostlock.groupId", sourcePluginCoordinate.map { it.first })
+                arg("ghostlock.pluginId", sourcePluginCoordinate.map { it.second })
                 arg("ghostlock.moduleId", operationModuleId)
             }
         }

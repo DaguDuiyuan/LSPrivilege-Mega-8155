@@ -28,6 +28,12 @@ data class MaterializedArtifact(
     val path: Path,
 )
 
+data class MaterializedResource(
+    val ref: com.ghostlock.plugin.api.v2.ResourceRef<*>,
+    val valueType: com.ghostlock.plugin.api.v2.PluginTypeId,
+    val path: Path,
+)
+
 class MaterializedRunWorkspace internal constructor(
     val runId: String,
     val hostApiMajor: Int,
@@ -43,6 +49,7 @@ class MaterializedRunWorkspace internal constructor(
     val artifacts: List<MaterializedArtifact>,
     internal val plugins: List<InstalledPluginPackage>,
     internal val operationBindings: OperationBindingPlan,
+    val resources: List<MaterializedResource> = emptyList(),
 ) : AutoCloseable {
     private var closed = false
 
@@ -56,7 +63,7 @@ class MaterializedRunWorkspace internal constructor(
 
 class LocalRunMaterializer(private val root: Path) {
     internal fun materialize(preparation: FrozenPhysicalRunPreparation): MaterializedRunWorkspace {
-        require(preparation.executionDomain == ExecutionDomain.HOST) {
+        require(preparation.executionDomain == ExecutionDomain.APP_UID) {
             "local run materializer does not provide ${preparation.executionDomain}"
         }
         val owners = preparation.transferOwnersToMaterializer()
@@ -125,6 +132,14 @@ class LocalRunMaterializer(private val root: Path) {
                 MaterializedArtifact(frozen.ref, frozen.mediaType, frozen.size, target)
             }
 
+            val resources = preparation.resources.mapIndexed { index, frozen ->
+                val target = stagingDirectory.resolve("inputs/resources/$index.bin")
+                Files.createDirectories(target.parent)
+                Files.write(target, frozen.bytes, StandardOpenOption.CREATE_NEW)
+                sealReadOnly(target)
+                MaterializedResource(frozen.ref, frozen.valueType, target)
+            }
+
             try {
                 Files.move(stagingDirectory, destination, StandardCopyOption.ATOMIC_MOVE)
             } catch (error: AtomicMoveNotSupportedException) {
@@ -140,6 +155,9 @@ class LocalRunMaterializer(private val root: Path) {
                 value.copy(path = destination.resolve(stagingDirectory.relativize(value.path)))
             }
             val finalArtifacts = artifacts.map { value ->
+                value.copy(path = destination.resolve(stagingDirectory.relativize(value.path)))
+            }
+            val finalResources = resources.map { value ->
                 value.copy(path = destination.resolve(stagingDirectory.relativize(value.path)))
             }
             val plugins = preparation.modules.map(FrozenRunModule::plugin).distinct().map { identity ->
@@ -191,6 +209,7 @@ class LocalRunMaterializer(private val root: Path) {
                 java.util.List.copyOf(finalArtifacts),
                 java.util.List.copyOf(plugins),
                 preparation.operationBindings,
+                java.util.List.copyOf(finalResources),
             )
         } catch (error: Throwable) {
             try {
@@ -208,7 +227,7 @@ class LocalRunMaterializer(private val root: Path) {
     }
 
     private fun pluginPath(base: Path, plugin: PluginPackageIdentity): Path =
-        base.resolve("plugins").resolve(plugin.pluginId).resolve(plugin.directoryName)
+        base.resolve("plugins").resolve(plugin.coordinate.groupId).resolve(plugin.coordinate.pluginId).resolve(plugin.directoryName)
 }
 
 internal fun validateFrozenPhysicalPreparation(preparation: FrozenPhysicalRunPreparation) {

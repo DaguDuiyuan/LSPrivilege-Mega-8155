@@ -28,7 +28,9 @@ class InstalledDirectoryRetention(pluginRoot: Path) {
         PluginStoreTransactionLock.withLock(pluginRoot.parent) {
             synchronized(this) {
                 val exact = directory.toAbsolutePath().normalize()
-                require(exact.parent?.parent == pluginRoot && exact.parent.fileName.toString() == identity.pluginId) {
+                require(exact.parent?.parent?.parent == pluginRoot &&
+                    exact.parent.fileName.toString() == identity.coordinate.pluginId &&
+                    exact.parent.parent.fileName.toString() == identity.coordinate.groupId) {
                     "deletion target does not match plugin identity"
                 }
                 require(exact.fileName.toString() == identity.directoryName) {
@@ -110,12 +112,12 @@ class InstalledDirectoryRetention(pluginRoot: Path) {
     }
 
     private fun persistMarker(directory: Path, identity: PluginPackageIdentity) {
-        require(directory.parent?.parent == pluginRoot) {
+        require(directory.parent?.parent?.parent == pluginRoot) {
             "deferred deletion target is outside plugin root"
         }
         atomicWrite(
             markerPath(directory),
-            "${directory.parent.fileName}\n${directory.fileName}\n".encodeToByteArray(),
+            "${directory.parent.parent.fileName}\n${directory.parent.fileName}\n${directory.fileName}\n".encodeToByteArray(),
         )
     }
 
@@ -131,9 +133,9 @@ class InstalledDirectoryRetention(pluginRoot: Path) {
             "pending deletion marker is not a regular file"
         }
         val lines = Files.readAllLines(marker)
-        require(lines.size == 2) { "invalid pending deletion marker" }
-        val target = pluginRoot.resolve(lines[0]).resolve(lines[1]).normalize()
-        require(target.parent?.parent == pluginRoot) { "pending deletion target escapes plugin root" }
+        require(lines.size == 3) { "invalid pending deletion marker" }
+        val target = pluginRoot.resolve(lines[0]).resolve(lines[1]).resolve(lines[2]).normalize()
+        require(target.parent?.parent?.parent == pluginRoot) { "pending deletion target escapes plugin root" }
         require(marker == markerPath(target)) { "pending deletion marker identity mismatch" }
         if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
             requireMarkerIdentity(target, lines)
@@ -160,9 +162,10 @@ class InstalledDirectoryRetention(pluginRoot: Path) {
 
     private fun requireMarkerIdentity(directory: Path, markerLines: List<String>) {
         val installedIdentity = PluginDirectoryReader.readIdentity(directory)
-        require(installedIdentity.pluginId == markerLines[0]) { "pending deletion plugin id mismatch" }
-        require(installedIdentity.directoryName == markerLines[1]) { "pending deletion target mismatch" }
-        require(markerLines.size == 2) { "pending deletion marker has an unsupported shape" }
+        require(installedIdentity.coordinate.groupId == markerLines[0]) { "pending deletion group id mismatch" }
+        require(installedIdentity.coordinate.pluginId == markerLines[1]) { "pending deletion plugin id mismatch" }
+        require(installedIdentity.directoryName == markerLines[2]) { "pending deletion target mismatch" }
+        require(markerLines.size == 3) { "pending deletion marker has an unsupported shape" }
     }
 }
 

@@ -34,6 +34,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -53,6 +54,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ghostlock.app.UiCompositionOwner
+import com.ghostlock.app.DiagnoseV2RunController
+import com.ghostlock.app.DiagnoseV2RunPhase
+import com.ghostlock.app.HostRunActionAdapter
 import com.ghostlock.shared.R
 import com.ghostlock.app.ui.LocalUiMode
 import com.ghostlock.app.ui.UiMode
@@ -324,9 +328,33 @@ fun RunPage(
     isCurrentPage: Boolean = true,
 ) {
     val binding = runBinding(isCurrentPage)
+    val application = LocalContext.current.applicationContext as UiCompositionOwner
+    var hostController by remember { mutableStateOf<DiagnoseV2RunController?>(null) }
+    val hostState = hostController?.let { controller ->
+        binding.state.copy(
+            startAllowed = controller.phase == DiagnoseV2RunPhase.Idle,
+            blockedReasons = emptyList(),
+            phase = when (controller.phase) {
+                DiagnoseV2RunPhase.Idle -> RunUiPhase.Idle
+                DiagnoseV2RunPhase.Running -> RunUiPhase.Running
+                DiagnoseV2RunPhase.Outcome,
+                DiagnoseV2RunPhase.InfrastructureFailure -> RunUiPhase.Done
+            },
+        )
+    } ?: binding.state
+    val hostActions = binding.actions.copy(
+        onPrimaryAction = HostRunActionAdapter.primaryAction(
+            v2RequestRun = hostController?.requestRun,
+            legacyAction = binding.actions.onPrimaryAction,
+        ),
+    )
     when (LocalUiMode.current) {
-        UiMode.Material -> RunPageMaterial(binding.state, binding.actions, bottomInnerPadding)
-        UiMode.Miuix -> RunPageMiuix(binding.state, binding.actions, bottomInnerPadding)
+        UiMode.Material -> RunPageMaterial(hostState, hostActions, bottomInnerPadding) {
+            application.DiagnoseV2RunPanel { hostController = it }
+        }
+        UiMode.Miuix -> RunPageMiuix(hostState, hostActions, bottomInnerPadding) {
+            application.DiagnoseV2RunPanel { hostController = it }
+        }
     }
 }
 
@@ -342,6 +370,7 @@ internal fun RunPageMaterial(
     state: RunUiState,
     actions: RunActions,
     bottomInnerPadding: Dp,
+    diagnoseV2Panel: @Composable () -> Unit = {},
 ) {
     val labels = runLabels()
     val scroll = rememberLazyListState()
@@ -382,6 +411,7 @@ internal fun RunPageMaterial(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
+            diagnoseV2Panel()
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -449,6 +479,7 @@ internal fun RunPageMiuix(
     state: RunUiState,
     actions: RunActions,
     bottomInnerPadding: Dp,
+    diagnoseV2Panel: @Composable () -> Unit = {},
 ) {
     val labels = runLabels()
     val scroll = rememberLazyListState()
@@ -493,6 +524,7 @@ internal fun RunPageMiuix(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
+            diagnoseV2Panel()
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -38,6 +38,7 @@ class LocalCallableGenerationTest {
             }
             ksp {
                 arg("ghostlock.pluginId", "fixture.sdk")
+                arg("ghostlock.groupId", "dev.fixture")
                 arg("ghostlock.moduleId", "main")
                 arg("ghostlock.operationModuleByContract", "fixture.factory=main\nfixture.javaStatic=main")
             }
@@ -134,13 +135,14 @@ class LocalCallableGenerationTest {
             fun main() = runBlocking {
                 val module = ServiceLoader.load(GeneratedOperationModule::class.java).single()
                 val contracts = module.contracts()
-                val identity = PluginIdentity("fixture.sdk", 1, PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 26))
+                val identity = PluginIdentity(PluginCoordinate("fixture.sdk", "fixture"), 1, PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 26))
                 val context = object : PluginContext {
                     override val plugin = identity
                     override val module = ModuleIdentity(identity, "main")
                     override val operations get() = error("unused")
                     override val extensions get() = error("unused")
                     override val messages get() = error("unused")
+                    override val resourceLibrary get() = error("unused")
                     override fun logger(name: String) = error("unused")
                 }
                 val generated = contracts.single { it.contractId == "main.fixture.LocalOperations" }
@@ -271,6 +273,7 @@ class LocalCallableGenerationTest {
             }
             ksp {
                 arg("ghostlock.pluginId", "fixture.sdk")
+                arg("ghostlock.groupId", "dev.fixture")
                 arg("ghostlock.operationModuleByContract", "fixture.shared=main")
             }
         """)
@@ -316,6 +319,7 @@ class LocalCallableGenerationTest {
             dependencies { implementation(files("plugin-api.jar")); ksp(files("operation-ksp.jar")) }
             ksp {
                 arg("ghostlock.pluginId", "fixture.sdk")
+                arg("ghostlock.groupId", "dev.fixture")
                 arg("ghostlock.operationModuleByContract", "fixture.signature=main")
             }
         """)

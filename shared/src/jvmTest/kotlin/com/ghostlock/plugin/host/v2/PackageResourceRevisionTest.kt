@@ -4,6 +4,7 @@ import com.ghostlock.plugin.api.v2.ArtifactRef
 import com.ghostlock.plugin.api.v2.ConfigurationRecordId
 import com.ghostlock.plugin.api.v2.ConfigurationRef
 import com.ghostlock.plugin.api.v2.ConfigurationTypeId
+import com.ghostlock.plugin.api.v2.PluginCoordinate
 import com.ghostlock.plugin.api.v2.PluginArchitecture
 import com.ghostlock.plugin.api.v2.PluginIdentity
 import com.ghostlock.plugin.api.v2.PluginPlatform
@@ -20,7 +21,7 @@ class PackageResourceRevisionTest {
         val root = createTempDirectory("package-resource-targets")
         val catalog = newCatalog(root)
         val androidIdentity = PluginIdentity(
-            "dev.fixture.multitarget",
+            com.ghostlock.plugin.api.v2.PluginCoordinate("dev.fixture", "multitarget"),
             4,
             PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31),
         )
@@ -92,11 +93,12 @@ class PackageResourceRevisionTest {
     fun `package configuration and artifact revisions invalidate old refs across restart`() {
         val root = createTempDirectory("package-resource-revision")
         val catalog = newCatalog(root)
-        val owner = StoredPluginIdentity("dev.fixture.resources", 1, "ANDROID", "ARM64", 31)
+        val owner = StoredPluginIdentity("dev.fixture", "resources", 1, "ANDROID", "ARM64", 31)
         val resource = StoredResourceRef(owner, "main", "profile")
         val configA = StoredConfiguration(
             recordId = "pkg-profile",
-            ownerPluginId = owner.id,
+            ownerGroupId = owner.groupId,
+            ownerPluginId = owner.pluginId,
             typeLocalId = "profile",
             payloadDigest = dataSha256("profile-A".encodeToByteArray()),
             displayName = "profile",
@@ -152,7 +154,7 @@ class PackageResourceRevisionTest {
 
     private fun StoredConfiguration.configurationRefForTest() = ConfigurationRef<Any>(
         ConfigurationRecordId(recordId),
-        ConfigurationTypeId(ownerPluginId, typeLocalId),
+        ConfigurationTypeId(PluginCoordinate(ownerGroupId, ownerPluginId), typeLocalId),
         payloadDigest,
         revision,
     )
@@ -161,7 +163,8 @@ class PackageResourceRevisionTest {
 
     private fun configuration(id: String, resource: StoredResourceRef, bytes: String) = StoredConfiguration(
         recordId = id,
-        ownerPluginId = resource.plugin.id,
+        ownerGroupId = resource.plugin.groupId,
+        ownerPluginId = resource.plugin.pluginId,
         typeLocalId = "profile",
         payloadDigest = dataSha256(bytes.encodeToByteArray()),
         displayName = "profile",
@@ -180,7 +183,8 @@ class PackageResourceRevisionTest {
     )
 
     private fun PluginIdentity.toStoredIdentityForTest() = StoredPluginIdentity(
-        id,
+        coordinate.groupId,
+        coordinate.pluginId,
         versionCode,
         target.platform.name,
         target.architecture.name,

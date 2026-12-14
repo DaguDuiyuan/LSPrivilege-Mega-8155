@@ -23,6 +23,7 @@ dependencies {
 }
 
 ksp {
+    arg("ghostlock.groupId", "dev.ghostlock.hostfixture")
     arg("ghostlock.pluginId", "dev.ghostlock.hostfixture")
     arg("ghostlock.moduleId", "main")
     arg("ghostlock.operationModuleByContract", "attack=main")

@@ -8,7 +8,7 @@ data class RuntimeModuleId(
     val plugin: PluginPackageIdentity,
     val moduleId: String,
 ) {
-    val pluginId: String get() = plugin.pluginId
+    val coordinate: com.ghostlock.plugin.api.v2.PluginCoordinate get() = plugin.coordinate
     val versionCode: Long get() = plugin.versionCode
 }
 
@@ -46,10 +46,10 @@ class PluginModuleRuntime private constructor(
             "module is not loaded: $id"
         }
 
-    internal fun resolveUniqueModule(pluginId: String, moduleId: String): RuntimeModuleId {
-        val matches = runtimeLoaders.keys.filter { it.pluginId == pluginId && it.moduleId == moduleId }
+    internal fun resolveUniqueModule(coordinate: com.ghostlock.plugin.api.v2.PluginCoordinate, moduleId: String): RuntimeModuleId {
+        val matches = runtimeLoaders.keys.filter { it.coordinate == coordinate && it.moduleId == moduleId }
         require(matches.size == 1) {
-            "module reference $pluginId/$moduleId is ambiguous across ${matches.size} loaded installations"
+            "module reference $coordinate/$moduleId is ambiguous across ${matches.size} loaded installations"
         }
         return matches.single()
     }
@@ -63,6 +63,17 @@ class PluginModuleRuntime private constructor(
             }
         }
     }
+
+    /** Resolves SDK contracts through the Host SDK loader and plugin declarations through their owner. */
+    fun requireManifestContractClass(moduleId: RuntimeModuleId, className: String): Class<*> =
+        if (className.startsWith("com.ghostlock.plugin.api.") || className.startsWith("com.ghostlock.plugin.ui.")) {
+            val sdkLoader = requireNotNull(PluginContext::class.java.classLoader)
+            Class.forName(className, false, sdkLoader).also { loaded ->
+                require(loaded.classLoader === sdkLoader) { "SDK contract $className resolved outside the Host SDK loader" }
+            }
+        } else {
+            requireOwnedClass(moduleId, className)
+        }
 
     internal fun ownerOf(type: Class<*>): RuntimeModuleId {
         val matches = runtimeLoaders.filter { (_, runtime) ->

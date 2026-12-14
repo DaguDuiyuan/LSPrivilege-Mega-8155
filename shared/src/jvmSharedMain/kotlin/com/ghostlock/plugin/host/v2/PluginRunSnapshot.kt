@@ -1,6 +1,8 @@
 package com.ghostlock.plugin.host.v2
 
 import com.ghostlock.plugin.api.v2.ArtifactRef
+import com.ghostlock.plugin.api.v2.EncodedResourceRef
+import com.ghostlock.plugin.api.v2.ResourceRef
 import com.ghostlock.plugin.api.v2.ArtifactSnapshot
 import com.ghostlock.plugin.api.v2.ConfigurationRef
 import com.ghostlock.plugin.api.v2.ConfigurationSelectionRequest
@@ -66,6 +68,12 @@ data class FrozenRunConfiguration(
     val valueType: PluginTypeId,
 )
 
+data class FrozenRunResource(
+    val ref: ResourceRef<*>,
+    val valueType: PluginTypeId,
+    val bytes: ByteArray,
+)
+
 internal data class FrozenRunConfigurationSource(
     val snapshot: FrozenConfigurationSnapshot,
     val valueType: PluginTypeId,
@@ -88,11 +96,13 @@ class FrozenRunSnapshot internal constructor(
     artifacts: List<ArtifactSnapshot>,
     private var directoryRetention: RetainedInstalledDirectories?,
     internal val operationBindings: OperationBindingPlan = OperationBindingPlan.EMPTY,
+    resources: List<FrozenRunResource> = emptyList(),
 ) : AutoCloseable {
     val modules: List<FrozenRunModule> = java.util.List.copyOf(modules)
     val files: List<FrozenRunFile> = java.util.List.copyOf(files)
     val configurations: List<FrozenRunConfiguration> = java.util.List.copyOf(configurations)
     val artifacts: List<ArtifactSnapshot> = java.util.List.copyOf(artifacts)
+    val resources: List<FrozenRunResource> = java.util.List.copyOf(resources)
 
     private var state = FrozenSnapshotState.AVAILABLE
 
@@ -108,6 +118,9 @@ class FrozenRunSnapshot internal constructor(
         }
         require(this.artifacts.map(ArtifactSnapshot::ref).toSet().size == this.artifacts.size) {
             "run artifact refs must be unique"
+        }
+        require(this.resources.map { it.ref }.toSet().size == this.resources.size) {
+            "run resource refs must be unique"
         }
     }
 
@@ -133,6 +146,7 @@ class FrozenRunSnapshot internal constructor(
                     artifacts,
                 ),
                 operationBindings,
+                resources,
             ),
             invocation = FrozenOperationInvocation(caller, operation, request),
         )
@@ -200,11 +214,13 @@ internal class FrozenPhysicalRunPreparation(
     artifacts: List<ArtifactSnapshot>,
     private var owners: AutoCloseable?,
     val operationBindings: OperationBindingPlan = OperationBindingPlan.EMPTY,
+    resources: List<FrozenRunResource> = emptyList(),
 ) : AutoCloseable {
     val modules: List<FrozenRunModule> = java.util.List.copyOf(modules)
     val files: List<FrozenRunFile> = java.util.List.copyOf(files)
     val configurations: List<FrozenRunConfiguration> = java.util.List.copyOf(configurations)
     val artifacts: List<ArtifactSnapshot> = java.util.List.copyOf(artifacts)
+    val resources: List<FrozenRunResource> = java.util.List.copyOf(resources)
 
     init {
         try {
@@ -212,6 +228,15 @@ internal class FrozenPhysicalRunPreparation(
             require(activationDomain.hostDomainId.isNotBlank()) { "operation activation Host domain id is blank" }
             require(this.modules.any { it.contains(activationDomain.attackRoot) }) {
                 "exact operation activation root is outside the frozen module set"
+            }
+            require(this.resources.map { it.ref }.toSet().size == this.resources.size) {
+                "frozen ResourceRefs must be unique"
+            }
+            this.resources.forEach { resource ->
+                require(this.modules.any {
+                    it.plugin.coordinate == resource.valueType.coordinate &&
+                        it.id.moduleId == resource.valueType.moduleId
+                }) { "resource type owner is outside the frozen module set" }
             }
         } catch (failure: Throwable) {
             val owned = owners
@@ -252,7 +277,7 @@ internal class FrozenPhysicalRunPreparation(
 
 private fun FrozenRunModule.contains(ref: ExactExtensionRef): Boolean {
     val target = plugin.target
-    return plugin.pluginId == ref.plugin.id &&
+    return plugin.coordinate == ref.plugin.coordinate &&
         plugin.versionCode == ref.plugin.versionCode &&
         target.platform.name == ref.plugin.target.platform.name &&
         target.architecture.name == ref.plugin.target.architecture.name &&
@@ -271,6 +296,68 @@ class PluginRunCoordinator internal constructor(
     private val hostApiMajor: Int,
     private val hostApiMinor: Int,
 ) {
+    internal fun attackContainer(
+        caller: ExactExtensionRef,
+        activationDomain: OperationActivationDomain,
+        executionDomain: ExecutionDomain,
+        bindingPlan: OperationBindingPlan,
+    ): com.ghostlock.plugin.api.v2.Container = object : com.ghostlock.plugin.api.v2.Container {
+        override suspend fun <Q : Any, R : Any> execute(
+            operation: OperationRef<Q, R>,
+            request: Q,
+        ): OperationOutcome<R> {
+            try {
+                val activation = OperationActivationScope(
+                    caller,
+                    activationDomain,
+                    source.operations.contracts,
+                    dataRuntime.operationRoute(caller, activationDomain, executionDomain),
+                    bindingPlan,
+                )
+                dataRuntime.activate(activation)
+                val admitted = source.operations.activate(activationDomain, caller, bindingPlan).runtime(operation)
+                val adapter = requireNotNull(admitted.contributionFactory.transportAdapter) {
+                    "Attack root has no generated transport adapter"
+                }
+                val encoded = adapter.encode(operation, request)
+                require(encoded.operation == operation) { "request encoder changed the Attack operation identity" }
+                val root = RuntimeModuleId(caller.plugin.toPackageIdentity(), caller.moduleId)
+                val snapshot = freeze(
+                    PluginRunKind.CONSUMER_ROOT,
+                    caller,
+                    executionDomain,
+                    activationDomain,
+                    operation,
+                    encoded.value,
+                    root,
+                    encoded.configurationRefs,
+                    encoded.artifactRefs,
+                    encoded.resourceRefs,
+                )
+                val session = start(snapshot)
+                try {
+                    val terminal = session.await()
+                    if (terminal.runtimeFailure != null || terminal.primaryOutcome == null) {
+                        throw com.ghostlock.plugin.api.v2.RunInfrastructureFailure(
+                            terminal.runtimeFailure ?: "RunHost closed without a business outcome",
+                        )
+                    }
+                    @Suppress("UNCHECKED_CAST")
+                    return adapter.decodeResult(operation, terminal.primaryOutcome) as OperationOutcome<R>
+                } finally {
+                    session.close()
+                }
+            } catch (failure: com.ghostlock.plugin.api.v2.RunInfrastructureFailure) {
+                throw failure
+            } catch (failure: Throwable) {
+                throw com.ghostlock.plugin.api.v2.RunInfrastructureFailure(
+                    "Attack root could not be invoked through its frozen run snapshot",
+                    failure,
+                )
+            }
+        }
+    }
+
     suspend fun freezeConsumer(
         uiHost: PluginUiHost,
         session: ConsumerPluginUiSession,
@@ -346,13 +433,13 @@ class PluginRunCoordinator internal constructor(
                     val selected = input as? SelectedSourceInput.Configuration
                         ?: error("request slot ${slot.id} requires a configuration ref")
                     val ref = selected.ref
-                    require(ref.typeId.ownerPluginId == type.valueType.pluginId) {
+                    require(ref.typeId.owner == type.valueType.coordinate) {
                         "configuration ref owner differs from request slot ${slot.id}"
                     }
                     val repository = dataRuntime.configurationRepository(ref.typeId, activation)
                     val owner = source.modules.ownerOf(repository.documentClass.java)
                     require(repository.documentClass.java.name == type.valueType.className &&
-                        owner.pluginId == type.valueType.pluginId && owner.moduleId == type.valueType.moduleId) {
+                        owner.coordinate == type.valueType.coordinate && owner.moduleId == type.valueType.moduleId) {
                         "configuration repository owner differs from request slot ${slot.id}"
                     }
                     when (val resolution = repository.resolve(ConfigurationSelectionRequest.Pinned(ref))) {
@@ -374,6 +461,9 @@ class PluginRunCoordinator internal constructor(
                         it.ref == selected.ref && it.available
                     }) { "artifact ref for request slot ${slot.id} is unavailable" }
                 }
+                is OperationType.ResourceRefType -> error(
+                    "ResourceRef values are committed through ResourceLibrary, not request-slot sources",
+                )
                 else -> error("request slot ${slot.id} has an unsupported generated type")
             }
         }
@@ -484,6 +574,7 @@ class PluginRunCoordinator internal constructor(
                     RuntimeModuleId(caller.plugin.toPackageIdentity(), caller.moduleId),
                     request.configurationRefs,
                     request.artifactRefs,
+                    request.resourceRefs,
                 )
             } catch (_: RuntimeException) {
                 return OperationOutcome.Refused("operation.request.resources-invalid", "tool request resources are invalid")
@@ -541,6 +632,7 @@ class PluginRunCoordinator internal constructor(
         root: RuntimeModuleId,
         configurationRefs: List<ConfigurationRef<*>>,
         artifactRefs: List<ArtifactRef>,
+        resourceRefs: List<EncodedResourceRef> = emptyList(),
     ): FrozenRunSnapshot {
         val artifacts = ArrayList<ArtifactSnapshot>()
         var delegatedCleanup = false
@@ -558,6 +650,23 @@ class PluginRunCoordinator internal constructor(
                         ),
                     ).let { FrozenRunConfiguration(it.snapshot, it.valueType) }
                 }
+                val resources = resourceRefs.map { encoded ->
+                    val type = encoded.valueType
+                    val owner = source.modules.resolveUniqueModule(type.coordinate, type.moduleId)
+                    val expectedClass = source.modules.requireOwnedClass(owner, type.className)
+                    require(encoded.ref.typeId.isNotBlank()) { "resource reference has no resource type id" }
+                    val resourceLibrary = environment.resourceLibraryFactory(
+                        owner.plugin.toApiIdentity(),
+                        com.ghostlock.plugin.api.v2.ModuleIdentity(owner.plugin.toApiIdentity(), owner.moduleId),
+                    )
+                    val frozen = resourceLibrary.freeze(encoded.ref)
+                    require(frozen.ref == encoded.ref) { "resource library froze another reference" }
+                    FrozenRunResource(encoded.ref, type, frozen.bytes).also {
+                        require(expectedClass.classLoader === source.modules.loader(owner)) {
+                            "resource type has the wrong loaded owner"
+                        }
+                    }
+                }
                 artifactRefs.forEach { ref -> artifacts += dataRuntime.freezeRunArtifact(ref) }
                 delegatedCleanup = true
                 freezePrepared(
@@ -572,6 +681,7 @@ class PluginRunCoordinator internal constructor(
                     configurations,
                     artifacts,
                     dataRuntime.operationBindingPlan(activationDomain),
+                    resources,
                 )
             }
         } catch (error: Throwable) {
@@ -600,6 +710,7 @@ class PluginRunCoordinator internal constructor(
         configurations: List<FrozenRunConfiguration>,
         artifacts: List<ArtifactSnapshot>,
         operationBindings: OperationBindingPlan,
+        resources: List<FrozenRunResource> = emptyList(),
     ): FrozenRunSnapshot {
             val selectedOperationRoots = operationBindings.selections.asSequence()
                 .filter { it.caller == caller }
@@ -638,6 +749,7 @@ class PluginRunCoordinator internal constructor(
                 files = files,
                 configurations = configurations,
                 artifacts = artifacts,
+                resources = resources,
                 directoryRetention = retention,
                 operationBindings = operationBindings,
             )
@@ -738,7 +850,7 @@ class PluginRunCoordinator internal constructor(
 private fun OperationRefModel.toApi() = OperationRef<Any, Any>(contractId, dispatchKey)
 
 internal fun fileId(plugin: PluginPackageIdentity, relativePath: String): String =
-    "${plugin.pluginId}:${plugin.versionCode}:${plugin.target.platform.name}:${plugin.target.architecture.name}:${plugin.target.minimumPlatformVersion ?: "any"}:$relativePath"
+    "${plugin.coordinate.groupId}:${plugin.coordinate.pluginId}:${plugin.versionCode}:${plugin.target.platform.name}:${plugin.target.architecture.name}:${plugin.target.minimumPlatformVersion ?: "any"}:$relativePath"
 
 private fun closeRunOwner(owner: AutoCloseable, failures: MutableList<Throwable>) {
     try {

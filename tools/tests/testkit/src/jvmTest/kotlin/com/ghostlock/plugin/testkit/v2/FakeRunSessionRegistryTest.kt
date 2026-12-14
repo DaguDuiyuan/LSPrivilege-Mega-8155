@@ -263,7 +263,7 @@ class FakeRunSessionRegistryTest {
                     "operation.run",
                     OperationType.Builtin(BuiltinOperationType.STRING, false),
                     OperationType.Builtin(BuiltinOperationType.STRING, true),
-                    setOf(ExecutionDomain.HOST),
+                    setOf(ExecutionDomain.APP_UID),
                 ),
             ),
         )

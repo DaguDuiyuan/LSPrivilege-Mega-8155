@@ -66,7 +66,7 @@ data class HostFixtureRequest(
 
 @Operation(id = "attack", displayNameKey = "fixture.attack")
 interface HostFixtureOperations {
-    @Operation(id = "run", displayNameKey = "fixture.run", domains = [com.ghostlock.plugin.api.v2.ExecutionDomain.HOST])
+    @Operation(id = "run", displayNameKey = "fixture.run", domains = [com.ghostlock.plugin.api.v2.ExecutionDomain.APP_UID])
     suspend fun run(request: HostFixtureRequest): OperationOutcome<String>
 }
 
@@ -185,7 +185,7 @@ class HostFixtureSourceFactory(private val plugin: PluginContext) :
 
 class HostFixtureRepositoryFactory(private val plugin: PluginContext) :
     ConfigurationRepositoryFactory<HostFixtureProfile> {
-    override val typeId = ConfigurationTypeId(PLUGIN_ID, "profile")
+    override val typeId = ConfigurationTypeId(PluginCoordinate("dev.ghostlock.hostfixture", PLUGIN_ID), "profile")
     override val documentClass: KClass<HostFixtureProfile> = HostFixtureProfile::class
     private val logger = plugin.logger("$PLUGIN_ID.repository")
 

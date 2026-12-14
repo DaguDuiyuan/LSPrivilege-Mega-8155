@@ -3,6 +3,7 @@ package com.ghostlock.plugin.host.v2
 import com.ghostlock.plugin.core.v2.ArchitectureModel
 import com.ghostlock.plugin.core.v2.PlatformModel
 import com.ghostlock.plugin.core.v2.TargetModel
+import com.ghostlock.plugin.api.v2.PluginCoordinate
 import com.ghostlock.plugin.testkit.v2.PluginPackageFixture
 import java.nio.file.Files
 import java.nio.file.Path
@@ -30,6 +31,7 @@ internal fun dataPluginArchive(
     optionalDependency: String? = null,
     mainMinimumPlatformVersion: Int? = null,
     optionalMinimumPlatformVersion: Int? = null,
+    groupId: String = "dev.fixture",
 ): Path {
     val dependencyArray = if (mainDependencies.isEmpty()) "[]" else "[$mainDependencies]"
     val content = optionalDependency?.let {
@@ -42,7 +44,7 @@ internal fun dataPluginArchive(
         "\"target\":{\"platform\":\"ANDROID\",\"architecture\":\"ARM64\",\"minimumPlatformVersion\":$minimum},"
     } ?: ""
     val manifest = """
-        {"format":{"major":2,"minor":0},"plugin":{"id":"$id","versionCode":$versionCode,"versionName":"$versionCode"},"target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],"main":{"id":"main","loading":"REQUIRED",$mainTarget"dependencies":$dependencyArray,"codeRoots":[],"extensionPoints":[],"extensions":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[$content]}
+        {"format":2,"apiVersion":2,"plugin":{"groupId":"$groupId","pluginId":"$id","versionCode":$versionCode,"versionName":"$versionCode"},"target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],"main":{"id":"main","loading":"REQUIRED",$mainTarget"dependencies":$dependencyArray,"codeRoots":[],"extensionPoints":[],"extensions":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[$content]}
     """.trimIndent()
     ZipOutputStream(Files.newOutputStream(path)).use { zip ->
         zip.putNextEntry(ZipEntry("manifest.json"))
@@ -54,7 +56,7 @@ internal fun dataPluginArchive(
 
 internal fun dependency(pluginId: String, moduleId: String? = null, min: Long = 1, max: Long? = null): String =
     buildString {
-        append("{\"pluginId\":\"")
+        append("{\"groupId\":\"dev.fixture\",\"pluginId\":\"")
         append(pluginId)
         append('"')
         moduleId?.let {
@@ -72,11 +74,11 @@ internal fun dependency(pluginId: String, moduleId: String? = null, min: Long = 
     }
 
 internal fun selection(installed: InstalledPluginPackage, source: PluginSelectionSource = PluginSelectionSource.EXTERNAL) =
-    PluginSelection(installed.identity.pluginId, installed.identity, null, source)
+    PluginSelection(installed.identity.coordinate, installed.identity, null, source)
 
 internal fun runtimeModuleId(pluginId: String, moduleId: String, versionCode: Long = 1) = RuntimeModuleId(
     PluginPackageIdentity(
-        pluginId,
+        PluginCoordinate("dev.fixture", pluginId),
         versionCode,
         TargetModel(PlatformModel.ANDROID, ArchitectureModel.ARM64, 31),
     ),

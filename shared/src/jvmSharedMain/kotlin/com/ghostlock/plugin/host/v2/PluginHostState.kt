@@ -4,6 +4,7 @@ import com.ghostlock.plugin.core.v2.ArchitectureModel
 import com.ghostlock.plugin.core.v2.PlatformModel
 import com.ghostlock.plugin.core.v2.PluginMetadataCodecV2
 import com.ghostlock.plugin.core.v2.TargetModel
+import com.ghostlock.plugin.api.v2.PluginCoordinate
 import java.nio.charset.StandardCharsets
 import java.nio.channels.FileChannel
 import java.nio.file.Files
@@ -28,27 +29,26 @@ internal class PluginSelectionStore(private val root: Path) {
 
     fun readAll(): SelectionSnapshot {
         if (!Files.isDirectory(selectionsRoot)) return SelectionSnapshot(emptyMap(), emptySet())
-        val selections = LinkedHashMap<String, PluginSelection>()
-        val corrupt = LinkedHashSet<String>()
-        Files.list(selectionsRoot).use { files ->
-            files.sorted().forEach { file ->
-                val name = file.fileName.toString()
-                if (!name.endsWith(".json")) return@forEach
-                if (file == enabledInstallationsPath) return@forEach
-                val pluginId = name.removeSuffix(".json")
+        val selections = LinkedHashMap<PluginCoordinate, PluginSelection>()
+        val corrupt = LinkedHashSet<PluginCoordinate>()
+        Files.list(selectionsRoot).use { groups ->
+            groups.filter { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }.sorted().forEach { groupDirectory ->
+                Files.list(groupDirectory).use { files -> files.sorted().forEach { file ->
+                val pluginId = file.fileName.toString().removeSuffix(".json")
+                val coordinate = runCatching { PluginCoordinate(groupDirectory.fileName.toString(), pluginId) }.getOrNull()
+                    ?: return@forEach
                 try {
-                    PluginMetadataCodecV2.requireIdentifier(pluginId)
+                    require(file.fileName.toString().endsWith(".json"))
                     require(Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
                         "selection is not a regular file"
                     }
                     val selection = decode(Files.readString(file, StandardCharsets.UTF_8))
-                    require(selection.pluginId == pluginId) { "selection filename differs from plugin id" }
-                    selections[pluginId] = selection
+                    require(selection.coordinate == coordinate) { "selection filename differs from plugin coordinate" }
+                    selections[coordinate] = selection
                 } catch (_: Exception) {
-                    runCatching { PluginMetadataCodecV2.requireIdentifier(pluginId) }
-                        .onSuccess { corrupt += pluginId }
+                    corrupt += coordinate
                 }
-            }
+            } } }
         }
         val enabled = readEnabledInstallations(selections.values)
         return SelectionSnapshot(selections.toMap(), corrupt.toSet(), enabled)
@@ -56,7 +56,7 @@ internal class PluginSelectionStore(private val root: Path) {
 
     fun write(selection: PluginSelection) {
         atomicWrite(
-            selectionsRoot.resolve("${selection.pluginId}.json"),
+            selectionsRoot.resolve(selection.coordinate.groupId).resolve("${selection.coordinate.pluginId}.json"),
             encode(selection).toString().encodeToByteArray(),
         )
         selection.selected?.let { identity ->
@@ -72,8 +72,8 @@ internal class PluginSelectionStore(private val root: Path) {
         writeEnabledInstallations(readAll().globallyEnabledInstallations - identity)
     }
 
-    fun disablePlugin(pluginId: String) {
-        writeEnabledInstallations(readAll().globallyEnabledInstallations.filterNot { it.pluginId == pluginId }.toSet())
+    fun disablePlugin(coordinate: PluginCoordinate) {
+        writeEnabledInstallations(readAll().globallyEnabledInstallations.filterNot { it.coordinate == coordinate }.toSet())
     }
 
     fun reconcileBundled(
@@ -87,9 +87,9 @@ internal class PluginSelectionStore(private val root: Path) {
         val created = ArrayList<PluginSelection>()
         inventory.packages
             .filter { it.identity in bundledIdentities && compatibility.accepts(it.admitted) }
-            .groupBy { it.identity.pluginId }
-            .forEach { (pluginId, packages) ->
-                if (pluginId in current.selections || pluginId in current.corruptPluginIds) return@forEach
+            .groupBy { it.identity.coordinate }
+            .forEach { (coordinate, packages) ->
+                if (coordinate in current.selections || coordinate in current.corruptCoordinates) return@forEach
                 val selected = packages.maxWithOrNull(
                     compareBy<InstalledPluginPackage> { it.identity.versionCode }
                         .thenBy { it.identity.target.platform.name }
@@ -97,7 +97,7 @@ internal class PluginSelectionStore(private val root: Path) {
                         .thenBy { it.identity.target.minimumPlatformVersion ?: -1 },
                 ) ?: return@forEach
                 val selection = PluginSelection(
-                    pluginId = pluginId,
+                    coordinate = coordinate,
                     selected = selected.identity,
                     lastKnownGood = null,
                     source = PluginSelectionSource.BUNDLED,
@@ -110,7 +110,8 @@ internal class PluginSelectionStore(private val root: Path) {
 
     private fun encode(selection: PluginSelection): JsonObject = JsonObject(
         linkedMapOf(
-            "pluginId" to JsonPrimitive(selection.pluginId),
+            "groupId" to JsonPrimitive(selection.coordinate.groupId),
+            "pluginId" to JsonPrimitive(selection.coordinate.pluginId),
             "selected" to (selection.selected?.let(::encodeIdentity) ?: JsonNull),
             "lastKnownGood" to (selection.lastKnownGood?.let(::encodeIdentity) ?: JsonNull),
             "source" to JsonPrimitive(selection.source.name),
@@ -119,11 +120,14 @@ internal class PluginSelectionStore(private val root: Path) {
 
     private fun decode(source: String): PluginSelection {
         val root = json.parseToJsonElement(source).jsonObject
-        require(root.keys == setOf("pluginId", "selected", "lastKnownGood", "source")) {
+        require(root.keys == setOf("groupId", "pluginId", "selected", "lastKnownGood", "source")) {
             "selection has missing or unknown fields"
         }
         return PluginSelection(
-            pluginId = PluginMetadataCodecV2.requireIdentifier(root.requiredString("pluginId")),
+            coordinate = PluginCoordinate(
+                PluginMetadataCodecV2.requireIdentifier(root.requiredString("groupId")),
+                PluginMetadataCodecV2.requireIdentifier(root.requiredString("pluginId")),
+            ),
             selected = root["selected"].identityOrNull(),
             lastKnownGood = root["lastKnownGood"].identityOrNull(),
             source = PluginSelectionSource.valueOf(root.requiredString("source")),
@@ -148,7 +152,7 @@ internal class PluginSelectionStore(private val root: Path) {
 
     private fun writeEnabledInstallations(identities: Set<PluginPackageIdentity>) {
         val canonical = identities.sortedWith(
-            compareBy<PluginPackageIdentity> { it.pluginId }
+            compareBy<PluginPackageIdentity> { it.coordinate.groupId }.thenBy { it.coordinate.pluginId }
                 .thenBy { it.versionCode }
                 .thenBy { it.target.platform.name }
                 .thenBy { it.target.architecture.name }
@@ -176,20 +180,23 @@ internal class DisabledPluginsStore(private val root: Path) {
             require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
                 "disabled state is not a regular file"
             }
-            val ids = Files.readAllLines(path, StandardCharsets.UTF_8).map { line ->
-                require(line.isNotBlank() && line == line.trim()) { "invalid disabled plugin line" }
-                PluginMetadataCodecV2.requireIdentifier(line)
+            val coordinates = Json.parseToJsonElement(Files.readString(path, StandardCharsets.UTF_8)).jsonArray.map { item ->
+                val coordinate = item.jsonObject
+                require(coordinate.keys == setOf("groupId", "pluginId"))
+                PluginCoordinate(
+                    PluginMetadataCodecV2.requireIdentifier(coordinate.requiredString("groupId")),
+                    PluginMetadataCodecV2.requireIdentifier(coordinate.requiredString("pluginId")),
+                )
             }
-            require(ids.size == ids.toSet().size) { "duplicate disabled plugin id" }
-            DisabledPluginsSnapshot.Available(ids.toSet())
+            require(coordinates.size == coordinates.toSet().size) { "duplicate disabled plugin coordinate" }
+            DisabledPluginsSnapshot.Available(coordinates.toSet())
         } catch (error: Exception) {
             DisabledPluginsSnapshot.FailSafe(error.message ?: "disabled state is unreadable")
         }
     }
 
-    fun replace(pluginIds: Set<String>) {
-        val canonical = pluginIds.map(PluginMetadataCodecV2::requireIdentifier).sorted()
-        val content = if (canonical.isEmpty()) byteArrayOf() else (canonical.joinToString("\n") + "\n").encodeToByteArray()
+    fun replace(coordinates: Set<PluginCoordinate>) {
+        val content = encodeCoordinates(coordinates)
         require(
             Files.notExists(path, LinkOption.NOFOLLOW_LINKS) ||
                 Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS),
@@ -197,9 +204,8 @@ internal class DisabledPluginsStore(private val root: Path) {
         atomicWrite(path, content)
     }
 
-    fun repair(pluginIds: Set<String>) {
-        val canonical = pluginIds.map(PluginMetadataCodecV2::requireIdentifier).sorted()
-        val content = if (canonical.isEmpty()) byteArrayOf() else (canonical.joinToString("\n") + "\n").encodeToByteArray()
+    fun repair(coordinates: Set<PluginCoordinate>) {
+        val content = encodeCoordinates(coordinates)
         atomicWrite(repairMarker, byteArrayOf())
         if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
             Files.move(
@@ -214,9 +220,16 @@ internal class DisabledPluginsStore(private val root: Path) {
     }
 }
 
+private fun encodeCoordinates(coordinates: Set<PluginCoordinate>): ByteArray = JsonArray(
+    coordinates.sortedWith(compareBy<PluginCoordinate> { it.groupId }.thenBy { it.pluginId }).map {
+        JsonObject(mapOf("groupId" to JsonPrimitive(it.groupId), "pluginId" to JsonPrimitive(it.pluginId)))
+    },
+).toString().encodeToByteArray()
+
 private fun encodeIdentity(identity: PluginPackageIdentity): JsonObject = JsonObject(
     linkedMapOf(
-        "pluginId" to JsonPrimitive(identity.pluginId),
+        "pluginId" to JsonPrimitive(identity.coordinate.pluginId),
+        "groupId" to JsonPrimitive(identity.coordinate.groupId),
         "versionCode" to JsonPrimitive(identity.versionCode),
         "target" to JsonObject(
             linkedMapOf(
@@ -233,14 +246,17 @@ private fun encodeIdentity(identity: PluginPackageIdentity): JsonObject = JsonOb
 private fun kotlinx.serialization.json.JsonElement?.identityOrNull(): PluginPackageIdentity? {
     if (this == null || this is JsonNull) return null
     val root = jsonObject
-    require(root.keys == setOf("pluginId", "versionCode", "target"))
+    require(root.keys == setOf("groupId", "pluginId", "versionCode", "target"))
     val target = root.getValue("target").jsonObject
     require(target.keys == setOf("platform", "architecture", "minimumPlatformVersion"))
     val minimum = target.getValue("minimumPlatformVersion").let {
         if (it is JsonNull) null else it.jsonPrimitive.content.toInt()
     }
     return PluginPackageIdentity(
-        pluginId = PluginMetadataCodecV2.requireIdentifier(root.requiredString("pluginId")),
+        coordinate = PluginCoordinate(
+            PluginMetadataCodecV2.requireIdentifier(root.requiredString("groupId")),
+            PluginMetadataCodecV2.requireIdentifier(root.requiredString("pluginId")),
+        ),
         versionCode = root.getValue("versionCode").jsonPrimitive.long,
         target = TargetModel(
             platform = PlatformModel.valueOf(target.requiredString("platform")),

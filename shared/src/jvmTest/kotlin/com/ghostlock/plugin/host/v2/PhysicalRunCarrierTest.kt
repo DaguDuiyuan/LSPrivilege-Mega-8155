@@ -81,13 +81,13 @@ class PhysicalRunCarrierTest {
     fun physicalCarrierFreezesCallerSpecificOperationSelectionsWithExactVersions() {
         val valid = physicalFixture()
         val caller = ExactExtensionRef(
-            PluginIdentity("dev.ghostlock.fixture", 1, PluginRuntimeTarget(
+            PluginIdentity(com.ghostlock.plugin.api.v2.PluginCoordinate("dev.ghostlock", "fixture"), 1, PluginRuntimeTarget(
                 PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31,
             )),
             "main", "ghostlock.consumer", "fixture-consumer",
         )
         val selected = ExactExtensionRef(
-            PluginIdentity("dev.ghostlock.provider", 7, PluginRuntimeTarget(
+            PluginIdentity(com.ghostlock.plugin.api.v2.PluginCoordinate("dev.ghostlock", "provider"), 7, PluginRuntimeTarget(
                 PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31,
             )),
             "main", "ghostlock.operationSurface", "extractor-v7",
@@ -105,9 +105,11 @@ class PhysicalRunCarrierTest {
 
         val decoded = PhysicalRunCarrierCodec.decode(encoded)
         assertEquals(1, decoded.operationBindings.size)
-        assertEquals("dev.ghostlock.fixture", decoded.operationBindings.single().caller.pluginId)
+        assertEquals("dev.ghostlock", decoded.operationBindings.single().caller.groupId)
+        assertEquals("fixture", decoded.operationBindings.single().caller.pluginId)
         assertEquals(1, decoded.operationBindings.single().caller.versionCode)
-        assertEquals("dev.ghostlock.provider", decoded.operationBindings.single().implementation.pluginId)
+        assertEquals("dev.ghostlock", decoded.operationBindings.single().implementation.groupId)
+        assertEquals("provider", decoded.operationBindings.single().implementation.pluginId)
         assertEquals(7, decoded.operationBindings.single().implementation.versionCode)
     }
 
@@ -139,8 +141,8 @@ class PhysicalRunCarrierTest {
     fun duplicatePhysicalInputIdentityIsRejected() {
         val decoded = PhysicalRunCarrierCodec.decode(
             minimalDescriptor(files = """
-                [{"id":"same","plugin":{"pluginId":"com.example.fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"relativePath":"manifest.json","role":"MANIFEST","size":1,"sha256":"${"0".repeat(64)}"},
-                 {"id":"same","plugin":{"pluginId":"com.example.fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"relativePath":"classes.zip","role":"CODE","size":1,"sha256":"${"1".repeat(64)}"}]
+                [{"id":"same","plugin":{"groupId":"com.example","pluginId":"fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"relativePath":"manifest.json","role":"MANIFEST","size":1,"sha256":"${"0".repeat(64)}"},
+                 {"id":"same","plugin":{"groupId":"com.example","pluginId":"fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"relativePath":"classes.zip","role":"CODE","size":1,"sha256":"${"1".repeat(64)}"}]
             """.trimIndent()).encodeToByteArray(),
         )
 
@@ -166,9 +168,9 @@ class PhysicalRunCarrierTest {
     fun frozenPhysicalClosureRejectsDuplicateConfigurationAndArtifactIdentities() {
         val valid = physicalFixture()
         val configRef = ConfigurationRef<Any>(ConfigurationRecordId("record"),
-            ConfigurationTypeId("dev.ghostlock.fixture", "profile"), "2".repeat(64), 1)
+            ConfigurationTypeId(com.ghostlock.plugin.api.v2.PluginCoordinate("dev.ghostlock", "fixture"), "profile"), "2".repeat(64), 1)
         val config = FrozenRunConfiguration(FrozenConfigurationSnapshot(configRef, byteArrayOf()),
-            PluginTypeId("dev.ghostlock.fixture", "main", "dev.ghostlock.Profile"))
+            PluginTypeId(com.ghostlock.plugin.api.v2.PluginCoordinate("dev.ghostlock", "fixture"), "main", "dev.ghostlock.Profile"))
         val artifact = TestArtifact(ArtifactRef("artifact", "profile", "3".repeat(64)))
         assertFailsWith<IllegalArgumentException> {
             valid.build(configurations = listOf(config, config)).transferOwnersToMaterializer()
@@ -193,8 +195,8 @@ class PhysicalRunCarrierTest {
     }
 
     private fun minimalDescriptor(files: String = "[]", locale: String = "en"): String = """
-        {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST",
-         "activationRootPlugin":{"pluginId":"com.example.fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},
+        {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"APP_UID",
+         "activationRootPlugin":{"groupId":"com.example","pluginId":"fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},
          "activationRootModuleId":"main","activationRootExtensionPointId":"ghostlock.consumer",
          "activationRootExtensionId":"fixture-consumer","hostDomainId":"test-domain",
          "locale":"$locale",
@@ -204,7 +206,7 @@ class PhysicalRunCarrierTest {
     private fun physicalFixture(): PhysicalFixture {
         val root = Files.createTempDirectory("physical-invariants")
         val manifest = """
-            {"format":{"major":2,"minor":0},"plugin":{"id":"dev.ghostlock.fixture","versionCode":1,"versionName":"1"},
+            {"format":2,"apiVersion":2,"plugin":{"groupId":"dev.ghostlock","pluginId":"fixture","versionCode":1,"versionName":"1"},
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
@@ -236,11 +238,11 @@ class PhysicalRunCarrierTest {
             ),
         ) = FrozenPhysicalRunPreparation(
             "9".repeat(32), 2, 0, PluginRunKind.CONSUMER_ROOT,
-            ExecutionDomain.HOST,
+            ExecutionDomain.APP_UID,
             OperationActivationDomain(
                 ExactExtensionRef(
                     PluginIdentity(
-                        identity.pluginId,
+                        identity.coordinate,
                         identity.versionCode,
                         PluginRuntimeTarget(
                             PluginPlatform.valueOf(identity.target.platform.name),

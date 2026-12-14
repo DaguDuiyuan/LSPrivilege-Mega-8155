@@ -13,7 +13,8 @@ import kotlinx.serialization.json.Json
 
 @Serializable
 internal data class StoredPluginIdentity(
-    val id: String,
+    val groupId: String,
+    val pluginId: String,
     val versionCode: Long,
     val platform: String,
     val architecture: String,
@@ -38,6 +39,7 @@ internal data class StoredResourceRef(
 @Serializable
 internal data class StoredConfiguration(
     val recordId: String,
+    val ownerGroupId: String,
     val ownerPluginId: String,
     val typeLocalId: String,
     val payloadDigest: String,
@@ -60,7 +62,8 @@ internal data class StoredConfiguration(
 )
 
 internal fun StoredConfiguration.requireRunEligible(ref: com.ghostlock.plugin.api.v2.ConfigurationRef<*>) {
-    require(!deleted && recordId == ref.recordId.value && ownerPluginId == ref.typeId.ownerPluginId &&
+    require(!deleted && recordId == ref.recordId.value &&
+        ownerGroupId == ref.typeId.owner.groupId && ownerPluginId == ref.typeId.owner.pluginId &&
         typeLocalId == ref.typeId.localId && revision == ref.revision && payloadDigest == ref.payloadDigest) {
         "configuration ref does not match the stored record"
     }
@@ -202,7 +205,7 @@ internal class PluginDataCatalog(
             } else {
                 require(
                     !current.deleted && current.originKind == "package" && desired.originKind == "package" &&
-                        current.ownerPluginId == desired.ownerPluginId && current.typeLocalId == desired.typeLocalId &&
+                        current.ownerGroupId == desired.ownerGroupId && current.ownerPluginId == desired.ownerPluginId && current.typeLocalId == desired.typeLocalId &&
                         current.originResource == desired.originResource,
                 ) { "package configuration resource changed its logical identity" }
                 if (current.payloadDigest != desired.payloadDigest) {
@@ -371,7 +374,7 @@ internal class PluginDataCatalog(
                     val current = requireNotNull(configurationState[value.recordId]) { "configuration record is missing" }
                     require(!current.deleted && current.revision == event.expectedRevision &&
                         current.payloadDigest == event.expectedDigest) { "configuration revision CAS failed" }
-                    require(value.ownerPluginId == current.ownerPluginId && value.typeLocalId == current.typeLocalId) {
+                    require(value.ownerGroupId == current.ownerGroupId && value.ownerPluginId == current.ownerPluginId && value.typeLocalId == current.typeLocalId) {
                         "configuration update cannot change type identity"
                     }
                     require(value.revision == current.revision + 1 && !value.deleted) {

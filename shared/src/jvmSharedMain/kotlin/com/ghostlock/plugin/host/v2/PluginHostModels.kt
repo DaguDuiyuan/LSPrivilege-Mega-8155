@@ -35,12 +35,11 @@ data class HostCompatibility(
 }
 
 data class PluginPackageIdentity(
-    val pluginId: String,
+    val coordinate: com.ghostlock.plugin.api.v2.PluginCoordinate,
     val versionCode: Long,
     val target: TargetModel,
 ) {
     init {
-        PluginMetadataCodecV2.requireIdentifier(pluginId)
         require(versionCode > 0) { "versionCode must be positive" }
     }
 
@@ -60,7 +59,7 @@ data class PluginPackageIdentity(
     companion object {
         fun from(plugin: AdmittedPluginPackageV2): PluginPackageIdentity {
             return PluginPackageIdentity(
-                pluginId = plugin.manifest.plugin.id,
+                coordinate = plugin.manifest.plugin.coordinate,
                 versionCode = plugin.manifest.plugin.versionCode,
                 target = plugin.manifest.target,
             )
@@ -70,7 +69,7 @@ data class PluginPackageIdentity(
 
 internal fun com.ghostlock.plugin.api.v2.PluginIdentity.toPackageIdentity(): PluginPackageIdentity =
     PluginPackageIdentity(
-        pluginId = id,
+        coordinate = coordinate,
         versionCode = versionCode,
         target = TargetModel(
             platform = PlatformModel.valueOf(target.platform.name),
@@ -102,25 +101,24 @@ data class InstalledInventory(
 enum class PluginSelectionSource { BUNDLED, EXTERNAL }
 
 data class PluginSelection(
-    val pluginId: String,
+    val coordinate: com.ghostlock.plugin.api.v2.PluginCoordinate,
     val selected: PluginPackageIdentity?,
     val lastKnownGood: PluginPackageIdentity?,
     val source: PluginSelectionSource,
 ) {
     init {
-        PluginMetadataCodecV2.requireIdentifier(pluginId)
-        require(selected == null || selected.pluginId == pluginId)
-        require(lastKnownGood == null || lastKnownGood.pluginId == pluginId)
+        require(selected == null || selected.coordinate == coordinate)
+        require(lastKnownGood == null || lastKnownGood.coordinate == coordinate)
     }
 }
 
 data class SelectionSnapshot(
-    val selections: Map<String, PluginSelection>,
-    val corruptPluginIds: Set<String>,
+    val selections: Map<com.ghostlock.plugin.api.v2.PluginCoordinate, PluginSelection>,
+    val corruptCoordinates: Set<com.ghostlock.plugin.api.v2.PluginCoordinate>,
     val globallyEnabledInstallations: Set<PluginPackageIdentity> = emptySet(),
 )
 
 sealed interface DisabledPluginsSnapshot {
-    data class Available(val pluginIds: Set<String>) : DisabledPluginsSnapshot
+    data class Available(val coordinates: Set<com.ghostlock.plugin.api.v2.PluginCoordinate>) : DisabledPluginsSnapshot
     data class FailSafe(val reason: String) : DisabledPluginsSnapshot
 }

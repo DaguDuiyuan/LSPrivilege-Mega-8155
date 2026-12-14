@@ -2,6 +2,7 @@ package com.ghostlock.plugin.api.v2
 
 import org.apache.logging.log4j.Logger
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.Serializable
 
 data class PluginRuntimeTarget(
     val platform: PluginPlatform,
@@ -15,13 +16,23 @@ data class PluginRuntimeTarget(
     }
 }
 
+@Serializable
+data class PluginCoordinate(
+    val groupId: String,
+    val pluginId: String,
+) {
+    init {
+        ApiValidation.manifestId(groupId, "groupId")
+        ApiValidation.manifestId(pluginId, "pluginId")
+    }
+}
+
 data class PluginIdentity(
-    val id: String,
+    val coordinate: PluginCoordinate,
     val versionCode: Long,
     val target: PluginRuntimeTarget,
 ) {
     init {
-        ApiValidation.manifestId(id, "plugin id")
         require(versionCode >= 0) { "versionCode must not be negative" }
     }
 }
@@ -60,6 +71,7 @@ interface PluginContext {
     val operations: Operations
     val extensions: ExtensionArea
     val messages: PluginMessages
+    val resourceLibrary: ResourceLibrary
     fun logger(name: String): Logger
 }
 

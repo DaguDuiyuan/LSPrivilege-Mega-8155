@@ -167,7 +167,7 @@ class PluginDataRuntime private constructor(
         val typeOwner = modules.ownerOf(documentClass)
         return FrozenRunConfigurationSource(
             snapshot = snapshot,
-            valueType = PluginTypeId(typeOwner.pluginId, typeOwner.moduleId, documentClass.name),
+            valueType = PluginTypeId(typeOwner.coordinate, typeOwner.moduleId, documentClass.name),
         )
     }
 
@@ -256,7 +256,7 @@ class PluginDataRuntime private constructor(
                 val moduleId = contribution.owner.dataRuntimeId()
                 val properties = contribution.properties as? ConfigurationRepositoryBeanModel
                     ?: error("configuration repository contribution has invalid properties")
-                val typeId = ConfigurationTypeId(moduleId.pluginId, contribution.model.id)
+                val typeId = ConfigurationTypeId(moduleId.coordinate, contribution.model.id)
                 val implementationName = requireNotNull(contribution.model.implementationClass)
                 val implementation = modules.requireOwnedClass(moduleId, implementationName)
                 require(ConfigurationRepositoryFactory::class.java.isAssignableFrom(implementation)) {
@@ -388,8 +388,14 @@ class PluginDataRuntime private constructor(
         }
         val resourceRef = PluginResourceRef(contribution.owner.plugin.toApiIdentity(), contribution.owner.module.id, resource.id)
         val stored = StoredConfiguration(
-            ref.recordId.value, typeId.ownerPluginId, typeId.localId, digest, properties.displayNameKey,
-            "package", originResource = resourceRef.stored(),
+            recordId = ref.recordId.value,
+            ownerGroupId = typeId.owner.groupId,
+            ownerPluginId = typeId.owner.pluginId,
+            typeLocalId = typeId.localId,
+            payloadDigest = digest,
+            displayName = properties.displayNameKey,
+            originKind = "package",
+            originResource = resourceRef.stored(),
         )
         return stored to path
     }
@@ -736,7 +742,8 @@ class PluginDataRuntime private constructor(
                                 origin.recordId == current.originRecordId) { "configuration update cannot change origin" }
                             val stored = StoredConfiguration(
                                 recordId = recordId,
-                                ownerPluginId = typeId.ownerPluginId,
+                                ownerGroupId = typeId.owner.groupId,
+                                ownerPluginId = typeId.owner.pluginId,
                                 typeLocalId = typeId.localId,
                                 payloadDigest = digest,
                                 displayName = publication.displayName,
@@ -940,7 +947,7 @@ private fun readAll(input: ArtifactReader): ByteArray {
     }
 }
 
-private fun ConfigurationTypeIdModel.toApi() = ConfigurationTypeId(ownerPluginId, localId)
+private fun ConfigurationTypeIdModel.toApi() = ConfigurationTypeId(owner, localId)
 private fun LoadedPluginModule.dataRuntimeId() = runtimeId()
 private fun packageRecordId(contribution: CoreRuntimeContribution) =
     packageResourceRecordId(
@@ -955,7 +962,8 @@ internal fun packageResourceRecordId(
     contributionId: String,
 ): String {
     val coordinate = listOf(
-        plugin.id,
+        plugin.coordinate.groupId,
+        plugin.coordinate.pluginId,
         plugin.versionCode.toString(),
         plugin.target.platform.name,
         plugin.target.architecture.name,
@@ -967,11 +975,13 @@ internal fun packageResourceRecordId(
 }
 
 private fun userRecordId(digest: String) = "usr-${digest.take(16)}-${UUID.randomUUID().toString().replace("-", "").take(12)}"
-private fun StoredConfiguration.typeId() = ConfigurationTypeId(ownerPluginId, typeLocalId)
+private fun StoredConfiguration.typeId() = ConfigurationTypeId(
+    com.ghostlock.plugin.api.v2.PluginCoordinate(ownerGroupId, ownerPluginId), typeLocalId,
+)
 private fun <T : Any> StoredConfiguration.configurationRef() =
     ConfigurationRef<T>(ConfigurationRecordId(recordId), typeId(), payloadDigest, revision)
 private fun StoredConfiguration.preferredKey() =
-    "${ownerPluginId}/${typeLocalId}/${targetScheme.orEmpty()}/${targetValue.orEmpty()}"
+    "${ownerGroupId}/${ownerPluginId}/${typeLocalId}/${targetScheme.orEmpty()}/${targetValue.orEmpty()}"
 private data class StoredOrigin(
     val kind: String,
     val extension: StoredExactRef? = null,
@@ -989,10 +999,11 @@ private fun StoredArtifact.artifactRef() = ArtifactRef(artifactId, kind, payload
 private fun PluginResourceRef.stored() = StoredResourceRef(plugin.stored(), moduleId, resourceId)
 private fun ExactExtensionRef.stored() = StoredExactRef(plugin.stored(), moduleId, extensionPointId, extensionId)
 private fun PluginIdentity.stored() = StoredPluginIdentity(
-    id, versionCode, target.platform.name, target.architecture.name, target.minimumPlatformVersion,
+    coordinate.groupId, coordinate.pluginId, versionCode,
+    target.platform.name, target.architecture.name, target.minimumPlatformVersion,
 )
 private fun StoredPluginIdentity.toApi() = PluginIdentity(
-    id, versionCode,
+    com.ghostlock.plugin.api.v2.PluginCoordinate(groupId, pluginId), versionCode,
     PluginRuntimeTarget(PluginPlatform.valueOf(platform), PluginArchitecture.valueOf(architecture), minimumPlatformVersion),
 )
 private fun StoredExactRef.toApi() = ExactExtensionRef(plugin.toApi(), moduleId, extensionPointId, extensionId)

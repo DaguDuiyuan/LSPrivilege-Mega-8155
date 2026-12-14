@@ -1,5 +1,7 @@
 package com.ghostlock.plugin.host.v2
 
+import com.ghostlock.plugin.api.v2.PluginCoordinate
+
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
@@ -36,7 +38,7 @@ class PluginManager(
         installed
     }
 
-    fun setDisabled(pluginIds: Set<String>) = mutateState { disabled.replace(pluginIds) }
+    fun setDisabled(coordinates: Set<PluginCoordinate>) = mutateState { disabled.replace(coordinates) }
 
     fun setGloballyEnabled(identity: PluginPackageIdentity, enabled: Boolean) = mutateState {
         if (enabled) {
@@ -50,17 +52,17 @@ class PluginManager(
         }
     }
 
-    fun repairDisabled(pluginIds: Set<String>) = mutateState { disabled.repair(pluginIds) }
+    fun repairDisabled(coordinates: Set<PluginCoordinate>) = mutateState { disabled.repair(coordinates) }
 
     fun select(identity: PluginPackageIdentity, source: PluginSelectionSource) = mutateState {
         val installed = requireNotNull(scanner.scan().find(identity)) {
             "cannot select a missing or invalid plugin package"
         }
         require(compatibility.accepts(installed.admitted)) { "cannot select an incompatible plugin package" }
-        val previous = selections.readAll().selections[identity.pluginId]
+        val previous = selections.readAll().selections[identity.coordinate]
         selections.write(
             PluginSelection(
-                pluginId = identity.pluginId,
+                coordinate = identity.coordinate,
                 selected = identity,
                 lastKnownGood = previous?.lastKnownGood,
                 source = source,
@@ -68,8 +70,8 @@ class PluginManager(
         )
     }
 
-    fun rollbackToLastKnownGood(pluginId: String): InstalledPluginPackage = mutateState {
-        val current = requireNotNull(selections.readAll().selections[pluginId]) {
+    fun rollbackToLastKnownGood(coordinate: PluginCoordinate): InstalledPluginPackage = mutateState {
+        val current = requireNotNull(selections.readAll().selections[coordinate]) {
             "plugin has no selection state"
         }
         val identity = requireNotNull(current.lastKnownGood) { "plugin has no last-known-good identity" }
@@ -81,17 +83,17 @@ class PluginManager(
         installed
     }
 
-    fun unselect(pluginId: String) = mutateState {
-        val previous = selections.readAll().selections[pluginId]
+    fun unselect(coordinate: PluginCoordinate) = mutateState {
+        val previous = selections.readAll().selections[coordinate]
         if (previous != null) selections.write(previous.copy(selected = null))
-        selections.disablePlugin(pluginId)
+        selections.disablePlugin(coordinate)
     }
 
     fun requestUninstall(identity: PluginPackageIdentity): Boolean = mutateState {
-        val current = selections.readAll().selections[identity.pluginId]
+        val current = selections.readAll().selections[identity.coordinate]
         if (current?.selected == identity) selections.write(current.copy(selected = null))
         selections.disable(identity)
-        val directory = root.resolve("plugins").resolve(identity.pluginId).resolve(identity.directoryName)
+        val directory = root.resolve("plugins").resolve(identity.coordinate.groupId).resolve(identity.coordinate.pluginId).resolve(identity.directoryName)
         val validOccupant = scanner.scan().packages.singleOrNull { it.directory == directory }
         require(validOccupant == null || validOccupant.identity == identity) {
             "installed directory is occupied by a different exact package identity"
@@ -147,7 +149,7 @@ class PluginManager(
     fun markReady(pluginSet: PluginSet) = mutateState {
         val snapshot = selections.readAll()
         pluginSet.plugins.forEach { loaded ->
-            val current = snapshot.selections[loaded.installed.identity.pluginId] ?: return@forEach
+            val current = snapshot.selections[loaded.installed.identity.coordinate] ?: return@forEach
             if (current.selected == loaded.installed.identity) {
                 selections.write(current.copy(lastKnownGood = current.selected))
             }

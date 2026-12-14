@@ -278,14 +278,14 @@ class PluginRunSessionStopTest {
             override fun open(route: String) = Unit
             override fun back() = false
         })
-        val consumer = ui.openConsumer(ui.entries().single().exactRef, "fixture.host", ExecutionDomain.HOST)
+        val consumer = ui.openConsumer(ui.entries().single().exactRef, "fixture.host", ExecutionDomain.APP_UID)
         val slot = RequestSlotId("profile")
-        val sourceEntry = ui.sourceEntries(consumer, slot, ExecutionDomain.HOST).single()
+        val sourceEntry = ui.sourceEntries(consumer, slot, ExecutionDomain.APP_UID).single()
         val source = ui.openSource(
             consumer,
             slot,
             sourceEntry.exactRef,
-            ExecutionDomain.HOST,
+            ExecutionDomain.APP_UID,
             TargetFingerprint("fixture", "target-a"),
         )
         val publication = runBlocking { ui.completeSource(source) { true } }
@@ -296,7 +296,7 @@ class PluginRunSessionStopTest {
                 ui,
                 consumer,
                 mapOf(slot to assertIs<SelectedSourceInput.Configuration>(selected)),
-                ExecutionDomain.HOST,
+                ExecutionDomain.APP_UID,
                 "fixture.host",
             )
         }
@@ -321,13 +321,15 @@ class PluginRunSessionStopTest {
             .trim()
             .replaceFirst("{\"moduleId\":\"main\",", "{")
         val rootOperation = hostFixtureRootOperationJson()
+        val descriptorPath = "META-INF/ghostlock/operation-descriptors/dev.ghostlock.hostfixture_main_attack.json"
+        val descriptorBytes = resourceText(descriptorPath).encodeToByteArray()
         val manifest = """
-            {"format":{"major":2,"minor":0},"plugin":{"id":"dev.ghostlock.hostfixture","versionCode":1,"versionName":"Host fixture"},
+            {"format":2,"apiVersion":2,"plugin":{"groupId":"dev.ghostlock.hostfixture","pluginId":"dev.ghostlock.hostfixture","versionCode":1,"versionName":"Host fixture"},
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},
-             "files":[{"path":"fixture.jar","sha256":"${sha256(codeBytes)}"}],
+             "files":[{"path":"fixture.jar","usage":"code","sha256":"${sha256(codeBytes)}"},{"path":"$descriptorPath","usage":"module-registration","sha256":"${sha256(descriptorBytes)}"}],
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":["fixture.jar"],"extensionPoints":[],"extensions":[
                {"point":"ghostlock.consumer","id":"fixture-consumer","properties":{"rootOperation":$rootOperation,"operationContracts":["attack"],"inputAssemblerClass":"dev.ghostlock.hostfixture.HostFixtureConsumerAssembler","optionsFactoryClass":"dev.ghostlock.hostfixture.HostFixtureConsumerUiFactory"}},
-               {"point":"ghostlock.configurationSource","id":"fixture-provider","implementationClass":"dev.ghostlock.hostfixture.HostFixtureSourceFactory","properties":{"outputKind":"CONFIGURATION","configurationTypeId":{"ownerPluginId":"dev.ghostlock.hostfixture","localId":"profile"},"domains":["HOST"]}},
+               {"point":"ghostlock.configurationSource","id":"fixture-provider","implementationClass":"dev.ghostlock.hostfixture.HostFixtureSourceFactory","properties":{"outputKind":"CONFIGURATION","configurationTypeId":{"owner":{"groupId":"dev.ghostlock.hostfixture","pluginId":"dev.ghostlock.hostfixture"},"localId":"profile"},"domains":["APP_UID"]}},
                {"point":"ghostlock.configurationRepository","id":"profile","implementationClass":"dev.ghostlock.hostfixture.HostFixtureRepositoryFactory","properties":{"documentClass":"dev.ghostlock.hostfixture.HostFixtureProfile"}},
                $operationFragment
              ],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
@@ -338,6 +340,9 @@ class PluginRunSessionStopTest {
             zip.closeEntry()
             zip.putNextEntry(ZipEntry("fixture.jar"))
             zip.write(codeBytes)
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry(descriptorPath))
+            zip.write(descriptorBytes)
             zip.closeEntry()
         }
         return path

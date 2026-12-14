@@ -1,6 +1,7 @@
 package com.ghostlock.plugin.operation.ksp
 
 internal data class TypeOwner(
+    val groupId: String,
     val pluginId: String,
     val moduleId: String,
     val className: String,
@@ -36,6 +37,12 @@ internal sealed interface TypeNode {
     ) : TypeNode
 
     data class ConfigurationRefNode(
+        val valueOwner: TypeOwner,
+        override val nullable: Boolean,
+        override val sourceType: String,
+    ) : TypeNode
+
+    data class ResourceRefNode(
         val valueOwner: TypeOwner,
         override val nullable: Boolean,
         override val sourceType: String,
@@ -100,6 +107,7 @@ internal data class SurfaceModel(
     val interfaceName: String,
     val qualifiedInterfaceName: String,
     val generatedStem: String,
+    val groupId: String,
     val pluginId: String,
     val moduleId: String,
     val localId: String,

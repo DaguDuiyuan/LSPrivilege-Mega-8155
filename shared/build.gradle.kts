@@ -16,6 +16,10 @@ val generatePluginV2Schema = tasks.register<Copy>("generatePluginV2Schema") {
     into(layout.buildDirectory.dir("generated/plugin-v2-schema/commonMain/com/ghostlock/plugin/core/v2"))
 }
 
+tasks.matching { it.name == "jvmTest" }.configureEach {
+    dependsOn(":bundled-plugins:diagnose:packageAndroidArm64GlPlugin")
+}
+
 kotlin {
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {

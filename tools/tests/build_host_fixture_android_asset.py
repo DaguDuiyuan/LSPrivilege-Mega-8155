@@ -125,7 +125,7 @@ def main() -> None:
                     "optionsFactoryClass": f"{PLUGIN_ID}.HostFixtureConsumerUiFactory"}},
                 {"point": "ghostlock.configurationSource", "id": "fixture-provider",
                  "implementationClass": f"{PLUGIN_ID}.HostFixtureSourceFactory", "properties": {
-                    "outputKind": "CONFIGURATION", "configurationTypeId": {"ownerPluginId": PLUGIN_ID, "localId": "profile"},
+                    "outputKind": "CONFIGURATION", "configurationTypeId": {"owner": {"groupId": PLUGIN_ID, "pluginId": PLUGIN_ID}, "localId": "profile"},
                     "domains": ["HOST"]}},
                 {"point": "ghostlock.configurationRepository", "id": "profile",
                  "implementationClass": f"{PLUGIN_ID}.HostFixtureRepositoryFactory", "properties": {
@@ -153,7 +153,7 @@ def main() -> None:
              "size": len(code_bytes), "sha256": code_digest},
         ],
         "configurations": [{"fileId": "configuration:0", "recordId": "instrumentation-profile",
-            "ownerPluginId": PLUGIN_ID, "typeLocalId": "profile", "payloadDigest": profile_digest,
+            "ownerGroupId": PLUGIN_ID, "ownerPluginId": PLUGIN_ID, "typeLocalId": "profile", "payloadDigest": profile_digest,
             "revision": 1, "valuePluginId": PLUGIN_ID, "valueModuleId": "main",
             "valueClassName": f"{PLUGIN_ID}.HostFixtureProfile"}],
         "artifacts": [],

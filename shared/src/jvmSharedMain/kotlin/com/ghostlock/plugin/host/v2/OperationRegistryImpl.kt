@@ -77,6 +77,8 @@ class OperationRegistryImpl internal constructor(
         }
         val outcome = try {
             invocation.dispatcher.invoke(call)
+        } catch (failure: com.ghostlock.plugin.api.v2.RunInfrastructureFailure) {
+            throw failure
         } catch (_: CancellationException) {
             OperationOutcome.Unknown(
                 "operation.cancelled-uncertain",
@@ -214,7 +216,7 @@ class OperationRegistryImpl internal constructor(
         ref: OperationRef<*, *>,
     ): Pair<AdmittedLocalOperationContribution, Any> {
         require(domain == activationDomain) { "operation call belongs to another activation domain" }
-        require(caller.plugin.id.isNotBlank() && caller.extensionId.isNotBlank()) {
+        require(caller.plugin.coordinate.pluginId.isNotBlank() && caller.extensionId.isNotBlank()) {
             "operation caller identity is invalid"
         }
         val runtime = admission.localBinding(domain, caller, bindingPlan, ref)
@@ -294,6 +296,7 @@ internal fun operationValueMatches(type: OperationType, value: OperationValue): 
             value.value.values.all { operationValueMatches(type.value, it) }
         is OperationType.PluginDto -> value is OperationValue.ObjectValue
         is OperationType.ConfigurationRefType -> value.exactConfigurationRefObject()
+        is OperationType.ResourceRefType -> value.exactResourceRefObject()
         is OperationType.ArtifactRefType -> value.exactStringObject("id", "kind", "digest")
     }
 }
@@ -304,8 +307,16 @@ private fun OperationValue.exactStringObject(vararg fields: String): Boolean =
 
 private fun OperationValue.exactConfigurationRefObject(): Boolean {
     val fields = (this as? OperationValue.ObjectValue)?.value ?: return false
-    return fields.keys == setOf("recordId", "ownerPluginId", "typeLocalId", "payloadDigest", "revision") &&
+    return fields.keys == setOf("recordId", "ownerGroupId", "ownerPluginId", "typeLocalId", "payloadDigest", "revision") &&
         fields.filterKeys { it != "revision" }.values.all { it is OperationValue.StringValue } &&
+        (fields["revision"] as? OperationValue.SignedIntegerValue)?.canonicalDecimal?.toLongOrNull()?.let { it > 0 } == true
+}
+
+private fun OperationValue.exactResourceRefObject(): Boolean {
+    val fields = (this as? OperationValue.ObjectValue)?.value ?: return false
+    return fields.keys == setOf("id", "revision", "typeId") &&
+        (fields["id"] as? OperationValue.StringValue)?.value?.isNotBlank() == true &&
+        (fields["typeId"] as? OperationValue.StringValue)?.value?.isNotBlank() == true &&
         (fields["revision"] as? OperationValue.SignedIntegerValue)?.canonicalDecimal?.toLongOrNull()?.let { it > 0 } == true
 }
 

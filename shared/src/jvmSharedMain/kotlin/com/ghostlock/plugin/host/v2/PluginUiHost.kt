@@ -494,13 +494,13 @@ class PluginUiHost private constructor(
         val repository = extensions.coreContributions(CONFIGURATION_REPOSITORY_POINT).singleOrNull {
             val properties = it.properties as? com.ghostlock.plugin.core.v2.ConfigurationRepositoryBeanModel
                 ?: return@singleOrNull false
-            it.owner.plugin.identity.pluginId == type.pluginId &&
+            it.owner.plugin.identity.coordinate == type.coordinate &&
                 it.owner.module.id == type.moduleId && properties.documentClass == type.className
         } ?: return null
         val owned = consumer as? OwnedConsumerSession
             ?: error("Consumer UI session is not owned by this Host")
         return dataRuntime.configurationRepository(
-            ConfigurationTypeId(type.pluginId, repository.model.id),
+            ConfigurationTypeId(type.coordinate, repository.model.id),
             owned.operationActivationScope(owner.operations.contracts),
         )
             as ConfigurationRepository<ConfigurationDocument>
@@ -569,7 +569,7 @@ class PluginUiHost private constructor(
             bindingPlan = session.bindingPlan,
         )
         val repository = dataRuntime.configurationRepository(
-            ConfigurationTypeId(type.ownerPluginId, type.localId), activation,
+            ConfigurationTypeId(type.owner, type.localId), activation,
         )
             as ConfigurationRepository<ConfigurationDocument>
         val result = repository.create(
@@ -684,13 +684,14 @@ class PluginUiHost private constructor(
                 val repository = extensions.coreContributions(CONFIGURATION_REPOSITORY_POINT).singleOrNull {
                     val properties = it.properties as? com.ghostlock.plugin.core.v2.ConfigurationRepositoryBeanModel
                         ?: return@singleOrNull false
-                    it.owner.plugin.identity.pluginId == sourceType.ownerPluginId &&
+                    it.owner.plugin.identity.coordinate == sourceType.owner &&
                         it.model.id == sourceType.localId && properties.documentClass == output.valueType.className &&
                         it.owner.module.id == output.valueType.moduleId
                 }
                 source.outputKind == "CONFIGURATION" &&
-                    sourceType.ownerPluginId == output.valueType.pluginId && repository != null
+                    sourceType.owner == output.valueType.coordinate && repository != null
             }
+            is com.ghostlock.plugin.api.v2.OperationType.ResourceRefType -> false
             is com.ghostlock.plugin.api.v2.OperationType.ArtifactRefType ->
                 source.outputKind == "ARTIFACT" && source.artifactKind == slot.artifactKind
             else -> false
@@ -708,17 +709,20 @@ class PluginUiHost private constructor(
                 val sourceType = requireNotNull(source.configurationTypeId)
                 val repository = extensions.coreContributions(CONFIGURATION_REPOSITORY_POINT).singleOrNull {
                     val properties = it.properties as com.ghostlock.plugin.core.v2.ConfigurationRepositoryBeanModel
-                    it.owner.plugin.identity.pluginId == sourceType.ownerPluginId &&
+                    it.owner.plugin.identity.coordinate == sourceType.owner &&
                         it.model.id == sourceType.localId
                 } ?: error("configuration source has no exact document repository")
                 val properties = repository.properties as com.ghostlock.plugin.core.v2.ConfigurationRepositoryBeanModel
                     val owner = repository.uiRuntimeId()
                 val exactDocument = modulesClass(owner, properties.documentClass)
-                require(sourceType.ownerPluginId == output.valueType.pluginId &&
+                require(sourceType.owner == output.valueType.coordinate &&
                     sourceType.localId == repository.model.id &&
                     properties.documentClass == output.valueType.className && output.valueType.moduleId == owner.moduleId &&
                     outputClass === exactDocument) { "source factory output class differs from the exact configuration repository document" }
             }
+            is com.ghostlock.plugin.api.v2.OperationType.ResourceRefType -> error(
+                "ResourceRef request slots are selected through the typed ResourceLibrary route",
+            )
             is com.ghostlock.plugin.api.v2.OperationType.ArtifactRefType -> require(outputClass === SourceArtifact::class.java) {
                 "artifact source factory output class must be SourceArtifact"
             }

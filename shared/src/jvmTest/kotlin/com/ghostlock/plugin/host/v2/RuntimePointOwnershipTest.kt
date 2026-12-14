@@ -39,7 +39,7 @@ class RuntimePointOwnershipTest {
 
     private fun point(pluginId: String, version: Long): RuntimePoint {
         val identity = PluginPackageIdentity(
-            pluginId = pluginId,
+            coordinate = com.ghostlock.plugin.api.v2.PluginCoordinate("dev.fixture", pluginId),
             versionCode = version,
             target = TargetModel(PlatformModel.ANDROID, ArchitectureModel.ARM64, 26),
         )
@@ -56,7 +56,7 @@ class RuntimePointOwnershipTest {
     private companion object {
         val caller = ExactExtensionRef(
             PluginIdentity(
-                "dev.ghostlock.backend",
+                com.ghostlock.plugin.api.v2.PluginCoordinate("dev.ghostlock", "backend"),
                 1,
                 PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 26),
             ),

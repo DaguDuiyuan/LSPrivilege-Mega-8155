@@ -133,7 +133,8 @@ class OperationRuntimeAdmission internal constructor(
             compareBy<AdmittedOperationSurfaceRuntime>(
                 { it.descriptor.contractId },
                 { it.descriptor.shape },
-                { it.caller.plugin.id },
+                { it.caller.plugin.coordinate.groupId },
+                { it.caller.plugin.coordinate.pluginId },
                 { it.caller.plugin.versionCode },
                 { it.caller.moduleId },
                 { it.caller.extensionPointId },
@@ -143,7 +144,7 @@ class OperationRuntimeAdmission internal constructor(
         surfaces = Collections.unmodifiableList(deterministic.map { it.descriptor })
         val local = ArrayList<AdmittedLocalOperationContribution>()
         val generatedContracts = ArrayList<GeneratedOperationContract<*>>()
-        modules.loaders.keys.sortedWith(compareBy({ it.pluginId }, { it.versionCode }, { it.moduleId })).forEach { moduleId ->
+        modules.loaders.keys.sortedWith(compareBy({ it.coordinate.groupId }, { it.coordinate.pluginId }, { it.versionCode }, { it.moduleId })).forEach { moduleId ->
             val loader = modules.loader(moduleId)
             val moduleClass = runCatching { loader.loadClass(GENERATED_OPERATION_MODULE_CLASS) }.getOrNull()
                 ?.takeIf { it.classLoader === loader } ?: return@forEach
@@ -303,15 +304,16 @@ class OperationRuntimeAdmission internal constructor(
             is OperationTypeModel.StringMapType -> validateType(type.value, owner)
             is OperationTypeModel.PluginDto -> validatePluginType(type.id, owner)
             is OperationTypeModel.ConfigurationRefType -> validatePluginType(type.valueType, owner)
+            is OperationTypeModel.ResourceRefType -> validatePluginType(type.valueType, owner)
         }
     }
 
     private fun validatePluginType(type: com.ghostlock.plugin.core.v2.PluginTypeIdModel, owner: RuntimeModuleId) {
-        val typeModule = if (type.pluginId == owner.pluginId) {
+        val typeModule = if (type.coordinate == owner.coordinate) {
             RuntimeModuleId(owner.plugin, type.moduleId).takeIf { it in modules.loaders }
         } else {
             null
-        } ?: modules.resolveUniqueModule(type.pluginId, type.moduleId)
+        } ?: modules.resolveUniqueModule(type.coordinate, type.moduleId)
         val valueClass = modules.requireOwnedClass(
             typeModule,
             type.className,
@@ -367,7 +369,7 @@ internal data class AdmittedOperationSurfaceRuntime(
 )
 
 private object AdmissionRunResources : RunResources {
-    override val executionDomain: ExecutionDomain = ExecutionDomain.HOST
+    override val executionDomain: ExecutionDomain = ExecutionDomain.APP_UID
 
     override fun checkConfiguration(ref: ConfigurationRef<*>, expectedValueType: PluginTypeId): FrozenRefStatus =
         error("admission resources cannot be queried")
@@ -375,11 +377,19 @@ private object AdmissionRunResources : RunResources {
     override fun checkArtifact(ref: ArtifactRef): FrozenRefStatus =
         error("admission resources cannot be queried")
 
+    override fun checkResource(ref: com.ghostlock.plugin.api.v2.ResourceRef<*>): FrozenRefStatus =
+        error("admission resources cannot be queried")
+
     override fun <T : ConfigurationDocument> configuration(ref: ConfigurationRef<T>): T =
         error("admission resources cannot be opened")
 
     override fun artifact(ref: ArtifactRef): RunArtifact =
         error("admission resources cannot be opened")
+
+    override fun <T : Any> resource(
+        ref: com.ghostlock.plugin.api.v2.ResourceRef<T>,
+        decode: (ByteArray) -> T,
+    ): T = error("admission resources cannot be opened")
 }
 
 private fun OperationSurfaceDeclarationModel.toApiDescriptor(): OperationSurfaceDescriptor {
@@ -416,10 +426,11 @@ private fun OperationTypeModel.toApiType(): OperationType = when (this) {
     is OperationTypeModel.StringMapType -> OperationType.StringMapType(value.toApiType(), nullable)
     is OperationTypeModel.PluginDto -> OperationType.PluginDto(id.toApiTypeId(), nullable)
     is OperationTypeModel.ConfigurationRefType -> OperationType.ConfigurationRefType(valueType.toApiTypeId(), nullable)
+    is OperationTypeModel.ResourceRefType -> OperationType.ResourceRefType(valueType.toApiTypeId(), nullable)
     is OperationTypeModel.ArtifactRefType -> OperationType.ArtifactRefType(nullable)
 }
 
 private fun com.ghostlock.plugin.core.v2.PluginTypeIdModel.toApiTypeId(): PluginTypeId =
-    PluginTypeId(pluginId, moduleId, className)
+    PluginTypeId(coordinate, moduleId, className)
 
 private fun OperationDomainModel.toApiDomain(): ExecutionDomain = ExecutionDomain.valueOf(name)

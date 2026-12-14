@@ -42,10 +42,10 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
         val output = generatedOperationsFile.get().asFile
         Files.deleteIfExists(output.toPath())
         val authorBytes = sourceManifestFile.get().asFile.readBytes()
-        val pluginId = parseObject(authorBytes, "source manifest").path("plugin").path("id").textValue()
+        val root = parseObject(authorBytes, "source manifest")
+        val pluginId = root.path("plugin").path("pluginId").textValue()
         val fragments = operationFragments.files.filter { it.isFile }.sortedBy { it.name }
         val descriptors = operationDescriptors.files.filter { it.isFile }.sortedBy { it.name }
-        val root = parseObject(authorBytes, "source manifest")
         val modules = buildList {
             root.get("main")?.takeIf(JsonNode::isObject)?.let { add(it as ObjectNode) }
             root.get("content")?.takeIf(JsonNode::isArray)?.forEach { node ->
@@ -67,10 +67,10 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
                 .set<ArrayNode>("modules", MAPPER.createArrayNode())))
             return
         }
-        requireBuild(!pluginId.isNullOrBlank()) { "source manifest must declare plugin.id" }
+        requireBuild(!pluginId.isNullOrBlank()) { "source manifest must declare plugin.pluginId" }
 
-        requireBuild(root.path("plugin").path("id").textValue() == pluginId) {
-            "operation plugin identity does not match descriptor plugin.id: $pluginId"
+        requireBuild(root.path("plugin").path("pluginId").textValue() == pluginId) {
+            "operation plugin identity does not match descriptor plugin.pluginId: $pluginId"
         }
         val modulesById = modules.groupBy { it.path("id").textValue() }
 

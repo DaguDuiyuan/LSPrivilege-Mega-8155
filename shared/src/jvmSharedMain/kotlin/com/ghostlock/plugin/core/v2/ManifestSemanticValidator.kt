@@ -12,7 +12,7 @@ internal object ManifestSemanticValidator {
     )
 
     fun validate(manifest: PluginPackageManifestV2) {
-        require(manifest.format == ContractVersionModel(2, 0)) { "manifest format must be 2.0" }
+        require(manifest.apiVersion == 2 && manifest.format == 2) { "manifest API/package version must be 2" }
         require(manifest.hostApi.major == 2) { "host API major must be 2" }
         manifest.hostApi.maxMinor?.let { maximum ->
             require(manifest.hostApi.minMinor <= maximum) {
@@ -70,14 +70,14 @@ internal object ManifestSemanticValidator {
                 "module ${module.id} target is incompatible with package target"
             }
         }
-        module.dependencies.associateUnique({ it.pluginId to it.moduleId }, "module dependency")
+        module.dependencies.associateUnique({ it.coordinate to it.moduleId }, "module dependency")
         module.dependencies.forEach { dependency ->
             dependency.version.maxVersionCode?.let { maximum ->
                 require(dependency.version.minVersionCode <= maximum) {
                     "dependency minVersionCode must not exceed maxVersionCode"
                 }
             }
-            if (dependency.pluginId == manifest.plugin.id) {
+            if (dependency.coordinate == manifest.plugin.coordinate) {
                 val dependencyModule = requireNotNull(dependency.moduleId) {
                     "same-plugin dependency must name a module"
                 }
@@ -158,7 +158,7 @@ internal object ManifestSemanticValidator {
                 if (localOwner != null) {
                     requireModuleVisible(manifest, modules, module, localOwner, "extension point ${extension.point}")
                 } else {
-                    require(!extension.point.startsWith("${manifest.plugin.id}.")) {
+                    require(!extension.point.startsWith("${manifest.plugin.coordinate.pluginId}.")) {
                         "extension ${extension.id} references an undeclared same-plugin point ${extension.point}"
                     }
                     val externalOwner = visibleExternalPluginOwner(manifest, modules, module, extension.point)
@@ -281,7 +281,7 @@ internal object ManifestSemanticValidator {
         typeId: ConfigurationTypeIdModel,
         label: String,
     ) {
-        if (typeId.ownerPluginId == manifest.plugin.id) {
+        if (typeId.owner == manifest.plugin.coordinate) {
             val owner = extensions["ghostlock.configurationRepository" to typeId.localId]?.first
             requireNotNull(owner) { "$label references missing repository $typeId" }
             requireModuleVisible(manifest, modules, requester, owner, "configuration repository $typeId")
@@ -290,7 +290,7 @@ internal object ManifestSemanticValidator {
                 manifest,
                 modules,
                 requester,
-                typeId.ownerPluginId,
+                typeId.owner,
                 "configuration repository",
             )
         }
@@ -309,6 +309,11 @@ internal object ManifestSemanticValidator {
             module.nativeLibraries.forEach { own(it.path, "${module.id}:native:${it.logicalName}") }
             module.resources.forEach { own(it.path, "${module.id}:resource:${it.id}") }
             module.i18n.forEach { own(it.path, "${module.id}:i18n:${it.namespace}") }
+            module.extensions.forEach { extension ->
+                (extension.coreProperties as? OperationSurfaceBeanModel)?.let { registration ->
+                    own(registration.descriptorResource, "${module.id}:operation:${registration.contractId}")
+                }
+            }
         }
         files.keys.forEach { path ->
             val pathOwners = owners[path].orEmpty()
@@ -326,7 +331,7 @@ internal object ManifestSemanticValidator {
         modules: Map<String, ModuleModel>,
     ) {
         val localEdges = modules.mapValues { (_, module) ->
-            module.dependencies.filter { it.pluginId == manifest.plugin.id }
+            module.dependencies.filter { it.coordinate == manifest.plugin.coordinate }
                 .map { requireNotNull(it.moduleId) }
         }
         localEdges.forEach { (moduleId, dependencies) ->
@@ -385,13 +390,13 @@ internal object ManifestSemanticValidator {
         manifest: PluginPackageManifestV2,
         modules: Map<String, ModuleModel>,
         declaringModule: ModuleModel,
-        pluginId: String,
+        coordinate: com.ghostlock.plugin.api.v2.PluginCoordinate,
         label: String,
     ) {
         val visible = visibleLocalModules(manifest, modules, declaringModule)
         require(visible.any { moduleId ->
-            modules.getValue(moduleId).dependencies.any { it.pluginId == pluginId }
-        }) { "module ${declaringModule.id} $label references plugin $pluginId without a visible dependency" }
+            modules.getValue(moduleId).dependencies.any { it.coordinate == coordinate }
+        }) { "module ${declaringModule.id} $label references plugin $coordinate without a visible dependency" }
     }
 
     private fun visibleExternalPluginOwner(
@@ -402,7 +407,7 @@ internal object ManifestSemanticValidator {
     ): String? {
         val owners = visibleLocalModules(manifest, modules, declaringModule)
             .flatMap { moduleId -> modules.getValue(moduleId).dependencies }
-            .map(DependencyModel::pluginId)
+            .map { it.coordinate.pluginId }
             .distinct()
             .filter { pointId.startsWith("$it.") }
         return owners.singleOrNull()
@@ -420,7 +425,7 @@ internal object ManifestSemanticValidator {
             val moduleId = pending.removeFirst()
             if (!visible.add(moduleId)) continue
             modules.getValue(moduleId).dependencies
-                .filter { it.pluginId == manifest.plugin.id }
+                .filter { it.coordinate == manifest.plugin.coordinate }
                 .mapNotNull(DependencyModel::moduleId)
                 .forEach(pending::addLast)
         }

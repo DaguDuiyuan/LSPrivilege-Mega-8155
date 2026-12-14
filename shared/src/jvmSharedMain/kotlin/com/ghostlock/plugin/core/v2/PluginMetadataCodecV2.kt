@@ -87,10 +87,11 @@ private object ManifestParser {
     fun parse(root: JsonObject): PluginPackageManifestV2 {
         val reader = root.reader(
             "manifest",
-            setOf("format", "plugin", "target", "hostApi", "files", "main", "content"),
+            setOf("apiVersion", "format", "plugin", "target", "hostApi", "files", "main", "content"),
         )
         return PluginPackageManifestV2(
-            format = contractVersion(reader.obj("format"), "format"),
+            apiVersion = reader.int("apiVersion", minimum = 2, maximum = 2),
+            format = reader.int("format", minimum = 2, maximum = 2),
             plugin = plugin(reader.obj("plugin")),
             target = target(reader.obj("target"), "target"),
             hostApi = hostApi(reader.obj("hostApi")),
@@ -103,19 +104,17 @@ private object ManifestParser {
         )
     }
 
-    private fun contractVersion(value: JsonObject, label: String): ContractVersionModel {
-        val reader = value.reader(label, setOf("major", "minor"))
-        return ContractVersionModel(reader.int("major"), reader.int("minor"))
-    }
-
     private fun plugin(value: JsonObject): PluginInfoModel {
         val reader = value.reader(
             "plugin",
-            setOf("id", "versionCode", "versionName"),
-            setOf("id", "versionCode", "versionName", "name", "vendor"),
+            setOf("groupId", "pluginId", "versionCode", "versionName"),
+            setOf("groupId", "pluginId", "versionCode", "versionName", "name", "vendor"),
         )
         return PluginInfoModel(
-            id = reader.id("id"),
+            coordinate = com.ghostlock.plugin.api.v2.PluginCoordinate(
+                reader.id("groupId"),
+                reader.id("pluginId"),
+            ),
             versionCode = reader.long("versionCode", minimum = 1),
             versionName = reader.string("versionName").also { require(it.isNotEmpty()) },
             name = reader.optionalString("name"),
@@ -150,8 +149,8 @@ private object ManifestParser {
     }
 
     private fun file(value: JsonObject): FileModel {
-        val reader = value.reader("file", setOf("path", "sha256"))
-        return FileModel(reader.path("path"), reader.sha256("sha256"))
+        val reader = value.reader("file", setOf("path", "usage", "sha256"))
+        return FileModel(reader.path("path"), reader.id("usage"), reader.sha256("sha256"))
     }
 
     private fun module(value: JsonObject, label: String): ModuleModel {
@@ -184,8 +183,8 @@ private object ManifestParser {
     private fun dependency(value: JsonObject): DependencyModel {
         val reader = value.reader(
             "dependency",
-            setOf("pluginId", "version"),
-            setOf("pluginId", "moduleId", "version"),
+            setOf("groupId", "pluginId"),
+            setOf("groupId", "pluginId", "moduleId", "version"),
         )
         val versionReader = reader.obj("version").reader(
             "dependency.version",
@@ -193,7 +192,10 @@ private object ManifestParser {
             setOf("minVersionCode", "maxVersionCode"),
         )
         return DependencyModel(
-            pluginId = reader.id("pluginId"),
+            coordinate = com.ghostlock.plugin.api.v2.PluginCoordinate(
+                reader.id("groupId"),
+                reader.id("pluginId"),
+            ),
             moduleId = reader.optionalString("moduleId")?.let(::requireId),
             version = PluginVersionRangeModel(
                 minVersionCode = versionReader.long("minVersionCode", minimum = 1),
@@ -330,8 +332,12 @@ private object ManifestParser {
     }
 
     private fun configurationTypeId(value: JsonObject): ConfigurationTypeIdModel {
-        val reader = value.reader("configurationTypeId", setOf("ownerPluginId", "localId"))
-        return ConfigurationTypeIdModel(reader.id("ownerPluginId"), reader.id("localId"))
+        val reader = value.reader("configurationTypeId", setOf("owner", "localId"))
+        val owner = reader.obj("owner").reader("configurationTypeId.owner", setOf("groupId", "pluginId"))
+        return ConfigurationTypeIdModel(
+            com.ghostlock.plugin.api.v2.PluginCoordinate(owner.id("groupId"), owner.id("pluginId")),
+            reader.id("localId"),
+        )
     }
 
     private fun nativeLibrary(value: JsonObject): NativeLibraryModel {

@@ -149,9 +149,11 @@ class EncodedOperationRequest(
     val value: OperationValue,
     configurationRefs: List<ConfigurationRef<*>>,
     artifactRefs: List<ArtifactRef>,
+    resourceRefs: List<EncodedResourceRef> = emptyList(),
 ) {
     val configurationRefs: List<ConfigurationRef<*>> = java.util.List.copyOf(configurationRefs)
     val artifactRefs: List<ArtifactRef> = java.util.List.copyOf(artifactRefs)
+    val resourceRefs: List<EncodedResourceRef> = java.util.List.copyOf(resourceRefs)
 }
 
 interface OperationRequestEncoder {

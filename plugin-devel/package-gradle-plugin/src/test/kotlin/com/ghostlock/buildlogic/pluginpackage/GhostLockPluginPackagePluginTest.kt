@@ -360,7 +360,7 @@ class GhostLockPluginPackagePluginTest {
                 import com.ghostlock.plugin.api.v2.*
                 @Operation(id = "ops", displayNameKey = "ops.title")
                 interface Ops {
-                    @Operation(displayNameKey = "ops.run", domains = [ExecutionDomain.HOST])
+                    @Operation(displayNameKey = "ops.run", domains = [ExecutionDomain.APP_UID])
                     suspend fun run(request: String): OperationOutcome<String>
                 }
                 @Contribution class OpsImpl : Ops {
@@ -374,7 +374,7 @@ class GhostLockPluginPackagePluginTest {
                 import com.ghostlock.plugin.api.v2.*
                 @Operation(id = "mainOps", displayNameKey = "main.ops.title")
                 interface MainOps {
-                    @Operation(displayNameKey = "main.ops.run", domains = [ExecutionDomain.HOST])
+                    @Operation(displayNameKey = "main.ops.run", domains = [ExecutionDomain.APP_UID])
                     suspend fun run(request: String): OperationOutcome<String>
                 }
                 @Contribution class MainOpsImpl : MainOps {
@@ -386,7 +386,7 @@ class GhostLockPluginPackagePluginTest {
                 import com.ghostlock.plugin.api.v2.*
                 @Operation(id = "contentOps", displayNameKey = "content.ops.title")
                 interface ContentOps {
-                    @Operation(displayNameKey = "content.ops.run", domains = [ExecutionDomain.HOST])
+                    @Operation(displayNameKey = "content.ops.run", domains = [ExecutionDomain.APP_UID])
                     suspend fun run(request: String): OperationOutcome<String>
                 }
                 @Contribution class ContentOpsImpl : ContentOps {
@@ -551,7 +551,7 @@ class GhostLockPluginPackagePluginTest {
             (min?.let { "minPlatform.set($it); " } ?: "") +
             "${if (body?.startsWith("operationOutputs.") == true) "$body; " else ""}artifacts { ${if (body?.startsWith("operationOutputs.") == true) "" else body ?: "register(\"classes\") { moduleId.set(\"main\"); role.set(\"CODE\"); from(tasks.named(\"produceCode\")) }"} } }"
 
-    private fun sourceManifest(): String = """{"format":{"major":2,"minor":0},"plugin":{"groupId":"dev.fixture","id":"dev.fixture","versionCode":1,"versionName":"Fixture"},"hostApi":{"major":2,"minMinor":0},"main":{"id":"main","loading":"REQUIRED","dependencies":[],"extensionPoints":[],"extensions":[],"resources":[],"i18n":[]},"content":[]}"""
+    private fun sourceManifest(): String = """{"format":{"major":2,"minor":0},"plugin":{"groupId":"dev.fixture","pluginId":"dev.fixture","versionCode":1,"versionName":"Fixture"},"hostApi":{"major":2,"minMinor":0},"main":{"id":"main","loading":"REQUIRED","dependencies":[],"extensionPoints":[],"extensions":[],"resources":[],"i18n":[]},"content":[]}"""
 
     private fun stableSuffix(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray()).take(6).joinToString("") { "%02x".format(it) }

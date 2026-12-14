@@ -2,10 +2,15 @@ package com.ghostlock.app.plugin
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ghostlock.plugin.api.v2.PluginCoordinate
 import com.ghostlock.plugin.api.v2.PluginContext
 import com.ghostlock.plugin.host.v2.AndroidModuleClassLoaderFactory
 import com.ghostlock.plugin.host.v2.ModuleCodeSource
+import com.ghostlock.plugin.host.v2.PluginPackageIdentity
 import com.ghostlock.plugin.host.v2.RuntimeModuleId
+import com.ghostlock.plugin.core.v2.ArchitectureModel
+import com.ghostlock.plugin.core.v2.PlatformModel
+import com.ghostlock.plugin.core.v2.TargetModel
 import java.nio.file.Path
 import java.lang.reflect.Proxy
 import java.util.Collections
@@ -29,7 +34,14 @@ class AndroidModuleClassLoaderFactoryTest {
         val testApk = Path.of(instrumentation.context.applicationInfo.sourceDir)
         val optimizedDirectory = instrumentation.targetContext.cacheDir.resolve("h2-dex").toPath()
         val loader = AndroidModuleClassLoaderFactory(optimizedDirectory).open(
-            source = ModuleCodeSource(RuntimeModuleId("dev.ghostlock.h2.avd", "main"), listOf(testApk)),
+            source = ModuleCodeSource(RuntimeModuleId(
+                PluginPackageIdentity(
+                    coordinate = PluginCoordinate("dev.ghostlock.android.fixture", "h2-avd"),
+                    versionCode = 1,
+                    target = TargetModel(PlatformModel.ANDROID, ArchitectureModel.ARM64, 31),
+                ),
+                "main",
+            ), listOf(testApk)),
             dependencies = emptyList(),
             platformLoader = requireNotNull(PluginContext::class.java.classLoader),
         )
@@ -49,7 +61,14 @@ class AndroidModuleClassLoaderFactoryTest {
         val testApk = Path.of(instrumentation.context.applicationInfo.sourceDir)
         val optimizedDirectory = instrumentation.targetContext.cacheDir.resolve("h2-logger-dex").toPath()
         val loader = AndroidModuleClassLoaderFactory(optimizedDirectory).open(
-            source = ModuleCodeSource(RuntimeModuleId("dev.ghostlock.logger.avd", "main"), listOf(testApk)),
+            source = ModuleCodeSource(RuntimeModuleId(
+                PluginPackageIdentity(
+                    coordinate = PluginCoordinate("dev.ghostlock.android.fixture", "logger-avd"),
+                    versionCode = 1,
+                    target = TargetModel(PlatformModel.ANDROID, ArchitectureModel.ARM64, 31),
+                ),
+                "main",
+            ), listOf(testApk)),
             dependencies = emptyList(),
             platformLoader = requireNotNull(PluginContext::class.java.classLoader),
         )

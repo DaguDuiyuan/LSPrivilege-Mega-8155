@@ -23,7 +23,7 @@ class PluginSetResolverTest {
 
         assertEquals(
             listOf("dev.fixture.provider", "dev.fixture.consumer"),
-            result.pluginSet.plugins.map { it.installed.identity.pluginId },
+            result.pluginSet.plugins.map { it.installed.identity.coordinate.pluginId },
         )
         assertEquals(setOf(consumer.identity), result.pluginSet.reverseDependents[provider.identity])
         result.pluginSet.close()
@@ -44,10 +44,10 @@ class PluginSetResolverTest {
         )
         val result = build(root, requiredFailure, optionalFailure)
 
-        assertTrue("dev.fixture.required" in result.unavailable)
+        assertTrue(coordinate("dev.fixture.required") in result.unavailable)
         assertEquals(
             listOf("main"),
-            result.pluginSet.plugins.single { it.installed.identity.pluginId == "dev.fixture.optional" }
+            result.pluginSet.plugins.single { it.installed.identity.coordinate.pluginId == "dev.fixture.optional" }
                 .modules.map { it.id },
         )
         result.pluginSet.close()
@@ -61,7 +61,7 @@ class PluginSetResolverTest {
         val result = build(root, a, b)
 
         assertTrue(result.pluginSet.plugins.isEmpty())
-        assertEquals(setOf("dev.fixture.a", "dev.fixture.b"), result.unavailable.keys)
+        assertEquals(setOf(coordinate("dev.fixture.a"), coordinate("dev.fixture.b")), result.unavailable.keys)
         result.pluginSet.close()
     }
 
@@ -83,8 +83,8 @@ class PluginSetResolverTest {
         )
         val result = build(root, provider, exact, tooNew)
 
-        assertTrue(result.pluginSet.plugins.any { it.installed.identity.pluginId == "dev.fixture.exact" })
-        assertTrue("dev.fixture.too-new" in result.unavailable)
+        assertTrue(result.pluginSet.plugins.any { it.installed.identity.coordinate.pluginId == "dev.fixture.exact" })
+        assertTrue(coordinate("dev.fixture.too-new") in result.unavailable)
         result.pluginSet.close()
     }
 
@@ -163,9 +163,9 @@ class PluginSetResolverTest {
 
         val result = build(root, providerV1, providerV2, consumer)
 
-        assertTrue("dev.fixture.multi-consumer" in result.unavailable)
-        assertTrue(result.unavailable.getValue("dev.fixture.multi-consumer").contains("ambiguous"))
-        assertEquals(2, result.pluginSet.plugins.count { it.installed.identity.pluginId == providerV1.identity.pluginId })
+        assertTrue(coordinate("dev.fixture.multi-consumer") in result.unavailable)
+        assertTrue(result.unavailable.getValue(coordinate("dev.fixture.multi-consumer")).contains("ambiguous"))
+        assertEquals(2, result.pluginSet.plugins.count { it.installed.identity.coordinate == providerV1.identity.coordinate })
         result.pluginSet.close()
     }
 
@@ -189,10 +189,10 @@ class PluginSetResolverTest {
         )
         val result = build(root, required, optional)
 
-        assertTrue("dev.fixture.required-target" in result.unavailable)
+        assertTrue(coordinate("dev.fixture.required-target") in result.unavailable)
         assertEquals(
             listOf("main"),
-            result.pluginSet.plugins.single { it.installed.identity.pluginId == "dev.fixture.optional-target" }
+            result.pluginSet.plugins.single { it.installed.identity.coordinate.pluginId == "dev.fixture.optional-target" }
                 .modules.map { it.id },
         )
         result.pluginSet.close()
@@ -228,7 +228,7 @@ class PluginSetResolverTest {
         }
         @Suppress("UNCHECKED_CAST")
         assertFailsWith<UnsupportedOperationException> {
-            (result.unavailable as MutableMap<String, String>)["other"] = "changed"
+            (result.unavailable as MutableMap<com.ghostlock.plugin.api.v2.PluginCoordinate, String>)[coordinate("other")] = "changed"
         }
         assertEquals(listOf("main"), result.pluginSet.plugins.single().modules.map { it.id })
         result.pluginSet.close()
@@ -259,4 +259,6 @@ class PluginSetResolverTest {
             DisabledPluginsSnapshot.Available(emptySet()),
         )
     }
+
+    private fun coordinate(pluginId: String) = com.ghostlock.plugin.api.v2.PluginCoordinate("dev.fixture", pluginId)
 }

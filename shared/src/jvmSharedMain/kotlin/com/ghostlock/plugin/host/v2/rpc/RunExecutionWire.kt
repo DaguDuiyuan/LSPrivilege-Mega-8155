@@ -28,6 +28,7 @@ internal data class RunExecuteRequest(
 
 @Serializable
 internal data class OperationCallerWire(
+    val groupId: String,
     val pluginId: String,
     val versionCode: Long,
     val platform: String,
@@ -110,7 +111,8 @@ internal data class OperationFactWire(
 
 internal object RunExecutionWireCodec {
     fun caller(value: ExactExtensionRef): OperationCallerWire = OperationCallerWire(
-        value.plugin.id,
+        value.plugin.coordinate.groupId,
+        value.plugin.coordinate.pluginId,
         value.plugin.versionCode,
         value.plugin.target.platform.name,
         value.plugin.target.architecture.name,
@@ -122,7 +124,7 @@ internal object RunExecutionWireCodec {
 
     fun caller(value: OperationCallerWire): ExactExtensionRef = ExactExtensionRef(
         PluginIdentity(
-            value.pluginId,
+            com.ghostlock.plugin.api.v2.PluginCoordinate(value.groupId, value.pluginId),
             value.versionCode,
             PluginRuntimeTarget(
                 PluginPlatform.valueOf(value.platform),

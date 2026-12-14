@@ -259,6 +259,13 @@ tasks.register("verifyHostFixtureAndroidAsset") {
 }
 
 val buildInfoSrc = layout.buildDirectory.dir("generated/source/buildInfo")
+val bundledDiagnoseAssets = layout.buildDirectory.dir("generated/assets/bundledDiagnose")
+val stageBundledDiagnose = tasks.register<Copy>("stageBundledDiagnosePackage") {
+    dependsOn(":bundled-plugins:diagnose:packageAndroidArm64GlPlugin")
+    from(project(":bundled-plugins:diagnose").layout.buildDirectory.file("outputs/glplugin/androidArm64/diagnose.glplugin.zip"))
+    into(bundledDiagnoseAssets)
+    eachFile { path = "ghostlock-plugins/diagnose.glplugin.zip" }
+}
 
 val generateBuildInfo = tasks.register("generateBuildInfo") {
     description = "generateBuildInfo"
@@ -409,6 +416,9 @@ android {
 }
 
 androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(stageBundledDiagnose) { task -> task.destinationDirectory }
+    }
     /** Enables the release host-test component required by the R6 debug/release parity gate. */
     beforeVariants(selector().withBuildType("release")) { variantBuilder ->
         variantBuilder.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true

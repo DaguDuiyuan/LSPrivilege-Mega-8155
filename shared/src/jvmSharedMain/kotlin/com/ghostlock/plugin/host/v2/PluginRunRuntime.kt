@@ -244,8 +244,8 @@ class PluginRunRuntime private constructor(
             environment: PluginRuntimeEnvironment,
             nativeLibrarySearchPathConfigurer: NativeLibrarySearchPathConfigurer? = null,
         ): PluginRunRuntime {
-            require(workspace.executionDomain == ExecutionDomain.HOST) {
-                "in-process plugin runtime accepts HOST runs only"
+            require(workspace.executionDomain == ExecutionDomain.APP_UID) {
+                "in-process plugin runtime accepts APP_UID runs only"
             }
             workspace.plugins.forEach { installed ->
                 val range = installed.admitted.manifest.hostApi
@@ -373,7 +373,7 @@ private fun admitConfigurationDecoders(
         val moduleId = contribution.owner.runtimeId()
         val properties = contribution.properties as? com.ghostlock.plugin.core.v2.ConfigurationRepositoryBeanModel
             ?: error("configuration repository contribution has invalid properties")
-        val typeId = ConfigurationTypeId(moduleId.pluginId, contribution.model.id)
+        val typeId = ConfigurationTypeId(moduleId.coordinate, contribution.model.id)
         val frozen = requiredTypes[typeId] ?: return@forEach
         val className = requireNotNull(contribution.model.implementationClass) {
             "configuration repository has no factory implementation"
@@ -442,6 +442,7 @@ private class FrozenRunResources(
     override val executionDomain: ExecutionDomain = workspace.executionDomain
     private val configurationsByRecord = workspace.configurations.associateBy { it.ref.recordId }
     private val artifactsById = workspace.artifacts.associateBy { it.ref.id }
+    private val resourcesById = workspace.resources.associateBy { it.ref.id }
     private val decodedConfigurations = LinkedHashMap<com.ghostlock.plugin.api.v2.ConfigurationRecordId, Any>()
 
     init {
@@ -454,7 +455,7 @@ private class FrozenRunResources(
                 "configuration document class differs from the frozen run type"
             }
             val exactClass = modules.loader(
-                modules.resolveUniqueModule(frozen.valueType.pluginId, frozen.valueType.moduleId),
+                modules.resolveUniqueModule(frozen.valueType.coordinate, frozen.valueType.moduleId),
             )
                 .loadClass(frozen.valueType.className)
             require(exactClass === decoder.documentClass.java) {
@@ -485,6 +486,13 @@ private class FrozenRunResources(
         return FrozenRefStatus.MATCH
     }
 
+    override fun checkResource(ref: com.ghostlock.plugin.api.v2.ResourceRef<*>): FrozenRefStatus {
+        val frozen = resourcesById[ref.id] ?: return FrozenRefStatus.MISSING
+        if (frozen.ref.typeId != ref.typeId) return FrozenRefStatus.TYPE_MISMATCH
+        if (frozen.ref.revision != ref.revision) return FrozenRefStatus.REVISION_MISMATCH
+        return FrozenRefStatus.MATCH
+    }
+
     override fun <T : ConfigurationDocument> configuration(ref: ConfigurationRef<T>): T {
         val frozen = requireNotNull(configurationsByRecord[ref.recordId]) { "configuration is not frozen" }
         require(checkConfiguration(ref, frozen.valueType) == FrozenRefStatus.MATCH) {
@@ -493,7 +501,7 @@ private class FrozenRunResources(
         @Suppress("UNCHECKED_CAST")
         val value = requireNotNull(decodedConfigurations[ref.recordId]) { "configuration was not predecoded" } as T
             val exactClass = modules.loader(
-                modules.resolveUniqueModule(frozen.valueType.pluginId, frozen.valueType.moduleId),
+                modules.resolveUniqueModule(frozen.valueType.coordinate, frozen.valueType.moduleId),
             )
             .loadClass(frozen.valueType.className)
         require(exactClass.isInstance(value)) { "configuration value has the wrong runtime owner" }
@@ -506,6 +514,28 @@ private class FrozenRunResources(
         return object : RunArtifact {
             override val ref: ArtifactRef = frozen.ref
             override val verifiedPath: String = frozen.path.toString()
+        }
+    }
+
+    override fun <T : Any> resource(
+        ref: com.ghostlock.plugin.api.v2.ResourceRef<T>,
+        decode: (ByteArray) -> T,
+    ): T {
+        try {
+            val frozen = requireNotNull(resourcesById[ref.id]) { "resource is not frozen for this run" }
+            require(checkResource(ref) == FrozenRefStatus.MATCH) { "resource ref differs from the frozen run input" }
+            val value = decode(Files.readAllBytes(frozen.path))
+            val owner = modules.resolveUniqueModule(frozen.valueType.coordinate, frozen.valueType.moduleId)
+            val expectedClass = modules.loader(owner).loadClass(frozen.valueType.className)
+            require(expectedClass.isInstance(value)) { "resource decoder returned the wrong document class" }
+            return value
+        } catch (failure: com.ghostlock.plugin.api.v2.RunInfrastructureFailure) {
+            throw failure
+        } catch (failure: Throwable) {
+            throw com.ghostlock.plugin.api.v2.RunInfrastructureFailure(
+                "frozen ResourceRef could not be materialized or decoded",
+                failure,
+            )
         }
     }
 }

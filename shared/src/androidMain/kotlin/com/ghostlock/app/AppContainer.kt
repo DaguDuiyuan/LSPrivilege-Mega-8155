@@ -19,6 +19,8 @@ import com.ghostlock.app.data.logging.AndroidLogProducts
 import com.ghostlock.app.data.finish.DataStoreFinishRepository
 import com.ghostlock.app.data.payload.DataStorePayloadRepository
 import com.ghostlock.app.data.plugin.AndroidBuiltinPluginAssets
+import com.ghostlock.app.data.plugin.AndroidDiagnoseV2Bootstrap
+import com.ghostlock.app.data.plugin.DiagnoseV2BootstrapState
 import com.ghostlock.app.data.plugin.AndroidPluginCatalogStore
 import com.ghostlock.app.data.plugin.BuiltinPluginSeeder
 import com.ghostlock.app.data.plugin.PluginObjectSource
@@ -62,6 +64,21 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Application-scoped composition root for Clean Architecture adapters and use cases.
@@ -76,6 +93,7 @@ class AppContainer(
     private val buildInfo: AppBuildInfo,
     private val runDispatchFactory: (AndroidRunInputFreezer) -> com.ghostlock.app.core.run.RunDispatchPort,
 ) {
+    internal val diagnoseV2State = MutableStateFlow<DiagnoseV2BootstrapState>(DiagnoseV2BootstrapState.Loading)
     private val applicationContext = context.applicationContext
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val logProducts = AndroidLogProducts.forApplication(applicationContext)
@@ -126,6 +144,83 @@ class AppContainer(
             applicationContext.getString(R.string.backend_catalog_failed, reason)
         },
     )
+
+    @Composable
+    fun DiagnoseV2RunPanel(onRunController: (DiagnoseV2RunController?) -> Unit) {
+        val state by diagnoseV2State.collectAsStateWithLifecycle()
+        when (val current = state) {
+            DiagnoseV2BootstrapState.Loading -> SideEffect { onRunController(null) }
+            is DiagnoseV2BootstrapState.Failed -> SideEffect { onRunController(null) }
+            is DiagnoseV2BootstrapState.Ready -> {
+                var generation by remember(current.runtime) { mutableIntStateOf(0) }
+                val handle = remember(current.runtime, generation) {
+                    current.runtime.attacks.open(current.runtime.binding.attackId)
+                }
+                DisposableEffect(handle) { onDispose(handle::close) }
+                var phase by remember(handle) {
+                    mutableStateOf(DiagnoseV2RunPhase.Idle)
+                }
+                val outcome = handle.outcomeState.value
+                val infrastructureFailure = handle.infrastructureFailureState.value
+                val inputFailure = handle.inputFailureState.value
+                androidx.compose.runtime.LaunchedEffect(handle, outcome, infrastructureFailure, inputFailure) {
+                    when {
+                        outcome != null -> phase = DiagnoseV2RunPhase.Outcome
+                        infrastructureFailure != null || inputFailure != null ->
+                            phase = DiagnoseV2RunPhase.InfrastructureFailure
+                    }
+                }
+                val requestRun = remember(handle) {
+                    {
+                        phase = DiagnoseV2RunPhase.Running
+                        handle.requestRun()
+                    }
+                }
+                SideEffect {
+                    onRunController(DiagnoseV2RunController(phase, requestRun))
+                }
+                Column {
+                    Text("Diagnose · APP UID")
+                    handle.Preparation()
+                }
+                if (phase == DiagnoseV2RunPhase.Running ||
+                    phase == DiagnoseV2RunPhase.Outcome ||
+                    phase == DiagnoseV2RunPhase.InfrastructureFailure
+                ) {
+                    val canReturn = phase != DiagnoseV2RunPhase.Running
+                    AlertDialog(
+                        onDismissRequest = {
+                            if (canReturn) generation++
+                        },
+                        title = { Text("Diagnose run") },
+                        text = {
+                            Column {
+                                handle.Runtime()
+                                if (infrastructureFailure != null) {
+                                    Text("Infrastructure failure: ${infrastructureFailure.message}")
+                                }
+                                if (inputFailure != null) Text("Input failure: ${inputFailure.message}")
+                            }
+                        },
+                        confirmButton = {
+                            if (canReturn) TextButton(onClick = { generation++ }) {
+                                Text("Return to preparation")
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+    init {
+        applicationScope.launch {
+            diagnoseV2State.value = try {
+                DiagnoseV2BootstrapState.Ready(AndroidDiagnoseV2Bootstrap(applicationContext).open())
+            } catch (failure: Throwable) {
+                DiagnoseV2BootstrapState.Failed(failure.message ?: failure.javaClass.simpleName)
+            }
+        }
+    }
     private val uiPreferencesRepository = DataStoreUiPreferencesRepository.create(
         applicationContext,
         applicationScope,

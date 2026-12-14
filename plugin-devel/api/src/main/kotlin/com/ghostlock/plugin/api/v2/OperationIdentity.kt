@@ -54,18 +54,17 @@ interface GeneratedOperationRoute {
 }
 
 data class PluginTypeId(
-    val pluginId: String,
+    val coordinate: PluginCoordinate,
     val moduleId: String,
     val className: String,
 ) {
     init {
-        ApiValidation.manifestId(pluginId, "pluginId")
         ApiValidation.manifestId(moduleId, "moduleId")
         ApiValidation.jvmClassName(className, "className")
     }
 }
 
 enum class ExecutionDomain {
-    HOST,
+    APP_UID,
     SHIZUKU_SHELL,
 }

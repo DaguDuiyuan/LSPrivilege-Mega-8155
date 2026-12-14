@@ -2,6 +2,7 @@ package com.ghostlock.plugin.host.v2
 
 import com.ghostlock.plugin.core.v2.DependencyModel
 import com.ghostlock.plugin.core.v2.ModuleLoadingModel
+import com.ghostlock.plugin.api.v2.PluginCoordinate
 import com.ghostlock.plugin.core.v2.ModuleModel
 import java.nio.file.Path
 import java.util.Collections
@@ -41,14 +42,14 @@ class PluginSet internal constructor(
 
 class PluginSetBuildResult(
     val pluginSet: PluginSet,
-    unavailable: Map<String, String>,
-    installedButUnselected: Set<String>,
-    corruptSelections: Set<String>,
+    unavailable: Map<PluginCoordinate, String>,
+    installedButUnselected: Set<PluginCoordinate>,
+    corruptSelections: Set<PluginCoordinate>,
     val minimalHostReason: String?,
 ) {
-    val unavailable: Map<String, String> = Collections.unmodifiableMap(unavailable.toMap())
-    val installedButUnselected: Set<String> = Collections.unmodifiableSet(installedButUnselected.toSet())
-    val corruptSelections: Set<String> = Collections.unmodifiableSet(corruptSelections.toSet())
+    val unavailable: Map<PluginCoordinate, String> = Collections.unmodifiableMap(unavailable.toMap())
+    val installedButUnselected: Set<PluginCoordinate> = Collections.unmodifiableSet(installedButUnselected.toSet())
+    val corruptSelections: Set<PluginCoordinate> = Collections.unmodifiableSet(corruptSelections.toSet())
 }
 
 class PluginSetResolver(
@@ -76,32 +77,32 @@ class PluginSetResolver(
             return PluginSetBuildResult(
                 pluginSet = emptyPluginSet(),
                 unavailable = emptyMap(),
-                installedButUnselected = inventory.packages.map { it.identity.pluginId }.toSet(),
-                corruptSelections = selections.corruptPluginIds,
+                installedButUnselected = inventory.packages.mapTo(linkedSetOf()) { it.identity.coordinate },
+                corruptSelections = selections.corruptCoordinates,
                 minimalHostReason = minimalReason,
             )
         }
-        val disabledIds = (disabled as DisabledPluginsSnapshot.Available).pluginIds
-        val unavailable = LinkedHashMap<String, String>()
-        val selectedPluginIds = selections.globallyEnabledInstallations.mapTo(linkedSetOf()) { it.pluginId }
+        val disabledCoordinates = (disabled as DisabledPluginsSnapshot.Available).coordinates
+        val unavailable = LinkedHashMap<PluginCoordinate, String>()
+        val selectedCoordinates = selections.globallyEnabledInstallations.mapTo(linkedSetOf()) { it.coordinate }
         val selected = LinkedHashMap<PluginPackageIdentity, InstalledPluginPackage>()
-        selections.globallyEnabledInstallations.sortedWith(compareBy<PluginPackageIdentity> { it.pluginId }
+        selections.globallyEnabledInstallations.sortedWith(compareBy<PluginPackageIdentity> { it.coordinate.groupId }.thenBy { it.coordinate.pluginId }
             .thenBy { it.versionCode }
             .thenBy { it.target.platform.name }
             .thenBy { it.target.architecture.name }
             .thenBy { it.target.minimumPlatformVersion ?: -1 }).forEach { identity ->
             when {
-                identity.pluginId in disabledIds -> unavailable[identity.pluginId] = "plugin is disabled"
-                inventory.find(identity) == null -> unavailable[identity.pluginId] = "selected payload is missing or invalid"
+                identity.coordinate in disabledCoordinates -> unavailable[identity.coordinate] = "plugin is disabled"
+                inventory.find(identity) == null -> unavailable[identity.coordinate] = "selected payload is missing or invalid"
                 !compatibility.accepts(inventory.find(identity)!!.admitted) ->
-                    unavailable[identity.pluginId] = "selected payload is incompatible"
+                    unavailable[identity.coordinate] = "selected payload is incompatible"
                 else -> selected[identity] = inventory.find(identity)!!
             }
         }
 
         val resolver = RequiredClosureResolver(selected, compatibility)
         val closures = LinkedHashMap<PluginPackageIdentity, Set<ModuleKey>>()
-        selected.keys.sortedWith(compareBy<PluginPackageIdentity> { it.pluginId }
+        selected.keys.sortedWith(compareBy<PluginPackageIdentity> { it.coordinate.groupId }.thenBy { it.coordinate.pluginId }
             .thenBy { it.versionCode }
             .thenBy { it.target.platform.name }
             .thenBy { it.target.architecture.name }
@@ -109,7 +110,7 @@ class PluginSetResolver(
             try {
                 closures[identity] = resolver.resolvePlugin(identity)
             } catch (error: ResolutionFailure) {
-                unavailable[identity.pluginId] = error.message ?: "required closure failed"
+                unavailable[identity.coordinate] = error.message ?: "required closure failed"
             }
         }
         var changed: Boolean
@@ -119,7 +120,7 @@ class PluginSetResolver(
                 val failedDependency = closure.firstOrNull { it.identity !in closures }
                 if (failedDependency != null) {
                     closures.remove(identity)
-                    unavailable[identity.pluginId] = "required dependency ${failedDependency.identity} is unavailable"
+                    unavailable[identity.coordinate] = "required dependency ${failedDependency.identity} is unavailable"
                     changed = true
                 }
             }
@@ -141,7 +142,7 @@ class PluginSetResolver(
                         dependency.resolveAgainst(selected, loadedKeys, key.identity) != null
                     }
                 } catch (error: ResolutionFailure) {
-                    unavailable[key.identity.pluginId] = error.message ?: "optional dependency is ambiguous"
+                    unavailable[key.identity.coordinate] = error.message ?: "optional dependency is ambiguous"
                     false
                 }
                 if (targetCompatible && dependenciesAvailable) {
@@ -172,13 +173,13 @@ class PluginSetResolver(
             }
         }
         val retained = retention.retain(loadedPlugins.map { it.installed.directory })
-        val installedIds = inventory.packages.map { it.identity.pluginId }.toSet()
-        val activelySelectedIds = selectedPluginIds
+        val installedIds = inventory.packages.map { it.identity.coordinate }.toSet()
+        val activelySelectedIds = selectedCoordinates
         return PluginSetBuildResult(
             pluginSet = PluginSet(loadedPlugins, moduleOrder, reverse.mapValues { it.value.toSet() }, retained),
             unavailable = unavailable,
             installedButUnselected = installedIds - activelySelectedIds,
-            corruptSelections = selections.corruptPluginIds,
+            corruptSelections = selections.corruptCoordinates,
             minimalHostReason = null,
         )
     }
@@ -194,7 +195,8 @@ class PluginSetResolver(
 private data class ModuleKey(val identity: PluginPackageIdentity, val moduleId: String) : Comparable<ModuleKey> {
     override fun compareTo(other: ModuleKey): Int =
         compareValuesBy(this, other,
-            { it.identity.pluginId },
+            { it.identity.coordinate.groupId },
+            { it.identity.coordinate.pluginId },
             { it.identity.versionCode },
             { it.identity.target.platform.name },
             { it.identity.target.architecture.name },
@@ -229,7 +231,7 @@ private class RequiredClosureResolver(
             }
             module.dependencies.forEach { dependency ->
                 val target = dependency.resolveAgainst(selected, null, key.identity)
-                    ?: throw ResolutionFailure("dependency ${dependency.pluginId}/${dependency.moduleId ?: "main"} is missing or out of range")
+                    ?: throw ResolutionFailure("dependency ${dependency.coordinate}/${dependency.moduleId ?: "main"} is missing or out of range")
                 resolve(target)
             }
             visiting.remove(key)
@@ -251,7 +253,7 @@ private fun DependencyModel.resolveAgainst(
 ): ModuleKey? {
     val maximumVersion = version.maxVersionCode
     val candidates = selected.values.asSequence()
-        .filter { it.identity.pluginId == pluginId }
+        .filter { it.identity.coordinate == coordinate }
         .filter { it.identity.versionCode >= version.minVersionCode }
         .filter { maximumVersion == null || it.identity.versionCode <= maximumVersion }
         .filter { installed -> moduleId == null || installed.admitted.manifest.modules.any { it.id == moduleId } }
@@ -265,7 +267,7 @@ private fun DependencyModel.resolveAgainst(
     if (exactSelf != null) return exactSelf
     if (candidates.size != 1) {
         throw ResolutionFailure(
-            "dependency $pluginId/${moduleId ?: "main"} is ambiguous across ${candidates.map { it.identity }}",
+            "dependency $coordinate/${moduleId ?: "main"} is ambiguous across ${candidates.map { it.identity }}",
         )
     }
     return candidates.single()

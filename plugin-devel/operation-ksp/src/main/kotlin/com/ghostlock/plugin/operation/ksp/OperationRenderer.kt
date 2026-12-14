@@ -33,6 +33,24 @@ internal class OperationRenderer(
         }
         codeGenerator.createNewFile(dependencies, "com.ghostlock.generated", "GhostLockGeneratedOperationModule")
             .writeUtf8(source)
+        val refsSource = buildString {
+            appendLine("package com.ghostlock.generated")
+            appendLine()
+            appendLine("import com.ghostlock.plugin.api.v2.OperationRef")
+            appendLine()
+            appendLine("public object GhostLockGeneratedOperationRefs {")
+            appendLine("    public val byContractId: Map<String, List<OperationRef<*, *>>> = mapOf(")
+            models.sortedBy(SurfaceModel::localId).forEach { model ->
+                val refs = model.operations.joinToString(", ") { operation ->
+                    "OperationRef<Any, Any>(${quote(model.localId)}, ${quote(operation.dispatchKey)})"
+                }
+                appendLine("        ${quote(model.localId)} to listOf($refs),")
+            }
+            appendLine("    )")
+            appendLine("}")
+        }
+        codeGenerator.createNewFile(dependencies, "com.ghostlock.generated", "GhostLockGeneratedOperationRefs")
+            .writeUtf8(refsSource)
         codeGenerator.createNewFileByPath(
             dependencies,
             "META-INF/services/com.ghostlock.plugin.api.v2.GeneratedOperationModule",
@@ -70,6 +88,7 @@ internal class OperationRenderer(
         appendLine("package ${model.packageName}")
         appendLine()
         appendLine("import com.ghostlock.plugin.api.v2.*")
+        appendLine("import kotlinx.serialization.decodeFromString")
         appendLine()
         appendLine("private object ${model.generatedStem}Codec {")
         model.serializerOwners().forEachIndexed { index, owner ->
@@ -87,6 +106,7 @@ internal class OperationRenderer(
             appendLine("        value: ${operation.request.sourceType},")
             appendLine("        configurations: MutableList<ConfigurationRef<*>>,")
             appendLine("        artifacts: MutableList<ArtifactRef>,")
+            appendLine("        resources: MutableList<EncodedResourceRef>,")
             appendLine("    ) {")
             append(renderRequestRefs(operation.request, "value", "        "))
             appendLine("    }")
@@ -295,12 +315,14 @@ internal class OperationRenderer(
             appendLine("        ${model.generatedStem}Codec.validateRequest$index(typed)")
             appendLine("        val configurations = mutableListOf<ConfigurationRef<*>>();")
             appendLine("        val artifacts = mutableListOf<ArtifactRef>();")
-            appendLine("        ${model.generatedStem}Codec.collectRequestRefs$index(typed, configurations, artifacts)")
+            appendLine("        val resources = mutableListOf<EncodedResourceRef>();")
+            appendLine("        ${model.generatedStem}Codec.collectRequestRefs$index(typed, configurations, artifacts, resources)")
             appendLine("        return EncodedOperationRequest(")
             appendLine("            operation,")
             appendLine("            ${model.generatedStem}Codec.encodeRequest$index(typed),")
             appendLine("            configurations,")
             appendLine("            artifacts,")
+            appendLine("            resources,")
             appendLine("        )")
             appendLine("    }")
         }
@@ -581,8 +603,12 @@ internal class OperationRenderer(
         is TypeNode.ConfigurationRefNode ->
             "objectValue($expression).let { fields -> ConfigurationRef<${type.valueOwner.className}>(" +
                 "ConfigurationRecordId(stringValue(fields.getValue(\"recordId\"))), " +
-                "ConfigurationTypeId(stringValue(fields.getValue(\"ownerPluginId\")), stringValue(fields.getValue(\"typeLocalId\"))), " +
+                "ConfigurationTypeId(PluginCoordinate(stringValue(fields.getValue(\"ownerGroupId\")), stringValue(fields.getValue(\"ownerPluginId\"))), stringValue(fields.getValue(\"typeLocalId\"))), " +
                 "stringValue(fields.getValue(\"payloadDigest\")), signedValue(fields.getValue(\"revision\"))) }"
+        is TypeNode.ResourceRefNode ->
+            "objectValue($expression).let { fields -> ResourceRef<${type.valueOwner.className}>(" +
+                "stringValue(fields.getValue(\"id\")), signedValue(fields.getValue(\"revision\")), " +
+                "stringValue(fields.getValue(\"typeId\"))) }"
         is TypeNode.ArtifactRefNode ->
             "objectValue($expression).let { fields -> ArtifactRef(" +
                 "stringValue(fields.getValue(\"id\")), stringValue(fields.getValue(\"kind\")), " +
@@ -602,7 +628,7 @@ internal class OperationRenderer(
                 is TypeNode.ListNode -> type.copy(nullable = false)
                 is TypeNode.StringMap -> type.copy(nullable = false)
                 is TypeNode.Dto -> type.copy(nullable = false)
-                is TypeNode.Builtin, is TypeNode.ConfigurationRefNode, is TypeNode.ArtifactRefNode -> return expression
+                is TypeNode.Builtin, is TypeNode.ConfigurationRefNode, is TypeNode.ResourceRefNode, is TypeNode.ArtifactRefNode -> return expression
             }
             return "($expression)?.let { hydrateValue -> ${renderHydrateNonNull(nonNull, "hydrateValue", resources)} }"
         }
@@ -617,8 +643,14 @@ internal class OperationRenderer(
                 } else {
                     val refField = type.fields.single { it.name == field.runDocumentFromRef }
                     val ref = "$expression.`${refField.name}`"
-                    if (refField.type.nullable) "$ref?.let { $resources.configuration(it) }"
-                    else "$resources.configuration($ref)"
+                    val refValue = if (refField.type.nullable) "resolvedRef" else ref
+                    val lookup = when (val refType = refField.type) {
+                        is TypeNode.ConfigurationRefNode -> "$resources.configuration($refValue)"
+                        is TypeNode.ResourceRefNode -> "$resources.resource($refValue) { resourceBytes -> " +
+                            "kotlinx.serialization.json.Json.decodeFromString(${refType.valueOwner.className}.serializer(), resourceBytes.decodeToString()) }"
+                        else -> error("@RunDocument ref type is unsupported")
+                    }
+                    if (refField.type.nullable) "$ref?.let { resolvedRef -> $lookup }" else lookup
                 }
                 "`${field.name}` = $value"
             }
@@ -626,7 +658,7 @@ internal class OperationRenderer(
         }
         is TypeNode.ListNode -> "$expression.map { hydrateItem -> ${renderHydrate(type.element, "hydrateItem", resources)} }"
         is TypeNode.StringMap -> "$expression.mapValues { (_, hydrateItem) -> ${renderHydrate(type.value, "hydrateItem", resources)} }"
-        is TypeNode.Builtin, is TypeNode.ConfigurationRefNode, is TypeNode.ArtifactRefNode -> expression
+        is TypeNode.Builtin, is TypeNode.ConfigurationRefNode, is TypeNode.ResourceRefNode, is TypeNode.ArtifactRefNode -> expression
     }
 
     private fun containsRunDocument(type: TypeNode): Boolean = when (type) {
@@ -635,7 +667,7 @@ internal class OperationRenderer(
         }
         is TypeNode.ListNode -> containsRunDocument(type.element)
         is TypeNode.StringMap -> containsRunDocument(type.value)
-        is TypeNode.Builtin, is TypeNode.ConfigurationRefNode, is TypeNode.ArtifactRefNode -> false
+        is TypeNode.Builtin, is TypeNode.ConfigurationRefNode, is TypeNode.ResourceRefNode, is TypeNode.ArtifactRefNode -> false
     }
 
     private fun renderDerivedAssertions(type: TypeNode, expression: String, indent: String): String = buildString {
@@ -663,7 +695,7 @@ internal class OperationRenderer(
                 append(renderDerivedAssertions(type.value, "derivedItem", "$indent    "))
                 appendLine("$indent}")
             }
-            is TypeNode.Builtin, is TypeNode.ConfigurationRefNode, is TypeNode.ArtifactRefNode -> Unit
+            is TypeNode.Builtin, is TypeNode.ConfigurationRefNode, is TypeNode.ResourceRefNode, is TypeNode.ArtifactRefNode -> Unit
         }
     }
 
@@ -687,10 +719,15 @@ internal class OperationRenderer(
             } + "))"
         is TypeNode.ConfigurationRefNode -> "OperationValue.ObjectValue(linkedMapOf(" +
             "\"recordId\" to OperationValue.StringValue($expression.recordId.value), " +
-            "\"ownerPluginId\" to OperationValue.StringValue($expression.typeId.ownerPluginId), " +
+            "\"ownerGroupId\" to OperationValue.StringValue($expression.typeId.owner.groupId), " +
+            "\"ownerPluginId\" to OperationValue.StringValue($expression.typeId.owner.pluginId), " +
             "\"typeLocalId\" to OperationValue.StringValue($expression.typeId.localId), " +
             "\"payloadDigest\" to OperationValue.StringValue($expression.payloadDigest), " +
             "\"revision\" to OperationValue.SignedIntegerValue($expression.revision.toString())))"
+        is TypeNode.ResourceRefNode -> "OperationValue.ObjectValue(linkedMapOf(" +
+            "\"id\" to OperationValue.StringValue($expression.id), " +
+            "\"revision\" to OperationValue.SignedIntegerValue($expression.revision.toString()), " +
+            "\"typeId\" to OperationValue.StringValue($expression.typeId)))"
         is TypeNode.ArtifactRefNode -> "OperationValue.ObjectValue(linkedMapOf(" +
             "\"id\" to OperationValue.StringValue($expression.id), " +
             "\"kind\" to OperationValue.StringValue($expression.kind), " +
@@ -732,6 +769,9 @@ internal class OperationRenderer(
         when (type) {
             is TypeNode.Builtin -> Unit
             is TypeNode.ConfigurationRefNode -> output.appendLine("${indent}configurations += $expression")
+            is TypeNode.ResourceRefNode -> output.appendLine(
+                "${indent}resources += EncodedResourceRef($expression, ${pluginTypeId(type.valueOwner)})",
+            )
             is TypeNode.ArtifactRefNode -> output.appendLine("${indent}artifacts += $expression")
             is TypeNode.Dto -> type.fields.filter { it.runDocumentFromRef == null }.forEach { field ->
                 renderRequestRefsInto(field.type, "$expression.`${field.name}`", indent, output, counter)
@@ -780,6 +820,7 @@ internal class OperationRenderer(
             is TypeNode.ConfigurationRefNode -> output.appendLine(
                 "${indent}guard.configuration($expression, ${pluginTypeId(type.valueOwner)})",
             )
+            is TypeNode.ResourceRefNode -> Unit
             is TypeNode.ArtifactRefNode -> output.appendLine("${indent}guard.artifact($expression)")
             is TypeNode.Dto -> type.fields.filter { it.runDocumentFromRef == null }.forEach { field ->
                 renderGuardInto(field.type, "$expression.`${field.name}`", indent, output, counter)
@@ -806,11 +847,13 @@ internal class OperationRenderer(
         is TypeNode.Dto -> "OperationType.PluginDto(${pluginTypeId(type.owner)}, ${type.nullable})"
         is TypeNode.ConfigurationRefNode ->
             "OperationType.ConfigurationRefType(${pluginTypeId(type.valueOwner)}, ${type.nullable})"
+        is TypeNode.ResourceRefNode ->
+            "OperationType.ResourceRefType(${pluginTypeId(type.valueOwner)}, ${type.nullable})"
         is TypeNode.ArtifactRefNode -> "OperationType.ArtifactRefType(${type.nullable})"
     }
 
     private fun pluginTypeId(owner: TypeOwner): String =
-        "PluginTypeId(${quote(owner.pluginId)}, ${quote(owner.moduleId)}, ${quote(owner.className)})"
+        "PluginTypeId(PluginCoordinate(${quote(owner.groupId)}, ${quote(owner.pluginId)}), ${quote(owner.moduleId)}, ${quote(owner.className)})"
 
     private fun renderFragment(model: SurfaceModel): String = buildString {
         val resourceName = resourceName(model)
@@ -871,6 +914,7 @@ internal class OperationRenderer(
         is TypeNode.ListNode -> element.serializerOwners()
         is TypeNode.StringMap -> value.serializerOwners()
         is TypeNode.ConfigurationRefNode -> listOf(valueOwner)
+        is TypeNode.ResourceRefNode -> listOf(valueOwner)
         is TypeNode.Dto -> listOf(owner) + fields.flatMap { it.type.serializerOwners() }
     }
 
@@ -881,11 +925,13 @@ internal class OperationRenderer(
         is TypeNode.Dto -> "{\"kind\":\"PLUGIN_DTO\",\"type\":${jsonOwner(type.owner)},\"nullable\":${type.nullable}}"
         is TypeNode.ConfigurationRefNode ->
             "{\"kind\":\"CONFIGURATION_REF\",\"valueType\":${jsonOwner(type.valueOwner)},\"nullable\":${type.nullable}}"
+        is TypeNode.ResourceRefNode ->
+            "{\"kind\":\"RESOURCE_REF\",\"valueType\":${jsonOwner(type.valueOwner)},\"nullable\":${type.nullable}}"
         is TypeNode.ArtifactRefNode -> "{\"kind\":\"ARTIFACT_REF\",\"nullable\":${type.nullable}}"
     }
 
     private fun jsonOwner(owner: TypeOwner): String =
-        "{\"pluginId\":${json(owner.pluginId)},\"moduleId\":${json(owner.moduleId)},\"className\":${json(owner.className)}}"
+        "{\"groupId\":${json(owner.groupId)},\"pluginId\":${json(owner.pluginId)},\"moduleId\":${json(owner.moduleId)},\"className\":${json(owner.className)}}"
 
     private fun quote(value: String): String = json(value)
 

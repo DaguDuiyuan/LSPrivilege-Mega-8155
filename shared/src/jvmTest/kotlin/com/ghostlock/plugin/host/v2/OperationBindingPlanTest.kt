@@ -106,7 +106,7 @@ class OperationBindingPlanTest {
 
     private fun extension(pluginId: String, version: Long, extensionId: String) = ExactExtensionRef(
         plugin = PluginIdentity(
-            pluginId,
+            com.ghostlock.plugin.api.v2.PluginCoordinate("dev.fixture", pluginId),
             version,
             PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 26),
         ),

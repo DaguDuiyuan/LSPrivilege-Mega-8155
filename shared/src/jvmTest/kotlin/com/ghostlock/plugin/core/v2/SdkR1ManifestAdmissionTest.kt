@@ -28,7 +28,7 @@ class SdkR1ManifestAdmissionTest {
     @Test
     fun `source manifest cannot declare source kind or a second UI factory`() {
         val unknownSourceKind = manifest(
-            """{"point":"ghostlock.configurationSource","id":"source","implementationClass":"fixture.SourceFactory","properties":{"outputKind":"ARTIFACT","artifactKind":"symbols","domains":["HOST"],"sourceKind":"BUILTIN"}}""",
+            """{"point":"ghostlock.configurationSource","id":"source","implementationClass":"fixture.SourceFactory","properties":{"outputKind":"ARTIFACT","artifactKind":"symbols","domains":["APP_UID"],"sourceKind":"BUILTIN"}}""",
         )
         val sourceKindFailure = assertFailsWith<IllegalArgumentException> {
             PluginMetadataCodecV2.decodeManifest(unknownSourceKind)
@@ -36,7 +36,7 @@ class SdkR1ManifestAdmissionTest {
         assertTrue(sourceKindFailure.message.orEmpty().contains("sourceKind"))
 
         val duplicateFactory = manifest(
-            """{"point":"ghostlock.configurationSource","id":"source","implementationClass":"fixture.SourceFactory","properties":{"outputKind":"ARTIFACT","artifactKind":"symbols","domains":["HOST"],"uiFactoryClass":"fixture.SourceUi"}}""",
+            """{"point":"ghostlock.configurationSource","id":"source","implementationClass":"fixture.SourceFactory","properties":{"outputKind":"ARTIFACT","artifactKind":"symbols","domains":["APP_UID"],"uiFactoryClass":"fixture.SourceUi"}}""",
         )
         val secondFactoryFailure = assertFailsWith<IllegalArgumentException> {
             PluginMetadataCodecV2.decodeManifest(duplicateFactory)
@@ -46,6 +46,6 @@ class SdkR1ManifestAdmissionTest {
 
     private fun manifest(extension: String): String =
         """
-        {"format":{"major":2,"minor":0},"plugin":{"id":"fixture.sdk","versionCode":1,"versionName":"Fixture"},"target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],"main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[$extension],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
+        {"format":2,"apiVersion":2,"plugin":{"groupId":"fixture.sdk","pluginId":"fixture.sdk","versionCode":1,"versionName":"Fixture"},"target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],"main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[$extension],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
 }

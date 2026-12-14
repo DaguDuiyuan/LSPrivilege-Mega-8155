@@ -114,6 +114,27 @@ class PluginRuntimeSet private constructor(
         }
     }
 
+    internal fun contextForAttack(
+        module: RuntimeModuleId,
+        activation: OperationActivationScope,
+    ): com.ghostlock.plugin.api.v2.PluginContext = contexts.context(module, activation)
+
+    internal fun openAttackHost(
+        dataRuntime: PluginDataRuntime,
+        coordinator: PluginRunCoordinator,
+        hostDomainId: String,
+        executionDomain: com.ghostlock.plugin.api.v2.ExecutionDomain,
+        bindings: OperationBindingPlan,
+    ): AttackRuntimeHost {
+        synchronized(this) {
+            requireOpen("open Attack contributions")
+            require(this.dataRuntime === dataRuntime && dataRuntime.owner === this) {
+                "Attack Host data runtime is not owned by this plugin runtime"
+            }
+        }
+        return AttackRuntimeHost(this, dataRuntime, coordinator, hostDomainId, executionDomain, bindings)
+    }
+
     internal fun uiHostClosed(host: PluginUiHost) {
         synchronized(this) {
             check(host in uiHosts) { "UI Host is not owned by this runtime" }
@@ -165,11 +186,21 @@ class PluginRuntimeSet private constructor(
         ): PluginRuntimeSet {
             val opened = ArrayList<AutoCloseable>()
             try {
+                val scopedEnvironment = environment.copy(
+                    resourceLibraryFactory = { plugin, module ->
+                        FileResourceLibrary(
+                            stateRoot.toAbsolutePath().normalize().resolve("plugin-resources-v2")
+                                .resolve(plugin.coordinate.groupId)
+                                .resolve("${plugin.coordinate.pluginId}-${plugin.versionCode}")
+                                .resolve(module.id),
+                        )
+                    },
+                )
                 val modules = PluginModuleRuntime.open(pluginSet, classLoaders).also(opened::add)
                 val loadedModules = pluginSet.moduleOrder.associateBy {
                     it.runtimeId()
                 }
-                val contexts = PluginRuntimeContextFactory(loadedModules, environment).also(opened::add)
+                val contexts = PluginRuntimeContextFactory(loadedModules, scopedEnvironment).also(opened::add)
                 val extensions = PluginExtensionRuntime(pluginSet, modules, contexts).also(opened::add)
                 contexts.extensions = extensions::view
                 val operations = OperationRuntimeAdmission(modules, extensions, contexts)
@@ -181,7 +212,7 @@ class PluginRuntimeSet private constructor(
                     contexts,
                     stateRoot.toAbsolutePath().normalize().resolve("plugin-data-v2"),
                     classLoaders,
-                    environment,
+                    scopedEnvironment,
                     compatibility.hostApiMajor,
                     compatibility.hostApiMinor,
                 )
@@ -204,9 +235,9 @@ private enum class RuntimeSetState {
 
 class PluginRuntimeBuildResult internal constructor(
     val runtime: PluginRuntimeSet?,
-    val unavailable: Map<String, String>,
-    val installedButUnselected: Set<String>,
-    val corruptSelections: Set<String>,
+    val unavailable: Map<com.ghostlock.plugin.api.v2.PluginCoordinate, String>,
+    val installedButUnselected: Set<com.ghostlock.plugin.api.v2.PluginCoordinate>,
+    val corruptSelections: Set<com.ghostlock.plugin.api.v2.PluginCoordinate>,
     val minimalHostReason: String?,
 ) {
     init {

@@ -3,7 +3,8 @@ package com.ghostlock.plugin.core.v2
 import kotlinx.serialization.json.JsonObject
 
 data class PluginPackageManifestV2(
-    val format: ContractVersionModel,
+    val apiVersion: Int,
+    val format: Int,
     val plugin: PluginInfoModel,
     val target: TargetModel,
     val hostApi: HostApiRangeModel,
@@ -15,10 +16,8 @@ data class PluginPackageManifestV2(
     val modules: List<ModuleModel> = listOf(main) + content
 }
 
-data class ContractVersionModel(val major: Int, val minor: Int)
-
 data class PluginInfoModel(
-    val id: String,
+    val coordinate: com.ghostlock.plugin.api.v2.PluginCoordinate,
     val versionCode: Long,
     val versionName: String,
     val name: String?,
@@ -43,6 +42,7 @@ data class HostApiRangeModel(
 
 data class FileModel(
     val path: String,
+    val usage: String,
     val sha256: String,
 )
 
@@ -52,7 +52,7 @@ data class PluginVersionRangeModel(
 )
 
 data class DependencyModel(
-    val pluginId: String,
+    val coordinate: com.ghostlock.plugin.api.v2.PluginCoordinate,
     val moduleId: String?,
     val version: PluginVersionRangeModel,
 )
@@ -121,12 +121,12 @@ data class OperationRefModel(
 )
 
 data class PluginTypeIdModel(
-    val pluginId: String,
+    val coordinate: com.ghostlock.plugin.api.v2.PluginCoordinate,
     val moduleId: String,
     val className: String,
 )
 
-enum class OperationDomainModel { HOST, SHIZUKU_SHELL }
+enum class OperationDomainModel { APP_UID, SHIZUKU_SHELL }
 
 enum class BuiltinOperationTypeModel {
     UNIT,
@@ -174,6 +174,11 @@ sealed interface OperationTypeModel {
         override val nullable: Boolean,
     ) : OperationTypeModel
 
+    data class ResourceRefType(
+        val valueType: PluginTypeIdModel,
+        override val nullable: Boolean,
+    ) : OperationTypeModel
+
     data class ArtifactRefType(
         override val nullable: Boolean,
     ) : OperationTypeModel
@@ -204,7 +209,7 @@ data class OperationSurfaceDeclarationModel(
 )
 
 data class ConfigurationTypeIdModel(
-    val ownerPluginId: String,
+    val owner: com.ghostlock.plugin.api.v2.PluginCoordinate,
     val localId: String,
 )
 

@@ -9,6 +9,7 @@ import com.ghostlock.app.data.runhost.client.ShizukuRunHostClient
 import com.ghostlock.app.ui.backend.BackendUiCatalog
 import androidx.lifecycle.ViewModelProvider
 import com.ghostlock.app.domain.diagnostics.CreateDiagnosticReportUseCase
+import androidx.compose.runtime.Composable
 
 /** Android process entry that creates the sole UI composition root only in the package main process. */
 class GhostLockApp : Application(), UiCompositionOwner {
@@ -29,6 +30,7 @@ class GhostLockApp : Application(), UiCompositionOwner {
     override val viewModelFactory: ViewModelProvider.Factory get() = container.viewModelFactory
     override val backendUiCatalog: BackendUiCatalog get() = container.backendUiCatalog
     override val createDiagnosticReport: CreateDiagnosticReportUseCase get() = container.createDiagnosticReport
+    @Composable override fun DiagnoseV2RunPanel() = container.DiagnoseV2RunPanel()
 
     /** True only when this process owns the UI DataStores and composition root. */
     val hasUiContainer: Boolean

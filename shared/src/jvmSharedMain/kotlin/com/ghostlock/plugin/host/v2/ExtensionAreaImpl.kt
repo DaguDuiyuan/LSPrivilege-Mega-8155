@@ -297,7 +297,7 @@ class PluginExtensionRuntime internal constructor(
 
     private fun admitPoint(owner: RuntimeModuleId, model: ExtensionPointModel): RuntimePoint {
         val className = model.interfaceClass ?: requireNotNull(model.beanClass)
-        val type = modules.requireOwnedClass(owner, className)
+        val type = modules.requireManifestContractClass(owner, className)
         val shape = "${model.cardinality.name}:$className:${model.interfaceClass != null}"
         return RuntimePoint(listOf(owner), model, type, shape)
     }

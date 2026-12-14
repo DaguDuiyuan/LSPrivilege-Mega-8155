@@ -80,12 +80,12 @@ class SdkHostPackageIntegrationTest {
             override fun back() = false
         })
         val consumerRef = uiHost.entries().single().exactRef
-        val consumer = uiHost.openConsumer(consumerRef, "fixture.host", ExecutionDomain.HOST)
+        val consumer = uiHost.openConsumer(consumerRef, "fixture.host", ExecutionDomain.APP_UID)
         val slotId = RequestSlotId("profile")
-        val sourceEntry = uiHost.sourceEntries(consumer, slotId, ExecutionDomain.HOST).single()
+        val sourceEntry = uiHost.sourceEntries(consumer, slotId, ExecutionDomain.APP_UID).single()
         assertEquals("fixture-provider", sourceEntry.exactRef.extensionId)
         val target = TargetFingerprint("fixture", "target-a")
-        val source = uiHost.openSource(consumer, slotId, sourceEntry.exactRef, ExecutionDomain.HOST, target)
+        val source = uiHost.openSource(consumer, slotId, sourceEntry.exactRef, ExecutionDomain.APP_UID, target)
 
         val publication = assertIs<SourcePublicationResult.ConfigurationPublished>(
             uiHost.completeSource(source) { true },
@@ -97,7 +97,7 @@ class SdkHostPackageIntegrationTest {
         val wrongKind = uiHost.useExistingInput(
             consumer,
             slotId,
-            ExecutionDomain.HOST,
+            ExecutionDomain.APP_UID,
             SelectedSourceInput.Artifact(com.ghostlock.plugin.api.v2.ArtifactRef("x", "wrong", "0".repeat(64))),
         )
         assertEquals("EXISTING_ARTIFACT_SLOT_MISMATCH", (wrongKind as SourcePublicationResult.Rejected).code)
@@ -110,7 +110,7 @@ class SdkHostPackageIntegrationTest {
             uiHost,
             consumer,
             mapOf(slotId to selected),
-            ExecutionDomain.HOST,
+            ExecutionDomain.APP_UID,
             "fixture.host",
         )
         assertEquals(PluginRunKind.CONSUMER_ROOT, snapshot.kind)
@@ -122,7 +122,7 @@ class SdkHostPackageIntegrationTest {
                     uiHost,
                     consumer,
                     mapOf(RequestSlotId("unknown") to selected),
-                    ExecutionDomain.HOST,
+                    ExecutionDomain.APP_UID,
                     "fixture.host",
                 )
             }
@@ -156,7 +156,7 @@ class SdkHostPackageIntegrationTest {
         assertTrue(events.any { it.message.formattedMessage.contains("FIXTURE_REPOSITORY_CLOSED") })
         assertTrue(events.any { it.message.formattedMessage.contains("FIXTURE_DECODER_CLOSED") })
         assertTrue(events.any { it.message.formattedMessage.contains("FIXTURE_RUN_CLOSED") })
-        assertEquals(installed.identity.pluginId, "dev.ghostlock.hostfixture")
+        assertEquals(installed.identity.coordinate.pluginId, "dev.ghostlock.hostfixture")
     }
 
     private fun packageArchive(path: Path): Path {
@@ -166,12 +166,14 @@ class SdkHostPackageIntegrationTest {
             .trim()
             .replaceFirst("{\"moduleId\":\"main\",", "{")
         val rootOperation = hostFixtureRootOperationJson()
+        val descriptorPath = "META-INF/ghostlock/operation-descriptors/dev.ghostlock.hostfixture_main_attack.json"
+        val descriptorBytes = resourceText(descriptorPath).encodeToByteArray()
         val manifest = """
-            {"format":{"major":2,"minor":0},
-             "plugin":{"id":"dev.ghostlock.hostfixture","versionCode":1,"versionName":"Host fixture"},
+            {"format":2,"apiVersion":2,
+             "plugin":{"groupId":"dev.ghostlock.hostfixture","pluginId":"dev.ghostlock.hostfixture","versionCode":1,"versionName":"Host fixture"},
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},
              "hostApi":{"major":2,"minMinor":0},
-             "files":[{"path":"fixture.jar","sha256":"${sha256(codeBytes)}"}],
+             "files":[{"path":"fixture.jar","usage":"code","sha256":"${sha256(codeBytes)}"},{"path":"$descriptorPath","usage":"module-registration","sha256":"${sha256(descriptorBytes)}"}],
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":["fixture.jar"],
                "extensionPoints":[],"extensions":[
                  {"point":"ghostlock.consumer","id":"fixture-consumer","properties":{
@@ -181,7 +183,7 @@ class SdkHostPackageIntegrationTest {
                    "optionsFactoryClass":"dev.ghostlock.hostfixture.HostFixtureConsumerUiFactory"}},
                  {"point":"ghostlock.configurationSource","id":"fixture-provider",
                    "implementationClass":"dev.ghostlock.hostfixture.HostFixtureSourceFactory","properties":{
-                     "outputKind":"CONFIGURATION","configurationTypeId":{"ownerPluginId":"dev.ghostlock.hostfixture","localId":"profile"},"domains":["HOST"]}},
+                     "outputKind":"CONFIGURATION","configurationTypeId":{"owner":{"groupId":"dev.ghostlock.hostfixture","pluginId":"dev.ghostlock.hostfixture"},"localId":"profile"},"domains":["APP_UID"]}},
                  {"point":"ghostlock.configurationRepository","id":"profile",
                    "implementationClass":"dev.ghostlock.hostfixture.HostFixtureRepositoryFactory","properties":{
                      "documentClass":"dev.ghostlock.hostfixture.HostFixtureProfile"}},
@@ -194,6 +196,9 @@ class SdkHostPackageIntegrationTest {
             zip.closeEntry()
             zip.putNextEntry(ZipEntry("fixture.jar"))
             zip.write(codeBytes)
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry(descriptorPath))
+            zip.write(descriptorBytes)
             zip.closeEntry()
         }
         return path

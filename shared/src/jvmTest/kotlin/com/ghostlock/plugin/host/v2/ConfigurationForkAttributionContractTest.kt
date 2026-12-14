@@ -28,7 +28,7 @@ class ConfigurationForkAttributionContractTest {
         val storage = RecordingStorage()
         val sourceRef = ConfigurationRef<Document>(
             ConfigurationRecordId("source"),
-            ConfigurationTypeId("fixture.sdk", "profile"),
+            ConfigurationTypeId(com.ghostlock.plugin.api.v2.PluginCoordinate("dev.fixture", "fixture.sdk"), "profile"),
             "a".repeat(64),
             1,
         )

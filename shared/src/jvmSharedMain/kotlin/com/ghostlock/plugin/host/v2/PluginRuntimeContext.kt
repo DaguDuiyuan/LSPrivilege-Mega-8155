@@ -14,11 +14,19 @@ import com.ghostlock.plugin.api.v2.ExactExtensionRef
 import com.ghostlock.plugin.api.v2.GeneratedOperationContract
 import com.ghostlock.plugin.api.v2.GeneratedOperationRoute
 import com.ghostlock.plugin.api.v2.Operations
+import com.ghostlock.plugin.api.v2.ResourceLibrary
+import com.ghostlock.plugin.api.v2.ResourceRef
+import com.ghostlock.plugin.api.v2.ResourceRevision
+import com.ghostlock.plugin.api.v2.ResourceType
+import java.nio.file.Path
 import org.apache.logging.log4j.Logger
 
 data class PluginRuntimeEnvironment(
     val messages: PluginMessages,
     val loggerProvider: (String) -> Logger,
+    val resourceLibraryFactory: (PluginIdentity, ModuleIdentity) -> ResourceLibrary = { _, _ ->
+        throw IllegalStateException("ResourceLibrary factory is unavailable")
+    },
 )
 
 internal class PluginRuntimeContextFactory(
@@ -47,9 +55,12 @@ internal class PluginRuntimeContextFactory(
             operations = operations,
             extensions = extensions(moduleId, activation),
             messages = environment.messages,
+            resourceLibraryProvider = {
+                environment.resourceLibraryFactory(plugin, ModuleIdentity(plugin, loaded.module.id))
+            },
             loggerProvider = { name ->
                 loggerScope.logger(
-                    pluginId = plugin.id,
+                    pluginId = plugin.coordinate.pluginId,
                     moduleId = loaded.module.id,
                     name = name,
                     delegate = environment.loggerProvider(name),
@@ -93,8 +104,11 @@ private data class PluginContextImpl(
     override val operations: Operations,
     override val extensions: ExtensionArea,
     override val messages: PluginMessages,
+    private val resourceLibraryProvider: () -> ResourceLibrary,
     private val loggerProvider: (String) -> Logger,
 ) : PluginContext {
+    override val resourceLibrary: ResourceLibrary by lazy(resourceLibraryProvider)
+
     override fun logger(name: String): Logger {
         require(name.isNotBlank()) { "logger name must not be blank" }
         return loggerProvider(name)
@@ -112,7 +126,7 @@ internal data class OperationActivationScope(
 internal fun InstalledPluginPackage.toApiIdentity(): PluginIdentity = identity.toApiIdentity()
 
 internal fun PluginPackageIdentity.toApiIdentity(): PluginIdentity = PluginIdentity(
-    id = pluginId,
+    coordinate = coordinate,
     versionCode = versionCode,
     target = PluginRuntimeTarget(
         platform = PluginPlatform.valueOf(target.platform.name),

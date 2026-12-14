@@ -5,11 +5,10 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class ConfigurationTypeId(
-    val ownerPluginId: String,
+    val owner: PluginCoordinate,
     val localId: String,
 ) {
     init {
-        ApiValidation.stableCode(ownerPluginId, "ownerPluginId")
         ApiValidation.stableCode(localId, "localId")
     }
 }
@@ -36,7 +35,7 @@ data class ExactExtensionRef(
     }
 
     fun stable(): StableExtensionRef = StableExtensionRef(
-        plugin.id,
+        plugin.coordinate,
         moduleId,
         extensionPointId,
         extensionId,
@@ -44,13 +43,12 @@ data class ExactExtensionRef(
 }
 
 data class StableExtensionRef(
-    val pluginId: String,
+    val plugin: PluginCoordinate,
     val moduleId: String,
     val extensionPointId: String,
     val extensionId: String,
 ) {
     init {
-        ApiValidation.manifestId(pluginId, "pluginId")
         ApiValidation.manifestId(moduleId, "moduleId")
         ApiValidation.manifestId(extensionPointId, "extensionPointId")
         ApiValidation.manifestId(extensionId, "extensionId")
@@ -240,10 +238,14 @@ interface RunResources {
 
     fun checkArtifact(ref: ArtifactRef): FrozenRefStatus
 
+    fun checkResource(ref: ResourceRef<*>): FrozenRefStatus
+
     /** Returns the predecoded document bound to this frozen run reference. */
     fun <T : ConfigurationDocument> configuration(ref: ConfigurationRef<T>): T
 
     fun artifact(ref: ArtifactRef): RunArtifact
+
+    fun <T : Any> resource(ref: ResourceRef<T>, decode: (ByteArray) -> T): T
 }
 
 interface RunSessionStopHandler {

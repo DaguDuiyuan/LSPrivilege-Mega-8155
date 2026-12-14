@@ -319,6 +319,7 @@ class CompositeExecutionInstrumentationTest {
         fun requestValue(): OperationValue = OperationValue.ObjectValue(mapOf(
             "profile" to OperationValue.ObjectValue(mapOf(
                 "recordId" to OperationValue.StringValue("instrumentation-profile"),
+                "ownerGroupId" to OperationValue.StringValue(PLUGIN_ID),
                 "ownerPluginId" to OperationValue.StringValue(PLUGIN_ID),
                 "typeLocalId" to OperationValue.StringValue("profile"),
                 "payloadDigest" to OperationValue.StringValue(sha256(profileBytes)),

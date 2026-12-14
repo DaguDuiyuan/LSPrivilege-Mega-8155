@@ -19,6 +19,30 @@ import kotlin.test.assertTrue
 
 class PluginStateAndRecoveryTest {
     @Test
+    fun `same pluginId under different groups retains separate install selection and disable state`() {
+        val root = createTempDirectory("plugin-coordinate-collision")
+        val manager = PluginManager(root, ANDROID_ARM64_HOST)
+        val alpha = manager.installExternal(dataPluginArchive(
+            root.resolve("alpha.glplugin.zip"), "shared", groupId = "com.alpha",
+        ))
+        val beta = manager.installExternal(dataPluginArchive(
+            root.resolve("beta.glplugin.zip"), "shared", groupId = "com.beta",
+        ))
+
+        assertEquals(setOf("com.alpha", "com.beta"), setOf(alpha.identity.coordinate.groupId, beta.identity.coordinate.groupId))
+        assertEquals(setOf(alpha.identity.coordinate, beta.identity.coordinate), manager.selectionSnapshot().selections.keys)
+        assertEquals(2, PluginInventoryScanner(root).scan().packages.size)
+
+        manager.setDisabled(setOf(alpha.identity.coordinate))
+        val disabled = DisabledPluginsStore(root).read() as DisabledPluginsSnapshot.Available
+        assertEquals(setOf(alpha.identity.coordinate), disabled.coordinates)
+        manager.unselect(alpha.identity.coordinate)
+        val loaded = manager.buildPluginSet()
+        assertEquals(listOf(beta.identity.coordinate), loaded.pluginSet.plugins.map { it.installed.identity.coordinate })
+        loaded.pluginSet.close()
+    }
+
+    @Test
     fun `corrupt update metadata is reported without overriding global enablement`() {
         val root = createTempDirectory("plugin-host-selection")
         val store = PluginSelectionStore(root)
@@ -26,13 +50,14 @@ class PluginStateAndRecoveryTest {
         val b = installData(root, "dev.fixture.b")
         store.write(selection(a))
         store.write(selection(b))
-        Files.writeString(root.resolve("selections/dev.fixture.a.json"), "{")
+        Files.createDirectories(root.resolve("selections/dev.fixture"))
+        Files.writeString(root.resolve("selections/dev.fixture/dev.fixture.a.json"), "{")
 
         val snapshot = store.readAll()
 
-        assertEquals(setOf("dev.fixture.a"), snapshot.corruptPluginIds)
-        assertEquals(b.identity, snapshot.selections.getValue("dev.fixture.b").selected)
-        assertNull(snapshot.selections["dev.fixture.a"])
+        assertEquals(setOf(a.identity.coordinate), snapshot.corruptCoordinates)
+        assertEquals(b.identity, snapshot.selections.getValue(b.identity.coordinate).selected)
+        assertNull(snapshot.selections[a.identity.coordinate])
         assertEquals(setOf(a.identity, b.identity), snapshot.globallyEnabledInstallations)
 
         val result = PluginSetResolver(
@@ -45,7 +70,7 @@ class PluginStateAndRecoveryTest {
         )
         assertEquals(
             listOf("dev.fixture.a", "dev.fixture.b"),
-            result.pluginSet.plugins.map { it.installed.identity.pluginId }.sorted(),
+            result.pluginSet.plugins.map { it.installed.identity.coordinate.pluginId }.sorted(),
         )
         result.pluginSet.close()
     }
@@ -89,7 +114,7 @@ class PluginStateAndRecoveryTest {
         val repaired = manager.buildPluginSet()
 
         assertNull(repaired.minimalHostReason)
-        assertEquals(listOf("dev.fixture.repair"), repaired.pluginSet.plugins.map { it.installed.identity.pluginId })
+        assertEquals(listOf("dev.fixture.repair"), repaired.pluginSet.plugins.map { it.installed.identity.coordinate.pluginId })
         repaired.pluginSet.close()
     }
 
@@ -106,7 +131,7 @@ class PluginStateAndRecoveryTest {
         val root = createTempDirectory("plugin-host-builtin")
         val archive = PluginPackageFixtures.validPackageArchive().writeTo(root.resolve("builtin.glplugin.zip"))
         val installed = PluginPackageInstaller(root, ANDROID_ARM64_HOST).install(archive)
-        val disabled = DisabledPluginsStore(root).also { it.replace(setOf(installed.identity.pluginId)) }
+        val disabled = DisabledPluginsStore(root).also { it.replace(setOf(installed.identity.coordinate)) }
 
         val created = PluginSelectionStore(root).reconcileBundled(
             inventory = PluginInventoryScanner(root).scan(),
@@ -125,7 +150,7 @@ class PluginStateAndRecoveryTest {
             disabled.read(),
         )
         assertTrue(result.pluginSet.plugins.isEmpty())
-        assertEquals("plugin is disabled", result.unavailable[installed.identity.pluginId])
+        assertEquals("plugin is disabled", result.unavailable[installed.identity.coordinate])
         result.pluginSet.close()
     }
 
@@ -142,8 +167,8 @@ class PluginStateAndRecoveryTest {
             disabled = DisabledPluginsSnapshot.Available(emptySet()),
         )
 
-        assertEquals(listOf("dev.fixture.bundled"), created.map { it.pluginId })
-        assertEquals(setOf("dev.fixture.bundled"), PluginSelectionStore(root).readAll().selections.keys)
+        assertEquals(listOf(bundled.identity.coordinate), created.map { it.coordinate })
+        assertEquals(setOf(bundled.identity.coordinate), PluginSelectionStore(root).readAll().selections.keys)
     }
 
     @Test
@@ -184,10 +209,10 @@ class PluginStateAndRecoveryTest {
         )
         manager.select(v2.identity, PluginSelectionSource.EXTERNAL)
 
-        val rolledBack = manager.rollbackToLastKnownGood("dev.fixture.rollback")
+        val rolledBack = manager.rollbackToLastKnownGood(v2.identity.coordinate)
 
         assertEquals(v1.identity, rolledBack.identity)
-        assertEquals(v1.identity, manager.selectionSnapshot().selections.getValue("dev.fixture.rollback").selected)
+        assertEquals(v1.identity, manager.selectionSnapshot().selections.getValue(v1.identity.coordinate).selected)
     }
 
     @Test
@@ -197,15 +222,15 @@ class PluginStateAndRecoveryTest {
         val manager = PluginManager(root, ANDROID_ARM64_HOST)
         manager.select(v1.identity, PluginSelectionSource.EXTERNAL)
         val v1Set = manager.buildPluginSet()
-        assertNull(manager.selectionSnapshot().selections.getValue(v1.identity.pluginId).lastKnownGood)
+        assertNull(manager.selectionSnapshot().selections.getValue(v1.identity.coordinate).lastKnownGood)
         val v2 = PluginPackageInstaller(root, ANDROID_ARM64_HOST).install(
-            dataPluginArchive(root.resolve("ready-v2.glplugin.zip"), v1.identity.pluginId, versionCode = 2),
+            dataPluginArchive(root.resolve("ready-v2.glplugin.zip"), v1.identity.coordinate.pluginId, versionCode = 2),
         )
         manager.select(v2.identity, PluginSelectionSource.EXTERNAL)
 
         manager.markReady(v1Set.pluginSet)
 
-        val afterReady = manager.selectionSnapshot().selections.getValue(v1.identity.pluginId)
+        val afterReady = manager.selectionSnapshot().selections.getValue(v1.identity.coordinate)
         assertEquals(v2.identity, afterReady.selected)
         assertNull(afterReady.lastKnownGood)
         v1Set.pluginSet.close()
@@ -217,14 +242,14 @@ class PluginStateAndRecoveryTest {
         manager.select(v2.identity, PluginSelectionSource.EXTERNAL)
         Files.writeString(v2.directory.resolve("manifest.json"), "damaged")
         val unavailable = manager.buildPluginSet()
-        assertTrue(v1.identity.pluginId in unavailable.unavailable)
-        val failedSelection = manager.selectionSnapshot().selections.getValue(v1.identity.pluginId)
+        assertTrue(v1.identity.coordinate in unavailable.unavailable)
+        val failedSelection = manager.selectionSnapshot().selections.getValue(v1.identity.coordinate)
         assertEquals(v2.identity, failedSelection.selected)
         assertEquals(v1.identity, failedSelection.lastKnownGood)
         unavailable.pluginSet.close()
 
         Files.writeString(v1.directory.resolve("manifest.json"), "damaged")
-        assertFailsWith<IllegalArgumentException> { manager.rollbackToLastKnownGood(v1.identity.pluginId) }
+        assertFailsWith<IllegalArgumentException> { manager.rollbackToLastKnownGood(v1.identity.coordinate) }
     }
 
     @Test
@@ -442,9 +467,9 @@ class PluginStateAndRecoveryTest {
         manager.select(installed.identity, PluginSelectionSource.EXTERNAL)
         val current = manager.buildPluginSet()
         manager.markReady(current.pluginSet)
-        manager.setDisabled(setOf(installed.identity.pluginId))
+        manager.setDisabled(setOf(installed.identity.coordinate))
 
-        assertEquals(listOf(installed.identity.pluginId), current.pluginSet.plugins.map { it.installed.identity.pluginId })
+        assertEquals(listOf(installed.identity.coordinate.pluginId), current.pluginSet.plugins.map { it.installed.identity.coordinate.pluginId })
         val next = manager.buildPluginSet()
         assertTrue(next.pluginSet.plugins.isEmpty())
         next.pluginSet.close()

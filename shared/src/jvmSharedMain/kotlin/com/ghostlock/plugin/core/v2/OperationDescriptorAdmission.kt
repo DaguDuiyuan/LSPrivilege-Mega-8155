@@ -14,7 +14,7 @@ internal object OperationDescriptorAdmission {
         manifest.modules.filter { it.id in includedModuleIds }.forEach { module ->
             module.extensions.forEach { extension ->
                 val bean = extension.coreProperties as? OperationSurfaceBeanModel ?: return@forEach
-                val expectedName = resourceName(manifest.plugin.id, module.id, bean.contractId)
+                val expectedName = resourceName(manifest.plugin.coordinate.pluginId, module.id, bean.contractId)
                 require(bean.descriptorResource == "$DESCRIPTOR_PREFIX$expectedName") {
                     "operation descriptor resource does not match plugin/module/contract identity"
                 }
@@ -114,6 +114,10 @@ internal object OperationDescriptorAdmission {
                         require(artifactKind.isEmpty()) { "configuration request slot must not declare artifactKind" }
                         require(!slotReader.boolean("required") || !slotType.nullable) { "required request slot must be non-null" }
                     }
+                    is OperationTypeModel.ResourceRefType -> {
+                        require(artifactKind.isEmpty()) { "resource request slot must not declare artifactKind" }
+                        require(!slotReader.boolean("required") || !slotType.nullable) { "required request slot must be non-null" }
+                    }
                     is OperationTypeModel.ArtifactRefType -> {
                         requireId(artifactKind)
                         require(!slotReader.boolean("required") || !slotType.nullable) { "required request slot must be non-null" }
@@ -193,6 +197,15 @@ internal object OperationDescriptorAdmission {
                     reader.boolean("nullable"),
                 )
             }
+            "RESOURCE_REF" -> value.reader(
+                "resourceRefOperationType",
+                setOf("kind", "valueType", "nullable"),
+            ).let { reader ->
+                OperationTypeModel.ResourceRefType(
+                    pluginType(reader.obj("valueType"), manifest, module),
+                    reader.boolean("nullable"),
+                )
+            }
             "ARTIFACT_REF" -> value.reader(
                 "artifactRefOperationType",
                 setOf("kind", "nullable"),
@@ -206,40 +219,40 @@ internal object OperationDescriptorAdmission {
         manifest: PluginPackageManifestV2,
         module: ModuleModel,
     ): PluginTypeIdModel {
-        val reader = value.reader("pluginTypeId", setOf("pluginId", "moduleId", "className"))
-        val pluginId = reader.id("pluginId")
+        val reader = value.reader("pluginTypeId", setOf("groupId", "pluginId", "moduleId", "className"))
+        val coordinate = com.ghostlock.plugin.api.v2.PluginCoordinate(reader.id("groupId"), reader.id("pluginId"))
         val moduleId = reader.id("moduleId")
         val className = requireClassName(reader.string("className"))
-        if (pluginId == manifest.plugin.id) {
+        if (coordinate == manifest.plugin.coordinate) {
             require(manifest.modules.any { it.id == moduleId }) {
                 "operation type references missing local module $moduleId"
             }
             if (moduleId != module.id) {
                 require(module.dependencies.any {
-                    it.pluginId == pluginId && it.moduleId == moduleId
+                    it.coordinate == coordinate && it.moduleId == moduleId
                 }) {
                     "operation type references local module $moduleId without a module dependency"
                 }
             }
         } else {
             require(module.dependencies.any {
-                it.pluginId == pluginId && (it.moduleId == null || it.moduleId == moduleId)
+                it.coordinate == coordinate && (it.moduleId == null || it.moduleId == moduleId)
             }) {
-                "operation type references $pluginId/$moduleId without a module dependency"
+                "operation type references $coordinate/$moduleId without a module dependency"
             }
         }
-        return PluginTypeIdModel(pluginId, moduleId, className)
+        return PluginTypeIdModel(coordinate, moduleId, className)
     }
 
     private fun domainCompatible(platform: PlatformModel, domain: OperationDomainModel): Boolean =
         when (platform) {
-            PlatformModel.ANDROID -> domain == OperationDomainModel.HOST ||
+            PlatformModel.ANDROID -> domain == OperationDomainModel.APP_UID ||
                 domain == OperationDomainModel.SHIZUKU_SHELL
             PlatformModel.DESKTOP_LINUX,
             PlatformModel.DESKTOP_MACOS,
             PlatformModel.DESKTOP_WINDOWS,
             PlatformModel.UNIVERSAL,
-            -> domain == OperationDomainModel.HOST
+            -> domain == OperationDomainModel.APP_UID
         }
 
     private fun resourceName(pluginId: String, moduleId: String, contractId: String): String =

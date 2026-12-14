@@ -41,6 +41,7 @@ class RequestSlotBinderGenerationTest {
             }
             ksp {
                 arg("ghostlock.pluginId", "fixture.sdk")
+                arg("ghostlock.groupId", "dev.fixture")
                 arg("ghostlock.operationModuleByContract", "fixture.attack=main")
             }
         """)
@@ -67,7 +68,7 @@ class RequestSlotBinderGenerationTest {
                 val profilesByName: Map<String, ProfileSelection>,
             )
 
-            @Operation(id = "fixture.attack", displayNameKey = "attack.title", domains = [ExecutionDomain.HOST])
+            @Operation(id = "fixture.attack", displayNameKey = "attack.title", domains = [ExecutionDomain.APP_UID])
             interface AttackOperations {
                 suspend fun run(request: AttackRequest): OperationOutcome<Profile>
             }
@@ -127,22 +128,24 @@ class RequestSlotBinderGenerationTest {
                 check(encoder.descriptor.operations.single().requestSlots.single().id == "profile")
 
                 val resources = object : RunResources {
-                    override val executionDomain = ExecutionDomain.HOST
+                    override val executionDomain = ExecutionDomain.APP_UID
                     override fun checkConfiguration(ref: ConfigurationRef<*>, expectedValueType: PluginTypeId): FrozenRefStatus {
                         val frozen = storage.frozen(ref) ?: return FrozenRefStatus.MISSING
                         if (frozen.ref != ref) return FrozenRefStatus.REVISION_MISMATCH
-                        if (expectedValueType != PluginTypeId("fixture.sdk", "main", "fixture.Profile")) {
+                        if (expectedValueType != PluginTypeId(PluginCoordinate("dev.fixture", "fixture.sdk"), "main", "fixture.Profile")) {
                             return FrozenRefStatus.TYPE_MISMATCH
                         }
                         return FrozenRefStatus.MATCH
                     }
                     override fun checkArtifact(ref: ArtifactRef) = FrozenRefStatus.MATCH
+                    override fun checkResource(ref: ResourceRef<*>) = FrozenRefStatus.MISSING
                     @Suppress("UNCHECKED_CAST")
                     override fun <T : ConfigurationDocument> configuration(ref: ConfigurationRef<T>): T {
                         val frozen = requireNotNull(storage.frozen(ref))
                         return Profile(frozen.bytes.decodeToString()) as T
                     }
                     override fun artifact(ref: ArtifactRef): RunArtifact = error("not used")
+                    override fun <T : Any> resource(ref: ResourceRef<T>, decode: (ByteArray) -> T): T = error("not used")
                 }
                 check(requireNotNull(storage.publication).origin == ConfigurationOrigin.Provider(sourceRef))
                 var dispatched: AttackRequest? = null
@@ -172,12 +175,13 @@ class RequestSlotBinderGenerationTest {
                 check(contribution.shape == generated.shape)
                 check(contribution.create(object : PluginContext {
                     override val plugin = PluginIdentity(
-                        "fixture.sdk", 1, PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31),
+                        PluginCoordinate("fixture.sdk", "fixture"), 1, PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31),
                     )
                     override val module = ModuleIdentity(plugin, "main")
                     override val operations: Operations get() = error("not used by fixture contribution")
                     override val extensions: ExtensionArea get() = error("not used by fixture contribution")
                     override val messages: PluginMessages get() = error("not used by fixture contribution")
+                    override val resourceLibrary: ResourceLibrary get() = error("not used by fixture contribution")
                     override fun logger(name: String): org.apache.logging.log4j.Logger = error("not used by fixture contribution")
                 }) is AttackOperations)
                 val proxy = generated.createProxy(object : GeneratedOperationRoute {
@@ -199,7 +203,7 @@ class RequestSlotBinderGenerationTest {
 
             private val sourceRef = ExactExtensionRef(
                 PluginIdentity(
-                    "fixture.sdk", 1,
+                    PluginCoordinate("fixture.sdk", "fixture"), 1,
                     PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31),
                 ),
                 "main", "ghostlock.configurationSource", "interactive",
@@ -210,7 +214,7 @@ class RequestSlotBinderGenerationTest {
                     document: Profile,
                     attribution: HostConfigurationAttribution,
                 ): ConfigurationRef<Profile> {
-                    val stage = storage.stage(ConfigurationTypeId("fixture.sdk", "profile"), null)
+                    val stage = storage.stage(ConfigurationTypeId(PluginCoordinate("dev.fixture", "fixture.sdk"), "profile"), null)
                     val bytes = document.name.encodeToByteArray()
                     stage.sink.write(bytes, 0, bytes.size)
                     val result = stage.commit(ConfigurationPublication(

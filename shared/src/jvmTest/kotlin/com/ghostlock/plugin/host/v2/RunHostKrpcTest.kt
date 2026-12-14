@@ -76,7 +76,7 @@ class RunHostKrpcTest {
         val request = RunExecuteRequest(
             "composite-run",
             OperationCallerWire(
-                "com.example.fixture", 1, "ANDROID", "ARM64", 31,
+                "com.example", "fixture", 1, "ANDROID", "ARM64", 31,
                 "main", "ghostlock.consumer", "fixture-consumer",
             ),
             OperationRefWire("dev.test.surface", "run"),

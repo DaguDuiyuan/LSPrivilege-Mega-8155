@@ -19,8 +19,8 @@ import com.ghostlock.app.data.logging.AndroidLogProducts
 import com.ghostlock.app.data.finish.DataStoreFinishRepository
 import com.ghostlock.app.data.payload.DataStorePayloadRepository
 import com.ghostlock.app.data.plugin.AndroidBuiltinPluginAssets
-import com.ghostlock.app.data.plugin.AndroidDiagnoseV2Bootstrap
-import com.ghostlock.app.data.plugin.DiagnoseV2BootstrapState
+import com.ghostlock.app.data.plugin.AndroidPluginHostBootstrap
+import com.ghostlock.app.data.plugin.PluginHostBootstrapState
 import com.ghostlock.app.data.plugin.AndroidPluginCatalogStore
 import com.ghostlock.app.data.plugin.BuiltinPluginSeeder
 import com.ghostlock.app.data.plugin.PluginObjectSource
@@ -93,7 +93,7 @@ class AppContainer(
     private val buildInfo: AppBuildInfo,
     private val runDispatchFactory: (AndroidRunInputFreezer) -> com.ghostlock.app.core.run.RunDispatchPort,
 ) {
-    internal val diagnoseV2State = MutableStateFlow<DiagnoseV2BootstrapState>(DiagnoseV2BootstrapState.Loading)
+    internal val pluginHostState = MutableStateFlow<PluginHostBootstrapState>(PluginHostBootstrapState.Loading)
     private val applicationContext = context.applicationContext
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val logProducts = AndroidLogProducts.forApplication(applicationContext)
@@ -146,53 +146,67 @@ class AppContainer(
     )
 
     @Composable
-    fun DiagnoseV2RunPanel(onRunController: (DiagnoseV2RunController?) -> Unit) {
-        val state by diagnoseV2State.collectAsStateWithLifecycle()
+    fun PluginRunPanel(onRunController: (PluginRunController) -> Unit) {
+        val state by pluginHostState.collectAsStateWithLifecycle()
         when (val current = state) {
-            DiagnoseV2BootstrapState.Loading -> SideEffect { onRunController(null) }
-            is DiagnoseV2BootstrapState.Failed -> SideEffect { onRunController(null) }
-            is DiagnoseV2BootstrapState.Ready -> {
+            PluginHostBootstrapState.Loading -> {
+                SideEffect { onRunController(PluginRunController(PluginRunReadiness.Loading, PluginRunPhase.Idle)) }
+                Text("Loading plugins…")
+            }
+            is PluginHostBootstrapState.Unavailable -> {
+                SideEffect {
+                    onRunController(PluginRunController(PluginRunReadiness.Unavailable, PluginRunPhase.Idle, current.reason))
+                }
+                Text("Plugin host unavailable: ${current.reason}")
+            }
+            is PluginHostBootstrapState.NoAttackSelected -> {
+                SideEffect {
+                    onRunController(PluginRunController(PluginRunReadiness.NoAttackSelected, PluginRunPhase.Idle))
+                }
+                Text("No attack selected")
+            }
+            is PluginHostBootstrapState.Ready -> {
                 var generation by remember(current.runtime) { mutableIntStateOf(0) }
                 val handle = remember(current.runtime, generation) {
-                    current.runtime.attacks.open(current.runtime.binding.attackId)
+                    current.runtime.attacks.open(requireNotNull(current.runtime.activation).attack)
                 }
                 DisposableEffect(handle) { onDispose(handle::close) }
                 var phase by remember(handle) {
-                    mutableStateOf(DiagnoseV2RunPhase.Idle)
+                    mutableStateOf(PluginRunPhase.Idle)
                 }
                 val outcome = handle.outcomeState.value
                 val infrastructureFailure = handle.infrastructureFailureState.value
                 val inputFailure = handle.inputFailureState.value
                 androidx.compose.runtime.LaunchedEffect(handle, outcome, infrastructureFailure, inputFailure) {
                     when {
-                        outcome != null -> phase = DiagnoseV2RunPhase.Outcome
+                        outcome != null -> phase = PluginRunPhase.Outcome
                         infrastructureFailure != null || inputFailure != null ->
-                            phase = DiagnoseV2RunPhase.InfrastructureFailure
+                            phase = PluginRunPhase.InfrastructureFailure
                     }
                 }
                 val requestRun = remember(handle) {
                     {
-                        phase = DiagnoseV2RunPhase.Running
+                        phase = PluginRunPhase.Running
                         handle.requestRun()
                     }
                 }
                 SideEffect {
-                    onRunController(DiagnoseV2RunController(phase, requestRun))
+                    onRunController(PluginRunController(PluginRunReadiness.Ready, phase, requestRun = requestRun))
                 }
                 Column {
-                    Text("Diagnose · APP UID")
+                    Text("Plugin attack · APP UID")
                     handle.Preparation()
                 }
-                if (phase == DiagnoseV2RunPhase.Running ||
-                    phase == DiagnoseV2RunPhase.Outcome ||
-                    phase == DiagnoseV2RunPhase.InfrastructureFailure
+                if (phase == PluginRunPhase.Running ||
+                    phase == PluginRunPhase.Outcome ||
+                    phase == PluginRunPhase.InfrastructureFailure
                 ) {
-                    val canReturn = phase != DiagnoseV2RunPhase.Running
+                    val canReturn = phase != PluginRunPhase.Running
                     AlertDialog(
                         onDismissRequest = {
                             if (canReturn) generation++
                         },
-                        title = { Text("Diagnose run") },
+                        title = { Text("Plugin attack") },
                         text = {
                             Column {
                                 handle.Runtime()
@@ -214,10 +228,10 @@ class AppContainer(
     }
     init {
         applicationScope.launch {
-            diagnoseV2State.value = try {
-                DiagnoseV2BootstrapState.Ready(AndroidDiagnoseV2Bootstrap(applicationContext).open())
+            pluginHostState.value = try {
+                AndroidPluginHostBootstrap(applicationContext).open()
             } catch (failure: Throwable) {
-                DiagnoseV2BootstrapState.Failed(failure.message ?: failure.javaClass.simpleName)
+                PluginHostBootstrapState.Unavailable(failure.message ?: failure.javaClass.simpleName)
             }
         }
     }

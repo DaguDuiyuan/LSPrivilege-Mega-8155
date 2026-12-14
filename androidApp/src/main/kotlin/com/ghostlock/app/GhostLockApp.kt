@@ -30,7 +30,8 @@ class GhostLockApp : Application(), UiCompositionOwner {
     override val viewModelFactory: ViewModelProvider.Factory get() = container.viewModelFactory
     override val backendUiCatalog: BackendUiCatalog get() = container.backendUiCatalog
     override val createDiagnosticReport: CreateDiagnosticReportUseCase get() = container.createDiagnosticReport
-    @Composable override fun DiagnoseV2RunPanel() = container.DiagnoseV2RunPanel()
+    @Composable override fun PluginRunPanel(onRunController: (PluginRunController) -> Unit) =
+        container.PluginRunPanel(onRunController)
 
     /** True only when this process owns the UI DataStores and composition root. */
     val hasUiContainer: Boolean

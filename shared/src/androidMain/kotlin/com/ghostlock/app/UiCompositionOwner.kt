@@ -10,13 +10,5 @@ interface UiCompositionOwner {
     val viewModelFactory: ViewModelProvider.Factory
     val backendUiCatalog: BackendUiCatalog
     val createDiagnosticReport: CreateDiagnosticReportUseCase
-    @Composable fun DiagnoseV2RunPanel(onRunController: (DiagnoseV2RunController?) -> Unit)
+    @Composable fun PluginRunPanel(onRunController: (PluginRunController) -> Unit)
 }
-
-/** Host-owned Attack v2 action and phase projected into the shared RunPage button. */
-data class DiagnoseV2RunController(
-    val phase: DiagnoseV2RunPhase,
-    val requestRun: () -> Unit,
-)
-
-enum class DiagnoseV2RunPhase { Idle, Running, Outcome, InfrastructureFailure }

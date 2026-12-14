@@ -2,6 +2,7 @@
 
 import com.android.build.api.variant.HostTestBuilder
 import groovy.json.JsonSlurper
+import groovy.json.JsonOutput
 import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -81,6 +82,28 @@ abstract class BuildHostFixtureAndroidAsset @Inject constructor(
             .sortedBy(File::getAbsolutePath)
             .forEach { arguments += listOf("--classpath", it.absolutePath) }
         execOperations.exec { commandLine(arguments) }.assertNormalExitValue()
+    }
+}
+
+abstract class StageBundledPluginArchives : org.gradle.api.DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE)
+    abstract val archives: ConfigurableFileCollection
+    @get:OutputDirectory abstract val assetsDirectory: DirectoryProperty
+
+    @TaskAction
+    fun stage() {
+        val output = assetsDirectory.get().asFile
+        output.deleteRecursively()
+        val archiveDirectory = output.resolve("ghostlock-plugins/archives")
+        check(archiveDirectory.mkdirs() || archiveDirectory.isDirectory)
+        val paths = archives.files.sortedWith(compareBy<File>({ it.name }, { it.absolutePath }))
+            .mapIndexed { index, source ->
+                check(source.isFile) { "bundled plugin archive is missing: ${source.absolutePath}" }
+                val path = "ghostlock-plugins/archives/${index.toString().padStart(4, '0')}.glplugin.zip"
+                source.copyTo(output.resolve(path), overwrite = false)
+                path
+            }
+        output.resolve("ghostlock-plugins/index.json").writeText(JsonOutput.toJson(mapOf("archives" to paths)))
     }
 }
 
@@ -259,12 +282,15 @@ tasks.register("verifyHostFixtureAndroidAsset") {
 }
 
 val buildInfoSrc = layout.buildDirectory.dir("generated/source/buildInfo")
-val bundledDiagnoseAssets = layout.buildDirectory.dir("generated/assets/bundledDiagnose")
-val stageBundledDiagnose = tasks.register<Copy>("stageBundledDiagnosePackage") {
-    dependsOn(":bundled-plugins:diagnose:packageAndroidArm64GlPlugin")
-    from(project(":bundled-plugins:diagnose").layout.buildDirectory.file("outputs/glplugin/androidArm64/diagnose.glplugin.zip"))
-    into(bundledDiagnoseAssets)
-    eachFile { path = "ghostlock-plugins/diagnose.glplugin.zip" }
+val bundledPluginArchiveInputs = listOf(
+    project(":bundled-plugins:diagnose").layout.buildDirectory.file("outputs/glplugin/androidArm64/diagnose.glplugin.zip"),
+)
+val bundledPluginArchiveTasks = listOf(":bundled-plugins:diagnose:packageAndroidArm64GlPlugin")
+val bundledPluginAssets = layout.buildDirectory.dir("generated/assets/bundledPlugins")
+val stageBundledPluginArchives = tasks.register<StageBundledPluginArchives>("stageBundledPluginArchives") {
+    dependsOn(bundledPluginArchiveTasks)
+    archives.from(bundledPluginArchiveInputs.map { it.get().asFile })
+    assetsDirectory.set(bundledPluginAssets)
 }
 
 val generateBuildInfo = tasks.register("generateBuildInfo") {
@@ -417,7 +443,7 @@ android {
 
 androidComponents {
     onVariants { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(stageBundledDiagnose) { task -> task.destinationDirectory }
+        variant.sources.assets?.addGeneratedSourceDirectory(stageBundledPluginArchives) { task -> task.assetsDirectory }
     }
     /** Enables the release host-test component required by the R6 debug/release parity gate. */
     beforeVariants(selector().withBuildType("release")) { variantBuilder ->

@@ -54,8 +54,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ghostlock.app.UiCompositionOwner
-import com.ghostlock.app.DiagnoseV2RunController
-import com.ghostlock.app.DiagnoseV2RunPhase
+import com.ghostlock.app.PluginRunController
+import com.ghostlock.app.PluginRunPhase
+import com.ghostlock.app.PluginRunReadiness
 import com.ghostlock.app.HostRunActionAdapter
 import com.ghostlock.shared.R
 import com.ghostlock.app.ui.LocalUiMode
@@ -329,31 +330,34 @@ fun RunPage(
 ) {
     val binding = runBinding(isCurrentPage)
     val application = LocalContext.current.applicationContext as UiCompositionOwner
-    var hostController by remember { mutableStateOf<DiagnoseV2RunController?>(null) }
-    val hostState = hostController?.let { controller ->
-        binding.state.copy(
-            startAllowed = controller.phase == DiagnoseV2RunPhase.Idle,
-            blockedReasons = emptyList(),
-            phase = when (controller.phase) {
-                DiagnoseV2RunPhase.Idle -> RunUiPhase.Idle
-                DiagnoseV2RunPhase.Running -> RunUiPhase.Running
-                DiagnoseV2RunPhase.Outcome,
-                DiagnoseV2RunPhase.InfrastructureFailure -> RunUiPhase.Done
-            },
-        )
-    } ?: binding.state
+    var hostController by remember {
+        mutableStateOf(PluginRunController(PluginRunReadiness.Loading, PluginRunPhase.Idle))
+    }
+    val hostState = binding.state.copy(
+        startAllowed = hostController.readiness == PluginRunReadiness.Ready &&
+            hostController.phase == PluginRunPhase.Idle,
+        blockedReasons = when (hostController.readiness) {
+            PluginRunReadiness.Loading -> listOf("Loading plugin runtime")
+            PluginRunReadiness.NoAttackSelected -> listOf("No attack selected")
+            PluginRunReadiness.Unavailable -> listOfNotNull(hostController.reason ?: "Plugin runtime unavailable")
+            PluginRunReadiness.Ready -> emptyList()
+        },
+        phase = when (hostController.phase) {
+            PluginRunPhase.Idle -> RunUiPhase.Idle
+            PluginRunPhase.Running -> RunUiPhase.Running
+            PluginRunPhase.Outcome,
+            PluginRunPhase.InfrastructureFailure -> RunUiPhase.Done
+        },
+    )
     val hostActions = binding.actions.copy(
-        onPrimaryAction = HostRunActionAdapter.primaryAction(
-            v2RequestRun = hostController?.requestRun,
-            legacyAction = binding.actions.onPrimaryAction,
-        ),
+        onPrimaryAction = HostRunActionAdapter.primaryAction(hostController),
     )
     when (LocalUiMode.current) {
         UiMode.Material -> RunPageMaterial(hostState, hostActions, bottomInnerPadding) {
-            application.DiagnoseV2RunPanel { hostController = it }
+            application.PluginRunPanel { hostController = it }
         }
         UiMode.Miuix -> RunPageMiuix(hostState, hostActions, bottomInnerPadding) {
-            application.DiagnoseV2RunPanel { hostController = it }
+            application.PluginRunPanel { hostController = it }
         }
     }
 }

@@ -15,6 +15,7 @@ import com.ghostlock.plugin.api.v2.ResourceLibrary
 import com.ghostlock.plugin.api.v2.ResourceRef
 import com.ghostlock.plugin.api.v2.ExtensionPointName
 import com.ghostlock.plugin.core.v2.OperationSurfaceBeanModel
+import com.ghostlock.plugin.core.v2.ExtensionPointCardinalityModel
 import com.ghostlock.plugin.ui.v2.AttackUiProfile
 import com.ghostlock.plugin.ui.v2.AttackUiScope
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +28,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.jsonPrimitive
 
-data class AttackRuntimeEntry(val id: String, val root: ExactExtensionRef)
+data class AttackRuntimeEntry(val id: String, val exactRef: ExactExtensionRef)
 
 /** Discovers and owns Attack contributions from the already loaded package set. */
 class AttackRuntimeHost internal constructor(
@@ -43,10 +44,10 @@ class AttackRuntimeHost internal constructor(
 
     fun entries(): List<AttackRuntimeEntry> = discovered.map { it.entry }
 
-    fun open(id: String): AttackRuntimeHandle<*, *> {
-        val contribution = discovered.singleOrNull { it.entry.id == id }
-            ?: error("Attack contribution is not active: $id")
-        val activationDomain = OperationActivationDomain(contribution.entry.root, hostDomainId)
+    fun open(exactRef: ExactExtensionRef): AttackRuntimeHandle<*, *> {
+        val contribution = discovered.singleOrNull { it.entry.exactRef == exactRef }
+            ?: error("Attack contribution is not active: $exactRef")
+        val activationDomain = OperationActivationDomain(contribution.entry.exactRef, hostDomainId)
         val caller = contribution.operationCaller
         val activation = OperationActivationScope(
             caller,
@@ -59,16 +60,16 @@ class AttackRuntimeHost internal constructor(
         val context = runtime.contextForAttack(contribution.module, activation)
         @Suppress("UNCHECKED_CAST")
         val attackPoint = ExtensionPointName(ATTACK_POINT, AttackDefinition::class.java as Class<AttackDefinition<Any, Any>>)
-        val definition = context.extensions.extensions(attackPoint).singleOrNull { it.id == id }
-            ?: error("exact Attack contribution is not active in this domain: $id")
+        val definition = context.extensions.extensions(attackPoint).singleOrNull { it.id == contribution.entry.id }
+            ?: error("exact Attack contribution is not active in this domain: $exactRef")
         require(
             definition.operation.contractId == contribution.operationContractId &&
                 definition.operation.dispatchKey in contribution.operationDispatchKeys,
         ) { "Attack operation reference is not declared by its manifest operation surface" }
         @Suppress("UNCHECKED_CAST")
         val uiPoint = ExtensionPointName(UI_POINT, AttackUiProfile::class.java as Class<AttackUiProfile<Any, Any>>)
-        val profile = context.extensions.extensions(uiPoint).singleOrNull { it.attackId == id }
-            ?: error("exact Attack UI contribution is not active in this domain: $id")
+        val profile = context.extensions.extensions(uiPoint).singleOrNull { it.attackId == contribution.entry.id }
+            ?: error("exact Attack UI contribution is not active in this domain: $exactRef")
         val session = definition.open(context)
         val providers = definition.providerPoints.associate { point ->
             point.name to context.extensions.extensions(point).map { provider ->
@@ -85,6 +86,36 @@ class AttackRuntimeHost internal constructor(
             context.resourceLibrary,
         ) { handle -> synchronized(openHandles) { openHandles.remove(handle) } }
             .also { handle -> synchronized(openHandles) { openHandles += handle } }
+    }
+
+    /** Builds the only unambiguous first-install binding for this exact Attack. */
+    internal fun defaultActivationRecord(
+        exactRef: ExactExtensionRef,
+        hostDomainId: String,
+        executionDomain: ExecutionDomain,
+    ): PluginActivationRecord {
+        val attack = discovered.singleOrNull { it.entry.exactRef == exactRef }
+            ?: error("selected Attack is not active: $exactRef")
+        val enabled = runtime.pluginSet.plugins.mapTo(linkedSetOf()) { it.installed.identity }
+        val operationSelection = OperationBindingSelection(
+            caller = attack.operationCaller,
+            contractId = attack.operationContractId,
+            implementation = attack.operationCaller,
+        )
+        val attackAndUi = extensionSelectionsForAttack(attack)
+        val bindings = OperationBindingPlan(
+            selections = listOf(operationSelection),
+            domainEnabledInstallations = enabled,
+            extensionSelections = attackAndUi,
+        )
+        return PluginActivationRecord(
+            hostDomainId = hostDomainId,
+            executionDomain = executionDomain,
+            domainEnabledInstallations = enabled,
+            attack = exactRef,
+            operationSelections = bindings.selections,
+            extensionSelections = bindings.extensionSelections,
+        )
     }
 
     override fun close() {
@@ -142,6 +173,50 @@ class AttackRuntimeHost internal constructor(
                 declaredSurface.operations.mapTo(linkedSetOf()) { it.dispatchKey },
             )
         }
+    }
+
+    private fun extensionSelectionsForAttack(attack: LoadedAttack): List<ExtensionBindingSelection> {
+        val caller = attack.operationCaller
+        val entries = runtime.pluginSet.moduleOrder
+        fun ref(module: LoadedPluginModule, point: String, id: String) = ExactExtensionRef(
+            module.plugin.toApiIdentity(), module.module.id, point, id,
+        )
+
+        val attackRef = attack.entry.exactRef
+        val selected = mutableListOf(
+            ExtensionBindingSelection(caller, ATTACK_POINT, listOf(attackRef)),
+        )
+
+        val uiMatches = entries.flatMap { loaded ->
+            loaded.module.extensions.filter { extension ->
+                extension.point == UI_POINT &&
+                    extension.id == attack.entry.id &&
+                    loaded.plugin.toApiIdentity() == attack.entry.exactRef.plugin &&
+                    loaded.module.id == attack.entry.exactRef.moduleId
+            }.map { extension -> ref(loaded, UI_POINT, extension.id) }
+        }
+        require(uiMatches.size == 1) {
+            "first-install Attack binding requires exactly one UI profile for ${attack.entry.id}"
+        }
+        selected += ExtensionBindingSelection(caller, UI_POINT, uiMatches)
+
+        val attackModule = runtime.pluginSet.moduleOrder.single { it.runtimeId() == attack.module }
+        attackModule.module.extensionPoints
+            .filter { it.cardinality == ExtensionPointCardinalityModel.ONE }
+            .forEach { point ->
+                val matches = entries.flatMap { loaded ->
+                    loaded.module.extensions.filter { it.point == point.id }.map { extension ->
+                        ref(loaded, point.id, extension.id)
+                    }
+                }
+                if (matches.isNotEmpty()) {
+                    require(matches.size == 1) {
+                        "first-install Attack binding is ambiguous for SINGLE point ${point.id}"
+                    }
+                    selected += ExtensionBindingSelection(caller, point.id, matches)
+                }
+            }
+        return selected
     }
 
     companion object {

@@ -1,6 +1,5 @@
 package com.ghostlock.plugin.host.v2
 
-import com.ghostlock.app.data.plugin.DiagnoseAttackBindingStore
 import com.ghostlock.plugin.api.v2.ExecutionDomain
 import com.ghostlock.plugin.api.v2.OperationOutcome
 import com.ghostlock.plugin.api.v2.PluginApi
@@ -30,9 +29,11 @@ class BundledDiagnoseV2VerticalSliceTest {
             root,
             HostCompatibility(PlatformModel.ANDROID, ArchitectureModel.ARM64, 35, PluginApi.MAJOR, PluginApi.MINOR),
         )
-        val installed = manager.installBundled(listOf(archive)).single()
-        val bindingStore = DiagnoseAttackBindingStore(root.resolve("bindings/default.binding"))
-        val initialBinding = bindingStore.initializeIfAbsent(installed.identity)
+        manager.installExternal(archive)
+        assertEquals(
+            PluginSelectionSource.EXTERNAL,
+            manager.selectionSnapshot().selections.values.single().source,
+        )
         val environment = PluginRuntimeEnvironment(
             object : PluginMessages {
                 override val locale = MutableStateFlow("en-US")
@@ -41,8 +42,10 @@ class BundledDiagnoseV2VerticalSliceTest {
             LogManager::getLogger,
         )
 
-        val first = openProductRuntime(manager, root, environment, initialBinding)
-        val handle = first.attacks.open(initialBinding.attackId)
+        val first = openProductRuntime(manager, root, environment)
+        val activation = requireNotNull(first.activation)
+        assertEquals(first.attacks.entries().single().exactRef, activation.attack)
+        val handle = first.attacks.open(activation.attack)
         handle.prepareProvider("com.ghostlock.firstparty.diagnose.planProviders")
         val request = handle.session.getQ()
         val frozenRef = request.javaClass.getMethod("getPlan").invoke(request)
@@ -57,11 +60,9 @@ class BundledDiagnoseV2VerticalSliceTest {
         assertTrue(checks.any { row -> row?.javaClass?.getMethod("getId")?.invoke(row) == "plan" })
         first.close()
 
-        val restartedBinding = bindingStore.initializeIfAbsent(installed.identity)
-        assertEquals(initialBinding, restartedBinding)
-        val restarted = openProductRuntime(manager, root, environment, restartedBinding)
-        assertEquals(initialBinding.installation, restarted.attacks.entries().single().root.plugin.toPackageIdentity())
-        assertEquals(initialBinding.attackId, restarted.attacks.entries().single().id)
+        val restarted = openProductRuntime(manager, root, environment)
+        assertEquals(activation, restarted.activation)
+        assertEquals(activation.attack, restarted.attacks.entries().single().exactRef)
         restarted.close()
     }
 
@@ -69,7 +70,6 @@ class BundledDiagnoseV2VerticalSliceTest {
         manager: PluginManager,
         root: Path,
         environment: PluginRuntimeEnvironment,
-        binding: DiagnoseAttackBindingStore.Binding,
     ): DiagnoseV2FixtureRuntime {
         val build = manager.buildRuntime(
             JvmModuleClassLoaderFactory(),
@@ -83,20 +83,32 @@ class BundledDiagnoseV2VerticalSliceTest {
                 override suspend fun openExport(request: PluginDataExportRequest) = null
             })
             val coordinator = runtime.runCoordinator(dataRuntime, root.resolve("runs"))
-            val plan = OperationBindingPlan(domainEnabledInstallations = setOf(binding.installation))
-            val attacks = runtime.openAttackHost(
+            val enabled = runtime.pluginSet.plugins.mapTo(linkedSetOf()) { it.installed.identity }
+            var attacks = runtime.openAttackHost(
                 dataRuntime,
                 coordinator,
                 "default-app-uid",
                 ExecutionDomain.APP_UID,
-                plan,
+                OperationBindingPlan(domainEnabledInstallations = enabled),
             )
-            val entry = attacks.entries().single()
-            assertEquals(binding.attackId, entry.id)
-            assertEquals(binding.moduleId, entry.root.moduleId)
-            assertEquals(binding.pointId, entry.root.extensionPointId)
+            val store = PluginActivationStore(root)
+            var activation = store.read("default-app-uid")
+            if (activation == null) {
+                val candidate = requireNotNull(initialAttackCandidate(attacks.entries()))
+                activation = attacks.defaultActivationRecord(candidate.exactRef, "default-app-uid", ExecutionDomain.APP_UID)
+                store.write(activation)
+            }
+            attacks.close()
+            attacks = runtime.openAttackHost(
+                dataRuntime, coordinator, "default-app-uid", ExecutionDomain.APP_UID, activation.bindingPlan(),
+            )
+            require(activation.domainEnabledInstallations.all { it in enabled })
+            require(activation.attack in attacks.entries().map { it.exactRef })
+            val entry = attacks.entries().single { it.exactRef == activation.attack }
+            assertEquals(activation.attack.moduleId, entry.exactRef.moduleId)
+            assertEquals("ghostlock.attack", entry.exactRef.extensionPointId)
             manager.markReady(runtime.pluginSet)
-            return DiagnoseV2FixtureRuntime(runtime, dataRuntime, attacks)
+            return DiagnoseV2FixtureRuntime(runtime, dataRuntime, attacks, activation)
         } catch (failure: Throwable) {
             runCatching { dataRuntime?.close() }.onFailure(failure::addSuppressed)
             runtime.close()
@@ -108,6 +120,7 @@ class BundledDiagnoseV2VerticalSliceTest {
         val runtime: PluginRuntimeSet,
         val dataRuntime: PluginDataRuntime,
         val attacks: AttackRuntimeHost,
+        val activation: PluginActivationRecord?,
     ) : AutoCloseable {
         override fun close() {
             attacks.close()

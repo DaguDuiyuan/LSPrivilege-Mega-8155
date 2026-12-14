@@ -5,28 +5,31 @@ import kotlin.test.assertEquals
 
 class HostRunActionAdapterTest {
     @Test
-    fun activeAttackV2RequestRunOwnsTheSharedPrimaryButton() {
+    fun nonReadyStatesNeverExposeAnExecutionAction() {
         val calls = mutableListOf<String>()
-        val button = HostRunActionAdapter.primaryAction(
-            v2RequestRun = { calls += "attack-v2-scope" },
-            legacyAction = { calls += "legacy-run-view-model" },
-        )
+        listOf(
+            PluginRunReadiness.Loading,
+            PluginRunReadiness.NoAttackSelected,
+            PluginRunReadiness.Unavailable,
+        ).forEach { readiness ->
+            HostRunActionAdapter.primaryAction(
+                PluginRunController(readiness, PluginRunPhase.Idle, requestRun = { calls += "attack" }),
+            ).invoke()
+        }
+        HostRunActionAdapter.primaryAction(
+            PluginRunController(PluginRunReadiness.Ready, PluginRunPhase.Running, requestRun = { calls += "attack" }),
+        ).invoke()
 
-        button()
-
-        assertEquals(listOf("attack-v2-scope"), calls)
+        assertEquals(emptyList(), calls)
     }
 
     @Test
-    fun legacyRunViewModelIsUsedOnlyWhenNoAttackV2ControllerIsActive() {
+    fun readyIdleAttackOwnsThePrimaryAction() {
         val calls = mutableListOf<String>()
-        val button = HostRunActionAdapter.primaryAction(
-            v2RequestRun = null,
-            legacyAction = { calls += "legacy-run-view-model" },
-        )
+        HostRunActionAdapter.primaryAction(
+            PluginRunController(PluginRunReadiness.Ready, PluginRunPhase.Idle, requestRun = { calls += "attack" }),
+        ).invoke()
 
-        button()
-
-        assertEquals(listOf("legacy-run-view-model"), calls)
+        assertEquals(listOf("attack"), calls)
     }
 }

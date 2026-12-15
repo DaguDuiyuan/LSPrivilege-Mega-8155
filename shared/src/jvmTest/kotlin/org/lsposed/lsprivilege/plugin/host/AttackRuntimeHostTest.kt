@@ -85,20 +85,26 @@ class AttackRuntimeHostTest {
         val alternateUiRef = org.lsposed.lsprivilege.plugin.api.ExactExtensionRef(
             uiPlugin, "main", "dev.lsprivilege.hostfixture.attackUiProfile", "fixture-alternate",
         )
-        val bindings = OperationBindingPlan(
-            selections = listOf(OperationBindingSelection(caller, "attack", caller)),
-            domainEnabledInstallations = setOf(identity, installedUi.identity),
-            extensionSelections = listOf(
-                ExtensionBindingSelection(caller, "lsprivilege.attack", listOf(attackRef)),
-                ExtensionBindingSelection(caller, "dev.lsprivilege.hostfixture.attackUiProfile", listOf(uiRef, alternateUiRef)),
-                ExtensionBindingSelection(caller, "fixture.provider.primary", listOf(
-                    org.lsposed.lsprivilege.plugin.api.ExactExtensionRef(plugin, "main", "fixture.provider.primary", "primary-provider"),
-                )),
-                ExtensionBindingSelection(caller, "fixture.provider.unused", listOf(
-                    org.lsposed.lsprivilege.plugin.api.ExactExtensionRef(plugin, "main", "fixture.provider.unused", "unused-provider"),
-                )),
-            ),
+        val discoveryHost = runtime.openAttackHost(
+            data,
+            coordinator,
+            "fixture-host",
+            ExecutionDomain.APP_UID,
+            OperationBindingPlan(domainEnabledInstallations = setOf(identity, installedUi.identity)),
         )
+        val discoveryEntry = discoveryHost.entries().single()
+        assertEquals(attackRef, discoveryEntry.exactRef)
+        val activationRecord = discoveryHost.defaultActivationRecord(
+            discoveryEntry.exactRef,
+            "fixture-host",
+            ExecutionDomain.APP_UID,
+        )
+        discoveryHost.close()
+        val uiSelection = activationRecord.extensionSelections.single {
+            it.caller == caller && it.extensionPointId == "dev.lsprivilege.hostfixture.attackUiProfile"
+        }
+        assertEquals(listOf(uiRef, alternateUiRef, alternateUiRef.copy(extensionId = "fixture-attack")), uiSelection.contributions)
+        val bindings = activationRecord.bindingPlan()
         val host = runtime.openAttackHost(data, coordinator, "fixture-host", ExecutionDomain.APP_UID, bindings)
         try {
             val entry = host.entries().singleOrNull() ?: error(
@@ -106,7 +112,10 @@ class AttackRuntimeHostTest {
             )
             assertEquals(attackRef, entry.exactRef)
             val handle = host.open(entry.exactRef)
-            assertEquals(listOf(uiRef, alternateUiRef), handle.uiProfiles.map { it.exactRef })
+            assertEquals(
+                listOf(uiRef, alternateUiRef, alternateUiRef.copy(extensionId = "fixture-attack")),
+                handle.uiProfiles.map { it.exactRef },
+            )
             assertEquals(null, handle.selectedProfile)
             val session = handle.session
             handle.selectProfile(alternateUiRef)
@@ -261,6 +270,7 @@ class AttackRuntimeHostTest {
                "dependencies":[{"groupId":"dev.lsprivilege.hostfixture","pluginId":"dev.lsprivilege.hostfixture","moduleId":"main","version":{"minVersionCode":1}}],
                "codeRoots":["fixture-ui.jar"],"extensionPoints":[],"extensions":[
                  {"point":"dev.lsprivilege.hostfixture.attackUiProfile","id":"fixture-alternate","implementationClass":"dev.lsprivilege.hostfixture.HostFixtureAlternateAttackUiProfile","properties":{}},
+                 {"point":"dev.lsprivilege.hostfixture.attackUiProfile","id":"fixture-attack","implementationClass":"dev.lsprivilege.hostfixture.HostFixtureAlternateAttackUiProfile","properties":{}},
                  {"point":"dev.lsprivilege.hostfixture.attackUiProfile","id":"fixture-wrong","implementationClass":"dev.lsprivilege.hostfixture.HostFixtureWrongAttackUiProfile","properties":{}}
                ],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()

@@ -101,7 +101,7 @@ class AttackRuntimeHost internal constructor(
             .also { handle -> synchronized(openHandles) { openHandles += handle } }
     }
 
-    /** Builds the only unambiguous first-install binding for this exact Attack. */
+    /** Builds the first-install bindings for this Attack and all matching exact UI profiles. */
     internal fun defaultActivationRecord(
         exactRef: ExactExtensionRef,
         hostDomainId: String,
@@ -115,7 +115,12 @@ class AttackRuntimeHost internal constructor(
             contractId = attack.operationContractId,
             implementation = attack.operationCaller,
         )
-        val attackAndUi = extensionSelectionsForAttack(attack, enabled)
+        val attackAndUi = extensionSelectionsForAttack(
+            attack,
+            enabled,
+            hostDomainId,
+            executionDomain,
+        )
         val bindings = OperationBindingPlan(
             selections = listOf(operationSelection),
             domainEnabledInstallations = enabled,
@@ -197,27 +202,44 @@ class AttackRuntimeHost internal constructor(
     private fun extensionSelectionsForAttack(
         attack: LoadedAttack,
         enabled: Set<PluginPackageIdentity>,
+        hostDomainId: String,
+        executionDomain: ExecutionDomain,
     ): List<ExtensionBindingSelection> {
         val caller = attack.operationCaller
-        val entries = runtime.pluginSet.moduleOrder
-        fun ref(module: LoadedPluginModule, point: String, id: String) = ExactExtensionRef(
-            module.plugin.toApiIdentity(), module.module.id, point, id,
-        )
-
         val attackRef = attack.entry.exactRef
         val selected = mutableListOf(
             ExtensionBindingSelection(caller, ATTACK_POINT, listOf(attackRef)),
         )
 
-        val uiMatches = entries.flatMap { loaded ->
-            loaded.module.extensions.filter { extension ->
-                extension.point == attack.uiPointId &&
-                    extension.id == attack.entry.id &&
-                    loaded.plugin.identity in enabled
-            }.map { extension -> ref(loaded, attack.uiPointId, extension.id) }
-        }
-        require(uiMatches.size == 1) {
-            "first-install Attack binding requires one manifest-matched UI profile for ${attack.entry.id}; found ${uiMatches.size}"
+        val operationSelection = OperationBindingSelection(caller, attack.operationContractId, caller)
+        val discoveryPlan = OperationBindingPlan(
+            selections = listOf(operationSelection),
+            domainEnabledInstallations = enabled,
+            extensionSelections = selected,
+        )
+        // Discovery constructs profiles to read attackId; use a distinct scope because
+        // extension instances capture their activation context and the final binding differs.
+        val discoveryDomain = OperationActivationDomain(
+            attack.entry.exactRef,
+            "ui-profile-discovery-${java.util.UUID.randomUUID()}",
+        )
+        val discoveryActivation = OperationActivationScope(
+            caller = caller,
+            domain = discoveryDomain,
+            contracts = runtime.operations.contracts,
+            route = dataRuntime.operationRoute(caller, discoveryDomain, executionDomain),
+            bindingPlan = discoveryPlan,
+        )
+        @Suppress("UNCHECKED_CAST")
+        val uiPoint = ExtensionPointName(
+            attack.uiPointId,
+            AttackUiProfile::class.java as Class<AttackUiProfile<Any, Any>>,
+        )
+        val uiMatches = runtime.extensions.resolveWithRefs(attack.module, discoveryActivation, uiPoint)
+            .filter { (_, profile) -> profile.attackId == attack.entry.id }
+            .map { (ref, _) -> ref }
+        require(uiMatches.isNotEmpty()) {
+            "first-install Attack binding has no UI profile declaring attackId=${attack.entry.id}"
         }
         selected += ExtensionBindingSelection(caller, attack.uiPointId, uiMatches)
 
@@ -225,9 +247,11 @@ class AttackRuntimeHost internal constructor(
         attackModule.module.extensionPoints
             .filter { it.cardinality == ExtensionPointCardinalityModel.ONE }
             .forEach { point ->
-                val matches = entries.flatMap { loaded ->
+                val matches = runtime.pluginSet.moduleOrder.flatMap { loaded ->
                     loaded.module.extensions.filter { it.point == point.id }.map { extension ->
-                        ref(loaded, point.id, extension.id)
+                        ExactExtensionRef(
+                            loaded.plugin.toApiIdentity(), loaded.module.id, point.id, extension.id,
+                        )
                     }
                 }
                 if (matches.isNotEmpty()) {

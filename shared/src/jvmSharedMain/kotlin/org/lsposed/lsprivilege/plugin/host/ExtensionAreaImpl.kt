@@ -214,12 +214,18 @@ class PluginExtensionRuntime internal constructor(
         )
     }
 
-    @Synchronized
     private fun <T : Any> resolve(
         requester: RuntimeModuleId,
         activation: OperationActivationScope,
         requested: ExtensionPointName<T>,
-    ): List<T> {
+    ): List<T> = resolveWithRefs(requester, activation, requested).map { it.second }
+
+    @Synchronized
+    internal fun <T : Any> resolveWithRefs(
+        requester: RuntimeModuleId,
+        activation: OperationActivationScope,
+        requested: ExtensionPointName<T>,
+    ): List<Pair<ExactExtensionRef, T>> {
         check(!closed) { "extension runtime is closed" }
         val enabledDefinitions = points[requested.name].orEmpty().filter { candidate ->
             candidate.isEnabledIn(activation.bindingPlan, activation.caller)
@@ -256,10 +262,11 @@ class PluginExtensionRuntime internal constructor(
                 throw failure
             }
             try {
-                contribution.instancesByDomain[activation.domain] ?: construct(contribution, activation).also {
+                val instance = contribution.instancesByDomain[activation.domain] ?: construct(contribution, activation).also {
                     contribution.instancesByDomain[activation.domain] = it
                     constructed += it
                 }
+                contribution to instance
             } catch (error: Throwable) {
                 val failure = contexts.failure(
                     contribution.moduleId,
@@ -277,7 +284,9 @@ class PluginExtensionRuntime internal constructor(
             }
         }
         validateCardinality(point, values.size)
-        return Collections.unmodifiableList(values.map { requireNotNull(requested.type.cast(it)) })
+        return Collections.unmodifiableList(values.map { (contribution, instance) ->
+            contribution.exactRef() to requireNotNull(requested.type.cast(instance))
+        })
     }
 
     private fun construct(contribution: RuntimeContribution, activation: OperationActivationScope): Any =

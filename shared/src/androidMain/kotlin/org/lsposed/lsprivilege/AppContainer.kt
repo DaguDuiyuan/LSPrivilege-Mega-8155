@@ -169,12 +169,12 @@ class AppContainer(
                     Text("Plugin attack · APP UID")
                     if (handle.uiProfiles.size > 1) {
                         handle.uiProfiles.forEach { option ->
+                            val label = uiProfileLabel(option.exactRef)
                             TextButton(
-                                modifier = Modifier.testTag("plugin.attack-ui-profile.${option.exactRef.extensionId}"),
+                                modifier = Modifier.testTag(uiProfileTestTag(option.exactRef)),
                                 onClick = { handle.selectProfile(option.exactRef) },
                                 enabled = phase != PluginRunPhase.Running,
                             ) {
-                                val label = option.exactRef.extensionId
                                 Text(if (option.exactRef == selectedProfileRef) "✓ $label" else label)
                             }
                         }
@@ -196,12 +196,12 @@ class AppContainer(
                             Column {
                                 if (handle.uiProfiles.size > 1) {
                                     handle.uiProfiles.forEach { option ->
+                                        val label = uiProfileLabel(option.exactRef)
                                         TextButton(
-                                            modifier = Modifier.testTag("plugin.attack-ui-profile.${option.exactRef.extensionId}"),
+                                            modifier = Modifier.testTag(uiProfileTestTag(option.exactRef)),
                                             onClick = { handle.selectProfile(option.exactRef) },
                                             enabled = phase != PluginRunPhase.Running,
                                         ) {
-                                            val label = option.exactRef.extensionId
                                             Text(if (option.exactRef == selectedProfileRef) "✓ $label" else label)
                                         }
                                     }
@@ -328,3 +328,10 @@ class AppContainer(
         isPrBuild = buildInfo.isPrBuild,
     )
 }
+
+private fun uiProfileLabel(ref: ExactExtensionRef): String =
+    "${ref.plugin.coordinate.groupId}/${ref.plugin.coordinate.pluginId}@${ref.plugin.versionCode}:" +
+        "${ref.moduleId}/${ref.extensionId}"
+
+private fun uiProfileTestTag(ref: ExactExtensionRef): String =
+    "plugin.attack-ui-profile." + uiProfileLabel(ref).replace(Regex("[^A-Za-z0-9._-]"), "_")

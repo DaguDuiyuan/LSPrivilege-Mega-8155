@@ -2,6 +2,8 @@
 
 <a id="run-introduction"></a>
 
+> **当前权威入口（`f953ab22`）**：本文件下方 §零–八保留早期架构与门禁快照，仅作历史证据，不是当前实现或命令入口。当前结构见[当前状态全局 UML](full-process-uml.md#global-current-view)，活跃目标见[目标 UML](active-plan-target-uml.md#global-active-plan-target-view)，Host/API 设计状态见[Host exact design](../../tools/engineering/openspec/changes/host-v2-integration-exact-design/design.md#0-authority-与状态)。当前已删除 v1 RunHost/plugin/catalog/loader/Java API；正式源码无 v1/v2 package directories、无 `.java` 文件，SDK API 与 Host path 不带代际包名。AIDL 当前仅保留 `requestClose=6`、`openKrpcEndpoint=7`、`prepareExecution=8`、`destroy=16777114`；App UID 通过 `PreparedPluginRun`、composite KRPC 与 DEX package contract 执行，marker recovery 已实现。当前 API 工具任务为 `checkPluginApiDump`、`checkPluginUiApiDump` 与 `generatePluginSchema`；受跟踪 API dump 文件为 `plugin-api.txt` 和 `plugin-ui-api.txt`，文件名不带代际后缀。验证事实：App targeted 27/27、recovery 20/20、shared JVM 110/110、AndroidHost 63/63、API 14/UI 1/package 15、architecture 15 项且 violations=0；`compileDebugAndroidTestKotlin`、`assembleDebug` 与四项 OpenSpec strict validation 通过。Android provider 真实运行、AVD、Shizuku 与 Desktop 仍 `NOT_RUN`。这些门禁数字按 `f953ab22` 记录，不代表设备验证。
+
 > **代号与快照范围**：当前条目引用主计划语义代号（[gl-4tt设计](../../tools/engineering/openspec/changes/runtime-foundations/design.md#record-gl-4tt)，`plan-semantic-identifiers`），不是统一 RUN 前缀下的旧 R 序号；下文原快照、历史批准与门禁保持原义，旧来源子号按映射定位。
 
 > 当前快照：P-RUN-X-001/批次03已于2026-11-17完成shared Host去重；`BXP3-B1` builtin Diagnose plugin source已经进入当前工作树，完整V1、AVD双域、process-death与具名ARM64真机门仍未关闭。P-DIAG-NATIVE-001/批次01的旧same-APK 4 KiB/16 KiB App/Shizuku纵向证据继续只作历史事实，不能外推为当前pluginized路径PASS。
@@ -9,7 +11,7 @@
 > 旧计划只从 docs/archive/ 读取，不再授权实现。
 > 本批已执行的门只按§七逐项记录；未运行的AVD、Shizuku和真机门保持`NOT_RUN`，不把旧Diagnose矩阵或当前host/build结果外推为pluginized runtime、真攻击backend或真实设备证据。
 
-## 零、当前产品边界
+## 零、历史快照：产品边界
 
 LSPrivilege 的产品成功不是 raw uid 0，而是 concrete backend 到达自己的 root execution point 后，派发公共层发布的同一份 root script，并由 typed result 证明用户 Payload 达成。Finish 是 Payload 之后的附加动作，backend cleanup 是独立层；三者不能互相冒充。
 
@@ -19,7 +21,7 @@ LSPrivilege 的产品成功不是 raw uid 0，而是 concrete backend 到达自�
 - CUSTOM不再以disabled placeholder占据membership；provider、external import、真实攻击backend与额外ABI均未实现。
 - R5-S1曾写入neutral common product host spine，但后续用户已取消R5-S2/S3并要求断开全部真攻击backend。2026-12-02 用户明确要求删除App内43499-Glued、43284-Glued、98260旧native source及Rust extractor；这不代表plugin replacement已实现。删除前基线 commit 为 `23247e414d3b811ea9668ff366396a235a5f43d4`，后续按计划从适用来源重建。
 
-## 一、Android/Kotlin 分层
+## 一、历史快照：Android/Kotlin 分层
 
 | 层 | 当前 owner 与职责 | 禁止反向依赖 |
 | --- | --- | --- |
@@ -41,7 +43,7 @@ LSPrivilege 的产品成功不是 raw uid 0，而是 concrete backend 到达自�
 
 当前 `data/` 只放置有现役 caller 的 Android adapter/repository。从旧 43499 exec-glue 搬入、但只在自身内部互相引用的 HOCON loader、generic profile model/resolver/exporter、wire/route model、component placeholder 与 Lua document repository 已删除。2026-12-02 用户进一步明确要求删除 App 旧 native/profile source 与整个 Rust extractor；当前没有 profile replacement，后续从备份基线或上游重建。
 
-## 二、Payload、Finish 与单一 root script
+## 二、历史快照：Payload、Finish 与单一 root script
 
 Payload 与 Finish 分别由自己的 repository 将完整 data class 直接写入 typed DataStore；内部没有 version wrapper、JCS 或 legacy codec。UI、Operational 与 AppSelection 使用另外三个独立 store。所有 store 只在 application 主进程构造，`:flowhost` 与 Shizuku host 只接收已经冻结的请求。
 
@@ -51,7 +53,7 @@ DataStore actor 是每个 aggregate 的唯一写顺序 owner。设置事件提�
 
 结果由 typed root-result codec 与 RunReport 合成。产品成功只允许来自 PRODUCT_ROOT capability 与成功 terminal 的合法组合；raw uid 0、stdout、exit 0、callback event 或全局日志只能作为诊断事实。
 
-## 三、typed RunHost 执行链
+## 三、历史快照：typed RunHost 执行链
 
 合同定义：[P-RUN-IPC-001：RunHost wire 与状态机](../../tools/engineering/openspec/specs/runhost-wire/spec.md#p-run-ipc-001)；下列为本页原快照说明，不复制合同 authority。
 
@@ -69,7 +71,7 @@ running cancel 只预留取消请求并保持RUNNING，同时把safe `Flow.stop(
 
 App host workspace位于app-private no-backup root；Shizuku shell host位于shell-owned `/data/local/tmp`随机run目录。两者都拒绝symlink、错误owner与未发布identity；execution lease必须先结束，workspace才可按retention判据删除。App entry在authorized destroy后执行`killProcess`，Shizuku entry执行`System.exit(0)`；unbind或service stop都不是进程死亡证据。
 
-## 四、native current tree
+## 四、历史快照：native source tree
 
 ~~~text
 bundled-plugins/diagnose/
@@ -89,13 +91,13 @@ RunHost loader从verified package按数字顺序装载DEX，并以package native
 
 保留 candidate 内的攻击事务不得修改。当前没有首个真实carrier排期；重新接线必须由新的L级计划明确取代2026-11-05断开裁定。
 
-## 五、日志与诊断
+## 五、历史快照：日志与诊断
 
 日志是 diagnostic sink，不是成功 authority。`domain/run`提供最小`LogConnector.collect(LogDraft)`、`Drained/Incomplete`、neutral `LogSink`与唯一`GLLOG2`逐行formatter。Kotlin producer、Native/Shell FD、App/Shizuku callback分别在core或transport边界适配，唯一application `LogHub`不认识PFD、AIDL、JNA或shell grammar；它为每次run建立独立connector scope，动态attach后先drain再close。current `LogHub`以raw与processed两个`Channel.UNLIMITED`、单processor及单dispatcher提交与分发，UI、private-file、可选MediaStore各有独立unlimited积压；source FIFO不重排，跨source唯一顺序是raw ingress接受顺序，source clock与transport sequence都不是全局排序键。`data/run`的文件与MediaStore worker各自独占stream，不逐行flush；App/Shizuku仍不各建exporter。
 
 用户主动触发的 diagnostic report 仍由 AndroidDiagnosticReportBuilder 生成，并包含 typed run report。manual share、diagnostic log与automatic export复用同一逐行formatter及私有文件的已flush精确前缀；三者与 root-script result、产品成功判据彼此独立，export failure 不改变 RunReport 或 terminal。
 
-## 六、source guard
+## 六、历史快照：source guard
 
 tools/kotlin_architecture_d0.py 维护以下 source 规则：
 
@@ -113,7 +115,7 @@ tools/kotlin_architecture_d0.py 维护以下 source 规则：
 
 current architecture fixture已登记`core/log`、focused Android run adapters、physical root-script owners、plugin API/core/package、catalog/projection/loader、retired static registry与Host-owned Diagnose/JNA rows；门禁结果只按下一节的literal认定。
 
-## 七、规范命令与本轮状态
+## 七、历史快照：规范命令与本轮状态
 
 ~~~sh
 ./gradlew nativeTestHost --console=plain
@@ -134,7 +136,7 @@ P-RUN-X-001/批次03完成后，App与Shizuku只保留framework差异，统一�
 
 P-RUN-HANDOFF-001/批次01完成后，Diagnose接口已收敛为与App同版发布的非版本化`gl_diagnose_run`；request/result不含version、size、reserved，不做运行时layout/header/size兼容检查，也不保留旧符号或结构分支。最终门为host contracts=`3/3`、native host=`31/0`、debug/release unit各`111/111`、architecture零违规、clean后双variant build/JNA distribution PASS；6.6 4 KiB与16 KiB AVD在刷新Shizuku server状态后，App/direct-JNA/Shizuku full exact class各输出`OK (3 tests)`。这些证据只覆盖非root diagnostic handoff纵向。
 
-## 八、后续边界
+## 八、历史快照：后续边界
 
 - P-BACKEND-X-001/批次02：已按用户后续裁定关闭为real-backend disconnection，不再实施43499 carrier。
 - P-DIAG-NATIVE-001/批次01：I1→I2→I3与V1已完成；4 KiB/16 KiB AVD的App/Shizuku debug与release runtime均已PASS，批次收口。

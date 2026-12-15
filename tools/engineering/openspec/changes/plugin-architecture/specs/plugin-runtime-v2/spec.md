@@ -47,9 +47,9 @@ An AttackSession MAY implement internal retry, prompt, cancellation handling and
 - **THEN** its selected UI/control implementation may provide that interaction
 - **AND** ordinary Operation invocation remains unchanged
 
-### Requirement: First product vertical is ordinary bundled Diagnose v2
+### Requirement: First product vertical is ordinary bundled Diagnose
 
-The first API-v2 product Attack SHALL be the real bundled Diagnose v2 package. It SHALL use the unified installer, exact caller/domain activation, ordinary AttackSession/UI/Resource/Container contracts and a non-privileged App UID default. Host SHALL NOT retain or recreate a diagnostic-v1 special loader, projection, wire or compatibility facade.
+The first product Attack SHALL be the real bundled Diagnose package. It SHALL use the unified installer, exact caller/domain activation, ordinary AttackSession/UI/Resource/Container contracts and a non-privileged App UID default. Host SHALL NOT retain or recreate a diagnostic-v1 special loader, projection, wire or compatibility facade.
 
 #### Scenario: Host starts bundled Diagnose
 

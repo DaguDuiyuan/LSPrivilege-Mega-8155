@@ -52,7 +52,7 @@ Host MUST use generated transport metadata to enumerate ResourceRef sidecars req
 
 ### Requirement: Bundled source does not alter runtime identity
 
-After APK discovery, a bundled API-v2 package MUST use the installed-directory, Registry, caller/domain activation, classloader and Container path shared with imported packages. Source provenance MUST NOT select a different loader or grant implicit binding priority.
+After APK discovery, a bundled plugin package MUST use the installed-directory, Registry, caller/domain activation, classloader and Container path shared with imported packages. Source provenance MUST NOT select a different loader or grant implicit binding priority.
 
 #### Scenario: Imported Diagnose version overrides a domain binding
 
@@ -73,7 +73,7 @@ Android product assembly SHALL generate one bundled-archive asset index from its
 #### Scenario: Bundled index is invalid
 
 - **WHEN** an indexed archive is missing, duplicated or rejected by ordinary package admission
-- **THEN** v2 bootstrap reports the named archive failure and does not create an active AttackSession
+- **THEN** bootstrap reports the named archive failure and does not create an active AttackSession
 - **AND** no product run path is invoked and previously committed independent installations remain untouched
 
 ### Requirement: Host persists one generic per-domain activation record
@@ -92,9 +92,9 @@ Host SHALL persist domain-enabled exact installations, selected Attack `ExactExt
 - **THEN** Host reports unresolved Attack selection
 - **AND** it does not choose by module, archive or loading order
 
-### Requirement: V2 Attack is the only product run target
+### Requirement: Attack is the only product run target
 
-Host SHALL use `NoAttackSelected`, `Loading`, `Ready(exactAttackRef, domainId)` and `Unavailable(reason)` states. The persisted exact v2 selection is the sole run target. Host opens by exact reference; non-ready states never execute.
+Host SHALL use `NoAttackSelected`, `Loading`, `Ready(exactAttackRef, domainId)` and `Unavailable(reason)` states. The persisted exact selection is the sole run target. Host opens by exact reference; non-ready states never execute.
 
 #### Scenario: Fresh install has one eligible Attack
 
@@ -110,14 +110,14 @@ Host SHALL use `NoAttackSelected`, `Loading`, `Ready(exactAttackRef, domainId)` 
 
 #### Scenario: Upgrade does not migrate the old backend-key preference
 
-- **WHEN** an existing installation is upgraded with an old backend-key preference but no v2 exact Attack/domain record
+- **WHEN** an existing installation is upgraded with an old backend-key preference but no exact Attack/domain activation record
 - **THEN** Host does not convert that preference into an Attack selection or invoke its old route
-- **AND** the run state remains `NoAttackSelected` until the user selects an exact v2 Attack
+- **AND** the run state remains `NoAttackSelected` until the user selects an exact Attack
 
-#### Scenario: No selection, loading or unavailable v2 target
+#### Scenario: No selection, loading or unavailable target
 
 - **WHEN** the run target is `NoAttackSelected`, `Loading` or `Unavailable(reason)`
-- **THEN** Run is disabled or reports the v2 state
+- **THEN** Run is disabled or reports the current run state
 - **AND** no legacy RunViewModel/backend action is called
 
 #### Scenario: Ready target executes its exact Attack
@@ -129,7 +129,7 @@ Host SHALL use `NoAttackSelected`, `Loading`, `Ready(exactAttackRef, domainId)` 
 #### Scenario: Fresh app composition uses the generic owner signature
 
 - **WHEN** the Android app is freshly compiled after Host generalization
-- **THEN** `UiCompositionOwner`, app composition and RunPage use the generic v2 run panel/controller signature
+- **THEN** `UiCompositionOwner`, app composition and RunPage use the generic run panel/controller signature
 - **AND** they compile without Diagnose-specific panel parameters or a legacy RunViewModel fallback
 
 #### Scenario: Two versions share an Attack ID
@@ -138,16 +138,16 @@ Host SHALL use `NoAttackSelected`, `Loading`, `Ready(exactAttackRef, domainId)` 
 - **THEN** Host can present both exact entries and opens only the reference stored for the active domain
 - **AND** no Host class or branch needs to recognize that Attack's product ID
 
-### Requirement: Retain only v2-used physical carriers
+### Requirement: Retain only currently used physical carriers
 
-The product SHALL remove retired business Host paths and diagnostic-v1 product paths. It SHALL retain generic RunHost transport and logging infrastructure only where the v2 Container directly calls it, without diagnostic-v1 assumptions.
+The product SHALL remove retired business Host paths and diagnostic-v1 product paths. It SHALL retain generic RunHost transport and logging infrastructure only where the Host Container directly calls it, without diagnostic-v1 assumptions.
 
-#### Scenario: V2 product path scan
+#### Scenario: Product path scan
 
 - **WHEN** the Host-generalization increment is complete
 - **THEN** a forbidden-source scan finds no `BackendCatalogProjection`, `BackendSelectionAdapter`, `BackendSessionStore`, `BackendPresentationRegistry`, `DiagnoseBackendUi`, `BuiltinPluginSeeder`, `AndroidPluginCatalogStore`, old builtin index authority, RunPage legacy RunViewModel fallback, or diagnostic-v1 loader/API/assets/gates
 - **AND** tests serving only those paths are removed
-- **AND** the v2 Container still reaches the generic physical RunHost carrier and logging transport through its direct callers
+- **AND** the Host Container still reaches the generic physical RunHost carrier and logging transport through its direct callers
 
 ### Requirement: Cross-plugin Provider resolution follows caller and domain bindings
 

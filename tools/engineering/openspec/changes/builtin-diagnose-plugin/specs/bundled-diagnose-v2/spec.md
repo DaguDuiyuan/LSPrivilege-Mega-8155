@@ -2,7 +2,7 @@
 
 ### Requirement: The first runnable increment is independently usable
 
-The first Diagnose v2 increment SHALL be a real product loop containing only: a real bundled package; AttackDefinition/AttackSession; one Live Provider and generated/default codec; one committed and selected DiagnosePlanDocument in ResourceLibrary; one suspend transported root Operation; App UID Container; Host Run/overlay/final report; first-install and restart observation of the exact binding; and the ResourceRef sidecar/freeze path.
+The first Diagnose increment SHALL be a real product loop containing only: a real bundled package; AttackDefinition/AttackSession; one Live Provider and generated/default codec; one committed and selected DiagnosePlanDocument in ResourceLibrary; one suspend transported root Operation; App UID Container; Host Run/overlay/final report; first-install and restart observation of the exact binding; and the ResourceRef sidecar/freeze path.
 
 #### Scenario: Only first-loop capabilities are present
 
@@ -16,9 +16,9 @@ The first Diagnose v2 increment SHALL be a real product loop containing only: a 
 - **THEN** the first product loop remains available
 - **AND** those capabilities are not claimed as covered
 
-### Requirement: Diagnose v2 is a real bundled product plugin
+### Requirement: Diagnose is a real bundled product plugin
 
-The product SHALL build Diagnose v2 from `bundled-plugins/diagnose` into a standard independently installable API-v2 package. APK discovery SHALL pass that package through the same installer, Registry, activation, classloader and runtime path as an imported package. A `tools/tests` fixture SHALL NOT satisfy this requirement.
+The product SHALL build Diagnose from `bundled-plugins/diagnose` into a standard independently installable standard plugin package. APK discovery SHALL pass that package through the same installer, Registry, activation, classloader and runtime path as an imported package. A `tools/tests` fixture SHALL NOT satisfy this requirement.
 
 #### Scenario: Fresh product install
 
@@ -45,10 +45,10 @@ Host production bootstrap, activation store, composition owner, run panel and co
 #### Scenario: Generic Host state cannot restore
 
 - **WHEN** the stored Attack or Provider exact reference is missing or incompatible
-- **THEN** the generic v2 run panel reports activation unavailable without creating an AttackSession
-- **AND** the sole v2 run authority remains unavailable and invokes no execution action
+- **THEN** the generic run panel reports activation unavailable without creating an AttackSession
+- **AND** the sole product run authority remains unavailable and invokes no execution action
 
-### Requirement: V2 Attack is the only product run authority
+### Requirement: Attack is the only product run authority
 
 The product SHALL use exact Attack/domain/binding selection as its sole run target with `NoAttackSelected`, `Loading`, `Ready(exactAttackRef, domainId)` and `Unavailable(reason)` semantics. Legacy business catalog/run selection and RunViewModel fallback SHALL be removed. A non-Ready state SHALL NOT invoke any attack implementation.
 
@@ -58,13 +58,13 @@ The product SHALL use exact Attack/domain/binding selection as its sole run targ
 - **THEN** Run is disabled or the panel presents `NoAttackSelected`
 - **AND** no legacy action is available or invoked
 
-#### Scenario: V2 target is loading or unavailable
+#### Scenario: target is loading or unavailable
 
-- **WHEN** the selected exact v2 Attack is loading or activation has failed
-- **THEN** Run remains unavailable and the panel reports the v2 state
+- **WHEN** the selected exact Attack is loading or activation has failed
+- **THEN** Run remains unavailable and the panel reports the current run state
 - **AND** no old RunViewModel/backend route is invoked
 
-#### Scenario: V2 target is ready
+#### Scenario: target is ready
 
 - **WHEN** an exact Attack/domain binding is `Ready`
 - **THEN** Host invokes only that Attack with its persisted bindings
@@ -74,7 +74,7 @@ The product SHALL use exact Attack/domain/binding selection as its sole run targ
 
 - **WHEN** the Host-generalization increment is complete
 - **THEN** forbidden-source scan finds no legacy business catalog/run selector, diagnostic-v1 product registration/loader/API/assets/gates, or tests that only serve those paths
-- **AND** generic RunHost/IRunHost physical carrier, RPC and logging remain only where the v2 Container calls them
+- **AND** generic RunHost/IRunHost physical carrier, RPC and logging remain only where the Host Container calls them
 
 ### Requirement: Diagnose Provider has a required core dependency
 
@@ -98,7 +98,7 @@ The product path SHALL use the independent Provider as its real document source.
 
 #### Scenario: Two domains pin different provider versions
 
-- **WHEN** APP_UID domain A selects provider v1 and domain B selects provider v2 for the same core Attack
+- **WHEN** APP_UID domain A selects provider versionCode 1 and domain B selects provider versionCode 2 for the same core Attack
 - **THEN** each domain commits the document produced by its exact provider installation
 - **AND** runtime reopen retains both bindings
 
@@ -193,7 +193,7 @@ The first loop requires only the capabilities it actually consumes: Operations, 
 
 ### Requirement: Payload and Finish are in Q
 
-When the later Payload/Finish increment is delivered, the selected immutable Payload and Finish values SHALL be included in the new root request contract and observed by that Operation. The initial `DiagnoseRequestV1` contract SHALL remain unchanged; the new request/root uses a new contract identity. Host SHALL not execute Payload/Finish as hidden post-processing or replace them with a second envelope.
+When the later Payload/Finish increment is delivered, the selected immutable Payload and Finish values SHALL be included in the new root request contract and observed by that Operation. The existing `DiagnoseRequest` contract identity SHALL remain unchanged; the new request/root uses a new contract identity. Host SHALL not execute Payload/Finish as hidden post-processing or replace them with a second envelope.
 
 #### Scenario: Root returns a report
 

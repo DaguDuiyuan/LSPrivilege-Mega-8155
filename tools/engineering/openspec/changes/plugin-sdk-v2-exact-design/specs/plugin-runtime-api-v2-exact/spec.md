@@ -12,7 +12,7 @@ Public SDK SHALL expose Operations.resolve<T>() and generated proxies preserving
 
 ### Requirement: Operation supports functions and classes
 
-@Operation SHALL support top-level functions, ordinary instance members, Kotlin object/companion, JVM/Java static functions and whole class contracts. Ordinary instance implementations SHALL be supplied by an explicit @Contribution implementation or factory; annotating a member alone SHALL NOT trigger hidden construction.
+@Operation SHALL support top-level functions, ordinary instance members, Kotlin object/companion, JVM static functions and whole class contracts. Ordinary instance implementations SHALL be supplied by an explicit @Contribution implementation or factory; annotating a member alone SHALL NOT trigger hidden construction.
 
 #### Scenario: Existing instance is factory-bound
 

@@ -6,17 +6,17 @@
 >
 > **导航**：开发环境、Beads / OpenSpec 日常用法与工程工具职责见[开发环境与规划工具](development-environment.md#planning-tools)和[规划工具职责分工](documentation-standards.md#planning-tool-authority)。历史旧图只在[归档快照](../archive/20261203-1934-old-full-process-uml.md)保留。
 >
-> **当前截面（2026-12-14）**：Android APK 构建以一份可扩展的插件项目列表生成 paths-only `lsprivilege-plugins/index.json` 及编号归档，列表包含 Diagnose core 和独立 plan Provider 包。Android `CODE` 由官方 package Gradle 插件用 SDK Build Tools 的 D8 转成含 `classes.dex` 的 code-root JAR，并保留 KSP Operation metadata。`AndroidPluginHostBootstrap` 经统一 `PluginManager` 安装并构建 v2 runtime。`PluginActivationStore` 持久化所选 exact Attack；无记录时 RunPage 展示当前 runtime 的 exact Attack 候选，用户选择后写入默认 activation record，关闭并重开 runtime，再恢复该选择。零候选明确显示无可用 Attack；只有 Ready 状态启用统一 Run 按钮。旧产品 catalog/backend/RunViewModel 与对应 UI 已删除，Payload/Finish 应用选择仍保留。
+> **当前截面（`f953ab22`）**：Android APK 构建以可扩展插件项目列表生成 paths-only `lsprivilege-plugins/index.json` 与编号归档，包含 Diagnose core 和独立 plan Provider。Android `CODE` 由 package Gradle 插件用 D8 转成含 `classes.dex` 的 code-root JAR，并保留 KSP Operation metadata。`AndroidPluginHostBootstrap` 经统一 `PluginManager` 安装并构建 runtime。SDK API 与 Host path 不带 v1/v2 package generation；正式源码无 `.java` 文件。`PluginActivationStore` 持久化 exact Attack；无记录时 RunPage 展示 exact Attack 候选，用户选择后写入默认 activation record，关闭并重开 runtime，再恢复选择。零候选显示无可用 Attack，只有 Ready 启用统一 Run 按钮。旧产品 catalog/backend/RunViewModel 与对应 UI 已删除，Payload/Finish 应用选择仍保留。
 >
-> v2 执行现在由 `LSPrivilegeApp` 显式注入 `AppUidPluginRunLauncher`：`FrozenRunSnapshot` 经 `PreparedPluginRun` 转成物理 descriptor、只读输入与独立 Operation invocation，随后通过 `IRunHost.prepareExecution` 交给 `:flowhost`；execution 与日志使用同一个 composite KRPC transport。停止请求沿 KRPC `Cancel` 交给插件协作清理。收到业务 terminal 后，Host 请求关闭、等待日志收尾并关闭 transport、destroy/unbind、观察 worker 退出；收尾故障只记 Host warning 并隔离存活 worker，不改写已收到的插件结果。JVM Host fixtures 显式选择本地 launcher。
+> App UID 执行由 `LSPrivilegeApp` 显式注入 `AppUidPluginRunLauncher`：`FrozenRunSnapshot` 经 `PreparedPluginRun` 转成物理 descriptor、只读输入与独立 Operation invocation，随后通过 `IRunHost.prepareExecution` 交给 `:flowhost`；execution 与日志使用同一个 composite KRPC transport。停止请求沿 KRPC `Cancel` 交给插件协作清理。收到业务 terminal 后，Host 请求关闭、等待日志收尾并关闭 transport、destroy/unbind、观察 worker 退出；收尾故障只记 Host warning 并隔离存活 worker，不改写已收到的插件结果。JVM Host fixtures 显式选择本地 launcher。Marker recovery 按当前恢复路径实现。
 >
-> 既有构建、定向 JVM/Robolectric、`compileDebugAndroidTestKotlin` 与 APK assembly 检查已通过；当前 Batch B 仍需重新验证。APK 内 paths-only index 指向 Diagnose core 与独立 Provider，两个 Android code root 均含 `classes.dex`。这不是 Android 设备运行证据：本环境无连接 AVD/device，Shizuku、外部插件导入 UI、真实 Provider 产品运行和 i18n 仍未完成/`NOT_RUN`。
+> 当前验证记录：App targeted 27/27、recovery 20/20、shared JVM 110/110、AndroidHost 63/63、API 14/UI 1/package 15、architecture 15 项且 verify violations=0；`compileDebugAndroidTestKotlin`、`assembleDebug` 及四项 OpenSpec strict validation 通过。APK paths-only index 指向 Diagnose core 与独立 Provider，两个 Android code root 均含 `classes.dex`。没有连接 AVD/device；Android Provider 真实运行、Shizuku、Desktop 与外部插件导入 UI 仍 `NOT_RUN` 或未完成。
 >
-> **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-14 当前修正。
+> **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 `f953ab22` 当前修正。
 
 <a id="run-current-views"></a>
 
-> **代号与旧视图入口**：本页后续内容混合历次结构，A0–A6 与 §11.10 的旧 D7 属各自历史计划；Mermaid 内 D1/R1 等仅为节点变量。旧视图按主计划语义映射（[gl-4tt设计](../../tools/engineering/openspec/changes/runtime-foundations/design.md#record-gl-4tt)，`plan-semantic-identifiers`）定位：[P-RUN-IO-001/批次01：脚本](#run-view-r2)、[P-RUN-X-001/批次01：执行主干](#run-view-r3)、[P-LOG-X-001/批次01：日志中枢](#run-view-r4c)、[P-BACKEND-X-001/来源S1：既有 common source](#run-view-r5)。原历史、状态和取代关系不变，来源S1不授权接回 carrier；wire 字段仍见 [P-RUN-IPC-001](../../tools/engineering/openspec/specs/runhost-wire/spec.md#p-run-ipc-001)。
+> **代号与旧视图入口**：本页后续内容混合历次结构，A0–A6 与 §11.10 的旧 D7 属各自历史计划；Mermaid 内 D1/R1 等仅为节点变量。旧视图按主计划语义映射（[gl-4tt设计](../../tools/engineering/openspec/changes/runtime-foundations/design.md#record-gl-4tt)，`plan-semantic-identifiers`）定位：[P-RUN-IO-001/批次01：脚本](#run-view-r2)、[P-RUN-X-001/批次01：执行主干](#run-view-r3)、[P-LOG-X-001/批次01：日志中枢](#run-view-r4c)。来源S1旧说明仅作为历史正文，不授权接回 carrier；wire 历史见 [P-RUN-IPC-001](../../tools/engineering/openspec/specs/runhost-wire/spec.md#p-run-ipc-001)。
 
 > 2026-10-23 JNI v4 已获用户“按照计划”批准：§11 取代旧的 route/JNI handle/Flow/Finish 局部图。
 
@@ -31,44 +31,43 @@
 flowchart TB
   subgraph BUILD[Gradle 与 package producer]
     direction LR
-    API[":plugin-devel:api\nv2 plugin ABI\n@Operation / @Contribution · typed Operation proxy\nExtension Point / PluginContext / runtime contracts"]
-    CORE[":shared commonMain\nmanifest 1.0 / index / catalog model"]
+    API[":plugin-devel:api\nplugin ABI\n@Operation / @Contribution · typed Operation proxy\nExtension Point / PluginContext / runtime contracts"]
     SCHEMA["approved manifest 2.0 JSON Schema\nOpenSpec single source"]
-    COREV2[":shared jvmSharedMain\nmanifest 2 static package admission\nPluginCoordinate(groupId, pluginId) · module/package metadata"]
-    APIV2["v2 plugin/module/extension identity + scoped runtime\nOperation / Attack / Provider contracts and generated proxy ABI\nPluginContext · ResourceLibrary · committed API dump"]
+    COREPKG[":shared jvmSharedMain\nmanifest 2 static package admission\nPluginCoordinate(groupId, pluginId) · module/package metadata"]
+    SDKAPI["plugin/module/extension identity + scoped runtime\nOperation / Attack / Provider contracts and generated proxy ABI\nPluginContext · ResourceLibrary · committed API dump"]
     OPKSP[":plugin-devel:operation-ksp\ncontract shape + dispatch key generation\nclass/function · overload · normal/suspend · instance forms\ntyped proxy + GeneratedOperationModule + local dispatcher\noptional transport adapter + package descriptors"]
     PKGPRODUCER[":plugin-devel:package-gradle-plugin<br/>target-aware producer"]
     DIAGNOSEPKG[":bundled-plugins:diagnose<br/>format-2 source manifest · groupId=org.lsposed.lsprivilege.firstparty<br/>pluginId=diagnose · Attack / AttackUiProfile"]
     PLANPROVIDERPKG["independent plan Provider package<br/>pluginId=diagnose-plan-provider"]
     PACKAGE["per-target package task graph<br/>Provider producers → isolated staging → derived apiVersion / files[].usage / hashes → verified temporary ZIP → atomic artifact"]
     APKASSET["androidApp generated assets\nlsprivilege-plugins/index.json\nnumbered archives/*.glplugin.zip"]
-    UIAPIV2[":plugin-devel:ui-api jvmSharedMain\nAndroid + Desktop Compose ABI\nSDK v2 plugin UI contribution contracts"]
+    UIAPI[":plugin-devel:ui-api jvmSharedMain\nAndroid + Desktop Compose ABI\nplugin UI contribution contracts"]
     TESTKIT[":tools:tests:testkit jvmSharedMain\nmetadata/archive / lifecycle / fake RUN_SESSION / classloader / Compose fixtures\nSDK contract tests only; no production Host"]
-    HOSTV2[":shared jvmSharedMain + Android/JVM loaders\nversion-qualified PluginSet / module graph / classloaders\nGeneratedOperationModule admission + local proxy dispatch\nactivation domain: exact global AND domain-enabled installs\ncaller-specific Operation + Extension Point bindings\nHost UI/persistent enable management NOT_RUN"]
+    HOST[":shared jvmSharedMain + Android/JVM loaders\nversion-qualified PluginSet / module graph / classloaders\nGeneratedOperationModule admission + local proxy dispatch\nactivation domain: exact global AND domain-enabled installs\ncaller-specific Operation + Extension Point bindings\nHost UI/persistent enable management NOT_RUN"]
     LOGRT[":shared jvmSharedMain\nLog4jRuntime · App product LoggerContext\nnative Logger · product appenders · finite drain/stop"]
     LOGADAPTER[":shared jvmSharedMain\nHostContextualLogger + isolated LoggerContext\nRunHost transport appender/sender + App redelivery seam"]
-    API --- APIV2
-    APIV2 --> LOGADAPTER
-    HOSTV2 --> LOGADAPTER
-    APIV2 -. generated code target ABI .-> OPKSP
+    API --- SDKAPI
+    SDKAPI --> LOGADAPTER
+    HOST --> LOGADAPTER
+    SDKAPI -. generated code target ABI .-> OPKSP
     OPKSP --> PKGPRODUCER
     DIAGNOSEPKG --> PACKAGE
     PLANPROVIDERPKG --> PACKAGE
     PKGPRODUCER --> PACKAGE --> APKASSET
-    APIV2 --> UIAPIV2
-    UIAPIV2 --> HOSTV2
-    APIV2 --> TESTKIT
-    UIAPIV2 --> TESTKIT
-    COREV2 -. test-only manifest proof .-> TESTKIT
-    COREV2 --> HOSTV2
-    TESTKIT -. package fixtures .-> HOSTV2
-    SCHEMA -. generated resource .-> COREV2
+    SDKAPI --> UIAPI
+    UIAPI --> HOST
+    SDKAPI --> TESTKIT
+    UIAPI --> TESTKIT
+    COREPKG -. test-only manifest proof .-> TESTKIT
+    COREPKG --> HOST
+    TESTKIT -. package fixtures .-> HOST
+    SCHEMA -. generated resource .-> COREPKG
   end
 
   MAIN --> LOGRT
   LOGADAPTER -. "reusable logging runtime connected through current App UID KRPC carrier" .-> LOGRT
 
-  subgraph H5LOCAL["SDK v2 Host/runtime；JVM fixture 与 Android App 共用"]
+  subgraph H5LOCAL["SDK Host/runtime；JVM fixture 与 Android App 共用"]
     direction LR
     ACTIVATE["OperationBindingPlan activation\nexact global + domain membership\ncaller-specific Operation / Extension selection"]
     RUNCOORD["PluginRunCoordinator\nAttack session内Q encode + freeze"]
@@ -89,12 +88,12 @@ flowchart TB
     OPKSP -. "GeneratedOperationModule + local dispatch metadata" .-> RUNREG
     RUNSNAP -. "exact package versions + domain/caller bindings" .-> RUNPARTS
     RUNPARTS -. "PhysicalRunCarrier / RunExecuteRequest" .-> RUNRPC
-    HOSTV2 --> ACTIVATE
+    HOST --> ACTIVATE
   end
 
-  UIAPIV2 -. "Attack session + selected ResourceRefs" .-> RUNCOORD
+  UIAPI -. "Attack session + selected ResourceRefs" .-> RUNCOORD
 
-  subgraph PLUGINV2["Android app-process generic SDK v2 Host path"]
+  subgraph APPHOST["Android app-process generic Host path"]
     APKPLUGIN["APK assets\nindex.json + numbered plugin archives"]
     BOOTSTRAP["AndroidPluginHostBootstrap\nread paths-only index → copy archives → PluginManager.installBundled"]
     BINDING["PluginActivationStore per Host domain\ndomain installations + exact Attack / Operation / Extension refs\nglobal enable remains in PluginSelectionStore"]
@@ -113,7 +112,7 @@ flowchart TB
     CONTAINER --> OVERLAY
   end
 
-  subgraph H6ANDROID3A["Android IRunHost physical carrier used by v2 App UID Container"]
+  subgraph H6ANDROID3A["Android IRunHost physical carrier used by App UID Container"]
     EXECPARCEL["IRunHost.prepareExecution\nrun identity + physical descriptor + keyed PFDs"]
     EXECPREP["AppUid one-shot prepared owner\nlock registers attempt/publishes owner; physical I/O stays outside"]
     EXECQUIESCE["worker-owned async quiescence\nwaits for attempt + Binder borrow + active/closing owner"]
@@ -129,7 +128,7 @@ flowchart TB
     EXECFAILED --> EXECQUIESCE : one delayed forced retry or same-identity retry
     EXECPREP --> EXECTOMB : close during PREPARING
     EXECPREP --> LATEBIND --> ANDCOMPOSITE
-    ANDCOMPOSITE --> RUNRPC : same connector carries v2 execution + logging
+    ANDCOMPOSITE --> RUNRPC : same connector carries execution + logging
     RUNTERM --> RUNTIMEFAIL --> ANDCOMPOSITE : terminal sealed before worker close
   end
 
@@ -145,7 +144,7 @@ flowchart TB
 
   subgraph PHYSICAL["Current physical execution carrier"]
     direction LR
-    BINDER["IRunHost\nrequestClose=6 / openKrpcEndpoint=7 / prepareExecution=8 / destroy"]
+    BINDER["IRunHost\nrequestClose=6 / openKrpcEndpoint=7 / prepareExecution=8 / destroy=16777114"]
     ENDPOINT["RunHostBinderEndpoint\nparcel bound + read-only regular PFD validation"]
     SESSION["RunHostSession\nworkspace / logging owner / prepared execution / death barrier"]
     APPUID["AppUidRunHostService\n:flowhost framework entry"]
@@ -156,9 +155,8 @@ flowchart TB
     SESSION <--> KRPC
   end
 
-  CORE -. typed manifest model .-> HOSTV2
-  API -. runtime ABI .-> HOSTV2
-  HOSTCONTAINER --> PLUGINV2 : AppContainer startup / RunPage
+  API -. runtime ABI .-> HOST
+  HOSTCONTAINER --> APPHOST : AppContainer startup / RunPage
   APKASSET --> APKPLUGIN : generated asset source
   CONTAINER --> APPUID : App UID one-shot prepared execution
 ```
@@ -168,18 +166,18 @@ flowchart TB
 - APK paths-only index 只列归档路径；各插件 manifest 是身份、版本、target 和 contribution 的唯一 authority。所有归档进入同一 `PluginManager.installBundled`、Registry 和 module runtime。
 - 全局 enable 由 `PluginSelectionStore` 持有；`PluginActivationStore` 按 Host domain 持有 domain installations 与 exact Attack/Operation/Extension refs。它不复制全局 enable 状态。
 - Attack 候选使用 `ExactExtensionRef` 标识和打开；业务 ID 重复的不同安装不会被当成同一对象。无 activation record 时始终进入 `NoAttackSelected`：候选列表为空则显示无可用项，存在候选则用户选择 exact ref；选择经 `PluginActivationStore` 持久化并关闭/重开 runtime 后恢复。
-- App/RunPage 只接受通用 v2 `PluginRunController`；`NoAttackSelected`、`Loading`、`Unavailable` 都不发起攻击，只有 `Ready` 调用保存的 exact Attack。当前源码没有从 v2 controller 缺失回落旧 Run action 的接线。
-- 旧产品 `BackendUiCatalog`、catalog/backend projection/selection/presentation、`RunSessionCoordinator`、`RunViewModel` 与对应旧 UI 已删除；AppContainer 的攻击权威是 v2 `AndroidPluginHostBootstrap` / `PluginRunPanel` / `PluginRunController`。Payload/Finish 选择仍由应用选择仓库提供。v2 `PluginRunLauncher` 已由 Host 显式注入，Android 产品使用 `AppUidPluginRunLauncher` 经物理 RunHost 启动；旧 v1 `RunHostPluginLoader` / API 已从生产树删除。
+- App/RunPage 使用通用 `PluginRunController`；`NoAttackSelected`、`Loading`、`Unavailable` 都不发起攻击，只有 `Ready` 调用保存的 exact Attack。当前源码没有 controller 缺失时回落旧 Run action 的接线。
+- 旧产品 `BackendUiCatalog`、catalog/backend projection/selection/presentation、`RunSessionCoordinator`、`RunViewModel` 与对应旧 UI 已删除；AppContainer 的攻击权威是 `AndroidPluginHostBootstrap` / `PluginRunPanel` / `PluginRunController`。Payload/Finish 选择仍由应用选择仓库提供。`PluginRunLauncher` 已由 Host 显式注入，Android 产品使用 `AppUidPluginRunLauncher` 经物理 RunHost 启动；旧 v1 `RunHostPluginLoader` / API 已从生产树删除。正式源码不含旧 v1/v2 package directories 或 `.java` source，SDK API 与 Host path 均为 generation-neutral。
 - Diagnose core 与 plan Provider 是独立插件包，APK bundled archive 列表现已包含两个包。Android `CODE` code root 由官方 package Gradle 插件转换为含 `classes.dex` 的 JAR，并保留 KSP operation metadata；Android 产品启动时的 Provider 准备、跨版本选择与跨域恢复尚未验证。JVM Host 安装/运行证据来自独立非 Diagnose fixture；Diagnose 的旧 JVM vertical test 已随 Android DEX code-root 边界删除，后续由 Android Container vertical slice 覆盖。
 - Binder endpoint在所有prepare出口逆序关闭decode PFD，并只接收只读regular-file物理输入。Prepared execution owner管理workspace、peer death与cleanup barrier；archive 沿当前 App UID PreparedPluginRun/PhysicalRunCarrier 路径使用，不再经过旧独立 loader。
 - 当前 `@Operation` / `@Contribution` 由 KSP 生成合同、代理、`GeneratedOperationModule` 与本地 dispatcher；Host admission 从各 module loader 读取生成模块，因此可登记普通/挂起、多参数与整类 callable。生成的 transport adapter 是独立可选路径，不能运输的 callable 仍可本地代理调用。
 - `PluginSetResolver` 以完整 `PluginPackageIdentity`（plugin ID、versionCode、target）构造安装集合和 module graph；module identity、依赖边和 classloader 索引均保留版本。依赖声明匹配多个已启用版本时报告歧义，不按安装或遍历顺序选择。全局启用集合与 activation domain 的精确成员集合分开；一个安装只有在二者均启用时才进入该 domain。
 - `OperationBindingPlan` 在 Host activation 时按 `(domain, caller, contract)` 选取精确 Operation contribution，并为 Extension Point 按 caller/domain筛选贡献与执行 cardinality 检查。重复 point ID 的定义按 JVM `Class` identity 处理；同一 Class 的多个 owner 全部保留，shape 不一致或 caller 可见的 Class identity 歧义会明确失败。
 - Host 将 activation domain 成员、caller-specific Operation/Extension 选择及精确依赖闭包冻结到 `PhysicalRunCarrier`；`RunExecuteRequest` 携带本次 operation caller。worker 还原相同安装版本、模块闭包和绑定后调用生成 dispatcher。清理失败通过现有 runtime 日志/终态路径处理；`RunCleanupFact` 不属于公开结果合同。
-- `PluginContext.operations.resolve<T>()` 是公开的 typed proxy 入口；旧 `OperationClient`、`OperationExecutor`、`OperationCatalog` 及公开 Service/State 持久化合同已从 v2 API 收缩中移除，`PersistentStateStore` 与 `ServiceContainerImpl` 源文件已删除。Extension 实例仍由 Host runtime 按 activation domain 管理生命周期。
+- `PluginContext.operations.resolve<T>()` 是公开的 typed proxy 入口；旧 `OperationClient`、`OperationExecutor`、`OperationCatalog` 及公开 Service/State 持久化合同已从 SDK API 移除，`PersistentStateStore` 与 `ServiceContainerImpl` 源文件已删除。Extension 实例仍由 Host runtime 按 activation domain 管理生命周期。
 - `PluginActivationStore` 当前按 domain 原子读写 exact binding；独立测试覆盖 exact binding 的持久化与失效处理。Android UI 选择也使用该 store，选择后关闭/重开 runtime；这不证明 Android 进程重启或设备运行。
-- Android APK 已含独立 Diagnose Provider archive；通用 JVM Host 的安装/Provider/Consumer 执行由独立非 Diagnose fixture 覆盖，Android 产品中的 Diagnose Provider 准备仍待设备纵切验证。v2 Run 创建 `PreparedPluginRun`，将物理 descriptor 与按 ID/大小/SHA-256 描述的输入交给 `prepareExecution`，Operation caller/Q 单独沿 execution KRPC 传递。
-- `RunPage` Material/Miuix 共用 v2 Run action；准备页和 runtime overlay 由当前 Diagnose UI profile 提供。`NoAttackSelected` 会列出可选 exact Attack，选择会持久化并重开 runtime；没有候选时显示明确空态。攻击 Operation 在 `:flowhost` 进程执行，日志与 execution 共用 composite KRPC；Host 的停止请求经 cooperative Cancel 发送，并在业务终态后请求关闭、等待日志 drain、关闭 transport、destroy/unbind 与进程退出。收到业务终态后的收尾告警不改写插件 outcome。
+- Android APK 已含独立 Diagnose Provider archive；通用 JVM Host 的安装/Provider/Consumer 执行由独立非 Diagnose fixture 覆盖，Android 产品中的 Diagnose Provider 准备仍待设备纵切验证。Run 创建 `PreparedPluginRun`，将物理 descriptor 与按 ID/大小/SHA-256 描述的输入交给 `prepareExecution`，Operation caller/Q 单独沿 execution KRPC 传递。
+- `RunPage` Material/Miuix 共用 Run action；准备页和 runtime overlay 由当前 Diagnose UI profile 提供。`NoAttackSelected` 会列出可选 exact Attack，选择会持久化并重开 runtime；没有候选时显示明确空态。攻击 Operation 在 `:flowhost` 进程执行，日志与 execution 共用 composite KRPC；Host 的停止请求经 cooperative Cancel 发送，并在业务终态后请求关闭、等待日志 drain、关闭 transport、destroy/unbind 与进程退出。收到业务终态后的收尾告警不改写插件 outcome。
 - Build、定向 JVM/Robolectric、`compileDebugAndroidTestKotlin` 与 APK assembly 检查通过；这只证明 AndroidTest 源码编译，不证明设备执行。AVD/device、Shizuku、外部插件导入 UI、Android 产品中的 Provider 执行、i18n、native 与 Desktop 仍未验证或未实现。旧 Android instrumentation fixtures 与仅供其使用的 D8/physical asset generator 已删除。
 
 - manifest v2 的静态准入仍校验包文件、module、依赖及可选 transport operation descriptor；生成的本地 Operation 合同由 module 内 `GeneratedOperationModule` 提供给 Host admission，不以 transport descriptor 作为本地调用的唯一来源。§0.1 的 Diagnose 是当前接入 package 的 App caller；这不代表任意第三方包、Android device 执行或后续 domain 路径均已验证。
@@ -188,11 +186,11 @@ flowchart TB
 
 - `LocalPluginRunLauncher` 使用 `LocalRunMaterializer` 复制并复验冻结的物理输入；`PluginRunRuntime` 创建独立 module loader、context、Extension runtime、Operation registry 与 `RUN_SESSION` scope。它是 JVM Host/runtime 实现。Android `AppUidPluginRunLauncher` 使用 `PreparedPluginRun`、`IRunHost.prepareExecution` 与同一 composite KRPC 上的 execution/logging；代码编译、Robolectric 测试和 APK assembly 已验证。真实 Android device/AVD execution 仍为 `NOT_RUN`。
 
-### 0.2 v2 Host 与 App UID 物理运行状态
+### 0.2 通用 Host 与 App UID 物理运行状态
 
 ```mermaid
 stateDiagram-v2
-  state "one generic v2 Host domain" as PluginHost {
+  state "one generic Host domain" as PluginHost {
     [*] --> LOADING
     LOADING --> NO_ATTACK_SELECTED: no saved activation
     NO_ATTACK_SELECTED --> LOADING: choose exact candidate; persist activation; close/reopen runtime
@@ -206,7 +204,7 @@ stateDiagram-v2
     RUN_FAILURE --> [*]: runtime UI presents failure
   }
 
-  state "v2 App UID physical RunHost process" as RunHost {
+  state "App UID physical RunHost process" as RunHost {
     [*] --> NEW
     NEW --> PREPARED: request + PFD verified and materialized
     NEW --> REJECTED: prepare fail closed
@@ -277,6 +275,8 @@ sequenceDiagram
 
 ### 0.4 H5进程内Backend/Preparation child调用
 
+> 历史图：保留当时的 Backend/Preparation child 设计沿革，不属于当前 API/Host 路径；当前实现见 §0.1、§0.2。
+
 ```mermaid
 sequenceDiagram
   participant UI as BackendUiSession / PreparationContext
@@ -310,6 +310,8 @@ sequenceDiagram
 ```
 
 ### 0.5 H5 owner关系
+
+> 历史图：保留当时的 owner 模型沿革，不属于当前 owner 图；当前实现见 §0.1、§0.2。
 
 ```mermaid
 classDiagram
@@ -1946,7 +1948,7 @@ classDiagram
   AppUidRunHostService ..|> IRunHost : app flowhost process
   ShizukuShellRunHostService ..|> IRunHost : Shizuku shell process
   AppUidRunHostService --> RunHostBinderEndpoint : legacy delegates + physical-only prepareExecution
-  AppUidRunHostService --> IRunHost : committed exit rejects business and closes decoded v1/v2 PFDs
+  AppUidRunHostService --> IRunHost : committed exit rejects business and closes decoded prepared-execution PFDs
   ShizukuShellRunHostService --> RunHostBinderEndpoint : six business delegates
   RunHostBinderEndpoint --> RunHostController : transport-neutral actions
   RunHostBinderEndpoint --> AndroidRunHostPreparationAdapter : deferred materialization
@@ -2125,7 +2127,9 @@ flowchart LR
 
 <a id="run-view-r4c"></a>
 
-### 11.14 2026-12-03：P-LOG-X-001/批次C Host Log4j2 产品链（current topology）
+### 11.14 2026-12-03：P-LOG-X-001/批次C Host Log4j2 产品链（历史设计）
+
+> 本节记录 Batch C 的设计与当时证据。Batch C 的 `RunSessionCoordinator` caller 已退役；当前 AppUid launcher、session 与日志 owner 见 §0 和 [Host exact design](../../tools/engineering/openspec/changes/host-v2-integration-exact-design/design.md#0-authority-与状态)。
 
 `RunSessionCoordinator`只拥有执行slot、accepted job/cancellation、typed result/report和lease终结。接受执行后，它通过core层`RunLoggingSessionFactory`创建run handle；handle仅设置/恢复Log4j `ThreadContext`中的run identity与来源元数据，并按序投递Start、UI clear、private-prefix barrier和End标记。Coordinator不收集日志、不编码、不分发、不等待sink I/O。执行摘要以Host execution Logger写入；RunHost日志由每次session的`RunHostLoggingRpc`双向Flow承载，worker appender只输出不可变record与barrier，App reader将record写入自身Log4j Context并把同序barrier送入各产品sink。sink成功/失败由barrier reply记录，run-private sink在reply前flush并fsync；日志传输失败不改变typed result。
 
@@ -2405,7 +2409,9 @@ R5-S1 test source已覆盖same-opened inode、owned-source终结、packaged/root
 
 <a id="run-view-r6-diagnose"></a>
 
-### 11.16 2026-11-06：P-DIAG-NATIVE-001/批次01 Diagnose JNA/shared-library纵向（current authority）
+### 11.16 2026-11-06：P-DIAG-NATIVE-001/批次01 Diagnose JNA/shared-library纵向（历史设计与证据）
+
+> 本节保留当时 Diagnose/JNA 纵向的实现与证据，不是当前 API/Host authority；当前状态见 §0 与 [Host exact design](../../tools/engineering/openspec/changes/host-v2-integration-exact-design/design.md#0-authority-与状态)。
 
 本节只取代§11.12中Diagnose membership、native-backed Flow构造和prepare提交细节；§11.12继续拥有通用RunHost/结果模型，§11.14继续拥有唯一`LogHub`与双流sink拓扑，§11.15继续拥有PRODUCT_ROOT公共资产链。`DIAGNOSE`在debug/release均可见，但固定为`DIAGNOSTIC_ONLY`：不取得root、不读取Payload/Finish结果、不恢复任何真实攻击backend，`isProductSuccess`恒为false。
 

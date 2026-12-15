@@ -75,10 +75,10 @@ Host SHALL be able to start with zero installed/active Attack contributions and 
 
 ### Requirement: Bundled product plugins do not receive a runtime bypass
 
-An APK-bundled API-v2 package SHALL use the same installer, installed-directory authority, Registry, exact global/domain activation, classloader and runtime as an imported package. Its bundled origin SHALL be metadata only after discovery.
+An APK-bundled standard plugin package SHALL use the same installer, installed-directory authority, Registry, exact global/domain activation, classloader and runtime as an imported package. Its bundled origin SHALL be metadata only after discovery.
 
 #### Scenario: Bundled Diagnose is discovered
 
-- **WHEN** Host finds the Diagnose v2 archive in APK assets
-- **THEN** it installs and activates the package through the ordinary API-v2 path
+- **WHEN** Host finds the Diagnose archive in APK assets
+- **THEN** it installs and activates the package through the ordinary plugin path
 - **AND** no Diagnose-specific loader, projection or binding fallback is used

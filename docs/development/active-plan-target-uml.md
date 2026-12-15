@@ -4,13 +4,13 @@
 
 > 时间视点：当前有效活跃计划按依赖顺序完成后的合并目标；当前事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> 状态边界（2026-12-14）：首个 bundled Diagnose v2 package/APK 装配、generic per-domain activation store、exact-ref Attack panel、旧业务 catalog/run UI 清理和独立 plan Provider package 均已实现。Android APK 由同一可扩展列表收集 core 与 Provider archives并生成 paths-only index；官方 package Gradle 插件将 Android `CODE` 转为含 `classes.dex` 的 code-root JAR并保留 KSP Operation metadata。Android Host 现显式注入 `AppUidPluginRunLauncher`：`PreparedPluginRun` 将物理 descriptor/输入与 Operation invocation 分开，通过 `IRunHost.prepareExecution` 和同一 composite KRPC 的 execution/logging 在 `:flowhost` 执行；停止请求使用 cooperative Cancel，业务终态后的收尾告警不改写插件结果。定向 build、JVM/Robolectric、`compileDebugAndroidTestKotlin` 和 APK assembly 证据已通过；无 AVD/device，Android 产品中的 Provider UI/执行、Shizuku、外部插件导入 UI、i18n 仍未验证或未完成。旧 v1 loader/API 仍在源码树中但不参与 v2 产品主链。JVM Host 通用链由独立非 Diagnose fixture 覆盖；已删除不再符合 Android DEX 边界的 Diagnose JVM vertical test。完整管理 UI、真实 43499/Extractor、Desktop Container、optional native Diagnose probe、writer/post-processing、contract 工件对外发布、advanced KRPC/custom scripting 均为后继项目。
+> 状态边界（`f953ab22`）：bundled Diagnose core 与独立 plan Provider package/APK 装配、generic per-domain activation store、exact-ref Attack panel、旧业务 catalog/run UI 清理、AppUid `PreparedPluginRun`/`IRunHost.prepareExecution`/composite KRPC execution and logging 均已实现。Android `CODE` 由 package Gradle 插件转为含 `classes.dex` 的 code-root JAR并保留 KSP Operation metadata。当前 API/Host 路径不带代际 package 名；旧 v1 RunHost/plugin/catalog/loader/Java API 已删除，正式源码无 v1/v2 package directories 或 `.java` source。验证：App targeted 27/27、recovery 20/20、shared JVM 110/110、AndroidHost 63/63、API 14/UI 1/package 15、architecture 15 项且 violations=0；`compileDebugAndroidTestKotlin`、`assembleDebug` 与四项 OpenSpec strict validation 通过。无 AVD/device；Android Provider 真实运行、Shizuku、外部插件导入 UI、i18n 与 Desktop Container 仍未验证或未完成。完整管理 UI、真实 43499/Extractor、optional native Diagnose probe、writer/post-processing、contract 工件对外发布与 advanced KRPC/custom scripting 均为后继项目。
 
 ## 1. 包、安装、Registry 与 isolation domain
 
 ```mermaid
 flowchart LR
-  SRC[plugin sources<br/>Kotlin Java C C++] --> BUILD[Gradle package plugin + KSP]
+  SRC[plugin sources<br/>Kotlin / native C and C++] --> BUILD[Gradle package plugin + KSP]
   BUILD --> CORE[diagnose core glplugin.zip]
   BUILD --> PROVIDER[independent plan-provider glplugin.zip]
   CORE --> BINDEX[generated APK bundled archive index<br/>paths only]
@@ -56,9 +56,9 @@ flowchart TB
   CONTAINER -->|dispatch in worker| DISPATCH
 ```
 
-Host运行按钮是唯一普通攻击入口，v2 exact Attack/domain/bindings 是产品唯一运行权威。run state 只有 `NoAttackSelected`、`Loading`、`Ready(exactAttackRef, domainId)`、`Unavailable(reason)`；只有 Ready 可以创建 session 并进入 Container，其余状态不调起任何攻击实现。Attack 可提供多个 UI profile，或明确选择 Host 最简日志终端模板；SDK 不强制每个插件实现专属 UI。普通 Operation proxy 直达已绑定 dispatcher，不经过 Container。只有 AttackSession 的攻击路径经过 Host 提供的 Container：Host只调用一次`AttackSession.execute(bound Container)`，core再调用`Container.execute(OperationRef,Q)`。Container成功交付OperationOutcome<R>，或抛RunInfrastructureFailure；session透传，Host在execute边界捕获、释放run占用并由当前AttackUiScope显示。`onResult`只接收真实OperationOutcome。Operation保留函数或类合同，普通与suspend签名原样代理；不设OperationClient、OperationExecutor或OperationCatalog。PluginContext提供插件身份、logger、文件/存储/资源、typed proxy与contribution访问，但不暴露Container。公共ServiceContainer、ProviderSlot、PluginStateComponent/PersistentStateStore、RunCleanupFact、semanticContentRoot和强制interaction lane均不属于目标。
+Host运行按钮是唯一普通攻击入口，exact Attack/domain/bindings 是产品唯一运行权威。run state 只有 `NoAttackSelected`、`Loading`、`Ready(exactAttackRef, domainId)`、`Unavailable(reason)`；只有 Ready 可以创建 session 并进入 Container，其余状态不调起任何攻击实现。Attack 可提供多个 UI profile，或明确选择 Host 最简日志终端模板；SDK 不强制每个插件实现专属 UI。普通 Operation proxy 直达已绑定 dispatcher，不经过 Container。只有 AttackSession 的攻击路径经过 Host 提供的 Container：Host只调用一次`AttackSession.execute(bound Container)`，core再调用`Container.execute(OperationRef,Q)`。Container成功交付OperationOutcome<R>，或抛RunInfrastructureFailure；session透传，Host在execute边界捕获、释放run占用并由当前AttackUiScope显示。`onResult`只接收真实OperationOutcome。Operation保留函数或类合同，普通与suspend签名原样代理；不设OperationClient、OperationExecutor或OperationCatalog。PluginContext提供插件身份、logger、文件/存储/资源、typed proxy与contribution访问，但不暴露Container。公共ServiceContainer、ProviderSlot、PluginStateComponent/PersistentStateStore、RunCleanupFact、semanticContentRoot和强制interaction lane均不属于目标。
 
-## 3. Bundled Diagnose v2 产品纵向调用链
+## 3. Bundled Diagnose 产品纵向调用链
 
 ```mermaid
 sequenceDiagram
@@ -131,19 +131,19 @@ flowchart LR
   APPLOG --> SINK[product sinks]
 ```
 
-Host运行按钮是唯一普通攻击入口，但core插件拥有攻击编排并自行经Container调用一个或多个Operation。高级控制通信可后续用KRPC扩展，不是SDK v2首批强制合同。取消先请求插件合作式清理；cleanup或日志收尾失败只记录，不重写已经产生的攻击结果。插件为主动安装的可信代码；Host不额外禁止其JNA/JNI/System.load或内部优化。
+Host运行按钮是唯一普通攻击入口，但core插件拥有攻击编排并自行经Container调用一个或多个Operation。高级控制通信可后续用KRPC扩展，不是SDK首批强制合同。取消先请求插件合作式清理；cleanup或日志收尾失败只记录，不重写已经产生的攻击结果。插件为主动安装的可信代码；Host不额外禁止其JNA/JNI/System.load或内部优化。
 
 ## 5. 消费者驱动的活跃计划增量
 
 ```mermaid
 flowchart LR
-  START[implemented Diagnose v2 first vertical] --> GENERAL[Current Host-generalization increment<br/>generated archive index<br/>generic activation store/panel<br/>independent Provider plugin]
-  GENERAL --> OBSERVE[general Host evidence<br/>real cross-plugin Provider<br/>exact restart binding<br/>provider-version domain selection]
+  START[implemented Diagnose first vertical] --> GENERAL[implemented Host generalization]
+  GENERAL --> CAPABILITIES[remaining consumer-driven capability increments]
 
-  OBSERVE --> OP[Later only with named caller:<br/>additional Operation/EP]
-  OBSERVE --> DATA[Later only with named caller:<br/>import/Artifact/custom hooks]
-  OBSERVE --> CTX[Later only with named caller:<br/>Fluent/settings/files/logs]
-  OBSERVE --> HOST[Later Diagnose consumer:<br/>Shizuku + multi-version UI]
+  CAPABILITIES --> OP[named caller:<br/>additional Operation/EP]
+  CAPABILITIES --> DATA[named caller:<br/>import/Artifact/custom hooks]
+  CAPABILITIES --> CTX[named caller:<br/>Fluent/settings/files/logs]
+  CAPABILITIES --> HOST[Diagnose consumer:<br/>Shizuku + multi-version UI]
 
   OP --> FULL[active-plan Diagnose coverage]
   DATA --> FULL
@@ -153,4 +153,4 @@ flowchart LR
   DEVICE -. later .-> FUTURE[43499/Extractor, optional native probe, Desktop, contract publishing, D8, writer, advanced KRPC/custom]
 ```
 
-当前增量保留已工作的v2首闭环，把它从Diagnose专用接线改为generic Host，并删除旧业务 catalog/run selector、RunPage fallback 与 diagnostic-v1 产品 loader/API/assets/gates及其专属测试；同时用第二个真实 package 证明跨插件 contribution。只保留被 v2 Container 直接调用的通用 RunHost physical carrier、RPC 与日志路径。后续能力可以并行规划；每一项开始实现前仍按具名production caller、实现/物理/版本边界与用户可观察作用再审，fixture不能替代consumer。本图只陈述活跃计划目标，不把设计批准或JVM/APK证据冒充Android device运行。
+已实现的 Host 通用化将 Diagnose 专用接线改为 generic Host，并删除旧业务 catalog/run selector、RunPage fallback 与 diagnostic-v1 产品 loader/API/assets/gates及其专属测试；第二个真实 package 已用于跨插件 contribution。Host Container 直接调用的通用 RunHost physical carrier、RPC 与日志路径保留。后续能力仍按具名 production caller、实现/物理/版本边界与用户可观察作用逐项进入；fixture不能替代consumer。本图陈述活跃计划按依赖完成后的合并目标，不把设计批准或JVM/APK证据冒充 Android device运行。

@@ -2,6 +2,8 @@
 
 > **2026-12-02目标修订**：本文下方 `Decisions` 中的 LogHub/v3/LogConnector 是当前实现与历史验收，不是目标架构。用户已选定 Log4j2 为日志框架，并认可下述自上而下的目标结构、授权开始实施；最终必须完全删除 LogHub。各生产批仍须满足项目的设计、审查与适用门禁，既有真机欠账不因本设计关闭。
 
+> **当前状态定位（`f953ab22`）**：下文 Batch C 的 `RunSessionCoordinator`、`RunLoggingSessionFactory` 与旧 App/Shizuku caller 账目是历史设计，不描述当前执行 owner。当前 AppUid `AppUidPluginRunLauncher` / `PreparedPluginRun` session 使用 composite KRPC 携带 execution 与 logging；实现状态与设备 `NOT_RUN` 边界见 [Host exact design](../host-v2-integration-exact-design/design.md#0-authority-与状态)及[当前 UML](../../../../../docs/development/full-process-uml.md#global-current-view)。
+
 ## Context and scope
 
 完整迁入的有效设计/范围与验收正文；不是新增实施批。原批准/历史结果按原Beads记录，工具工件齐备不代表实现或门禁通过。

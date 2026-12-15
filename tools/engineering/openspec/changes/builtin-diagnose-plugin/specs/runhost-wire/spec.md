@@ -1,8 +1,8 @@
 ## ADDED Requirements
 
-### Requirement: Diagnose uses the ordinary API-v2 Container wire
+### Requirement: Diagnose uses the ordinary plugin Container wire
 
-The first loop SHALL execute bundled Diagnose through the same generated Operation transport and App UID Container path used by API-v2 plugins. The wire SHALL carry the frozen exact binding and complete Q for the selected generated root contract. Shizuku is a later increment and not a first-loop gate. The wire SHALL contain no diagnostic-v1 or Diagnose-only contract.
+The first loop SHALL execute bundled Diagnose through the same generated Operation transport and App UID Container path used by plugin packages. The wire SHALL carry the frozen exact binding and complete Q for the selected generated root contract. Shizuku is a later increment and not a first-loop gate. The wire SHALL contain no diagnostic-v1 or Diagnose-only contract.
 
 #### Scenario: Diagnose executes in App UID
 
@@ -19,7 +19,7 @@ The first loop SHALL execute bundled Diagnose through the same generated Operati
 #### Scenario: Later request shape is added
 
 - **WHEN** a later Diagnose version adds Artifact, Payload and Finish
-- **THEN** it uses a new root contract identity instead of changing `DiagnoseRequestV1`
+- **THEN** it uses a new root contract identity instead of changing `DiagnoseRequest`
 - **AND** it still uses the ordinary generated Container wire
 
 ### Requirement: Runtime control and final report are separate

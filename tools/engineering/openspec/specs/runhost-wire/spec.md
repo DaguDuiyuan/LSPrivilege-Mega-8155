@@ -1,12 +1,12 @@
-> **Superseded 2026-12-14:** This spec preserves the previously approved v1 RunHost wire and lifecycle as historical design evidence. It no longer defines the current production Binder/API surface. Current production `IRunHost` retains only `requestClose=6`, `openKrpcEndpoint=7`, `prepareExecution=8`, and `destroy=16777114`; legacy request/callback/snapshot methods and their DTOs are deleted. Current execution and cleanup ownership are described in the Host v2 design and current-state UML. Do not use the historical tables below to restore v1 callers or contracts.
+> **历史规范定位（2026-12-15）:** This spec preserves the previously approved RunHost wire and lifecycle as historical design evidence; the tables below are not the current production Binder/API authority. Current production `IRunHost` retains only `requestClose=6`, `openKrpcEndpoint=7`, `prepareExecution=8`, and `destroy=16777114`; legacy request/callback/snapshot methods and DTOs are deleted. Current execution and cleanup ownership are described in the [Host integration design](../../changes/host-v2-integration-exact-design/design.md#0-authority-与状态) and [current-state UML](../../../../../docs/development/full-process-uml.md#global-current-view). Do not use the historical tables below to restore retired callers or contracts.
 
 # RunHost typed wire 基础公共规范
 
 ## Purpose
 
-承接原已批准RunHost wire/state/GLR1基线，保持现有字段、数值、状态机与验收边界。B1已批准但尚未完成的archive handoff增量仅在所属change中维护，不提前发布为本主规范已实现行为。
+以下Purpose与规范表格为既有批准合同的历史文本，供追溯原字段和门禁，不声明为当前产品接口。
 
-> **2026-12-05 目标与当前实现分层**：本页继续是现有production v1 typed wire/state及其门禁authority，字段、整数、现有caller和证据不因目标设计被改写。它不再定义v2攻击运行的最终identity、RPC或恢复模型。v2目标由[Host v2 AttackRun/Session设计](../../changes/host-v2-integration-exact-design/design.md#host-h6-exact-slice)约束：RunHost是Host-owned bounded Session carrier，四态为`Starting → Running → Cleaning → Finished`；当前每个active attempt一worker/一Session/一root/一Session terminal，同一AttackRun同时至多一个active Session，retry只在前一Session Finished后创建后继Session；cleanup至多一次且一定尝试；不做重启恢复、自动重连/replay、daemon、worker pool、并发root或跨Session native。后继exact mapping必须明确哪些现有`IRunHost`物理能力保留，不能把本页`runId + generation`、snapshot callback、RunAttempt/reboot reconcile或“实例即run”直接提升为新目标合同。
+> **历史状态注记（2026-12-15）**：2026-12-05的批准合同与目标设计比较仅记录当时差异。当前 `IRunHost` surface 与 AppUid execution mapping 见页首及当前 Host design；不要把本页历史 `runId + generation`、snapshot callback 或早期目标命名还原为现行合同。
 
 ## Requirements
 
@@ -14,7 +14,7 @@
 
 The system SHALL preserve the following approved base contract, including typed identity, error precedence, ownership and its original device gates. This migration grants no new product approval.
 
-> **现行公共合同定位（2026-11-21）**：本页保存已批准的RunHost基础wire/state/GLR1合同。公共执行语义见[OpenSpec公共执行设计](../../changes/runtime-foundations/design.md#record-gl-4tt)，共享controller见[RunHost设计](../../changes/runhost-foundations/design.md#record-gl-oaq)。B1已批准但未完成的增量只在[当批设计](../../changes/builtin-diagnose-plugin/design.md#record-gl-dek)与[delta spec](../../changes/builtin-diagnose-plugin/specs/runhost-wire/spec.md)维护；Beads `gl-dek`仅保存原批准、进度及运行证据。archive PFD＋semantic content root不含旧byteCount/whole-ZIP SHA-256字段；该增量尚未同步为本基线已实现行为。下文旧“主计划优先”仅指所属OpenSpec有效设计的具名差异；原批准、数值、状态机与门禁不变。
+> **原批准定位（2026-11-21，历史）**：本页保留既有批准、字段、状态机和门禁的追溯文本。现行 production API 以页首所述 `IRunHost` surface 为准；Host 与 execution 结构见当前 Host design 与 UML。旧 B1 archive PFD、semantic content root 与后继差异的批准不等于当前 wire 行为。
 
 ##### RunHost typed wire 与状态机（基础公共合同 · 2026-11-04 批准）
 

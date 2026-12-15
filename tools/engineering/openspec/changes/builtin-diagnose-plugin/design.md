@@ -1,4 +1,4 @@
-# Bundled Diagnose v2 product vertical
+# Bundled Diagnose product vertical
 
 ## 0. Authority, mode and status
 
@@ -8,27 +8,27 @@ This change is the current vertical-slice authority below:
 - [SDK v2 exact design](../plugin-sdk-v2-exact-design/design.md#sdk-v2-exact-design), which owns public API/generated contracts;
 - [Host v2 integration](../host-v2-integration-exact-design/design.md), which owns physical installation, activation, UI hosting and Android carriers.
 
-Mode: **CDA EVOLUTION**. The repository stays in service while a real API-v2 Attack replaces the empty-product state and later retired v1 residues. This document does not create parallel SDK types.
+Mode: **CDA EVOLUTION**. The repository stays in service while a real Attack replaces the empty-product state and later retired v1 residues. This document does not create parallel SDK types.
 
 Evidence at `6ca1e64acd61ba631e8a2e9118cbb12bcd8ffd20`:
 
 | ID | Claim | Class | Effect |
 |---|---|---|---|
-| E1 | User approved creating Diagnose v2 and directed SDK/Host foundations to grow in parallel from its real consumers rather than precede it. | USER-STATED | The first implementation increment includes real bundled source plus only its minimum final contracts/Host path. |
+| E1 | User approved creating Diagnose and directed SDK/Host foundations to grow in parallel from its real consumers rather than precede it. | USER-STATED | The first implementation increment includes real bundled source plus only its minimum final contracts/Host path. |
 | E2 | `bundled-plugins/diagnose` now builds a real product package and APK assembly carries the same archive bytes through generated assets. | VERIFIED | The first loop is implementation evidence, but its Diagnose-named Host bootstrap/store/panel are not a general Host. |
 | E3 | Generated typed Operation contracts, caller/domain activation, Attack/Provider/ResourceLibrary, APP_UID Container and final UI are connected for one package. | VERIFIED | Preserve the working vertical while replacing only its product special cases. |
-| E4 | Current public API/Host still contains retired Consumer/configuration/source and name-based extension structures. | VERIFIED | Diagnose v2 consumes the replacement contracts; no compatibility facade is added. |
-| E5 | NativeLoggerBridge exists with JVM tests, while a bundled-v2 native producer/runtime probe is absent. | VERIFIED | Native/JNA is optional and non-blocking; real production native search remains unclaimed. |
+| E4 | At the recorded design-start commit, public API/Host contained retired Consumer/configuration/source and name-based extension structures. | VERIFIED AT STARTING COMMIT | The replacement contracts have since been implemented; see the current status block above. |
+| E5 | NativeLoggerBridge exists with JVM tests, while a bundled native producer/runtime probe is absent. | VERIFIED | Native/JNA is optional and non-blocking; real production native search remains unclaimed. |
 | E6 | Desktop Container behavior is not implemented. | VERIFIED | Android/JVM is the delivery target; Desktop remains explicit TODO. |
 | E7 | `AndroidDiagnoseV2Bootstrap`, `DiagnoseAttackBindingStore`, `DiagnoseV2RunPanel` and the same-package Provider encode one product by name; `UiCompositionOwner` and `LSPrivilegeApp` currently disagree on the panel signature. | VERIFIED | The next increment generalizes bootstrap, activation state and UI composition and must restore fresh compilation. |
 
 Diagnose package/JVM vertical and Android assembly evidence exists at the named commit. Android device/AVD execution, Shizuku, native and Desktop remain `NOT_RUN`; this design update does not upgrade those claims.
 
-Historical lineage: this change previously held the BXP3-B1 `diagnostic-v1` design and `gl-dek/gl-3ki/gl-bvj/gl-xme` evidence pointers. On 2026-12-06 the user retired that target, including its JNA isolation and semantic-content-root gates; on 2026-12-02 the user had already removed the old native/profile residue and retired `gl-aww`. Those events explain the empty source directory, but none of their API, package, loader, wire or acceptance contracts are inherited. Git history and the named Beads records remain the audit trail; this file is the single current Diagnose authority.
+历史沿革：本 change 曾承载 BXP3-B1 `diagnostic-v1` 设计及 `gl-dek/gl-3ki/gl-bvj/gl-xme` 证据指针。2026-12-06 用户退役该目标（包括 JNA isolation 与 semantic-content-root gates）；2026-12-02 用户已删除旧 native/profile residue 并退役 `gl-aww`。这些只解释历史源目录，不继承其 API、package、loader、wire 或验收合同。当前源码与验证状态以本节 `f953ab22` 更新和[当前 UML](../../../../../docs/development/full-process-uml.md#global-current-view)为准；Git history 与 Beads 原记录仍是审计沿革。
 
 ## 1. Product capability and simplest baseline
 
-Diagnose v2 is a safe product-shipped Attack used both by users and as the SDK vertical acceptance plugin. The following is the same journey after all active-plan increments; §1.2 identifies the smaller first runnable subset:
+Diagnose is a safe product-shipped Attack used both by users and as the SDK vertical acceptance plugin. The following is the same journey after all active-plan increments; §1.2 identifies the smaller first runnable subset:
 
 1. Host installs the APK-bundled standard package with the ordinary installer.
 2. The user selects one exact Diagnose Attack contribution and an isolation domain.
@@ -90,13 +90,13 @@ Install directories remain authority and the Registry remains rebuildable cache.
 ### 3.1 Attack Q/R
 
 ~~~kotlin
-data class DiagnoseRequestV1(
+data class DiagnoseRequest(
     val plan: ResourceRef<DiagnosePlanDocument>,
     val label: String,
     val nonce: String,
 )
 
-data class DiagnoseReportV1(
+data class DiagnoseReport(
     val installation: PluginInstallationRef,
     val domain: ExecutionDomain,
     val checks: List<DiagnoseCheckResult>,
@@ -105,9 +105,9 @@ data class DiagnoseReportV1(
 )
 ~~~
 
-The first runnable root freezes `DiagnoseRequestV1(plan,label,nonce)` and returns `DiagnoseReportV1`; neither predeclares unused optional fields. The later Artifact/Payload/Finish increment publishes a new single-function contract ID with new request/report DTOs, then moves the newer Diagnose Attack contribution to that root; it does not mutate the v1 contract shape or add a compatibility facade. `Payload` and `Finish` in that later Q are immutable SDK values. Host supplies their current selections to preparation, but does not inspect, split or rewrite the completed Q.
+The first runnable root freezes `DiagnoseRequest(plan,label,nonce)` and returns `DiagnoseReport`; neither predeclares unused optional fields. The later Artifact/Payload/Finish increment publishes a new single-function contract ID with new request/report DTOs, then moves the newer Diagnose Attack contribution to that root; it does not mutate the existing contract identity or add a compatibility facade. `Payload` and `Finish` in that later Q are immutable SDK values. Host supplies their current selections to preparation, but does not inspect, split or rewrite the completed Q.
 
-The first plugin version contributes one `AttackDefinition<DiagnoseRequestV1, DiagnoseReportV1>`. One `AttackSession` owns preparation values, builds Q and consumes the final outcome. The later decision increment adds plugin-local runtime decision state to the newer session/UI; UI state is never a second Q authority.
+The first plugin version contributes one `AttackDefinition<DiagnoseRequest, DiagnoseReport>`. One `AttackSession` owns preparation values, builds Q and consumes the final outcome. The later decision increment adds plugin-local runtime decision state to the newer session/UI; UI state is never a second Q authority.
 
 ### 3.2 Coherent Operation coverage
 
@@ -115,7 +115,7 @@ The first loop uses only the transported root. Later active-plan increments add 
 
 | form | contract and use | route |
 |---|---|---|
-| first loop: single transported root, suspend | `runDiagnoseV1(DiagnoseRequestV1)` | `Container.execute(OperationRef, Q)` in App UID worker |
+| first loop: single transported root, suspend | `DiagnoseOperation.run(DiagnoseRequest)` | `Container.execute(OperationRef, Q)` in App UID worker |
 Any additional Operation form is conditional on a named independent caller or implementation boundary and a user-observable effect. No formatter, normalizer, summary, attachment matcher or extra transported contract is introduced solely to exercise generated shapes. A focused fixture may test a generated shape, but it is not a Diagnose production consumer and does not count as product coverage.
 
 Generated proxies preserve declared ordinary/suspend signatures and parameters. Local calls use the caller/domain binding and never pass through Container. Only the complete root Q crosses the physical Container boundary. Generated encoders/dispatchers are the mapping authority; neither Diagnose nor Host manually constructs an OperationClient/Executor/Catalog. Before each later implementation, reapply the same named-caller/boundary/observable-effect test; the first-loop root is unaffected.
@@ -151,7 +151,7 @@ An optional attachment is ingested through `ArtifactStore`, returned as `Artifac
 
 ### 5.1 Plugin/domain management
 
-The first loop persisted one exact bundled Attack through a Diagnose-named file. The Host-generalization increment replaces it, without compatibility migration, with the generic per-domain activation record defined by Host v2. That record restores the exact Attack, root Operation, selected UI profile and external Provider contribution and shows the selected Attack through the generic run panel. Later increments add a narrow product binding surface that displays every installed Diagnose version and edits:
+The first loop persisted one exact bundled Attack through a Diagnose-named file. The Host-generalization increment replaces it, without compatibility migration, with the generic per-domain activation record defined by Host integration. That record restores the exact Attack, root Operation, selected UI profile and external Provider contribution and shows the selected Attack through the generic run panel. Later increments add a narrow product binding surface that displays every installed Diagnose version and edits:
 
 - global enabled state for the exact installation;
 - enabled state for the selected Host isolation domain;
@@ -160,7 +160,7 @@ The first loop persisted one exact bundled Attack through a Diagnose-named file.
 
 Domain enable and global enable are conjunctive and stored separately. The Host may seed the default APP_UID domain only on true first install and only when exactly one globally enabled Attack candidate exists; it also records the sole eligible root/UI/SINGLE Provider contributions exactly. Later UI and imported versions edit the same generic record; user choices win over bundle updates. Disabling or rebinding affects new sessions/runs, not an active run. Invalid or missing bindings remain visible and block activation; Host does not pick by load order.
 
-This is product state, not a fixture-only JSON. The existing backend-key selection/projection and legacy RunViewModel route are removed; exact Attack contribution/domain selection is the only product run authority. The Host run state distinguishes `NoAttackSelected`, `Loading`, `Ready(exactAttackRef, domainId)` and `Unavailable(reason)`. `NoAttackSelected`, `Loading` and `Unavailable` cannot call an execution action; only `Ready` can. No v2 state falls back to legacy. There is no public Catalog type; installed directory/Registry and Host UI model stay Host-internal.
+This is product state, not a fixture-only JSON. The existing backend-key selection/projection and legacy RunViewModel route are removed; exact Attack contribution/domain selection is the only product run authority. The Host run state distinguishes `NoAttackSelected`, `Loading`, `Ready(exactAttackRef, domainId)` and `Unavailable(reason)`. `NoAttackSelected`, `Loading` and `Unavailable` cannot call an execution action; only `Ready` can. No current run state falls back to a legacy action. There is no public Catalog type; installed directory/Registry and Host UI model stay Host-internal.
 
 ### 5.2 Preparation and runtime UI
 
@@ -220,11 +220,11 @@ A real callback from an optional portable C probe, `native-search` runtime resol
 There is no “finish the SDK/Host foundation, then start the plugin” dependency. Each increment contains four inseparable pieces: real Diagnose production usage, the minimum final SDK contract, the minimum final Host behavior, and a focused fixture. One working tree still has one writer; the parallelism is architectural/work-item parallelism, not competing writes.
 
 1. **Runnable vertical increment（implemented）：** real `bundled-plugins/diagnose`, Attack/session, typed Document/ResourceLibrary, same-package Provider, one transported Operation/App UID Container and Host run/overlay/final R.
-2. **Host-generalization increment（current）：** generate a bundled archive index, replace Diagnose bootstrap/store/panel with generic Host components, move Provider into a second real package, open Attack/UI/Provider by persisted exact refs and prove per-domain provider-version selection. Remove the legacy business catalog/run selector and RunPage RunViewModel fallback, plus diagnostic-v1 loader/API/assets/gates and tests serving only these product paths. Preserve generic RunHost physical carrier/RPC/logging only when directly called by v2 Container. Do not add plugin management UI.
+2. **Host-generalization increment（implemented）：** generate a bundled archive index, use generic Host bootstrap/store/panel, move Provider into a second real package, open Attack/UI/Provider by persisted exact refs and support per-domain provider-version selection. The legacy business catalog/run selector and RunPage RunViewModel fallback, plus diagnostic-v1 loader/API/assets/gates and tests serving only these paths, have been removed. Generic RunHost physical carrier/RPC/logging remain where called by the Host Container. No plugin management UI was added.
 3. **Capability increments：** extend the product one capability at a time according to §1.2. The implementing patch must add the Diagnose call site and its fixture with the SDK/Host capability; a fixture without product consumption does not close the row.
 4. **Android evidence increments：** prove the runnable App UID loop first, then add Shizuku and failure/device observations when their Diagnose consumer increments land. A later failed row does not revoke the already observed first loop; it blocks only its own claim.
 
-As of 2026-12-14, the legacy RunHost request/callback/snapshot path, v1 loader/API and their dedicated tests have been removed from production. The current AIDL surface is limited to `requestClose=6`, `openKrpcEndpoint=7`, `prepareExecution=8` and `destroy=16777114`. Keep generic physical carrier, composite RPC and logging pieces only where the v2 Container directly calls them. The current-state UML records this implementation; the earlier v1 wire spec is historical.
+As of `f953ab22`, the legacy RunHost request/callback/snapshot path, v1 loader/API and their dedicated tests have been removed from production. The current AIDL surface is limited to `requestClose=6`, `openKrpcEndpoint=7`, `prepareExecution=8` and `destroy=16777114`. Keep generic physical carrier, composite RPC and logging pieces only where the AppUid Container directly calls them. The current-state UML records this implementation; the earlier RunHost wire spec is historical.
 
 ## 10. Verification and acceptance chain
 
@@ -261,7 +261,7 @@ Android App/Shizuku physical behavior, packaged asset identity, process/uid fact
 
 ## 11. Author self-check walkthrough
 
-Concrete first-loop input: first install, default App UID domain, bundled Diagnose v2 version 1; the user opens Diagnose, completes the embedded Live plan Provider with label `sdk`, and presses the Host Run button.
+Concrete first-loop input: first install, default App UID domain, bundled Diagnose version 1; the user opens Diagnose, completes the embedded Live plan Provider with label `sdk`, and presses the Host Run button.
 
 1. Installer expands the real standard package; Registry finds its generated Attack, Provider and transported Operation. First-install policy records that exact installation/default domain in the final binding store.
 2. Host activates the minimum bindings, creates AttackSession and embeds the Provider UI in the preparation page.

@@ -1,10 +1,10 @@
 ## Why
 
-The first real bundled Diagnose v2 vertical now connects packaging, installer, exact Attack, Host UI, ResourceLibrary, App UID Container and final result. Its Android product composition still names Diagnose in bootstrap, binding storage and run-panel APIs, and its Provider lives in the same package. That proves one product path but not a reusable Host or cross-plugin contribution.
+The bundled Diagnose core now connects packaging, unified installer, exact Attack, Host UI, ResourceLibrary, App UID Container and final result. The generic Host path and independent plan Provider package are implemented; current Android Provider runtime and device behavior remain unverified.
 
 ## What Changes
 
-- Reopen this existing change as the current authority for a real `bundled-plugins/diagnose` API-v2 product plugin. Preserve the v1 lineage only as history; no v1 entry point, package shape, wire field, semantic content root, special loader or compatibility facade returns.
+- This change remains the current authority for the real `bundled-plugins/diagnose` product plugin. Preserve the earlier v1/v2 lineage only as history; no retired v1 entry point, package shape, wire field, semantic content root, special loader or compatibility facade returns.
 - Deliver one coherent safe-diagnostics journey: choose the exact Diagnose Attack installation, prepare a typed diagnostic plan from an existing resource, import or live Provider, optionally attach an Artifact, run through the Host-selected App UID or Shizuku Container, answer a plugin-owned runtime decision, and receive one final typed report.
 - Grow public SDK/Host capability through the real Diagnose consumer. The first runnable increment closes only AttackDefinition/AttackSession, one typed Document committed/selected through ResourceLibrary, one Provider contribution with embedded UI, one typed Operation through Container, the Host Run button/runtime overlay and final R. Later increments in the same active plan add the other Operation shapes, SINGLE/MULTIPLE points, richer resource/artifact hooks, Payload/Finish, Fluent, settings/files/storage, logging, Shizuku and multi-version controls as Diagnose production code begins to use each one.
 - Put the real package under `bundled-plugins/diagnose`; APK discovery must feed its standard `.glplugin.zip` to the same installer, Registry, activation, classloader and runtime used by imported plugins. Test fixtures may remain under `tools/tests`, but no fixture or Host special case may stand in for the product plugin.
@@ -18,14 +18,14 @@ The first real bundled Diagnose v2 vertical now connects packaging, installer, e
 
 ### Added Capabilities
 
-- `bundled-diagnose-v2`: a product-shipped API-v2 Attack and its end-to-end user/developer contract.
+- `bundled-diagnose-v2`: the product-shipped Diagnose Attack and its end-to-end user/developer contract (contract identifier retained).
 
 ### Modified Capabilities
 
-- `runhost-wire`: the ordinary API-v2 Container route carries Diagnose Q and final outcome without any diagnostic-v1 archive or result contract.
+- `runhost-wire`: the ordinary Host Container route carries Diagnose Q and final outcome without any diagnostic-v1 archive or result contract.
 
 ## Impact
 
-- Design authorities: `plugin-architecture`, `plugin-sdk-v2-exact-design`, `host-v2-integration-exact-design`, this change, the API-v2 parsed-manifest schema and the active-plan target UML.
-- Expected implementation areas: `bundled-plugins/{diagnose,diagnose-plan-provider}`, `shared` Host v2 runtime/resource/UI integration, Android App generated bundled discovery and product UI; public SDK changes are not required by Host generalization.
-- The first vertical is implemented; this material L-level revision scopes the next Host-generalization increment. Its implementation remains gated by non-author design review. Android device/AVD, Shizuku, native and Desktop results remain unclaimed.
+- Design authorities: `plugin-architecture`, `plugin-sdk-v2-exact-design`, `host-v2-integration-exact-design`, this change, the format-2 parsed-manifest schema and the active-plan target UML.
+- Expected implementation areas: `bundled-plugins/{diagnose,diagnose-plan-provider}`, `shared` Host/runtime/resource/UI integration, Android App generated bundled discovery and product UI; public SDK changes are not required by Host generalization.
+- Implementation status at `f953ab22`: generic bootstrap, activation record, exact Attack panel, independent Provider package and AppUid `PreparedPluginRun` execution are implemented. Android Provider runtime, AVD/device, Shizuku, native and Desktop results remain unclaimed.

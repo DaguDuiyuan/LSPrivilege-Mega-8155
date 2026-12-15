@@ -6,7 +6,7 @@
 
 本设计细化 [P-BACKEND-X-002/决策06](../plugin-architecture/design.md#p-backend-x-002-decision-06)，模式为 **CDA EVOLUTION**。它是公开 SDK class/interface、生成合同、manifest 和插件开发体验的唯一 current authority；Host 物理实现只在 host-v2-integration-exact-design 细化。
 
-2026-12-13 用户确认本文方向，并明确批准创建真正随产品交付的 [bundled Diagnose v2](../builtin-diagnose-plugin/design.md)，尽量用一条连贯场景纵向验收 SDK 后继续实施。当前 `b3343a8f` 已实现 generated Operation local/transport activation 的一部分，但 API dump 仍含 public state/service、ProviderSlot/Consumer 前身和旧 runtime machinery；这些只表示迁移未完成，不反向约束目标。Diagnose v2、资源/UI/Container 产品链及运行证据均 NOT_RUN。
+实现状态更新（`f953ab22`）：SDK API 及 Android Host path 已落为不带代际 package 名的合同与实现；旧 v1 API/loader 和 Java API 已删除。typed Operation proxy、Attack/Provider/ResourceLibrary、通用 activation 与 AppUid `PreparedPluginRun` execution path 已实现。Android Provider 真实运行、AVD、Shizuku 与 Desktop 仍 `NOT_RUN`。旧草案的结构命名仅作沿革，不能作为当前 package/API 定义。具体源码与门禁见[Host exact design](../host-v2-integration-exact-design/design.md#0-authority-与状态)和[当前 UML](../../../../../docs/development/full-process-uml.md#global-current-view)。
 
 ## 1. 最小公开类型
 
@@ -82,7 +82,7 @@ KSP/Gradle 生成 GeneratedPluginModule、contract/shape descriptor、typed prox
 
 ### 2.1 支持形态
 
-@Operation 可以作用于顶层函数、普通类实例成员、Kotlin object/companion、@JvmStatic/Java static，也可以把整个 class/interface 作为合同。普通与 suspend 函数保持原形；生成层不得统一包装成 Call 或强迫 caller 染色。
+@Operation 可以作用于顶层函数、普通类实例成员、Kotlin object/companion、JVM @JvmStatic，也可以把整个 class/interface 作为合同。普通与 suspend 函数保持原形；生成层不得统一包装成 Call 或强迫 caller 染色。
 
 普通类实例必须有明确来源：
 
@@ -218,11 +218,11 @@ dependencies 使用完整 `(groupId, pluginId)` 坐标，依赖版本由 Host �
 
 ## 9. 开发者纵向流程
 
-### 9.1 Bundled Diagnose v2
+### 9.1 Bundled Diagnose product vertical
 
-第一条 production vertical 是 [bundled Diagnose v2](../builtin-diagnose-plugin/design.md)，不是临时 backend 或 fixture。首个可运行增量同时创建真实源码/package及其消费的最小最终合同：AttackDefinition/Session、一个Plan Provider、一个typed Document/ResourceLibrary commit、一个transported root、App UID Container、preparation/runtime UI与final R。不得先实现全部SDK/Host foundation再开始插件。
+第一条 production vertical 是 [bundled Diagnose](../builtin-diagnose-plugin/design.md)，不是临时 backend 或 fixture。首个可运行增量同时创建真实源码/package及其消费的最小最终合同：AttackDefinition/Session、一个Plan Provider、一个typed Document/ResourceLibrary commit、一个transported root、App UID Container、preparation/runtime UI与final R。不得先实现全部SDK/Host foundation再开始插件。
 
-同一活跃计划后续能力只有在Diagnose出现具名production caller、实现/物理/版本边界与用户可观察作用时才增加；未通过该判据的Operation/EP shape仅可由focused fixture覆盖，不算Diagnose consumer，也不阻断首闭环。Artifact、Payload/Finish、PluginFiles/Storage/settings/logger/Fluent、Shizuku和多版本控制同样按实际caller逐项进入。首个root只含当前使用的 `DiagnoseRequestV1`；若后续真实consumer需要新的Payload/Finish输入，则用新single-function contract identity，不改旧shape。默认 App UID且不要求native/JNA。真实 bundled archive始终走与外部插件相同的installer/runtime。
+同一活跃计划后续能力只有在Diagnose出现具名production caller、实现/物理/版本边界与用户可观察作用时才增加；未通过该判据的Operation/EP shape仅可由focused fixture覆盖，不算Diagnose consumer，也不阻断首闭环。Artifact、Payload/Finish、PluginFiles/Storage/settings/logger/Fluent、Shizuku和多版本控制同样按实际caller逐项进入。首个root只含当前使用的 `DiagnoseRequest`；若后续真实consumer需要新的Payload/Finish输入，则用新single-function contract identity，不改旧shape。默认 App UID且不要求native/JNA。真实 bundled archive始终走与外部插件相同的installer/runtime。
 
 ### 9.2 43499 + Extractor
 
@@ -244,13 +244,13 @@ dependencies 使用完整 `(groupId, pluginId)` 坐标，依赖版本由 Host �
 - SDK-wide interaction lane → 首版无强制控制协议，真实需求到来再基于 transport 设计；
 - RunCleanupFact/cleanup verdict → internal log only；
 - semanticContentRoot/aggregate ZIP identity → optional per-file integrity；
-- Diagnose special loader/projection → real ordinary bundled Diagnose v2 contribution through the unified installer/runtime；不创建 v1 compatibility。
+- Diagnose special loader/projection → real ordinary bundled Diagnose contribution through the unified installer/runtime；不创建 v1 compatibility。
 
 每个增量只删除已被该真实调用链取代的旧实现/测试，并按新合同重写适用测试；不以未到达的后续能力阻断首闭环。旧实现只有在仍被当前工作树真实引用时可暂留为迁移事实，但不得进入 target schema/API 或兼容层。
 
 ## 11. 作者自检调用链
 
-以下是本活跃计划后续增量全部落地后的扩展链，不是首闭环前置门；首闭环调用链见 [Diagnose design §11](../builtin-diagnose-plugin/design.md#11-author-self-check-walkthrough)。具体输入：用户打开 bundled Diagnose v2，选择 Live Plan Provider、导入一个 attachment、选择当前 Payload/Finish、输入 label=sdk，点击 Host Run并在runtime overlay选择Continue。
+以下是本活跃计划后续增量全部落地后的扩展链，不是首闭环前置门；首闭环调用链见 [Diagnose design §11](../builtin-diagnose-plugin/design.md#11-author-self-check-walkthrough)。具体输入：用户打开 bundled Diagnose，选择 Live Plan Provider、导入一个 attachment、选择当前 Payload/Finish、输入 label=sdk，点击 Host Run并在runtime overlay选择Continue。
 
 1. Host 用精确 Diagnose Attack contribution/installation 与 Host domain ID 建立 isolation domain，解析并激活 Operation、SINGLE/MULTIPLE EP、Provider/resource-hook bindings 后才创建唯一 AttackSession。
 2. ResourceSelector 打开 Live ProviderDefinition；Provider publish DiagnosePlanDocument，Selector 只在 hooks/codec/Library commit 与 generation check 都成功后写回 ResourceRef。ArtifactStore 独立返回 ArtifactRef。

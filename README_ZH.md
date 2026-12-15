@@ -33,27 +33,27 @@
 
 ## Android 应用架构
 
-当前架构权威由公共运行设计（[gl-4tt 设计](tools/engineering/openspec/changes/runtime-foundations/design.md#record-gl-4tt)）和正在实施的内置插件增量（[gl-dek 设计](tools/engineering/openspec/changes/builtin-diagnose-plugin/design.md#record-gl-dek)）共同确定；当前状态的唯一全局图位于 [full-process-uml.md](docs/development/full-process-uml.md)。
+当前架构权威由公共运行设计（[gl-4tt 设计](tools/engineering/openspec/changes/runtime-foundations/design.md#record-gl-4tt)）和当前 Diagnose/Host 设计（[内置 Diagnose 设计](tools/engineering/openspec/changes/builtin-diagnose-plugin/design.md)）共同确定；当前状态的唯一全局图位于 [full-process-uml.md](docs/development/full-process-uml.md)。
 
 Kotlin 应用采用中性 Clean Architecture 边界。domain 模型不包含 Android、Compose、具体 backend 或持久化类型；Android 存储与平台副作用位于 data adapter；应用组装统一由 AppContainer 持有；Screen 与 ViewModel 只消费不可变状态和 action contract。
 
-authenticated plugin catalog 是 backend membership 的唯一权威。应用启动时验证 APK 携带的内置 package，把它安装为按内容寻址的 immutable object，再发布唯一终态 `READY` 或 `FAILED` catalog generation。`BackendCatalogProjection` 从同一 generation 投影 neutral `BackendDescriptor` 和 exact `PluginObjectRef`；Android presentation registry 只提供 UI，不能创造 membership。
+`PluginManager` 通过统一 package 路径安装 bundled archives 并维护 runtime membership。`PluginSelectionStore` 持有全局启用状态；`PluginActivationStore` 按 execution domain 持有安装集合和 exact Attack/Operation/Extension 引用。RunPage 按 exact ref 打开 Attack，持久化用户明确选择，并且只允许 `Ready` 状态运行。当前 APK 携带两个独立归档：Diagnose core 与 plan Provider。
 
-App 进程与 Shizuku shell 使用同一套 typed RunHost request、event、snapshot 和生命周期合同。`RunInputFreezer` 一次冻结所选 catalog object，以只读 PFD 打开其 archive，并同时冻结 profile-v3、Payload 与 Finish。一次性 RunHost 复制并重验 archive，提取只读 DEX/native 文件，装载插件 entry，再独占执行、terminal、cleanup 与物理进程终结。产品状态仍只来自 typed 六层 `RunReport`；raw uid 0、进程 exit 0、stdout 与诊断日志都不能把结果升级为产品成功。
+Android App execution 显式注入 `AppUidPluginRunLauncher`。`PreparedPluginRun` 分离物理 descriptor/只读输入和 Operation invocation；物理准备通过 `IRunHost.prepareExecution` 进入 `:flowhost`，插件 Operation 与日志共用一个 composite KRPC transport。停止请求是协作式 KRPC Cancel，Host 在插件终态后继续完成关闭与 worker teardown。JVM fixture 显式注入 local launcher。Shizuku execution、Android Provider runtime、外部导入 UI 与 Android 设备/AVD execution 均为 `NOT_RUN`；build 和 host tests 不构成设备行为证据。
 
 Payload 与 Finish 是两份独立的 version-3 document。公共 renderer 只发布一份 root script；具体 backend 只负责到达自己的 root execution point、派发该 exact artifact，并回报 backend-private cleanup facts。R4 已删除 caller-zero 的旧 SessionPhase。自动日志导出仍是产品能力：Host 各组件使用具名 Log4j2 Logger，进入 App 配置的唯一 Context，并独立投影到 UI、应用私有文件、run 私有文件、可选 MediaStore 和 Android Logcat。run 私有文件与 MediaStore 消费同一组按 run 过滤的事件并采用相同编码规则，I/O 与故障彼此独立；手动分享和诊断只复制 run 私有文件已完成的稳定前缀。诊断报告、手动分享与自动导出都是日志输出，不决定 run 结果。
 
-当前 membership 刻意没有可选择的 production-root backend。唯一已安装的 package 是 APK 内置、仅 ARM64 的 `DIAGNOSE` 插件；它在两个 build type 中始终是 `DIAGNOSTIC_ONLY`。其 Kotlin entry、JNA class、`libjnidispatch.so` 与 `liblsprivilege_diagnose.so` 都归 package 所有，只在所选的一次性 RunHost 中加载；Host 只保留共享 API、verifier/loader 与通用 Flow adapter。CUSTOM、provider、外部导入、额外 ABI 和真实攻击 backend 均未实现。2026-12-02 经用户明确要求，43284-Glued、43499-Glued、98260 native source、旧 profile converter/assets 与 Rust extractor 已删除；plugin replacement 尚未实现。删除前基线 commit：`23247e414d3b811ea9668ff366396a235a5f43d4`。
+当前未启用 production-root backend。Diagnose 与独立 plan Provider 是两个 bundled packages；APK packaging 和 host tests 不证明 Android runtime 成功。Android `CODE` 以 D8 生成的 dex code root 打包。Android 设备/AVD、Shizuku、Desktop Container 与真实攻击 backend execution 仍为 `NOT_RUN` 或后续工作。2026-12-02 经用户明确要求，旧 App native backend、profile migration assets 与 Rust extractor 已删除；当前并未实现真实攻击 backend。删除前基线 commit：`23247e414d3b811ea9668ff366396a235a5f43d4`。
 
 ## 快速开始
 
-当前重构分支的 release build 没有可选择的 production-root backend。两个构建类型都可选择 Diagnose，用于观察 typed App/Shizuku transport、Kotlin/Native/Shell 日志入口与 report projection；诊断完成仍不代表 root、Payload 或 Finish 成功。
+当前构建没有可选择的 production-root backend。Diagnose package assembly 与 host-side behavior 有构建和测试证据；Android App UID、Shizuku 与设备运行仍为 `NOT_RUN`。诊断完成仍不代表 root、Payload 或 Finish 成功。
 
 真实 product-root backend 只有在自己的 carrier 计划获批并通过目标设备门后才可 selectable。Diagnose 的 build 与 host 结果只证明诊断机制；source presence 或 AVD diagnostic PASS 都不是 CVE、root primitive 或 supported-device 证据。
 
 ## 命令行调试
 
-旧 core CLI 及其 load-prebuilt-profile、攻击选择和 JNI bridge 参数已经退出 current entry point。production execution 统一从 Android 应用进入 typed RunHost；backend 选择来自 authenticated catalog 与持久化 selection，不允许用临时命令行参数旁路。
+旧 core CLI 及其 load-prebuilt-profile、攻击选择和 JNI bridge 参数已经退出 current entry point。production execution 从 Android 应用进入；RunPage 使用持久化 exact Attack/domain activation，不再通过旧 backend catalog 选择，也不允许用临时命令行参数旁路。
 
 保留的 native executable tree 只是冻结的 carrier candidate，不是受支持的 public CLI。应用内 transport 诊断统一使用 Diagnose。未来桌面 extractor 可以拥有自己的 CLI，但它与 backend execution 和 root 产品成功相互独立。
 
@@ -63,9 +63,9 @@ Payload 与 Finish 是两份独立的 version-3 document。公共 renderer 只�
 
 ## 插件
 
-当前插件封装是普通、方便用户检查的 `.glplugin.zip`。typed manifest 用 SHA-256 列出每个 regular payload file；Host 在安装与 workspace materialization 时逐文件校验。插件选择使用publisher/package/version/variant坐标，当前运行持有已打开的具体归档。ZIP CRC 只检查容器意外损坏。
+当前插件封装是普通、方便用户检查的 `.glplugin.zip`。typed manifest 用 SHA-256 列出每个 regular payload file；Host 在安装与 workspace materialization 时逐文件校验。Package identity 使用 `groupId/pluginId/versionCode/target` 坐标，每次运行持有精确的 installation references。ZIP CRC 只检查容器意外损坏。
 
-APK 当前携带一份内置 Diagnose package 和 index。首次启动时，应用让它经过与运行期相同的 verified object store、catalog、PFD handoff 与 RunHost loader，不保留 same-APK backend registry 或静态执行旁路。内置与未来外部导入的区别只应出现在 admission/policy。外部导入与更新、provider package、多 package 依赖解析、Custom/raw-memory component 以及非 ARM64 variant 仍是后续工作，不能从当前 loader 推断已经支持。
+APK 携带两个独立归档：Diagnose core 与 plan Provider。paths-only index 只保存归档路径，Android `CODE` 由 D8 转成 dex code roots。此为 APK packaging/build 事实，不代表已在 AVD 或设备运行。外部插件导入/更新、Custom/raw-memory component 与其他 ABI 仍属后续工作。
 
 ## 来源与许可证
 

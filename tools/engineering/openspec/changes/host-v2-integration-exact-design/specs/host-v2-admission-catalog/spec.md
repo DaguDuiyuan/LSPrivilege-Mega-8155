@@ -25,9 +25,9 @@ Host MUST 允许同一 pluginId 多版本并存，并分开保存 global enabled
 
 #### Scenario: 两个 Extractor 版本同时安装
 
-- **WHEN** 两个版本都全局启用但一个 domain 只把 v2 Operation 绑定给 43499 caller
-- **THEN** 43499 typed proxy 调用 v2
-- **AND** 其他 domain 可以绑定 v1
+- **WHEN** 两个版本都全局启用但一个 domain 只把 Operation 绑定给 43499 caller
+- **THEN** 43499 typed proxy 调用 versionCode 2 implementation
+- **AND** 其他 domain 可以绑定 versionCode 1 implementation
 
 ### Requirement: 产品 UI 持久化 exact enable 与 binding
 
@@ -35,6 +35,6 @@ Host MUST 允许同一 pluginId 多版本并存，并分开保存 global enabled
 
 #### Scenario: Diagnose 两版本跨重启
 
-- **WHEN** 两个 Diagnose v2 installation 被不同 domain 绑定且 Host 重启
+- **WHEN** 两个 Diagnose installation 被不同 domain 绑定且 Host 重启
 - **THEN** 新 session 继续使用各 domain 保存的 exact version
 - **AND** bundled update 不覆盖用户选择

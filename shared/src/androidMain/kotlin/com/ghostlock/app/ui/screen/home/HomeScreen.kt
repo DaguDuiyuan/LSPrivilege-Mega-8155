@@ -17,12 +17,8 @@ import com.ghostlock.app.UiCompositionOwner
 import com.ghostlock.shared.R
 import com.ghostlock.app.domain.privilege.AttackExecutorKind
 import com.ghostlock.app.domain.privilege.ExecutorSelectionResult
-import com.ghostlock.app.ui.LocalMainPagerState
 import com.ghostlock.app.ui.LocalUiMode
 import com.ghostlock.app.ui.UiMode
-import com.ghostlock.app.ui.backend.BackendStatusTone
-import com.ghostlock.app.ui.component.statuscard.BackendStatusCard
-import com.ghostlock.app.ui.component.statuscard.BackendStatusCardModel
 import com.ghostlock.app.ui.component.dialog.PrivilegeAvailability
 import com.ghostlock.app.ui.component.dialog.PrivilegeDialog
 import com.ghostlock.app.ui.component.dialog.PrivilegeDialogPage
@@ -132,35 +128,4 @@ fun HomePager(
             onBack = { privilegePage = PrivilegeDialogPage.OVERVIEW },
         )
     }
-}
-
-/**
- * Renders the selected backend through the single reusable semantic status-card component.
- *
- * @param state Renderer-neutral home state produced by HomeViewModel.
- * @note Navigation semantics are shared by both skins: ready opens Run, otherwise Paths.
- */
-@Composable
-internal fun HomeBackendStatusCard(state: HomeUiState) {
-    val mainPager = LocalMainPagerState.current
-    val backend = state.selectedBackend
-    BackendStatusCard(
-        model = BackendStatusCardModel(
-            cveLabel = backend.cveLabel,
-            statusText = backend.statusText,
-            tone = if (backend.isReady) {
-                BackendStatusTone.READY
-            } else {
-                BackendStatusTone.NOT_READY
-            },
-            navigationTextRes = if (backend.isReady) {
-                R.string.home_nav_run
-            } else {
-                R.string.home_nav_paths
-            },
-            onClick = {
-                mainPager.animateToPage(if (backend.isReady) 2 else 1)
-            },
-        ),
-    )
 }

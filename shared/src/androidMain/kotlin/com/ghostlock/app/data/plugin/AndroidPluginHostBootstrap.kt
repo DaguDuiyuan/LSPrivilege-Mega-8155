@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import com.ghostlock.app.data.runhost.frozenAndroidPluginMessages
 import com.ghostlock.plugin.api.v2.ExecutionDomain
+import com.ghostlock.plugin.api.v2.ExactExtensionRef
 import com.ghostlock.plugin.api.v2.PluginApi
 import com.ghostlock.plugin.host.v2.AndroidModuleClassLoaderFactory
 import com.ghostlock.plugin.host.v2.AttackRuntimeHost
@@ -20,7 +21,6 @@ import com.ghostlock.plugin.host.v2.PluginRuntimeEnvironment
 import com.ghostlock.plugin.host.v2.PluginRuntimeSet
 import com.ghostlock.plugin.host.v2.OperationBindingPlan
 import com.ghostlock.plugin.host.v2.BundledPluginArchiveIndex
-import com.ghostlock.plugin.host.v2.initialAttackCandidate
 import com.ghostlock.plugin.host.v2.requireAvailableAttack
 import com.ghostlock.plugin.core.v2.ArchitectureModel
 import com.ghostlock.plugin.core.v2.PlatformModel
@@ -52,8 +52,24 @@ internal data class PluginHostRuntime(
 internal class AndroidPluginHostBootstrap(
     private val context: Context,
 ) {
+    private val activationStore = PluginActivationStore(runtimeRoot())
+
+    fun selectAttack(runtime: PluginHostRuntime, exactRef: ExactExtensionRef): PluginHostBootstrapState {
+        val hostDomainId = "default-app-uid"
+        val executionDomain = ExecutionDomain.APP_UID
+        try {
+            val activation = runtime.attacks.defaultActivationRecord(exactRef, hostDomainId, executionDomain)
+            activationStore.write(activation)
+        } catch (failure: Throwable) {
+            runCatching { runtime.close() }.onFailure(failure::addSuppressed)
+            throw failure
+        }
+        runtime.close()
+        return open()
+    }
+
     fun open(): PluginHostBootstrapState {
-        val root = context.noBackupFilesDir.toPath().resolve("plugin-runtime-v2")
+        val root = runtimeRoot()
         val compatibility = HostCompatibility(
             PlatformModel.ANDROID,
             when {
@@ -118,23 +134,13 @@ internal class AndroidPluginHostBootstrap(
                     executionDomain,
                     discoveryPlan,
                 )
-                val activationStore = PluginActivationStore(root)
-                var activation = activationStore.read(hostDomainId)
+                val activation = activationStore.read(hostDomainId)
                 if (activation == null) {
-                    val candidate = initialAttackCandidate(attacks.entries())
-                    if (candidate == null) {
-                        manager.markReady(runtime.pluginSet)
-                        val opened = PluginHostRuntime(runtime, dataRuntime, coordinator, attacks, null)
-                        dataRuntime = null
-                        attacks = null
-                        return PluginHostBootstrapState.NoAttackSelected(opened)
-                    }
-                    activation = attacks.defaultActivationRecord(
-                        candidate.exactRef,
-                        hostDomainId,
-                        executionDomain,
-                    )
-                    activationStore.write(activation)
+                    manager.markReady(runtime.pluginSet)
+                    val opened = PluginHostRuntime(runtime, dataRuntime, coordinator, attacks, null)
+                    dataRuntime = null
+                    attacks = null
+                    return PluginHostBootstrapState.NoAttackSelected(opened)
                 }
                 require(activation.hostDomainId == hostDomainId && activation.executionDomain == executionDomain) {
                     "saved activation belongs to another Host execution domain"
@@ -167,4 +173,6 @@ internal class AndroidPluginHostBootstrap(
             archives.forEach(Files::deleteIfExists)
         }
     }
+
+    private fun runtimeRoot(): Path = context.noBackupFilesDir.toPath().resolve("plugin-runtime-v2")
 }

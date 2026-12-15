@@ -55,14 +55,6 @@ class PluginActivationStoreTest {
     }
 
     @Test
-    fun freshActivationSeedsOnlyWhenExactlyOneAttackIsEligible() {
-        val only = AttackRuntimeEntry("attack", reference(identity()))
-        assertNull(initialAttackCandidate(emptyList()))
-        assertEquals(only, initialAttackCandidate(listOf(only)))
-        assertNull(initialAttackCandidate(listOf(only, only.copy(id = "another"))))
-    }
-
-    @Test
     fun unavailableExactAttackFailsExplicitly() {
         val record = PluginActivationRecord(
             "domain-a", ExecutionDomain.APP_UID, setOf(identity()), reference(identity()), emptyList(), emptyList(),

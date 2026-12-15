@@ -124,7 +124,6 @@ fun HomePagerMiuix(
                         if (state.isPrBuild) {
                             WarningCard(stringResource(id = R.string.home_pr_build_warning), level = WarningLevel.Notice)
                         }
-                        HomeBackendStatusCard(state)
                         InfoCard(
                             systemInfo = state.systemInfo,
                             privilege = state.privilege,
@@ -335,13 +334,11 @@ private fun InfoCard(
 @Preview(name = "Backend Ready")
 @Composable
 private fun StatusCardReadyPreview() {
-    HomeBackendStatusCard(previewHomeScreenState(isReady = true))
 }
 
 @Preview(name = "Backend Not Ready")
 @Composable
 private fun StatusCardNotReadyPreview() {
-    HomeBackendStatusCard(previewHomeScreenState(isReady = false))
 }
 
 private val previewSystemInfo = SystemInfo(
@@ -367,7 +364,6 @@ private val previewUriHandler = object : UriHandler {
 
 @Composable
 private fun HomeScreenPreviewContent(
-    isReady: Boolean,
     selinuxStatus: String = "Enforcing",
 ) {
     CompositionLocalProvider(LocalUriHandler provides previewUriHandler) {
@@ -376,9 +372,6 @@ private fun HomeScreenPreviewContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            HomeBackendStatusCard(
-                previewHomeScreenState(isReady = isReady, selinuxStatus = selinuxStatus),
-            )
             InfoCard(
                 systemInfo = previewSystemInfo.copy(selinuxStatus = selinuxStatus),
                 modifier = Modifier.fillMaxWidth(),
@@ -394,30 +387,24 @@ private fun HomeScreenPreviewContent(
 @Preview(name = "Home Ready", showBackground = true)
 @Composable
 private fun HomeScreenReadyPreview() {
-    HomeScreenPreviewContent(isReady = true)
+    HomeScreenPreviewContent()
 }
 
 @Preview(name = "Home Not Ready", showBackground = true)
 @Composable
 private fun HomeScreenNotReadyPreview() {
-    HomeScreenPreviewContent(isReady = false)
+    HomeScreenPreviewContent()
 }
 
 @Preview(name = "Home Permissive", showBackground = true)
 @Composable
 private fun HomeScreenPermissivePreview() {
-    HomeScreenPreviewContent(isReady = false, selinuxStatus = "Permissive")
+    HomeScreenPreviewContent(selinuxStatus = "Permissive")
 }
 
 private fun previewHomeScreenState(
-    isReady: Boolean,
     selinuxStatus: String = "Enforcing",
 ) = HomeUiState(
-    selectedBackend = SelectedBackendUiState(
-        cveLabel = "CVE-2026-98260",
-        statusText = if (isReady) "Ready" else "Not ready",
-        isReady = isReady,
-    ),
     isPrBuild = false,
     checkUpdateEnabled = false,
     latestVersionInfo = AppUpdateInfo(),

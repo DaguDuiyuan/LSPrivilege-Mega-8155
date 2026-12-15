@@ -1,7 +1,7 @@
 package com.ghostlock.app.data.run
 
 import android.os.ParcelFileDescriptor
-import com.ghostlock.app.composition.backend.PluginObjectRef
+import com.ghostlock.app.core.run.PluginObjectRef
 import com.ghostlock.app.core.run.RunInputCutoff
 import com.ghostlock.app.data.plugin.PluginObjectArchiveLease
 import com.ghostlock.app.domain.backend.AbortPolicy

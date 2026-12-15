@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
-import com.ghostlock.app.domain.backend.SelectBackendUseCase
 import com.ghostlock.app.domain.device.ReadDeviceStatusUseCase
 import com.ghostlock.app.domain.finish.ReadFinishSettingsUseCase
 import com.ghostlock.app.domain.finish.SaveFinishSettingsUseCase
@@ -14,7 +13,6 @@ import com.ghostlock.app.domain.run.PreviewRootScriptUseCase
 import com.ghostlock.app.domain.privilege.ObservePrivilegeUseCase
 import com.ghostlock.app.domain.privilege.RefreshPrivilegeUseCase
 import com.ghostlock.app.domain.privilege.SelectPrivilegeExecutorUseCase
-import com.ghostlock.app.domain.run.RunBackendUseCase
 import com.ghostlock.app.domain.settings.ObserveUiPreferencesUseCase
 import com.ghostlock.app.domain.settings.ImportTerminalFontUseCase
 import com.ghostlock.app.domain.settings.ObserveOperationalPreferencesUseCase
@@ -27,10 +25,7 @@ import com.ghostlock.app.ui.viewmodel.HomeViewModel
 import com.ghostlock.app.ui.viewmodel.FinishSettingsViewModel
 import com.ghostlock.app.ui.viewmodel.PayloadViewModel
 import com.ghostlock.app.ui.viewmodel.MainScreenViewModel
-import com.ghostlock.app.ui.viewmodel.PathViewModel
 import com.ghostlock.app.ui.viewmodel.SettingsViewModel
-import com.ghostlock.app.ui.viewmodel.RunViewModel
-import com.ghostlock.app.ui.backend.BackendUiCatalog
 
 /**
  * Explicit composition factory for application-shell view models.
@@ -49,8 +44,6 @@ class AppViewModelFactory(
     private val selectLogExportDirectory: SelectLogExportDirectoryUseCase,
     private val setNavigationRailExpanded: SetNavigationRailExpandedUseCase,
     private val readDeviceStatus: ReadDeviceStatusUseCase,
-    private val backendUiCatalog: BackendUiCatalog,
-    private val selectBackend: SelectBackendUseCase,
     private val checkAppUpdate: CheckAppUpdateUseCase,
     private val observePrivilege: ObservePrivilegeUseCase,
     private val refreshPrivilege: RefreshPrivilegeUseCase,
@@ -60,7 +53,6 @@ class AppViewModelFactory(
     private val readPayloadEditor: ReadPayloadEditorUseCase,
     private val savePayloadEditor: SavePayloadEditorUseCase,
     private val previewRootScript: PreviewRootScriptUseCase,
-    private val runBackend: RunBackendUseCase,
     private val appVersionName: String,
     private val appVersionCode: Long,
     private val isPrBuild: Boolean,
@@ -85,7 +77,6 @@ class AppViewModelFactory(
         if (modelClass == HomeViewModel::class.java) {
             return HomeViewModel(
                 readDeviceStatus = readDeviceStatus,
-                backendUiCatalog = backendUiCatalog,
                 observeUiPreferences = observeUiPreferences,
                 checkAppUpdate = checkAppUpdate,
                 observePrivilege = observePrivilege,
@@ -106,12 +97,6 @@ class AppViewModelFactory(
                 selectLogExportDirectoryUseCase = selectLogExportDirectory,
             ) as T
         }
-        if (modelClass == PathViewModel::class.java) {
-            return PathViewModel(
-                backendUiCatalog = backendUiCatalog,
-                selectBackend = selectBackend,
-            ) as T
-        }
         if (modelClass == FinishSettingsViewModel::class.java) {
             return FinishSettingsViewModel(
                 readFinishSettings = readFinishSettings,
@@ -124,9 +109,6 @@ class AppViewModelFactory(
                 savePayloadEditor = savePayloadEditor,
                 previewRootScript = previewRootScript,
             ) as T
-        }
-        if (modelClass == RunViewModel::class.java) {
-            return RunViewModel(runBackend = runBackend) as T
         }
         throw IllegalArgumentException("unregistered ViewModel: ${modelClass.name}")
     }

@@ -6,7 +6,7 @@
 >
 > **导航**：开发环境、Beads / OpenSpec 日常用法与工程工具职责见[开发环境与规划工具](development-environment.md#planning-tools)和[规划工具职责分工](documentation-standards.md#planning-tool-authority)。历史旧图只在[归档快照](../archive/20261203-1934-old-full-process-uml.md)保留。
 >
-> **当前截面（2026-12-14）**：Android APK 构建已用显式归档输入生成 `ghostlock-plugins/index.json`（只列 archive 路径）及编号归档。`AndroidPluginHostBootstrap` 读取全部路径，经统一 `PluginManager` 安装并构建 runtime。Host 以 `PluginActivationStore` 按域保存域启用安装、exact Attack、Operation 和 Extension 选择；全局启用仍由 `PluginSelectionStore` 管理。`AttackRuntimeHost` 按 `ExactExtensionRef` 打开 Attack；App/RunPage 使用通用 `PluginRunController`，状态为 Loading、NoAttackSelected、Ready、Unavailable，只有 Ready 可运行。旧 Diagnose 专用 bootstrap/binding store 已删除。JVM 垂直切片以 external 安装来源验证唯一 Attack 的 exact 激活与 runtime 重开；Android 编译、APK assemble、完整 `:shared:jvmTest` 和 package 构建均通过。旧 catalog/backend/projection/UI/API 源码仍存在，且 AppContainer 仍部分构造旧 catalog；它们是待删除残留。Diagnose Provider 仍与 core 同包，独立 Provider 尚未验证。多 Attack 选择 UI、AVD/device、Shizuku、native 和 Desktop 均未由本批证明，设备与这些平台行为保持 `NOT_RUN`。
+> **当前截面（2026-12-14）**：Android APK 构建以显式归档输入生成 paths-only `ghostlock-plugins/index.json` 及编号归档。`AndroidPluginHostBootstrap` 经统一 `PluginManager` 安装并构建 v2 runtime。`PluginActivationStore` 持久化所选 exact Attack；无记录时 RunPage 展示当前 runtime 的 exact Attack 候选，用户选择后写入默认 activation record，关闭并重开 runtime，再恢复该选择。零候选明确显示无可用 Attack；只有 Ready 状态启用统一 Run 按钮。旧产品 catalog/backend/RunViewModel 与对应 UI 已删除，Payload/Finish 应用选择仍保留。当前 v2 Attack 从 Android 主进程直接调用，尚未接到物理 RunHost。Android RunHost Binder/PFD/KRPC/PhysicalRunCarrier 基础设施和 v1 `RunHostPluginLoader` / API 仍暂留，供后续物理接线批次使用，当前不参与 v2 Run 页面。Diagnose Provider 仍与 core 同包，独立 Provider、AVD/device、Shizuku、native 和 Desktop 均未由本批证明，保持 `NOT_RUN`。
 >
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-14 当前修正。
 
@@ -94,13 +94,12 @@ flowchart TB
     RUNTIMESET["PluginRuntimeSet\nmanifest admission + Android module loader\nAttack / AttackUiProfile / Provider contributions"]
     ATTACKHOST["AttackRuntimeHost\nlist and open by ExactExtensionRef"]
     RESOURCE["ResourceLibrary\nProvider value → commit → ResourceRef → onResourceSelected"]
-    SNAPSHOT["PluginRunCoordinator / FrozenRunSnapshot\nfreeze ResourceRef bytes + type; worker RunResources resolves and decodes by ref"]
-    CONTAINER["APP_UID Container\nexact Operation binding → frozen snapshot → plugin Operation"]
+    CONTAINER["Android 主进程 APP_UID 调用\nexact Attack handle → plugin Operation\n尚未连接物理 RunHost"]
     RUNPAGE["RunPage Material / Miuix\nPluginRunController: Loading / NoAttackSelected / Ready / Unavailable\nonly Ready enables shared Run action"]
     OVERLAY["AttackUiProfile.Runtime\nHost result / failure in Run dialog overlay"]
     APKPLUGIN --> BOOTSTRAP --> RUNTIMESET --> ATTACKHOST
     BOOTSTRAP --> BINDING --> ATTACKHOST
-    ATTACKHOST --> RESOURCE --> SNAPSHOT --> CONTAINER
+    ATTACKHOST --> RESOURCE --> CONTAINER
     RUNTIMESET --> CONTAINER
     RUNPAGE --> ATTACKHOST
     RUNPAGE --> OVERLAY
@@ -135,25 +134,21 @@ flowchart TB
     RUNTERM --> RUNTIMEFAIL --> ANDCOMPOSITE : terminal sealed before worker close
   end
 
-  subgraph MAIN["Android main process"]
+  subgraph MAIN["Android main process · 当前产品装配"]
     direction LR
-    HOSTCONTAINER["AppContainer\nstarts generic v2 Host and still constructs legacy catalog owners"]
-    ASSET["legacy builtin index / assets"]
-    SEED["BuiltinPluginSeeder"]
-    STORE["AndroidPluginCatalogStore\nimmutable objects + catalog"]
-    COORD["PluginCatalogCoordinator\nlegacy catalog startup residue"]
-    PROJ["BackendCatalogProjection\nBackendDescriptor + PluginObjectRef"]
-    LEGACYUI["BackendPresentationRegistry"]
-    SELECT["BackendSessionStore / selection adapters"]
-    SESSION["legacy RunSessionCoordinator / RunViewModel\nsource remains; RunPage has no fallback to it"]
-    FREEZE["AndroidRunInputFreezer\nlegacy archive PFD + root inputs"]
+    HOSTCONTAINER["AppContainer\nAndroidPluginHostBootstrap + PluginRunPanel"]
+    SELECTOR["RunPage\nexact Attack candidates when activation is absent"]
+    STORE["PluginActivationStore\nselect exact Attack → persist → reopen runtime"]
+    RUN["PluginRunController\nReady enables shared Run button"]
+    HOSTCONTAINER --> SELECTOR --> STORE --> HOSTCONTAINER
+    HOSTCONTAINER --> RUN
+  end
 
-    HOSTCONTAINER --> COORD
-    ASSET --> SEED --> STORE --> COORD --> PROJ
-    PROJ --> LEGACYUI
-    PROJ -. "legacy source path" .-> SESSION
-    SELECT -. "legacy selection still constructed" .-> SESSION
-    SESSION -. "not called by v2 Run action" .-> FREEZE
+  subgraph RETAINED["Retained physical RunHost and v1 loader infrastructure · not connected to v2 product Run"]
+    direction LR
+    PHYSICAL["Android RunHost services / IRunHost / Binder / PFD / KRPC / PhysicalRunCarrier"]
+    V1LOADER["v1 RunHostPluginLoader / API"]
+    PHYSICAL -. "next physical wiring batch" .-> V1LOADER
   end
 
   subgraph HOST["一次性 App 或 Shizuku RunHost process"]
@@ -184,17 +179,16 @@ flowchart TB
   API -. parent-classloader runtime ABI .-> LOADER
   HOSTCONTAINER --> PLUGINV2 : AppContainer startup / RunPage
   APKASSET --> APKPLUGIN : generated asset source
-  FREEZE -->|"opened archive PFD + typed Host inputs"| ENDPOINT
-  HOST -->|"terminal snapshot / log callback"| MAIN
+  PHYSICAL -. "retained; no v2 app connection" .-> HOST
 ```
 
 当前不变量：
 
 - APK paths-only index 只列归档路径；各插件 manifest 是身份、版本、target 和 contribution 的唯一 authority。所有归档进入同一 `PluginManager.installBundled`、Registry 和 module runtime。
 - 全局 enable 由 `PluginSelectionStore` 持有；`PluginActivationStore` 按 Host domain 持有 domain installations 与 exact Attack/Operation/Extension refs。它不复制全局 enable 状态。
-- Attack 列表使用 `ExactExtensionRef` 标识和打开；业务 ID 重复的不同安装不会被当成同一对象。首次无 activation record 时，当前 eligible Attack 唯一则 seed，零个或多个则保持 `NoAttackSelected`。
+- Attack 候选使用 `ExactExtensionRef` 标识和打开；业务 ID 重复的不同安装不会被当成同一对象。无 activation record 时始终进入 `NoAttackSelected`：候选列表为空则显示无可用项，存在候选则用户选择 exact ref；选择经 `PluginActivationStore` 持久化并关闭/重开 runtime 后恢复。
 - App/RunPage 只接受通用 v2 `PluginRunController`；`NoAttackSelected`、`Loading`、`Unavailable` 都不发起攻击，只有 `Ready` 调用保存的 exact Attack。当前源码没有从 v2 controller 缺失回落旧 Run action 的接线。
-- Diagnose 的专用 bootstrap 和 binding store 已删除；但旧 `BuiltinPluginSeeder`、catalog、backend projection/selection/presentation、RunViewModel 及 v1 loader/API 源码仍存在，且 AppContainer 仍构造部分旧 catalog 对象。它们是待删除残留，不是 v2 Attack 运行权威。
+- 旧产品 `BackendUiCatalog`、catalog/backend projection/selection/presentation、`RunSessionCoordinator`、`RunViewModel` 与对应旧 UI 已删除；AppContainer 的攻击权威是 v2 `AndroidPluginHostBootstrap` / `PluginRunPanel` / `PluginRunController`。Payload/Finish 选择仍由应用选择仓库提供。物理 Android RunHost 基础设施与 v1 `RunHostPluginLoader` / API 仍保留，但当前尚未连接 v2 产品运行路径。
 - 独立 Provider 尚未接入：当前 Diagnose core 和 plan Provider 仍在同一插件包及 classloader；跨插件 contribution、多版本 Provider 选择与跨域恢复未验证。
 - Binder endpoint在所有prepare出口逆序关闭decode PFD；validated duplicate由同一holder一次性转移，ordinary artifacts只由staging关闭，archive只由loader关闭。
 - 当前 `@Operation` / `@Contribution` 由 KSP 生成合同、代理、`GeneratedOperationModule` 与本地 dispatcher；Host admission 从各 module loader 读取生成模块，因此可登记普通/挂起、多参数与整类 callable。生成的 transport adapter 是独立可选路径，不能运输的 callable 仍可本地代理调用。
@@ -202,10 +196,10 @@ flowchart TB
 - `OperationBindingPlan` 在 Host activation 时按 `(domain, caller, contract)` 选取精确 Operation contribution，并为 Extension Point 按 caller/domain筛选贡献与执行 cardinality 检查。重复 point ID 的定义按 JVM `Class` identity 处理；同一 Class 的多个 owner 全部保留，shape 不一致或 caller 可见的 Class identity 歧义会明确失败。
 - Host 将 activation domain 成员、caller-specific Operation/Extension 选择及精确依赖闭包冻结到 `PhysicalRunCarrier`；`RunExecuteRequest` 携带本次 operation caller。worker 还原相同安装版本、模块闭包和绑定后调用生成 dispatcher。清理失败通过现有 runtime 日志/终态路径处理；`RunCleanupFact` 不属于公开结果合同。
 - `PluginContext.operations.resolve<T>()` 是公开的 typed proxy 入口；旧 `OperationClient`、`OperationExecutor`、`OperationCatalog` 及公开 Service/State 持久化合同已从 v2 API 收缩中移除，`PersistentStateStore` 与 `ServiceContainerImpl` 源文件已删除。Extension 实例仍由 Host runtime 按 activation domain 管理生命周期。
-- `PluginActivationStore` 当前按 domain 原子读写 exact binding；JVM vertical slice 覆盖 external 安装来源下唯一 Attack 的 activation、执行与 runtime 重开。它没有证明 Android 进程重启或设备运行。
-- Diagnose Provider 当前通过 `ResourceLibrary` 提交 plan 并交付 `ResourceRef`；`PluginRunCoordinator` 冻结资源 bytes/type，worker 依据冻结 ref 解析类型 owner 并解码。APP_UID Container 只调用已绑定的 exact Operation。
-- `RunPage` Material/Miuix 共用 v2 Run action；准备页和 runtime overlay 仍由当前 Diagnose UI profile 提供。0/多个 Attack 时只显示 `NoAttackSelected`，选择 UI 尚未接入。
-- 旧 catalog/backend/RunHost 相关源码仍留在主工程；本图把它们标为迁移残留。AVD/device、Shizuku、native、Desktop 和独立 Provider 均保持未验证；本批 JVM/build 通过不替代这些运行证据。
+- `PluginActivationStore` 当前按 domain 原子读写 exact binding；JVM vertical slice 覆盖 external 安装来源下 exact Attack 的 activation、执行与 runtime 重开。Android UI 选择也使用该 store，选择后关闭/重开 runtime；这不证明 Android 进程重启或设备运行。
+- Diagnose Provider 当前通过 `ResourceLibrary` 提交 plan 并交付 `ResourceRef`；Android 产品路径由 `AttackRuntimeHandle` 在主进程调用 Attack，没有把 Q/资源快照交给物理 RunHost。独立物理 RunHost 的 carrier 能力属于保留的基础设施，不是当前 RunPage 调用链。
+- `RunPage` Material/Miuix 共用 v2 Run action；准备页和 runtime overlay 由当前 Diagnose UI profile 提供。`NoAttackSelected` 会列出可选 exact Attack，选择会持久化并重开 runtime；没有候选时显示明确空态。当前 v2 调用仍在 Android 主进程。
+- 旧产品 catalog/backend/RunViewModel UI 已删除；物理 Android RunHost 与 v1 loader/API 暂留待下一批接线，不能据此声称 v2 已运行在独立进程。AVD/device、Shizuku、native、Desktop 和独立 Provider 均未验证。
 
 - manifest v2 的静态准入仍校验包文件、module、依赖及可选 transport operation descriptor；生成的本地 Operation 合同由 module 内 `GeneratedOperationModule` 提供给 Host admission，不以 transport descriptor 作为本地调用的唯一来源。§0.1 的 Diagnose 是当前接入 package 的 App caller；这不代表任意第三方包、Android device 执行或后续 domain 路径均已验证。
 
@@ -213,24 +207,16 @@ flowchart TB
 
 - `LocalRunMaterializer` 复制并复验冻结的物理输入；`PluginRunRuntime` 创建独立 module loader、context、Extension runtime、Operation registry 与 `RUN_SESSION` scope。它是 JVM Host/runtime 实现。Android `PhysicalRunCarrier` / RunHost RPC 载体已包含版本限定安装身份、domain membership 与 caller-specific binding；Diagnose v2 APK asset assembly 与 bundled asset SHA 已验证，IRunHost / Android device / AVD execution 仍为 `NOT_RUN`。
 
-### 0.2 旧 catalog 残留、v2 Host 与一次运行状态
+### 0.2 v2 Host 与一次运行状态；物理 RunHost 仍独立保留
 
 ```mermaid
 stateDiagram-v2
-  state "legacy main catalog (still constructed)" as Catalog {
-    [*] --> INITIALIZING
-    INITIALIZING --> READY: builtin reconcile + verify + atomic catalog publish
-    INITIALIZING --> FAILED: index / archive / identity / I/O failure
-    READY --> [*]: one terminal generation for this process
-    FAILED --> [*]: bounded reason; selection/run disabled
-  }
-
   state "one generic v2 Host domain" as PluginHost {
     [*] --> LOADING
-    LOADING --> NO_ATTACK_SELECTED: zero or multiple eligible Attack contributions
-    LOADING --> READY: exact activation restored or uniquely seeded
+    LOADING --> NO_ATTACK_SELECTED: no saved activation
+    NO_ATTACK_SELECTED --> LOADING: choose exact candidate; persist activation; close/reopen runtime
+    LOADING --> READY: saved exact activation restored
     LOADING --> UNAVAILABLE: index / install / activation failure
-    NO_ATTACK_SELECTED --> [*]: no execution action
     UNAVAILABLE --> [*]: no execution action; report reason
     READY --> RUNNING: Host Run action
     RUNNING --> OUTCOME: OperationOutcome delivered
@@ -239,7 +225,7 @@ stateDiagram-v2
     RUN_FAILURE --> [*]: runtime UI presents failure
   }
 
-  state "one RunHost process" as RunHost {
+  state "retained physical RunHost process (not called by current v2 RunPage)" as RunHost {
     [*] --> NEW
     NEW --> PREPARED: request + PFD verified and materialized
     NEW --> REJECTED: prepare fail closed
@@ -262,9 +248,9 @@ stateDiagram-v2
   }
 ```
 
-### 0.3 Legacy Diagnose v1 / RunHost Sequence（遗留源码路径；待删除）
+### 0.3 Historical Diagnose v1 / RunHost sequence（业务链已删除；物理基础设施暂留）
 
-> 本图描述源码中仍留存的旧 v1 调用关系，不描述 §0.1 的 SDK v2 package / Attack / RunPage 链路。v1业务链路尚未从仓库删除；RunPage 的 v2 状态已不再回落到旧 Run action。下一删除批次须按源码实际调用者确认可删范围。
+> 下图仅保留旧产品业务链路的历史说明，不代表当前源码调用关系：旧 catalog/backend/RunViewModel/RunPage 业务链已删除。Android RunHost Binder/PFD/KRPC/PhysicalRunCarrier 与 v1 `RunHostPluginLoader` / API 仍在源码中，但当前没有从 v2 RunPage 接入；物理接线属于后续批次。
 
 ```mermaid
 sequenceDiagram

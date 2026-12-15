@@ -3,9 +3,7 @@ package com.ghostlock.app.data.settings
 import androidx.datastore.core.DataStoreFactory
 import com.ghostlock.app.domain.privilege.AttackExecutorKind
 import com.ghostlock.app.domain.settings.AppSelection
-import com.ghostlock.app.domain.settings.BackendSelectionState
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,55 +21,34 @@ class DataStoreAppSelectionRepositoryTest {
     @get:Rule
     val temporary = TemporaryFolder()
 
-    /** Executor and backend transforms preserve each other in either accepted order. */
+    /** The executor remains durable after backend selection was removed from this aggregate. */
     @Test
     fun independentFieldsPreserveEachOther() = runTest {
         val file = File(temporary.root, "selection.json")
         val fixture = fixture(file)
         fixture.repository.awaitInitial()
         val executor = fixture.repository.submit { it.copy(selectedExecutor = AttackExecutorKind.SHIZUKU) }
-        val backend = fixture.repository.submit {
-            it.copy(
-                backendSelectionState = BackendSelectionState.SELECTED,
-                selectedBackendKey = "DIAGNOSE",
-            )
-        }
         executor.await()
-        val result = backend.await()
+        val result = fixture.repository.snapshot().await()
         assertEquals(AttackExecutorKind.SHIZUKU, result.selectedExecutor)
-        assertEquals("DIAGNOSE", result.selectedBackendKey)
         fixture.close()
 
         val reopened = fixture(file)
         val persisted = reopened.repository.awaitInitial()
         assertEquals(AttackExecutorKind.SHIZUKU, persisted.selectedExecutor)
-        assertEquals("DIAGNOSE", persisted.selectedBackendKey)
         reopened.close()
     }
 
-    /** Historical files without state migrate once from null/key semantics into the explicit state. */
+    /** Existing app-selection files may contain retired backend fields; only executor is retained. */
     @Test
-    fun legacyMissingStateMigratesToExplicitSelectionState() = runTest {
+    fun retiredBackendFieldsAreIgnored() = runTest {
         val serializer = AppSelectionSerializer(AppSelection())
-        val selected = serializer.readFrom(
+        val selection = serializer.readFrom(
             ByteArrayInputStream(
                 """{"selectedExecutor":"APP","selectedBackendKey":"DIAGNOSE"}""".encodeToByteArray(),
             ),
         )
-        assertEquals(BackendSelectionState.SELECTED, selected.backendSelectionState)
-        assertEquals("DIAGNOSE", selected.selectedBackendKey)
-
-        val fresh = serializer.readFrom(
-            ByteArrayInputStream(
-                """{"selectedExecutor":"SHIZUKU","selectedBackendKey":null}""".encodeToByteArray(),
-            ),
-        )
-        assertEquals(BackendSelectionState.FRESH_UNINITIALIZED, fresh.backendSelectionState)
-        assertEquals(null, fresh.selectedBackendKey)
-
-        val output = ByteArrayOutputStream()
-        serializer.writeTo(selected, output)
-        assertEquals(selected, serializer.readFrom(ByteArrayInputStream(output.toByteArray())))
+        assertEquals(AppSelection(AttackExecutorKind.APP), selection)
     }
 
     /** Creates one isolated selection store whose actor lifetime is explicit in the test. */

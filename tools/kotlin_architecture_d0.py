@@ -489,7 +489,6 @@ BACKEND_CORE_ADD_TARGETS = {
     "app/src/main/kotlin/com/ghostlock/app/ui/backend/DiagnoseBackendUi.kt",
     "app/src/main/kotlin/com/ghostlock/app/ui/backend/CustomBackendUi.kt",
     "app/src/test/kotlin/com/ghostlock/app/ui/backend/BackendUiCatalogTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/ui/backend/BackendUiTest.kt",
 }
 
 BACKEND_CORE_MODIFY_TARGETS = {
@@ -795,6 +794,7 @@ RUN_CORE_ADD_TARGETS = {
     "app/src/main/kotlin/com/ghostlock/app/core/flow/RootScriptResultReader.kt",
     "app/src/main/kotlin/com/ghostlock/app/core/run/LogSinkProvider.kt",
     "app/src/main/kotlin/com/ghostlock/app/core/run/RunDispatchPort.kt",
+    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AndroidRunHostDispatchAdapter.kt",
     "app/src/main/kotlin/com/ghostlock/app/core/run/RunInputCutoff.kt",
     "app/src/main/kotlin/com/ghostlock/app/core/run/RunSessionCoordinator.kt",
     "app/src/main/kotlin/com/ghostlock/app/core/runhost/ProductRootScriptPlanMapper.kt",
@@ -894,6 +894,24 @@ RUNHOST_DEDUP_MODIFY_TARGETS = {
 
 BXP3_B1_BATCH = "P-BACKEND-X-002/BXP3-B1"
 
+HOST_GENERIC_DELETE_BATCH = "bfd7570/第二批A"
+HOST_GENERIC_DELETE_PATHS = {
+    "app/src/main/kotlin/com/ghostlock/app/core/run/RunDispatchPort.kt",
+    "app/src/main/kotlin/com/ghostlock/app/core/run/RunSessionCoordinator.kt",
+    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunPresentationAdapter.kt",
+    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunBackendUseCase.kt",
+    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunPresentationPort.kt",
+    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunSessionPort.kt",
+    "app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt",
+    "app/src/test/kotlin/com/ghostlock/app/core/run/RunSessionCoordinatorTest.kt",
+    "app/src/test/kotlin/com/ghostlock/app/data/backend/BackendSessionStoreAuthorityTest.kt",
+    "app/src/test/kotlin/com/ghostlock/app/data/backend/BackendSessionStoreLegacySelectionTest.kt",
+    "app/src/test/kotlin/com/ghostlock/app/data/run/AndroidRunPresentationAdapterTest.kt",
+    "app/src/test/kotlin/com/ghostlock/app/ui/backend/BackendUiCatalogTest.kt",
+    "app/src/androidTest/kotlin/com/ghostlock/app/ui/backend/BackendUiTest.kt",
+    "app/src/androidTest/kotlin/com/ghostlock/app/data/plugin/BuiltinPluginBootstrapTest.kt",
+}
+
 BXP3_B1_FILE_MOVES = {
     "app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendDefinitionTest.kt":
         "app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt",
@@ -934,7 +952,6 @@ BXP3_B1_ADD_TARGETS = {
     "app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/HomeViewModelTest.kt",
     "app/src/test/kotlin/com/ghostlock/app/data/runhost/plugin/PluginBackendFlowTest.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidRunWorkspaceTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/plugin/BuiltinPluginBootstrapTest.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/PluginRunHostProcessLifecycleTest.kt",
 }
 
@@ -995,7 +1012,6 @@ BXP3_B1_MODIFY_TARGETS = {
     "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/AppRunHostSmokeTest.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/ShizukuRunHostSmokeTest.kt",
     "app/src/test/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/ui/backend/BackendUiTest.kt",
     "app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt",
 }
 
@@ -1006,6 +1022,7 @@ R1_FILE_DELETES = {
 BXP3_B1_SUPERSEDED_PATHS = (
     set(BXP3_B1_FILE_MOVES)
     | set(BXP3_B1_FILE_MOVES.values())
+    | HOST_GENERIC_DELETE_PATHS
     | BXP3_B1_FILE_DELETES
     | BXP3_B1_ADD_TARGETS
     | BXP3_B1_MODIFY_TARGETS
@@ -1702,31 +1719,6 @@ def architecture_violations(repo: Path) -> list[str]:
     source_prefix = "app/src/main/kotlin/com/ghostlock/app/"
     icon_authority = source_prefix + "ui/icon/Icons.kt"
     composition_prefix = "com.ghostlock.app.composition.backend."
-    catalog_projection_imports = {
-        source_prefix + "composition/plugin/PluginCatalogCoordinator.kt": {
-            composition_prefix + "BackendCatalogProjection",
-            composition_prefix + "BackendCatalogView",
-        },
-        source_prefix + "core/run/RunInputCutoff.kt": {
-            composition_prefix + "PluginObjectRef",
-        },
-        source_prefix + "core/run/RunSessionCoordinator.kt": {
-            composition_prefix + "BackendCatalogView",
-            composition_prefix + "ResolvedBackendProjection",
-        },
-        source_prefix + "data/backend/BackendSelectionAdapter.kt": {
-            composition_prefix + "BackendCatalogView",
-        },
-        source_prefix + "data/plugin/PluginObjectSource.kt": {
-            composition_prefix + "PluginObjectRef",
-        },
-        source_prefix + "data/run/AndroidRunInputFreezer.kt": {
-            composition_prefix + "PluginObjectRef",
-        },
-        source_prefix + "ui/backend/BackendPresentationRegistry.kt": {
-            composition_prefix + "BackendCatalogView",
-        },
-    }
     import_pattern = re.compile(r"(?m)^\s*import\s+([A-Za-z_][A-Za-z0-9_.]*)")
     violations: list[str] = []
     log_hub_declarations: list[str] = []
@@ -1901,10 +1893,7 @@ def architecture_violations(repo: Path) -> list[str]:
                 rule = "runhost-owner-boundary"
             elif reflection_forbidden and imported.startswith(("java.lang.reflect.", "kotlin.reflect.")):
                 rule = "runtime-reflection"
-            elif imported.startswith(composition_prefix) and (
-                imported not in catalog_projection_imports.get(rel, set())
-                or import_line != "import " + imported
-            ):
+            elif imported.startswith(composition_prefix):
                 rule = "backend-composition-boundary"
             elif rel != icon_authority and (
                 imported == "androidx.compose.material.icons.Icons"
@@ -2278,7 +2267,6 @@ def architecture_violations(repo: Path) -> list[str]:
 
     required_plugin_owners = {
         source_prefix + "data/plugin/AndroidPluginCatalogStore.kt": r"\bclass\s+AndroidPluginCatalogStore\b",
-        source_prefix + "composition/backend/BackendCatalogProjection.kt": r"\bobject\s+BackendCatalogProjection\b",
         source_prefix + "data/runhost/plugin/RunHostPluginLoader.kt": r"\bclass\s+RunHostPluginLoader\b",
     }
     for rel, pattern in required_plugin_owners.items():
@@ -3291,12 +3279,33 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
         if unclassified:
             raise ValueError("unclassified Kotlin: " + ",".join(sorted(unclassified)))
         by_path = {row["path"]: row for row in rows}
+        for deleted in HOST_GENERIC_DELETE_PATHS:
+            deleted_row = by_path.get(deleted)
+            if android_source_path(repo, deleted).exists():
+                raise ValueError("stale Host-generic deleted owner: " + deleted)
+            if (
+                deleted_row is None
+                or deleted_row.get("source_state") != "ABSENT"
+                or deleted_row.get("action") != "delete"
+                or deleted_row.get("target") != "ABSENT"
+                or deleted_row.get("batch") != HOST_GENERIC_DELETE_BATCH
+                or deleted_row.get("evidence") != "host-generic-removal"
+            ):
+                raise ValueError("invalid Host-generic delete row: " + deleted)
         for source, target in BXP3_B1_FILE_MOVES.items():
             source_row = by_path.get(source)
             target_row = by_path.get(target)
             if android_source_path(repo, source).exists():
                 raise ValueError("stale BXP3-B1 move source: " + source)
-            if not android_source_path(repo, target).is_file():
+            retired_target = (
+                target_row is not None
+                and target_row.get("source_state") == "ABSENT"
+                and target_row.get("action") == "delete"
+                and target_row.get("target") == "ABSENT"
+                and target_row.get("batch") == HOST_GENERIC_DELETE_BATCH
+                and target_row.get("evidence") == "host-generic-removal"
+            )
+            if not retired_target and not android_source_path(repo, target).is_file():
                 raise ValueError("missing BXP3-B1 move target: " + target)
             if (
                 source_row is None
@@ -3306,7 +3315,7 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 or source_row.get("batch") != BXP3_B1_BATCH
             ):
                 raise ValueError("invalid BXP3-B1 move source row: " + source)
-            if target.startswith("app/") and (
+            if target.startswith("app/") and not retired_target and (
                 target_row is None
                 or target_row.get("source_state") != "PRESENT"
                 or target_row.get("action") != "move-target-1to1"
@@ -3327,6 +3336,18 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 raise ValueError("invalid BXP3-B1 delete row: " + deleted)
         for added in BXP3_B1_ADD_TARGETS:
             added_row = by_path.get(added)
+            retired_target = (
+                added_row is not None
+                and added_row.get("source_state") == "ABSENT"
+                and added_row.get("action") == "delete"
+                and added_row.get("target") == "ABSENT"
+                and added_row.get("batch") == HOST_GENERIC_DELETE_BATCH
+                and added_row.get("evidence") == "host-generic-removal"
+            )
+            if retired_target:
+                if android_source_path(repo, added).exists():
+                    raise ValueError("stale BXP3-B1 later-deleted target: " + added)
+                continue
             if not android_source_path(repo, added).is_file():
                 raise ValueError("missing BXP3-B1 added target: " + added)
             if (
@@ -3338,6 +3359,18 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 raise ValueError("invalid BXP3-B1 added row: " + added)
         for modified in BXP3_B1_MODIFY_TARGETS - H6_LOGGING_RPC_MODIFY_TARGETS:
             modified_row = by_path.get(modified)
+            retired_target = (
+                modified_row is not None
+                and modified_row.get("source_state") == "ABSENT"
+                and modified_row.get("action") == "delete"
+                and modified_row.get("target") == "ABSENT"
+                and modified_row.get("batch") == HOST_GENERIC_DELETE_BATCH
+                and modified_row.get("evidence") == "host-generic-removal"
+            )
+            if retired_target:
+                if android_source_path(repo, modified).exists():
+                    raise ValueError("stale BXP3-B1 later-deleted target: " + modified)
+                continue
             if not android_source_path(repo, modified).is_file():
                 raise ValueError("missing BXP3-B1 modified target: " + modified)
             if (

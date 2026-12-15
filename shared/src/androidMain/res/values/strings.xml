@@ -378,12 +378,6 @@
     <string name="execution_mode_umh_summary">Shell route for cve_2026_43284 (UMH terminal); the app has no access to the device facts it needs</string>
     <string name="backend_label">Backend</string>
     <string name="backend_runtime_status">Runtime status</string>
-    <string name="backend_diagnose_category">Diagnostic</string>
-    <string name="backend_diagnose_name">Diagnose</string>
-    <string name="backend_diagnose_native_title">Native bridge</string>
-    <string name="backend_diagnose_native_summary">JNA shared-library round trip through the real native implementation</string>
-    <string name="backend_diagnose_handoff_title">Shell handoff</string>
-    <string name="backend_diagnose_handoff_summary">Host-published handoff script and inherited execution domain</string>
     <string name="backend_custom_category">Custom</string>
     <string name="backend_custom_name">Lua package flow</string>
     <string name="backend_custom_package_title">Custom backend package</string>
@@ -774,18 +768,9 @@
     <string name="finish_soft_reboot_summary">Restart zygote at the end of the finish script</string>
     <!-- Run page: app bar / button states / re-run confirm / share (2026-10-19 localization) -->
     <string name="run_page_title">Run</string>
-    <string name="run_action_clear_log">Clear log</string>
-    <string name="run_action_share_log">Export log</string>
-    <string name="run_share_chooser_title">Export terminal log</string>
     <string name="run_state_start">Start</string>
-    <string name="run_state_abort">Abort now</string>
-    <string name="run_state_aborting">Aborting…</string>
-    <string name="run_state_aborted">Aborted</string>
-    <string name="run_state_done">Done</string>
-    <string name="run_state_rerun">Run again</string>
-    <string name="run_rerun_title">Run again?</string>
-    <string name="run_rerun_message">This starts the attack again. Continue?</string>
-    <string name="run_backend_not_wired">Execution backend is not connected yet.</string>
+    <string name="run_attack_select">Choose an attack plugin</string>
+    <string name="run_attack_none_available">No attack plugins are available.</string>
     <string name="backend_row_requires">Requires</string>
     <string name="backend_row_payload">Payload</string>
     <string name="backend_row_channel">Channel</string>

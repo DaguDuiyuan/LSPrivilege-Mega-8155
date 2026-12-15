@@ -4,7 +4,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.system.Os
 import android.system.OsConstants
-import com.ghostlock.app.composition.backend.PluginObjectRef
+import com.ghostlock.app.core.run.PluginObjectRef
 import java.nio.file.Files
 import java.nio.file.LinkOption
 

@@ -1,9 +1,17 @@
 package com.ghostlock.app.core.run
 
-import com.ghostlock.app.composition.backend.PluginObjectRef
+import com.ghostlock.plugin.core.PluginPackageIdentity
 import com.ghostlock.app.domain.finish.FinishDefinition
 import com.ghostlock.app.domain.payload.PayloadDefinition
 import kotlinx.coroutines.Deferred
+
+/** Exact installed package reference retained by the Android RunHost request carrier. */
+data class PluginObjectRef(
+    val packageIdentity: PluginPackageIdentity,
+    val variant: String,
+    val versionCode: Long,
+    val minAndroidSdk: Int,
+)
 
 /**
  * Exact actor-cutoff handles captured synchronously by one run action.

@@ -94,7 +94,7 @@ class BundledDiagnoseV2VerticalSliceTest {
             val store = PluginActivationStore(root)
             var activation = store.read("default-app-uid")
             if (activation == null) {
-                val candidate = requireNotNull(initialAttackCandidate(attacks.entries()))
+                val candidate = attacks.entries().single()
                 activation = attacks.defaultActivationRecord(candidate.exactRef, "default-app-uid", ExecutionDomain.APP_UID)
                 store.write(activation)
             }

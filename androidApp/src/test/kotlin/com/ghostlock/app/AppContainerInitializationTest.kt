@@ -4,14 +4,9 @@ import android.app.Application
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.dataStoreFile
 import androidx.lifecycle.viewmodel.CreationExtras
-import com.ghostlock.app.data.run.AndroidRunInputFreezer
-import com.ghostlock.app.data.runhost.client.AndroidRunHostDispatchAdapter
-import com.ghostlock.app.data.runhost.client.AppRunHostClient
-import com.ghostlock.app.data.runhost.client.ShizukuRunHostClient
 import com.ghostlock.app.data.settings.KotlinxDataStoreSerializer
 import com.ghostlock.app.domain.privilege.AttackExecutorKind
 import com.ghostlock.app.domain.settings.AppSelection
-import com.ghostlock.app.domain.settings.BackendSelectionState
 import com.ghostlock.app.domain.settings.OperationalPreferences
 import com.ghostlock.app.domain.settings.TerminalLogLevel
 import com.ghostlock.app.domain.settings.UiPreferences
@@ -24,7 +19,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.KSerializer
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -73,11 +67,7 @@ class AppContainerInitializationTest {
             "app-selection.json",
             AppSelection.serializer(),
             AppSelection(),
-            AppSelection(
-                selectedExecutor = AttackExecutorKind.APP,
-                backendSelectionState = BackendSelectionState.SELECTED,
-                selectedBackendKey = "DIAGNOSE",
-            ),
+            AppSelection(selectedExecutor = AttackExecutorKind.APP),
         )
 
         val container = createContainer(application)
@@ -93,8 +83,6 @@ class AppContainerInitializationTest {
         assertEquals(ui.pageScale, settings.uiState.value.pageScale)
         assertEquals(TerminalLogLevel.entries.indexOf(operational.logLevel), settings.uiState.value.selectedLogLevelIndex)
         assertTrue(settings.uiState.value.showLogTimestamp)
-        assertTrue(container.backendUiCatalog.entriesSnapshot.isEmpty())
-        assertNull(container.backendUiCatalog.selectedEntry())
     }
 
     /** A non-corruption storage failure terminates every waiter with the same lazy failure state. */
@@ -120,13 +108,6 @@ class AppContainerInitializationTest {
         return AppContainer(
             context = application,
             buildInfo = buildInfo,
-            runDispatchFactory = { freezer ->
-                AndroidRunHostDispatchAdapter(
-                    freezer = freezer,
-                    appClient = AppRunHostClient(application),
-                    shizukuClient = ShizukuRunHostClient(application, buildInfo.versionCode),
-                )
-            },
         )
     }
 

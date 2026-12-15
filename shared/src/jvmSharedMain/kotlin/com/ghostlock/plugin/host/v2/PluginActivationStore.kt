@@ -46,8 +46,6 @@ internal data class PluginActivationRecord(
     ).also(OperationBindingPlan::requireDomainEnabledSelections)
 }
 
-internal fun initialAttackCandidate(entries: List<AttackRuntimeEntry>): AttackRuntimeEntry? = entries.singleOrNull()
-
 internal fun PluginActivationRecord.requireAvailableAttack(available: Collection<ExactExtensionRef>) {
     require(attack in available) { "activation references a missing exact Attack contribution" }
 }

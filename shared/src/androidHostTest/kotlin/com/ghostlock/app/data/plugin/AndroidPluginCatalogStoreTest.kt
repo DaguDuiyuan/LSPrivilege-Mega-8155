@@ -1,7 +1,7 @@
 package com.ghostlock.app.data.plugin
 
 import androidx.test.core.app.ApplicationProvider
-import com.ghostlock.app.composition.backend.PluginObjectRef
+import com.ghostlock.app.core.run.PluginObjectRef
 import com.ghostlock.plugin.core.PluginAbortPolicy
 import com.ghostlock.plugin.core.PluginCatalogProvenance
 import com.ghostlock.plugin.core.PluginCatalogProvenanceKind

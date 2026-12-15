@@ -294,12 +294,6 @@
     <string name="home_privilege_status">权限状态</string>
     <string name="backend_label">后端</string>
     <string name="backend_runtime_status">运行状态</string>
-    <string name="backend_diagnose_category">诊断</string>
-    <string name="backend_diagnose_name">Diagnose</string>
-    <string name="backend_diagnose_native_title">Native 桥接</string>
-    <string name="backend_diagnose_native_summary">通过真实 native 实现完成 JNA shared library 往返</string>
-    <string name="backend_diagnose_handoff_title">Shell 交接</string>
-    <string name="backend_diagnose_handoff_summary">执行宿主发布 handoff 脚本并继承当前权限域</string>
     <string name="backend_custom_category">自定义</string>
     <string name="backend_custom_name">Lua 包流程</string>
     <string name="backend_custom_package_title">自定义后端包</string>
@@ -390,18 +384,9 @@
     <string name="finish_soft_reboot_summary">收尾脚本最后重启 zygote</string>
     <!-- 执行页：顶栏 / 按钮状态 / 二次确认 / 分享（2026-10-19 本地化） -->
     <string name="run_page_title">执行</string>
-    <string name="run_action_clear_log">清除日志</string>
-    <string name="run_action_share_log">导出终端</string>
-    <string name="run_share_chooser_title">导出终端日志</string>
     <string name="run_state_start">开始执行</string>
-    <string name="run_state_abort">紧急中止</string>
-    <string name="run_state_aborting">正在中止</string>
-    <string name="run_state_aborted">中止完成</string>
-    <string name="run_state_done">已完成</string>
-    <string name="run_state_rerun">重新执行</string>
-    <string name="run_rerun_title">重新执行？</string>
-    <string name="run_rerun_message">将再次发起攻击，确认继续。</string>
-    <string name="run_backend_not_wired">执行后端尚未接线。</string>
+    <string name="run_attack_select">选择攻击插件</string>
+    <string name="run_attack_none_available">没有可用的攻击插件。</string>
     <string name="backend_cve_2026_43499_glued">CVE-2026-43499 · Glued</string>
     <string name="backend_cve_2026_43284_glued">CVE-2026-43284 · Glued</string>
     <string name="backend_43499_profile_label">43499 配置文件</string>

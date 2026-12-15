@@ -271,8 +271,13 @@ tasks.register("verifyHostFixtureAndroidAsset") {
         check(inspection["operationDescriptorResource"] == "META-INF/ghostlock/operation-descriptors/dev.ghostlock.hostfixture_main_attack.json")
         check(inspection["classes"] is List<*>)
         val classes = inspection["classes"] as List<*>
+        val fixtureGeneratedOperationClasses = setOf(
+            "Lcom/ghostlock/generated/GhostLockGeneratedOperationModule;",
+            "Lcom/ghostlock/generated/GhostLockGeneratedOperationRefs;",
+        )
         check(classes.isNotEmpty() && classes.all {
             (it as String).startsWith("Ldev/ghostlock/hostfixture/") ||
+                it in fixtureGeneratedOperationClasses ||
                 it == "Lcom/android/tools/r8/annotations/LambdaMethod;"
         }) { "fixture dex inspection contains non-fixture dependency classes" }
         check(assets.listFiles().orEmpty().map { it.name }.toSet() == setOf(

@@ -47,6 +47,19 @@ class HostToolResolverTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             MODULE.resolve_tool_commands("java", "d8.jar", "dexdump", "freebsd")
 
+    def test_only_exact_host_fixture_ksp_classes_are_fixture_owned(self):
+        self.assertTrue(
+            MODULE.is_fixture_owned_class(
+                "Lcom/ghostlock/generated/GhostLockGeneratedOperationModule;",
+            ),
+        )
+        self.assertTrue(
+            MODULE.is_fixture_owned_class(
+                "Lcom/ghostlock/generated/GhostLockGeneratedOperationRefs;",
+            ),
+        )
+        self.assertFalse(MODULE.is_fixture_owned_class("Lcom/ghostlock/generated/UnrelatedClass;"))
+
 
 if __name__ == "__main__":
     unittest.main()

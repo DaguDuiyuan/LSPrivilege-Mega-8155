@@ -2,41 +2,22 @@ package com.ghostlock.app
 
 import android.app.Application
 import android.content.Context
-import android.os.Build
-import android.os.Process
-import android.system.Os
 import androidx.lifecycle.ViewModelProvider
-import com.ghostlock.shared.R
-import com.ghostlock.app.composition.plugin.PluginCatalogCoordinator
-import com.ghostlock.app.core.plugin.PluginCatalogState
-import com.ghostlock.app.core.run.RunSessionCoordinator
-import com.ghostlock.app.core.log.RunSessionProjection
-import com.ghostlock.app.data.backend.BackendSelectionAdapter
-import com.ghostlock.app.data.backend.BackendSessionStore
 import com.ghostlock.app.data.device.AndroidDeviceStatusAdapter
 import com.ghostlock.app.data.diagnostics.AndroidDiagnosticReportBuilder
 import com.ghostlock.app.data.logging.AndroidLogProducts
 import com.ghostlock.app.data.finish.DataStoreFinishRepository
 import com.ghostlock.app.data.payload.DataStorePayloadRepository
-import com.ghostlock.app.data.plugin.AndroidBuiltinPluginAssets
 import com.ghostlock.app.data.plugin.AndroidPluginHostBootstrap
 import com.ghostlock.app.data.plugin.PluginHostBootstrapState
-import com.ghostlock.app.data.plugin.AndroidPluginCatalogStore
-import com.ghostlock.app.data.plugin.BuiltinPluginSeeder
-import com.ghostlock.app.data.plugin.PluginObjectSource
+import com.ghostlock.app.data.plugin.PluginAttackSelectionUiState
 import com.ghostlock.app.data.privilege.AndroidPrivilegeAdapter
 import com.ghostlock.app.data.rootscript.PreviewRootScriptPublisher
 import com.ghostlock.app.data.rootscript.RootScriptArtifactPublisher
-import com.ghostlock.app.data.run.AndroidRunInputFreezer
-import com.ghostlock.app.data.run.AndroidRunPresentationAdapter
-import com.ghostlock.app.data.run.RootManagerArtifactResolver
 import com.ghostlock.app.data.settings.DataStoreAppSelectionRepository
 import com.ghostlock.app.data.settings.DataStoreOperationalPreferencesRepository
 import com.ghostlock.app.data.settings.DataStoreUiPreferencesRepository
 import com.ghostlock.app.data.update.DisabledAppUpdateAdapter
-import com.ghostlock.app.domain.backend.SelectBackendUseCase
-import com.ghostlock.app.domain.backend.BackendAvailability
-import com.ghostlock.app.domain.run.RunBackendUseCase
 import com.ghostlock.app.domain.device.ReadDeviceStatusUseCase
 import com.ghostlock.app.domain.diagnostics.CreateDiagnosticReportUseCase
 import com.ghostlock.app.domain.finish.ReadFinishSettingsUseCase
@@ -45,7 +26,6 @@ import com.ghostlock.app.domain.payload.ReadPayloadEditorUseCase
 import com.ghostlock.app.domain.payload.SavePayloadEditorUseCase
 import com.ghostlock.app.domain.run.PreviewRootScriptUseCase
 import com.ghostlock.logging.runtime.Log4jRuntime
-import com.ghostlock.app.core.rootscript.RootScriptRenderer
 import com.ghostlock.app.domain.privilege.ObservePrivilegeUseCase
 import com.ghostlock.app.domain.privilege.RefreshPrivilegeUseCase
 import com.ghostlock.app.domain.privilege.SelectPrivilegeExecutorUseCase
@@ -57,28 +37,29 @@ import com.ghostlock.app.domain.settings.SaveOperationalPreferencesUseCase
 import com.ghostlock.app.domain.settings.SelectLogExportDirectoryUseCase
 import com.ghostlock.app.domain.settings.SetNavigationRailExpandedUseCase
 import com.ghostlock.app.domain.update.CheckAppUpdateUseCase
-import com.ghostlock.app.ui.backend.BackendUiCatalog
-import com.ghostlock.app.ui.backend.BackendPresentationRegistry
+import com.ghostlock.plugin.api.v2.ExactExtensionRef
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.res.stringResource
+import com.ghostlock.shared.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Application-scoped composition root for Clean Architecture adapters and use cases.
@@ -91,58 +72,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 class AppContainer(
     context: Context,
     private val buildInfo: AppBuildInfo,
-    private val runDispatchFactory: (AndroidRunInputFreezer) -> com.ghostlock.app.core.run.RunDispatchPort,
 ) {
     internal val pluginHostState = MutableStateFlow<PluginHostBootstrapState>(PluginHostBootstrapState.Loading)
     private val applicationContext = context.applicationContext
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val pluginHostBootstrap = AndroidPluginHostBootstrap(applicationContext)
     private val logProducts = AndroidLogProducts.forApplication(applicationContext)
-    private val robolectricHost = Build.FINGERPRINT == "robolectric"
     init {
         check(Application.getProcessName() == applicationContext.packageName) {
             "AppContainer is restricted to the main application process"
         }
         Log4jRuntime.start(logProducts.appenders())
     }
-    private val pluginCatalogStore = AndroidPluginCatalogStore(
-        java.io.File(applicationContext.noBackupFilesDir, "plugin-catalog"),
-    )
-    private val pluginCatalogCoordinator = PluginCatalogCoordinator(
-        BuiltinPluginSeeder(
-            assets = AndroidBuiltinPluginAssets(applicationContext.assets),
-            store = pluginCatalogStore,
-            apkVersionCode = buildInfo.versionCode,
-        ),
-        sdkInt = Build.VERSION.SDK_INT,
-        processIs64Bit = if (robolectricHost) true else Process.is64Bit(),
-        machine = if (robolectricHost) "aarch64" else requireNotNull(Os.uname()).machine,
-    )
-    private val pluginObjectSource = PluginObjectSource(pluginCatalogStore)
-    private val backendPresentationRegistry = BackendPresentationRegistry.builtin()
     private val appSelectionRepository = DataStoreAppSelectionRepository.create(
         applicationContext,
         applicationScope,
-    )
-    private val backendSessionStore = BackendSessionStore(appSelectionRepository)
-    private val backendAvailability: (String) -> BackendAvailability? = { key ->
-        pluginCatalogCoordinator.readyBackendView()?.resolve(key)?.availability
-    }
-    /** Sole UI-owned projection of the terminal authenticated plugin catalog generation. */
-    val backendUiCatalog = BackendUiCatalog(
-        entries = {
-            pluginCatalogCoordinator.readyBackendView()
-                ?.let(backendPresentationRegistry::entries)
-                .orEmpty()
-        },
-        selectedKey = { backendSessionStore.selectedKey },
-        catalogFailureReason = {
-            (pluginCatalogCoordinator.state.value as? PluginCatalogState.Failed)?.reason
-        },
-        availability = backendAvailability,
-        text = applicationContext::getString,
-        catalogFailureText = { reason ->
-            applicationContext.getString(R.string.backend_catalog_failed, reason)
-        },
     )
 
     @Composable
@@ -160,10 +104,24 @@ class AppContainer(
                 Text("Plugin host unavailable: ${current.reason}")
             }
             is PluginHostBootstrapState.NoAttackSelected -> {
+                val selection = PluginAttackSelectionUiState(current.runtime.attacks.entries())
                 SideEffect {
                     onRunController(PluginRunController(PluginRunReadiness.NoAttackSelected, PluginRunPhase.Idle))
                 }
-                Text("No attack selected")
+                Column {
+                    Text(stringResource(R.string.run_attack_select))
+                    if (selection.isEmpty) {
+                        Text(stringResource(R.string.run_attack_none_available))
+                    } else {
+                        selection.entries.forEach { entry ->
+                            TextButton(onClick = {
+                                selectAttack(current.runtime, selection.requireCandidate(entry.exactRef).exactRef)
+                            }) {
+                                Text(selection.label(entry))
+                            }
+                        }
+                    }
+                }
             }
             is PluginHostBootstrapState.Ready -> {
                 var generation by remember(current.runtime) { mutableIntStateOf(0) }
@@ -229,7 +187,21 @@ class AppContainer(
     init {
         applicationScope.launch {
             pluginHostState.value = try {
-                AndroidPluginHostBootstrap(applicationContext).open()
+                pluginHostBootstrap.open()
+            } catch (failure: Throwable) {
+                PluginHostBootstrapState.Unavailable(failure.message ?: failure.javaClass.simpleName)
+            }
+        }
+    }
+
+    private fun selectAttack(runtime: com.ghostlock.app.data.plugin.PluginHostRuntime, exactRef: ExactExtensionRef) {
+        val current = pluginHostState.value as? PluginHostBootstrapState.NoAttackSelected ?: return
+        if (current.runtime !== runtime) return
+        val candidate = PluginAttackSelectionUiState(runtime.attacks.entries()).requireCandidate(exactRef)
+        pluginHostState.value = PluginHostBootstrapState.Loading
+        applicationScope.launch {
+            pluginHostState.value = try {
+                pluginHostBootstrap.selectAttack(runtime, candidate.exactRef)
             } catch (failure: Throwable) {
                 PluginHostBootstrapState.Unavailable(failure.message ?: failure.javaClass.simpleName)
             }
@@ -263,44 +235,8 @@ class AppContainer(
     private val deviceStatusAdapter = AndroidDeviceStatusAdapter()
     private val readDeviceStatus = ReadDeviceStatusUseCase(deviceStatusAdapter)
     private val checkAppUpdate = CheckAppUpdateUseCase(DisabledAppUpdateAdapter())
-    private val selectBackend = SelectBackendUseCase(
-        BackendSelectionAdapter(pluginCatalogCoordinator::readyBackendView, backendSessionStore),
-    )
     private val payloadRepository = DataStorePayloadRepository.create(applicationContext, applicationScope)
     private val finishRepository = DataStoreFinishRepository.create(applicationContext, applicationScope)
-    private val rootManagerArtifactResolver = RootManagerArtifactResolver(context)
-    private val runInputFreezer = AndroidRunInputFreezer(
-        context = context,
-        rootManagerResolver = rootManagerArtifactResolver,
-        openPluginObject = pluginObjectSource::open,
-    )
-    private val runPresentation = AndroidRunPresentationAdapter(
-        context = context,
-        fileProviderAuthority = buildInfo.fileProviderAuthority,
-        logProducts = logProducts,
-    )
-    private val runDispatch = runDispatchFactory(runInputFreezer)
-    private val runSession = RunSessionCoordinator(
-        catalogView = pluginCatalogCoordinator::readyBackendView,
-        availability = backendAvailability,
-        backendLabel = { key ->
-            backendUiCatalog.entry(key)?.let(backendUiCatalog::displayName)
-        },
-        selectedKey = { backendSessionStore.selectedKey },
-        logProjection = logProducts.projection,
-        dispatch = runDispatch,
-        logSessionFactory = logProducts,
-        presentation = runPresentation,
-        operationalPreferencesPort = operationalPreferencesAdapter,
-        payloadRepository = payloadRepository,
-        finishRepository = finishRepository,
-        applicationScope = applicationScope,
-        observePrivilege = observePrivilege,
-    )
-    private val runBackend = RunBackendUseCase(
-        port = runSession,
-        presentation = runPresentation,
-    )
     private val diagnosticReportAdapter = AndroidDiagnosticReportBuilder(
         context = context,
         buildInfo = buildInfo,
@@ -311,35 +247,14 @@ class AppContainer(
     private val saveFinishSettings = SaveFinishSettingsUseCase(finishRepository)
     private val readPayloadEditor = ReadPayloadEditorUseCase(payloadRepository)
     private val savePayloadEditor = SavePayloadEditorUseCase(payloadRepository)
-    private val previewRootScript = PreviewRootScriptUseCase(
-        previewPort = PreviewRootScriptPublisher(
-            previewRoot = java.io.File(applicationContext.filesDir, "root-script-preview"),
-            publisher = RootScriptArtifactPublisher(RootScriptRenderer()),
-        ),
-    )
 
     /** Application diagnostic report command used by presentation save/share actions. */
     val createDiagnosticReport = CreateDiagnosticReportUseCase(diagnosticReportAdapter)
 
     private val initialization = applicationScope.async(start = CoroutineStart.LAZY) {
-        val catalogState = pluginCatalogCoordinator.initialize()
         uiPreferencesRepository.awaitInitial()
         operationalPreferencesAdapter.awaitInitial()
         appSelectionRepository.awaitInitial()
-        when (catalogState) {
-            is PluginCatalogState.Ready -> {
-                val view = requireNotNull(pluginCatalogCoordinator.readyBackendView())
-                backendSessionStore.restore(
-                    specs = view.descriptors,
-                    defaultBackendKey = pluginCatalogCoordinator.readyDefaultBackendKey().orEmpty(),
-                    compatibleBackendKeys = view.projections
-                        .filter { it.availability.isReady }
-                        .mapTo(mutableSetOf()) { it.descriptor.key },
-                )
-            }
-            is PluginCatalogState.Failed -> backendSessionStore.clearProcessSelection()
-            PluginCatalogState.Initializing -> error("plugin catalog initialization did not terminate")
-        }
         privilegeAdapter.refresh()
     }
 
@@ -355,8 +270,6 @@ class AppContainer(
         selectLogExportDirectory = selectLogExportDirectory,
         setNavigationRailExpanded = setNavigationRailExpanded,
         readDeviceStatus = readDeviceStatus,
-        backendUiCatalog = backendUiCatalog,
-        selectBackend = selectBackend,
         checkAppUpdate = checkAppUpdate,
         observePrivilege = observePrivilege,
         refreshPrivilege = refreshPrivilege,
@@ -365,8 +278,12 @@ class AppContainer(
         saveFinishSettings = saveFinishSettings,
         readPayloadEditor = readPayloadEditor,
         savePayloadEditor = savePayloadEditor,
-        previewRootScript = previewRootScript,
-        runBackend = runBackend,
+        previewRootScript = PreviewRootScriptUseCase(
+            previewPort = PreviewRootScriptPublisher(
+                previewRoot = java.io.File(applicationContext.filesDir, "root-script-preview"),
+                publisher = RootScriptArtifactPublisher(com.ghostlock.app.core.rootscript.RootScriptRenderer()),
+            ),
+        ),
         appVersionName = buildInfo.versionName,
         appVersionCode = buildInfo.versionCode,
         isPrBuild = buildInfo.isPrBuild,

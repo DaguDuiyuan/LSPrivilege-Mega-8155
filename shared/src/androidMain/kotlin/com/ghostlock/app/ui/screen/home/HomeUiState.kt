@@ -4,14 +4,6 @@ import androidx.compose.runtime.Immutable
 import com.ghostlock.app.domain.privilege.AttackExecutorKind
 import com.ghostlock.app.domain.update.AppUpdateInfo
 
-/** Semantic summary of the currently selected GhostLock backend. */
-@Immutable
-data class SelectedBackendUiState(
-    val cveLabel: String,
-    val statusText: String,
-    val isReady: Boolean,
-)
-
 /** Renderer-neutral executor facts shared by the home summary and privilege dialog. */
 @Immutable
 data class PrivilegeUiState(
@@ -37,7 +29,6 @@ data class PrivilegeUiState(
 /** Renderer-neutral home-page state shared by Material and Miuix implementations. */
 @Immutable
 data class HomeUiState(
-    val selectedBackend: SelectedBackendUiState,
     val isPrBuild: Boolean,
     val checkUpdateEnabled: Boolean,
     val latestVersionInfo: AppUpdateInfo,

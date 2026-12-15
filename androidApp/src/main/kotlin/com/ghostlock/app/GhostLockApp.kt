@@ -1,12 +1,6 @@
 package com.ghostlock.app
 
 import android.app.Application
-import com.ghostlock.app.core.run.RunDispatchPort
-import com.ghostlock.app.data.run.AndroidRunInputFreezer
-import com.ghostlock.app.data.runhost.client.AndroidRunHostDispatchAdapter
-import com.ghostlock.app.data.runhost.client.AppRunHostClient
-import com.ghostlock.app.data.runhost.client.ShizukuRunHostClient
-import com.ghostlock.app.ui.backend.BackendUiCatalog
 import androidx.lifecycle.ViewModelProvider
 import com.ghostlock.app.domain.diagnostics.CreateDiagnosticReportUseCase
 import androidx.compose.runtime.Composable
@@ -28,7 +22,6 @@ class GhostLockApp : Application(), UiCompositionOwner {
     )
 
     override val viewModelFactory: ViewModelProvider.Factory get() = container.viewModelFactory
-    override val backendUiCatalog: BackendUiCatalog get() = container.backendUiCatalog
     override val createDiagnosticReport: CreateDiagnosticReportUseCase get() = container.createDiagnosticReport
     @Composable override fun PluginRunPanel(onRunController: (PluginRunController) -> Unit) =
         container.PluginRunPanel(onRunController)
@@ -43,13 +36,6 @@ class GhostLockApp : Application(), UiCompositionOwner {
             mainContainer = AppContainer(
                 context = this,
                 buildInfo = buildInfo,
-                runDispatchFactory = { freezer: AndroidRunInputFreezer ->
-                    AndroidRunHostDispatchAdapter(
-                        freezer = freezer,
-                        appClient = AppRunHostClient(this),
-                        shizukuClient = ShizukuRunHostClient(this, buildInfo.versionCode),
-                    )
-                },
             )
         }
     }

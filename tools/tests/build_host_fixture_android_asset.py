@@ -17,6 +17,15 @@ OPERATION = "META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack
 DESCRIPTOR = "META-INF/ghostlock/operation-descriptors/dev.ghostlock.hostfixture_main_attack.json"
 FORBIDDEN = ("Lcom/ghostlock/plugin/api/", "Lkotlin/", "Lkotlinx/", "Landroidx/", "Landroid/")
 D8_SYNTHETIC_CLASSES = {"Lcom/android/tools/r8/annotations/LambdaMethod;"}
+FIXTURE_KSP_CLASSES = {
+    "Lcom/ghostlock/generated/GhostLockGeneratedOperationModule;",
+    "Lcom/ghostlock/generated/GhostLockGeneratedOperationRefs;",
+}
+
+
+def is_fixture_owned_class(descriptor: str) -> bool:
+    """Accept fixture source classes and only this producer's two KSP products."""
+    return descriptor.startswith("Ldev/ghostlock/hostfixture/") or descriptor in FIXTURE_KSP_CLASSES
 
 
 def digest(data: bytes) -> str:
@@ -58,12 +67,14 @@ def main() -> None:
 
     with zipfile.ZipFile(fixture) as source:
         names = set(source.namelist())
+        fixture_class_entries = {name for name in names if name.endswith(".class")}
         expected_classes = {
             "L" + name.removesuffix(".class") + ";"
-            for name in names
-            if name.endswith(".class") and name.startswith("dev/ghostlock/hostfixture/")
+            for name in fixture_class_entries
+            if is_fixture_owned_class("L" + name.removesuffix(".class") + ";")
         }
-        if not expected_classes or OPERATION not in names or DESCRIPTOR not in names:
+        generated_entries = {descriptor[1:-1] + ".class" for descriptor in FIXTURE_KSP_CLASSES}
+        if not expected_classes or not generated_entries.issubset(fixture_class_entries) or OPERATION not in names or DESCRIPTOR not in names:
             raise SystemExit("fixture jar lacks owned classes or generated operation resources")
         resources = {name: source.read(name) for name in (OPERATION, DESCRIPTOR)}
 
@@ -89,7 +100,7 @@ def main() -> None:
         [args.dexdump, "-d", str(output)], check=True, text=True, capture_output=True
     ).stdout
     actual_classes = set(re.findall(r"Class descriptor\s+: '([^']+)'", dexdump))
-    fixture_classes = {value for value in actual_classes if value.startswith("Ldev/ghostlock/hostfixture/")}
+    fixture_classes = {value for value in actual_classes if is_fixture_owned_class(value)}
     if not expected_classes.issubset(fixture_classes):
         missing = sorted(expected_classes - actual_classes)
         raise SystemExit(f"fixture dex class closure mismatch missing={missing}")

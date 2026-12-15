@@ -2,7 +2,7 @@ package com.ghostlock.app.data.run
 
 import android.content.Context
 import com.ghostlock.app.core.run.RunInputCutoff
-import com.ghostlock.app.composition.backend.PluginObjectRef
+import com.ghostlock.app.core.run.PluginObjectRef
 import com.ghostlock.app.domain.backend.BackendDescriptor
 import com.ghostlock.app.domain.finish.FinishKind
 import com.ghostlock.app.domain.payload.PayloadKind

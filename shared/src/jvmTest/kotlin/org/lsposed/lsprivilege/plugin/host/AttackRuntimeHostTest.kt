@@ -16,7 +16,9 @@ import java.util.jar.JarFile
 import java.util.jar.JarOutputStream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
@@ -89,6 +91,12 @@ class AttackRuntimeHostTest {
             extensionSelections = listOf(
                 ExtensionBindingSelection(caller, "lsprivilege.attack", listOf(attackRef)),
                 ExtensionBindingSelection(caller, "dev.lsprivilege.hostfixture.attackUiProfile", listOf(uiRef, alternateUiRef)),
+                ExtensionBindingSelection(caller, "fixture.provider.primary", listOf(
+                    org.lsposed.lsprivilege.plugin.api.ExactExtensionRef(plugin, "main", "fixture.provider.primary", "primary-provider"),
+                )),
+                ExtensionBindingSelection(caller, "fixture.provider.unused", listOf(
+                    org.lsposed.lsprivilege.plugin.api.ExactExtensionRef(plugin, "main", "fixture.provider.unused", "unused-provider"),
+                )),
             ),
         )
         val host = runtime.openAttackHost(data, coordinator, "fixture-host", ExecutionDomain.APP_UID, bindings)
@@ -109,9 +117,35 @@ class AttackRuntimeHostTest {
                     uiPlugin, "main", "dev.lsprivilege.hostfixture.attackUiProfile", "not-selected",
                 ))
             }
+            val primaryProviderClass = runtime.modules.loader(RuntimeModuleId(identity, "main"))
+                .loadClass("dev.lsprivilege.hostfixture.HostFixturePrimaryProviderDefinition")
+            val unusedProviderClass = runtime.modules.loader(RuntimeModuleId(identity, "main"))
+                .loadClass("dev.lsprivilege.hostfixture.HostFixtureUnusedProviderDefinition")
+            fun counter(type: Class<*>, name: String) =
+                (type.getField(name).get(null) as java.util.concurrent.atomic.AtomicInteger).get()
+            assertEquals(0, counter(primaryProviderClass, "constructionCount"), "opening an Attack must not construct providers")
+            assertEquals(0, counter(primaryProviderClass, "openCount"))
+            assertEquals(0, counter(unusedProviderClass, "constructionCount"), "an unused point must stay unconstructed")
+
+            listOf(
+                async(Dispatchers.Default) { handle.prepareProvider("fixture.provider.primary") },
+                async(Dispatchers.Default) { handle.prepareProvider("fixture.provider.primary") },
+            ).awaitAll()
+            assertEquals(1, counter(primaryProviderClass, "constructionCount"))
+            assertEquals(1, counter(primaryProviderClass, "openCount"))
+            assertEquals(2, counter(primaryProviderClass, "prepareCount"))
+            assertEquals(0, counter(unusedProviderClass, "constructionCount"))
+            handle.prepareProvider("fixture.provider.primary")
+            assertEquals(1, counter(primaryProviderClass, "constructionCount"))
+            assertEquals(1, counter(primaryProviderClass, "openCount"), "the opened provider is cached per Attack handle and point")
+            assertEquals(3, counter(primaryProviderClass, "prepareCount"))
+            assertEquals(0, counter(unusedProviderClass, "constructionCount"), "an untouched point stays opt-in")
+            assertEquals(3, (session.javaClass.getMethod("getSelectedResources").invoke(session) as List<*>).size)
+
             val execution = async { handle.execute() }
             snapshotStarted.await()
             assertFailsWith<IllegalStateException> { handle.selectProfile(uiRef) }
+            assertFailsWith<IllegalStateException> { handle.prepareProvider("fixture.provider.primary") }
             allowRunComplete.complete(Unit)
             execution.await()
 
@@ -158,6 +192,9 @@ class AttackRuntimeHostTest {
 
             host.close()
             handle.close()
+            val prepareCountAfterClose = counter(primaryProviderClass, "prepareCount")
+            assertFailsWith<IllegalStateException> { handle.prepareProvider("fixture.provider.primary") }
+            assertEquals(prepareCountAfterClose, counter(primaryProviderClass, "prepareCount"))
             data.close()
             runtime.close()
             assertTrue(runCatching { handle.execute() }.isFailure)
@@ -185,10 +222,14 @@ class AttackRuntimeHostTest {
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":["fixture.jar"],
                "extensionPoints":[
                  {"id":"lsprivilege.attack","interfaceClass":"org.lsposed.lsprivilege.plugin.api.AttackDefinition","cardinality":"MANY"},
-                 {"id":"dev.lsprivilege.hostfixture.attackUiProfile","interfaceClass":"org.lsposed.lsprivilege.plugin.ui.AttackUiProfile","cardinality":"MANY"}],
+                 {"id":"dev.lsprivilege.hostfixture.attackUiProfile","interfaceClass":"org.lsposed.lsprivilege.plugin.ui.AttackUiProfile","cardinality":"MANY"},
+                 {"id":"fixture.provider.primary","interfaceClass":"org.lsposed.lsprivilege.plugin.api.ProviderDefinition","cardinality":"ONE"},
+                 {"id":"fixture.provider.unused","interfaceClass":"org.lsposed.lsprivilege.plugin.api.ProviderDefinition","cardinality":"ONE"}],
                "extensions":[
                  {"point":"lsprivilege.attack","id":"fixture-attack","implementationClass":"dev.lsprivilege.hostfixture.HostFixtureAttackDefinition","properties":{"operationContractId":"attack"}},
                  {"point":"dev.lsprivilege.hostfixture.attackUiProfile","id":"fixture-attack","implementationClass":"dev.lsprivilege.hostfixture.HostFixtureAttackUiProfile","properties":{}},
+                 {"point":"fixture.provider.primary","id":"primary-provider","implementationClass":"dev.lsprivilege.hostfixture.HostFixturePrimaryProviderDefinition","properties":{}},
+                 {"point":"fixture.provider.unused","id":"unused-provider","implementationClass":"dev.lsprivilege.hostfixture.HostFixtureUnusedProviderDefinition","properties":{}},
                  $operationFragment
                ],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()

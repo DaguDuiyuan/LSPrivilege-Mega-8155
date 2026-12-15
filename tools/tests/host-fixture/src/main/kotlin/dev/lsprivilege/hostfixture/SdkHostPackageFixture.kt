@@ -12,6 +12,12 @@ import org.lsposed.lsprivilege.plugin.api.AttackDefinition
 import org.lsposed.lsprivilege.plugin.api.AttackSession
 import org.lsposed.lsprivilege.plugin.api.Container
 import org.lsposed.lsprivilege.plugin.api.OperationRef
+import org.lsposed.lsprivilege.plugin.api.ExtensionPointName
+import org.lsposed.lsprivilege.plugin.api.ProviderDefinition
+import org.lsposed.lsprivilege.plugin.api.ResourceProvider
+import org.lsposed.lsprivilege.plugin.api.ResourceProviderScope
+import org.lsposed.lsprivilege.plugin.api.ResourceType
+import org.lsposed.lsprivilege.plugin.api.ResourceCodec
 import org.lsposed.lsprivilege.plugin.ui.AttackUiProfile
 import org.lsposed.lsprivilege.plugin.ui.AttackUiScope
 import androidx.compose.runtime.Composable
@@ -35,16 +41,74 @@ interface HostFixtureOperations {
 class HostFixtureAttackDefinition(private val plugin: PluginContext) : AttackDefinition<HostFixtureRequest, String> {
     override val id: String = "fixture-attack"
     override val operation: OperationRef<HostFixtureRequest, String> = hostFixtureRunOperation()
+    override val providerPoints = listOf(
+        providerPoint("fixture.provider.primary"),
+        providerPoint("fixture.provider.unused"),
+    )
     override fun open(context: PluginContext): AttackSession<HostFixtureRequest, String> = HostFixtureAttackSession()
 }
 
 class HostFixtureAttackSession : AttackSession<HostFixtureRequest, String> {
     var received: OperationOutcome<String>? = null
         private set
+    val selectedResources = mutableListOf<org.lsposed.lsprivilege.plugin.api.ResourceRef<*>>()
     override fun getQ(): HostFixtureRequest = HostFixtureRequest("fixture-request")
     override suspend fun execute(container: Container): OperationOutcome<String> =
         container.execute(hostFixtureRunOperation(), getQ())
+    override fun onResourceSelected(ref: org.lsposed.lsprivilege.plugin.api.ResourceRef<*>) {
+        selectedResources += ref
+    }
     override fun onResult(outcome: OperationOutcome<String>) { received = outcome }
+}
+
+@Suppress("UNCHECKED_CAST")
+private fun providerPoint(id: String): ExtensionPointName<ProviderDefinition<*>> =
+    ExtensionPointName(id, ProviderDefinition::class.java as Class<ProviderDefinition<*>>)
+
+private object HostFixtureStringCodec : ResourceCodec<String> {
+    override fun encode(value: String): ByteArray = value.encodeToByteArray()
+    override fun decode(bytes: ByteArray): String = bytes.decodeToString()
+}
+
+class HostFixturePrimaryProviderDefinition(private val plugin: PluginContext) : ProviderDefinition<String> {
+    init { constructionCount.incrementAndGet() }
+    override val id = "primary-provider"
+    override val resourceType = ResourceType("fixture.primary", HostFixtureStringCodec)
+
+    override fun open(context: PluginContext): ResourceProvider<String> {
+        openCount.incrementAndGet()
+        return object : ResourceProvider<String> {
+            override suspend fun prepare(scope: ResourceProviderScope<String>) {
+                prepareCount.incrementAndGet()
+                scope.publish("primary-resource")
+            }
+        }
+    }
+
+    companion object {
+        @JvmField val constructionCount = java.util.concurrent.atomic.AtomicInteger()
+        @JvmField val openCount = java.util.concurrent.atomic.AtomicInteger()
+        @JvmField val prepareCount = java.util.concurrent.atomic.AtomicInteger()
+    }
+}
+
+class HostFixtureUnusedProviderDefinition(private val plugin: PluginContext) : ProviderDefinition<String> {
+    init { constructionCount.incrementAndGet() }
+    override val id = "unused-provider"
+    override val resourceType = ResourceType("fixture.unused", HostFixtureStringCodec)
+    override fun open(context: PluginContext): ResourceProvider<String> {
+        openCount.incrementAndGet()
+        return object : ResourceProvider<String> {
+            override suspend fun prepare(scope: ResourceProviderScope<String>) {
+                scope.publish("unused-resource")
+            }
+        }
+    }
+
+    companion object {
+        @JvmField val constructionCount = java.util.concurrent.atomic.AtomicInteger()
+        @JvmField val openCount = java.util.concurrent.atomic.AtomicInteger()
+    }
 }
 
 @Suppress("UNCHECKED_CAST")

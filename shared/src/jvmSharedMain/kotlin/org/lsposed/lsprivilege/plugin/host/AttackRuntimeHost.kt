@@ -27,6 +27,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.jsonPrimitive
 
 data class AttackRuntimeEntry(val id: String, val exactRef: ExactExtensionRef)
@@ -86,18 +88,14 @@ class AttackRuntimeHost internal constructor(
             AttackUiProfileEntry(profileRef, profile)
         }
         val session = definition.open(context)
-        val providers = definition.providerPoints.associate { point ->
-            point.name to context.extensions.extensions(point).map { provider ->
-                provider.resourceType to provider.open(context)
-            }
-        }
         val container = coordinator.attackContainer(caller, activationDomain, executionDomain, bindings)
         return AttackRuntimeHandle(
             contribution.entry,
             session,
             profiles,
             container,
-            providers,
+            context,
+            definition.providerPoints,
             context.resourceLibrary,
         ) { handle -> synchronized(openHandles) { openHandles.remove(handle) } }
             .also { handle -> synchronized(openHandles) { openHandles += handle } }
@@ -261,7 +259,8 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
     override val session: AttackSession<Q, R>,
     profiles: List<AttackUiProfileEntry<Q, R>>,
     private val container: org.lsposed.lsprivilege.plugin.api.Container,
-    private val providers: Map<String, List<Pair<org.lsposed.lsprivilege.plugin.api.ResourceType<*>, ResourceProvider<*>>>>,
+    private val pluginContext: org.lsposed.lsprivilege.plugin.api.PluginContext,
+    private val providerPoints: List<ExtensionPointName<ProviderDefinition<*>>>,
     private val resourceLibrary: ResourceLibrary,
     private val onClose: (AttackRuntimeHandle<Q, R>) -> Unit,
 ) : AttackUiScope<Q, R>, AutoCloseable {
@@ -289,7 +288,10 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
     private var running = false
     private var executed = false
     private var closed = false
+    private var activeProviderPreparations = 0
     private var job: Job? = null
+    private val providerLocks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
+    private val openedProviders = mutableMapOf<String, OpenedProvider>()
 
     fun selectProfile(exactRef: ExactExtensionRef) {
         synchronized(this) {
@@ -305,6 +307,7 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
     suspend fun execute() {
         synchronized(this) {
             check(!closed) { "Attack session is closed" }
+            check(activeProviderPreparations == 0) { "provider preparation is still active" }
             check(selectedProfileRef.value != null) { "select an Attack UI profile before running" }
             check(!executed) { "Attack session already executed" }
             check(!running) { "Attack session already owns a run" }
@@ -334,6 +337,7 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
     override fun requestRun() {
         synchronized(this) {
             check(!closed) { "Attack session is closed" }
+            check(activeProviderPreparations == 0) { "provider preparation is still active" }
             check(selectedProfileRef.value != null) { "select an Attack UI profile before running" }
             check(job == null || job?.isCompleted == true) { "Attack run is already requested" }
             job = scope.launch { execute() }
@@ -341,15 +345,43 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
     }
 
     override suspend fun prepareProvider(pointId: String) {
-        synchronized(this) { check(!closed && !running) { "provider preparation requires an idle Attack" } }
-        val (resourceType, provider) = providers[pointId]?.singleOrNull()
-            ?: throw IllegalStateException("provider point is not active or is ambiguous: $pointId")
-        val publisher = PendingResourcePublisher<Any>()
-        @Suppress("UNCHECKED_CAST")
-        (provider as ResourceProvider<Any>).prepare(publisher)
-        val value = requireNotNull(publisher.value) { "provider completed without publishing a resource" }
-        val ref = commitErased(resourceLibrary, resourceType, value)
-        session.onResourceSelected(ref)
+        val lock = providerLocks.computeIfAbsent(pointId) { Mutex() }
+        synchronized(this) {
+            check(!closed && !running) { "provider preparation requires an idle Attack" }
+            activeProviderPreparations++
+        }
+        try {
+            lock.withLock {
+                synchronized(this) {
+                    check(!closed && !running) { "provider preparation requires an idle Attack" }
+                }
+                val point = providerPoints.singleOrNull { it.name == pointId }
+                    ?: throw IllegalStateException("provider point is not active: $pointId")
+                val definition = pluginContext.extensions.extensions(point).singleOrNull()
+                    ?: throw IllegalStateException("provider point is not active or is ambiguous: $pointId")
+                val opened = synchronized(this) { openedProviders[pointId] } ?: run {
+                    val created = OpenedProvider(definition.resourceType, definition.open(pluginContext))
+                    synchronized(this) {
+                        check(!closed && !running) { "provider preparation requires an idle Attack" }
+                        openedProviders[pointId] ?: created.also { openedProviders[pointId] = it }
+                    }
+                }
+                val publisher = PendingResourcePublisher<Any>()
+                @Suppress("UNCHECKED_CAST")
+                (opened.provider as ResourceProvider<Any>).prepare(publisher)
+                synchronized(this) {
+                    check(!closed && !running) { "Attack closed or started during provider preparation" }
+                }
+                val value = requireNotNull(publisher.value) { "provider completed without publishing a resource" }
+                val ref = commitErased(resourceLibrary, opened.resourceType, value)
+                synchronized(this) {
+                    check(!closed && !running) { "Attack closed or started during provider publication" }
+                }
+                session.onResourceSelected(ref)
+            }
+        } finally {
+            synchronized(this) { activeProviderPreparations-- }
+        }
     }
 
     @Composable
@@ -362,6 +394,7 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
         val active = synchronized(this) {
             if (closed) return
             closed = true
+            openedProviders.clear()
             job
         }
         runBlocking { active?.cancelAndJoin() }
@@ -370,6 +403,11 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
         onClose(this)
     }
 }
+
+private data class OpenedProvider(
+    val resourceType: org.lsposed.lsprivilege.plugin.api.ResourceType<*>,
+    val provider: ResourceProvider<*>,
+)
 
 data class AttackUiProfileEntry<Q : Any, R : Any>(
     val exactRef: ExactExtensionRef,

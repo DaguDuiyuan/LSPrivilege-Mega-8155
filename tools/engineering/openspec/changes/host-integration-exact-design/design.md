@@ -26,6 +26,25 @@ Store/PluginManager/runtime 后恢复 exact refs，以及卸载已选版本后�
 record 并失败而不回退。源码仍无 Diagnose identity 分支；这批 JVM 证据不覆盖
 Shizuku、Desktop、外部导入 UI、冷启动 resource selection 或真实 43499/Extractor。
 
+实现状态与最终验证更新（`042ec244`–`7f194d56`，2026-12-15）：bundled
+index 拒绝重复 archive path 并在错误中列出路径；真实 Robolectric bootstrap
+测试覆盖缺失 archive 且无临时/安装残留。批次安装中途失败保留已安装包且不
+提前改全局选择，修正后重试通过。同一安装身份在 active PluginSet 保留期间
+拒绝内容替换且保持旧内容，释放后按既有策略替换为单一目录。
+
+最终门禁在 `--no-configuration-cache` 下通过：shared JVM 105/105、Android
+Host 64/64、Android App unit 51/51、Android main/host-test 与 instrumentation
+Kotlin 编译、Debug APK 与 AndroidTest APK 装配；architecture
+`ARCH_VIOLATIONS=0`、`UNCLASSIFIED=0`，Host/SDK OpenSpec strict validation 均
+通过。KSP configuration-cache 下的 `DefaultProject` 序列化是既有工具链警告；
+本次验证使用 `--no-configuration-cache`，不作为 Host 阻断。
+
+`GhostLock_6_6` AVD 的 `DiagnoseHostVerticalTest` 为 1/1、instrumentation
+exit 0，main 与 flowhost UID 相同；该次 AVD 运行位于提交 `867a772b` 的生产
+源码状态，之后到 `7f194d56` 仅有测试与文档变更，因此仍是本次最终源码的
+有效 Android 回归证据。它只证明 Diagnose vertical，不证明真实攻击后端、
+Shizuku、Desktop 或任意第三方 Android 插件执行。
+
 ## 1. 可复用资产与必须退出的合同
 
 可复用实现资产：

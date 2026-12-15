@@ -39,11 +39,14 @@ Kotlin 编译、Debug APK 与 AndroidTest APK 装配；architecture
 通过。KSP configuration-cache 下的 `DefaultProject` 序列化是既有工具链警告；
 本次验证使用 `--no-configuration-cache`，不作为 Host 阻断。
 
-`GhostLock_6_6` AVD 的 `DiagnoseHostVerticalTest` 为 1/1、instrumentation
-exit 0，main 与 flowhost UID 相同；该次 AVD 运行位于提交 `867a772b` 的生产
-源码状态，之后到 `7f194d56` 仅有测试与文档变更，因此仍是本次最终源码的
-有效 Android 回归证据。它只证明 Diagnose vertical，不证明真实攻击后端、
-Shizuku、Desktop 或任意第三方 Android 插件执行。
+`GhostLock_6_6` AVD（API 35 / Android 15）在提交 `e7daf0ff` 后完成两轮
+`DiagnoseHostVerticalTest`，各为 1/1、instrumentation exit 0。首次清除 App
+数据后，唯一 eligible Attack 自动创建 exact APP_UID activation 并直接进入准备页，
+无需点击候选；main PID/flowhost PID 分别为 4276/4349，UID 均为 10209。
+未清除数据的第二轮从已保存 activation 恢复并通过同一纵切；PID 分别为
+4447/4501，UID 均为 10209。两个 flowhost 均正常退出。第二轮仍由测试创建新
+Resource，不证明冷启动后选择已有 Resource。该证据只证明 Diagnose/AppUid
+Host vertical，不证明真实攻击后端、Shizuku、Desktop 或任意第三方 Android 插件执行。
 
 ## 1. 可复用资产与必须退出的合同
 

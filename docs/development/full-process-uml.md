@@ -24,7 +24,10 @@
 > Diagnose AVD 纵切；Shizuku、Desktop、外部导入 UI、冷启动 resource selection、
 > 真实后端仍未验证。
 
-> **首次 Attack 激活实现更新（2026-12-15）**：没有 activation 且仅有一个 eligible Attack 时，Android bootstrap 现在生成并持久化其 exact default APP_UID activation，再从同一 runtime 重开并验证 Attack/UI/Operation/Extension refs。候选为零或多个时仍显示 `NoAttackSelected` 并等待 exact 用户选择。新的 Diagnose AVD 首启断言已改为不点击候选直接进入准备页；此设备回归尚待运行，现有 AVD 证据不覆盖本次改动。
+> **首次 Attack 激活实现更新（2026-12-15，`e7daf0ff`）**：没有 activation 且仅有
+> 一个 eligible Attack 时，Android bootstrap 生成并持久化其 exact default APP_UID
+> activation，再从同一 runtime 重开并验证 Attack/UI/Operation/Extension refs。候选为
+> 零或多个时仍显示 `NoAttackSelected` 并等待 exact 用户选择。
 >
 **Host 最终验证更新（2026-12-15，`042ec244`–`7f194d56`）**：bundle
 测试覆盖重复 archive path、缺失 asset、批次安装失败后的保留与重试，以及
@@ -34,10 +37,13 @@ App unit 51/51；Android 编译与 APK 装配通过，architecture
 violations/unclassified 均为 0，Host/SDK OpenSpec strict validation 通过。
 
 KSP configuration-cache 下的 `DefaultProject` 序列化是既有工具链警告；本次
-验证使用 `--no-configuration-cache`，不作为 Host 阻断。AVD 1/1 证据来自提交
-`867a772b` 生产代码状态；之后到 `7f194d56` 仅有测试与文档改动。该 AVD 仅
-证明 Diagnose vertical，不证明真实攻击、Shizuku、Desktop 或任意第三方
-Android 插件。
+验证使用 `--no-configuration-cache`，不作为 Host 阻断。提交 `e7daf0ff` 后，
+`GhostLock_6_6`（API 35 / Android 15）上的 `DiagnoseHostVerticalTest` 在清除数据
+后的首次自动激活和保留 activation 的第二次恢复各通过 1/1，instrumentation
+exit 均为 0。main/flowhost PID 分别为 4276/4349 与 4447/4501，UID 均为 10209；
+两个 flowhost 均正常退出。第二轮验证 activation 恢复，但测试仍新建 Resource，
+冷启动后选择已有 Resource 仍为 `NOT_RUN`。此 AVD 证据只证明 Diagnose/AppUid
+Host vertical，不证明真实攻击、Shizuku、Desktop 或任意第三方 Android 插件。
 
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 `f953ab22` 当前修正。
 

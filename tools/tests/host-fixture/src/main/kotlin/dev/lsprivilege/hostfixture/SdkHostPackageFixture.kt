@@ -43,8 +43,18 @@ class HostFixtureAttackDefinition(private val plugin: PluginContext) : AttackDef
     override val id: String = "fixture-attack"
     override val operation: OperationRef<HostFixtureRequest, String> = hostFixtureRunOperation()
     override val providerPoints = listOf(
-        providerPoint("fixture.provider.primary"),
-        providerPoint("fixture.provider.unused"),
+        providerPoint("dev.lsprivilege.hostfixture.provider.primary"),
+        providerPoint("dev.lsprivilege.hostfixture.provider.unused"),
+    )
+    override fun open(context: PluginContext): AttackSession<HostFixtureRequest, String> = HostFixtureAttackSession()
+}
+
+class HostFixtureSecondAttackDefinition(private val plugin: PluginContext) : AttackDefinition<HostFixtureRequest, String> {
+    override val id: String = "fixture-attack-2"
+    override val operation: OperationRef<HostFixtureRequest, String> = hostFixtureRunOperation()
+    override val providerPoints = listOf(
+        providerPoint("dev.lsprivilege.hostfixture.provider.primary"),
+        providerPoint("dev.lsprivilege.hostfixture.provider.unused"),
     )
     override fun open(context: PluginContext): AttackSession<HostFixtureRequest, String> = HostFixtureAttackSession()
 }
@@ -127,6 +137,34 @@ class HostFixtureUnusedProviderDefinition(private val plugin: PluginContext) : P
     }
 }
 
+/** Versioned external Provider used to prove that activation selects an exact installation. */
+class HostFixtureVersionedProviderDefinition(private val plugin: PluginContext) : ProviderDefinition<String> {
+    init { constructionCount.incrementAndGet() }
+    override val id = "versioned-provider"
+    override val resourceType = ResourceType("fixture.versioned", object : ResourceCodec<String> {
+        override fun encode(value: String): ByteArray = value.encodeToByteArray()
+        override fun decode(bytes: ByteArray): String = bytes.decodeToString()
+    })
+
+    override fun open(context: PluginContext): ResourceProvider<String> {
+        openCount.incrementAndGet()
+        observedVersionCode.set(plugin.plugin.versionCode)
+        return object : ResourceProvider<String> {
+            override suspend fun prepare(scope: ResourceProviderScope<String>) {
+                prepareCount.incrementAndGet()
+                scope.publish("provider-${plugin.plugin.versionCode}")
+            }
+        }
+    }
+
+    companion object {
+        @JvmField val constructionCount = java.util.concurrent.atomic.AtomicInteger()
+        @JvmField val openCount = java.util.concurrent.atomic.AtomicInteger()
+        @JvmField val prepareCount = java.util.concurrent.atomic.AtomicInteger()
+        @JvmField val observedVersionCode = java.util.concurrent.atomic.AtomicLong(-1)
+    }
+}
+
 @Suppress("UNCHECKED_CAST")
 private fun hostFixtureRunOperation(): OperationRef<HostFixtureRequest, String> =
     LSPrivilegeGeneratedOperationRefs.byContractId.getValue("attack").single() as OperationRef<HostFixtureRequest, String>
@@ -145,6 +183,12 @@ class HostFixtureAlternateAttackUiProfile(private val plugin: PluginContext) : A
 
 class HostFixtureWrongAttackUiProfile(private val plugin: PluginContext) : AttackUiProfile<HostFixtureRequest, String> {
     override val attackId: String = "another-attack"
+    @Composable override fun Preparation(scope: AttackUiScope<HostFixtureRequest, String>) = Unit
+    @Composable override fun Runtime(scope: AttackUiScope<HostFixtureRequest, String>) = Unit
+}
+
+class HostFixtureSecondAttackUiProfile(private val plugin: PluginContext) : AttackUiProfile<HostFixtureRequest, String> {
+    override val attackId: String = "fixture-attack-2"
     @Composable override fun Preparation(scope: AttackUiScope<HostFixtureRequest, String>) = Unit
     @Composable override fun Runtime(scope: AttackUiScope<HostFixtureRequest, String>) = Unit
 }

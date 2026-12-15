@@ -29,6 +29,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AttackRuntimeHostTest {
@@ -87,7 +88,7 @@ class AttackRuntimeHostTest {
         blockNextPrepare.set(true)
 
         val preparation = async(Dispatchers.IO) {
-            runCatching { handle.prepareProvider("fixture.provider.primary") }
+            runCatching { handle.prepareProvider("dev.lsprivilege.hostfixture.provider.primary") }
         }
         try {
             assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS), "Provider did not enter its suspended prepare")
@@ -170,7 +171,7 @@ class AttackRuntimeHostTest {
         var closing: kotlinx.coroutines.Deferred<Unit>? = null
         try {
             preparation = async(Dispatchers.IO) {
-                runCatching { handle.prepareProvider("fixture.provider.primary") }
+                runCatching { handle.prepareProvider("dev.lsprivilege.hostfixture.provider.primary") }
             }
             assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS), "provider commit codec did not pause")
             val closedField = handle.javaClass.getDeclaredField("closed").apply { isAccessible = true }
@@ -323,14 +324,14 @@ class AttackRuntimeHostTest {
             assertEquals(0, counter(unusedProviderClass, "constructionCount"), "an unused point must stay unconstructed")
 
             listOf(
-                async(Dispatchers.Default) { handle.prepareProvider("fixture.provider.primary") },
-                async(Dispatchers.Default) { handle.prepareProvider("fixture.provider.primary") },
+                async(Dispatchers.Default) { handle.prepareProvider("dev.lsprivilege.hostfixture.provider.primary") },
+                async(Dispatchers.Default) { handle.prepareProvider("dev.lsprivilege.hostfixture.provider.primary") },
             ).awaitAll()
             assertEquals(1, counter(primaryProviderClass, "constructionCount"))
             assertEquals(1, counter(primaryProviderClass, "openCount"))
             assertEquals(2, counter(primaryProviderClass, "prepareCount"))
             assertEquals(0, counter(unusedProviderClass, "constructionCount"))
-            handle.prepareProvider("fixture.provider.primary")
+            handle.prepareProvider("dev.lsprivilege.hostfixture.provider.primary")
             assertEquals(1, counter(primaryProviderClass, "constructionCount"))
             assertEquals(1, counter(primaryProviderClass, "openCount"), "the opened provider is cached per Attack handle and point")
             assertEquals(3, counter(primaryProviderClass, "prepareCount"))
@@ -340,7 +341,7 @@ class AttackRuntimeHostTest {
             val execution = async { handle.execute() }
             snapshotStarted.await()
             assertFailsWith<IllegalStateException> { handle.selectProfile(uiRef) }
-            assertFailsWith<IllegalStateException> { handle.prepareProvider("fixture.provider.primary") }
+            assertFailsWith<IllegalStateException> { handle.prepareProvider("dev.lsprivilege.hostfixture.provider.primary") }
             allowRunComplete.complete(Unit)
             execution.await()
 
@@ -388,7 +389,7 @@ class AttackRuntimeHostTest {
             host.close()
             handle.close()
             val prepareCountAfterClose = counter(primaryProviderClass, "prepareCount")
-            assertFailsWith<IllegalStateException> { handle.prepareProvider("fixture.provider.primary") }
+            assertFailsWith<IllegalStateException> { handle.prepareProvider("dev.lsprivilege.hostfixture.provider.primary") }
             assertEquals(prepareCountAfterClose, counter(primaryProviderClass, "prepareCount"))
             data.close()
             runtime.close()
@@ -400,7 +401,252 @@ class AttackRuntimeHostTest {
         }
     }
 
-    private fun packageArchive(path: Path): Path {
+    @Test
+    fun activationStoreRestoresExactProviderPerDomainAndMissingSelectionDoesNotFallback() = runBlocking {
+        val root = createTempDirectory("attack-activation-runtime-reopen")
+        val manager = PluginManager(root, ANDROID_ARM64_HOST)
+        val core = manager.installExternal(packageArchive(root.resolve("core.glplugin.zip")))
+        val ui = manager.installExternal(packageUiArchive(root.resolve("ui.glplugin.zip")))
+        val providerV1 = manager.installExternal(
+            packageVersionedProviderArchive(root.resolve("provider-v1.glplugin.zip"), 1),
+        )
+        val providerV2 = manager.installExternal(
+            packageVersionedProviderArchive(root.resolve("provider-v2.glplugin.zip"), 2),
+        )
+        manager.setGloballyEnabled(providerV1.identity, true)
+        manager.setGloballyEnabled(providerV2.identity, true)
+
+        val store = PluginActivationStore(root)
+        val recordA = activationRecord("activation-a", core, ui, providerV1, providerV2, providerV1)
+        val recordB = activationRecord("activation-b", core, ui, providerV1, providerV2, providerV2)
+        store.write(recordA)
+        store.write(recordB)
+
+        fun environment() = PluginRuntimeEnvironment(
+            messages = object : PluginMessages {
+                override val locale = MutableStateFlow("en-CA")
+                override fun message(key: String, arguments: Map<String, org.lsposed.lsprivilege.plugin.api.PluginValue>) = key
+            },
+            loggerProvider = org.apache.logging.log4j.LogManager::getLogger,
+        )
+
+        suspend fun exercise(records: List<PluginActivationRecord>, expectedVersions: List<Long>) {
+            val reopenedManager = PluginManager(root, ANDROID_ARM64_HOST)
+            val runtime = assertNotNull(
+                reopenedManager.buildRuntime(JvmModuleClassLoaderFactory(), environment()).runtime,
+            )
+            reopenedManager.markReady(runtime.pluginSet)
+            val data = runtime.openDataRuntime(object : PluginDataIo {
+                override suspend fun openImport(request: PluginDataImportRequest) = null
+                override suspend fun openExport(request: PluginDataExportRequest): ArtifactWriter? = null
+            })
+            val coordinator = runtime.runCoordinator(
+                data,
+                root.resolve("runs-${records.first().hostDomainId}"),
+                PluginRunLauncher(runtime.localRunLauncher(root.resolve("runs-${records.first().hostDomainId}"))::start),
+            )
+            try {
+                records.zip(expectedVersions).forEach { (record, expectedVersion) ->
+                    val restored = PluginActivationStore(root).read(record.hostDomainId)
+                    assertEquals(record, restored, "activation record must restore all exact installation refs")
+                    val exactRecord = assertNotNull(restored)
+                    exactRecord.requireAvailableAttack(
+                        runtime.openAttackHost(
+                            data,
+                            coordinator,
+                            exactRecord.hostDomainId,
+                            exactRecord.executionDomain,
+                            exactRecord.bindingPlan(),
+                        ).use { candidateHost -> candidateHost.entries().map { it.exactRef } },
+                    )
+                    val host = runtime.openAttackHost(
+                        data,
+                        coordinator,
+                        exactRecord.hostDomainId,
+                        exactRecord.executionDomain,
+                        exactRecord.bindingPlan(),
+                    )
+                    try {
+                        val handle = host.open(exactRecord.attack)
+                        val providerIdentity = if (expectedVersion == 1L) providerV1.identity else providerV2.identity
+                        fun counter(identity: PluginPackageIdentity, name: String): Int {
+                            val definitionClass = runtime.modules.loader(RuntimeModuleId(identity, "main"))
+                                .loadClass("dev.lsprivilege.hostfixture.HostFixtureVersionedProviderDefinition")
+                            val value = definitionClass.getField(name).get(null)
+                            return when (value) {
+                                is java.util.concurrent.atomic.AtomicInteger -> value.get()
+                                else -> error("unexpected provider counter type for $name")
+                            }
+                        }
+                        val otherIdentity = if (expectedVersion == 1L) providerV2.identity else providerV1.identity
+                        val selectedBefore = listOf("constructionCount", "openCount", "prepareCount")
+                            .associateWith { counter(providerIdentity, it) }
+                        val otherBefore = listOf("constructionCount", "openCount", "prepareCount")
+                            .associateWith { counter(otherIdentity, it) }
+                        handle.prepareProvider("dev.lsprivilege.hostfixture.provider.primary")
+                        val definitionClass = runtime.modules.loader(RuntimeModuleId(providerIdentity, "main"))
+                            .loadClass("dev.lsprivilege.hostfixture.HostFixtureVersionedProviderDefinition")
+                        val observed = definitionClass.getField("observedVersionCode").get(null) as java.util.concurrent.atomic.AtomicLong
+                        assertEquals(expectedVersion, observed.get(), "the exact selected installation must provide the resource")
+                        listOf("constructionCount", "openCount", "prepareCount").forEach { name ->
+                            assertEquals(selectedBefore.getValue(name) + 1, counter(providerIdentity, name), "$name for selected Provider")
+                            assertEquals(otherBefore.getValue(name), counter(otherIdentity, name), "$name for unselected Provider")
+                        }
+                        handle.close()
+                    } finally {
+                        host.close()
+                    }
+                }
+            } finally {
+                data.close()
+                runtime.close()
+            }
+        }
+
+        exercise(listOf(recordA, recordB), listOf(1L, 2L))
+        // Build a fresh Host/runtime and read the persisted records again, rather than
+        // only round-tripping the JSON store in isolation.
+        exercise(listOf(recordA, recordB), listOf(1L, 2L))
+
+        assertTrue(manager.requestUninstall(providerV1.identity), "inactive exact Provider installation should be removable")
+        val reopenedManager = PluginManager(root, ANDROID_ARM64_HOST)
+        val runtime = assertNotNull(reopenedManager.buildRuntime(JvmModuleClassLoaderFactory(), environment()).runtime)
+        reopenedManager.markReady(runtime.pluginSet)
+        val data = runtime.openDataRuntime(object : PluginDataIo {
+            override suspend fun openImport(request: PluginDataImportRequest) = null
+            override suspend fun openExport(request: PluginDataExportRequest): ArtifactWriter? = null
+        })
+        val coordinator = runtime.runCoordinator(
+            data,
+            root.resolve("runs-missing-provider"),
+            PluginRunLauncher(runtime.localRunLauncher(root.resolve("runs-missing-provider"))::start),
+        )
+        try {
+            val unchangedRecord = assertNotNull(PluginActivationStore(root).read(recordA.hostDomainId))
+            assertEquals(recordA, unchangedRecord, "uninstall must not rewrite the exact activation record")
+            val host = runtime.openAttackHost(
+                data,
+                coordinator,
+                unchangedRecord.hostDomainId,
+                unchangedRecord.executionDomain,
+                unchangedRecord.bindingPlan(),
+            )
+            try {
+                assertFailsWith<IllegalArgumentException> { host.open(unchangedRecord.attack) }
+                val v2Class = runtime.modules.loader(RuntimeModuleId(providerV2.identity, "main"))
+                    .loadClass("dev.lsprivilege.hostfixture.HostFixtureVersionedProviderDefinition")
+                val v2Prepared = v2Class.getField("prepareCount").get(null) as java.util.concurrent.atomic.AtomicInteger
+                assertEquals(0, v2Prepared.get(), "missing exact Provider must not fall back to the remaining version")
+            } finally {
+                host.close()
+            }
+        } finally {
+            data.close()
+            runtime.close()
+        }
+    }
+
+    @Test
+    fun attackDiscoveryLeavesZeroAndMultipleCandidatesUnselected() = runBlocking {
+        suspend fun entriesFor(attackCount: Int): List<AttackRuntimeEntry> {
+            val root = createTempDirectory("attack-candidates-$attackCount")
+            val manager = PluginManager(root, ANDROID_ARM64_HOST)
+            val installed = manager.installExternal(packageArchive(root.resolve("fixture.glplugin.zip"), attackCount))
+            val runtime = assertNotNull(
+                manager.buildRuntime(
+                    JvmModuleClassLoaderFactory(),
+                    PluginRuntimeEnvironment(
+                        messages = object : PluginMessages {
+                            override val locale = MutableStateFlow("en-CA")
+                            override fun message(key: String, arguments: Map<String, org.lsposed.lsprivilege.plugin.api.PluginValue>) = key
+                        },
+                        loggerProvider = org.apache.logging.log4j.LogManager::getLogger,
+                    ),
+                ).runtime,
+            )
+            manager.markReady(runtime.pluginSet)
+            val data = runtime.openDataRuntime(object : PluginDataIo {
+                override suspend fun openImport(request: PluginDataImportRequest) = null
+                override suspend fun openExport(request: PluginDataExportRequest): ArtifactWriter? = null
+            })
+            val coordinator = runtime.runCoordinator(
+                data,
+                root.resolve("runs"),
+                PluginRunLauncher(runtime.localRunLauncher(root.resolve("runs"))::start),
+            )
+            val host = runtime.openAttackHost(
+                data,
+                coordinator,
+                "candidate-domain-$attackCount",
+                ExecutionDomain.APP_UID,
+                OperationBindingPlan(domainEnabledInstallations = setOf(installed.identity)),
+            )
+            return try {
+                host.entries().also { entries ->
+                    assertNull(
+                        PluginActivationStore(root).read("candidate-domain-$attackCount"),
+                        "discovery must not persist an implicit Attack choice",
+                    )
+                    if (attackCount == 1) {
+                        val record = host.defaultActivationRecord(
+                            entries.single().exactRef,
+                            "candidate-domain-$attackCount",
+                            ExecutionDomain.APP_UID,
+                        )
+                        assertEquals(entries.single().exactRef, record.attack)
+                    }
+                }
+            } finally {
+                host.close()
+                data.close()
+                runtime.close()
+            }
+        }
+
+        assertTrue(entriesFor(0).isEmpty(), "zero candidates must not produce a default Attack activation")
+        assertEquals(1, entriesFor(1).size, "a sole candidate can seed its own exact activation")
+        val multiple = entriesFor(2)
+        assertEquals(2, multiple.size)
+        assertEquals(2, multiple.map { it.exactRef }.distinct().size, "multiple candidates remain explicit exact choices")
+    }
+
+    private fun activationRecord(
+        domain: String,
+        core: InstalledPluginPackage,
+        ui: InstalledPluginPackage,
+        providerV1: InstalledPluginPackage,
+        providerV2: InstalledPluginPackage,
+        selectedProvider: InstalledPluginPackage,
+    ): PluginActivationRecord {
+        val caller = org.lsposed.lsprivilege.plugin.api.ExactExtensionRef(
+            core.identity.toApiIdentity(), "main", "lsprivilege.operationSurface", "attack",
+        )
+        val attack = org.lsposed.lsprivilege.plugin.api.ExactExtensionRef(
+            core.identity.toApiIdentity(), "main", "lsprivilege.attack", "fixture-attack",
+        )
+        val uiRef = org.lsposed.lsprivilege.plugin.api.ExactExtensionRef(
+            ui.identity.toApiIdentity(), "main", "dev.lsprivilege.hostfixture.attackUiProfile", "fixture-attack",
+        )
+        val providerRef = org.lsposed.lsprivilege.plugin.api.ExactExtensionRef(
+            selectedProvider.identity.toApiIdentity(), "main", "dev.lsprivilege.hostfixture.provider.primary", "provider-${selectedProvider.identity.versionCode}",
+        )
+        val enabled = setOf(core.identity, ui.identity, providerV1.identity, providerV2.identity)
+        return PluginActivationRecord(
+            hostDomainId = domain,
+            executionDomain = ExecutionDomain.APP_UID,
+            domainEnabledInstallations = enabled,
+            attack = attack,
+            operationSelections = listOf(OperationBindingSelection(caller, "attack", caller)),
+            extensionSelections = listOf(
+                ExtensionBindingSelection(caller, "lsprivilege.attack", listOf(attack)),
+                ExtensionBindingSelection(caller, "dev.lsprivilege.hostfixture.attackUiProfile", listOf(uiRef)),
+                ExtensionBindingSelection(caller, "dev.lsprivilege.hostfixture.provider.primary", listOf(providerRef)),
+            ),
+        )
+    }
+
+    private fun packageArchive(path: Path, attackCount: Int = 1): Path {
+        require(attackCount in 0..2)
         val source = Path.of(requireNotNull(System.getProperty("lsprivilege.host.fixture.jar")))
         val codeRoot = path.resolveSibling("fixture-core.jar")
         val codeBytes = writeCoreFixtureJar(source, codeRoot)
@@ -418,13 +664,15 @@ class AttackRuntimeHostTest {
                "extensionPoints":[
                  {"id":"lsprivilege.attack","interfaceClass":"org.lsposed.lsprivilege.plugin.api.AttackDefinition","cardinality":"MANY"},
                  {"id":"dev.lsprivilege.hostfixture.attackUiProfile","interfaceClass":"org.lsposed.lsprivilege.plugin.ui.AttackUiProfile","cardinality":"MANY"},
-                 {"id":"fixture.provider.primary","interfaceClass":"org.lsposed.lsprivilege.plugin.api.ProviderDefinition","cardinality":"ONE"},
-                 {"id":"fixture.provider.unused","interfaceClass":"org.lsposed.lsprivilege.plugin.api.ProviderDefinition","cardinality":"ONE"}],
+                 {"id":"dev.lsprivilege.hostfixture.provider.primary","interfaceClass":"org.lsposed.lsprivilege.plugin.api.ProviderDefinition","cardinality":"ONE"},
+                 {"id":"dev.lsprivilege.hostfixture.provider.unused","interfaceClass":"org.lsposed.lsprivilege.plugin.api.ProviderDefinition","cardinality":"ONE"}],
                "extensions":[
-                 {"point":"lsprivilege.attack","id":"fixture-attack","implementationClass":"dev.lsprivilege.hostfixture.HostFixtureAttackDefinition","properties":{"operationContractId":"attack"}},
-                 {"point":"dev.lsprivilege.hostfixture.attackUiProfile","id":"fixture-attack","implementationClass":"dev.lsprivilege.hostfixture.HostFixtureAttackUiProfile","properties":{}},
-                 {"point":"fixture.provider.primary","id":"primary-provider","implementationClass":"dev.lsprivilege.hostfixture.HostFixturePrimaryProviderDefinition","properties":{}},
-                 {"point":"fixture.provider.unused","id":"unused-provider","implementationClass":"dev.lsprivilege.hostfixture.HostFixtureUnusedProviderDefinition","properties":{}},
+                 ${if (attackCount >= 1) "{\"point\":\"lsprivilege.attack\",\"id\":\"fixture-attack\",\"implementationClass\":\"dev.lsprivilege.hostfixture.HostFixtureAttackDefinition\",\"properties\":{\"operationContractId\":\"attack\"}}," else ""}
+                 ${if (attackCount >= 1) "{\"point\":\"dev.lsprivilege.hostfixture.attackUiProfile\",\"id\":\"fixture-attack\",\"implementationClass\":\"dev.lsprivilege.hostfixture.HostFixtureAttackUiProfile\",\"properties\":{}}," else ""}
+                 ${if (attackCount >= 2) "{\"point\":\"lsprivilege.attack\",\"id\":\"fixture-attack-2\",\"implementationClass\":\"dev.lsprivilege.hostfixture.HostFixtureSecondAttackDefinition\",\"properties\":{\"operationContractId\":\"attack\"}}," else ""}
+                 ${if (attackCount >= 2) "{\"point\":\"dev.lsprivilege.hostfixture.attackUiProfile\",\"id\":\"fixture-attack-2\",\"implementationClass\":\"dev.lsprivilege.hostfixture.HostFixtureSecondAttackUiProfile\",\"properties\":{}}," else ""}
+                 {"point":"dev.lsprivilege.hostfixture.provider.primary","id":"primary-provider","implementationClass":"dev.lsprivilege.hostfixture.HostFixturePrimaryProviderDefinition","properties":{}},
+                 {"point":"dev.lsprivilege.hostfixture.provider.unused","id":"unused-provider","implementationClass":"dev.lsprivilege.hostfixture.HostFixtureUnusedProviderDefinition","properties":{}},
                  $operationFragment
                ],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
@@ -467,6 +715,40 @@ class AttackRuntimeHostTest {
         return path
     }
 
+    private fun packageVersionedProviderArchive(path: Path, versionCode: Long): Path {
+        val source = Path.of(requireNotNull(System.getProperty("lsprivilege.host.fixture.jar")))
+        val codePath = path.resolveSibling("versioned-provider-$versionCode.jar")
+        val codeBytes = JarFile(source.toFile()).use { input ->
+            JarOutputStream(Files.newOutputStream(codePath)).use { output ->
+                val prefix = "dev/lsprivilege/hostfixture/HostFixtureVersionedProviderDefinition"
+                input.entries().asSequence().filter { !it.isDirectory && it.name.startsWith(prefix) && it.name.endsWith(".class") }
+                    .forEach { entry ->
+                    output.putNextEntry(JarEntry(entry.name))
+                    input.getInputStream(entry).use { it.copyTo(output) }
+                    output.closeEntry()
+                }
+            }
+            Files.readAllBytes(codePath)
+        }
+        val manifest = """
+            {"format":2,"apiVersion":2,
+             "plugin":{"groupId":"dev.lsprivilege.hostfixture","pluginId":"versioned-provider","versionCode":$versionCode,"versionName":"Versioned Provider $versionCode"},
+             "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},
+             "hostApi":{"major":2,"minMinor":0},
+             "files":[{"path":"provider.jar","usage":"code","sha256":"${sha256(codeBytes)}"}],
+             "main":{"id":"main","loading":"REQUIRED",
+               "dependencies":[{"groupId":"dev.lsprivilege.hostfixture","pluginId":"dev.lsprivilege.hostfixture","moduleId":"main","version":{"minVersionCode":1,"maxVersionCode":1}}],
+               "codeRoots":["provider.jar"],"extensionPoints":[],"extensions":[
+                 {"point":"dev.lsprivilege.hostfixture.provider.primary","id":"provider-$versionCode","implementationClass":"dev.lsprivilege.hostfixture.HostFixtureVersionedProviderDefinition","properties":{}}
+               ],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
+        """.trimIndent()
+        ZipOutputStream(Files.newOutputStream(path)).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json")); zip.write(manifest.encodeToByteArray()); zip.closeEntry()
+            zip.putNextEntry(ZipEntry("provider.jar")); zip.write(codeBytes); zip.closeEntry()
+        }
+        return path
+    }
+
     private fun writeAlternateUiJar(source: Path, destination: Path): ByteArray {
         val classEntries = listOf(
             "dev/lsprivilege/hostfixture/HostFixtureAlternateAttackUiProfile.class",
@@ -492,7 +774,10 @@ class AttackRuntimeHostTest {
         )
         JarFile(source.toFile()).use { input ->
             JarOutputStream(Files.newOutputStream(destination)).use { output ->
-                input.entries().asSequence().filterNot { it.isDirectory || it.name in excluded }.forEach { entry ->
+                input.entries().asSequence().filterNot {
+                    it.isDirectory || it.name in excluded ||
+                        it.name.startsWith("dev/lsprivilege/hostfixture/HostFixtureVersionedProviderDefinition")
+                }.forEach { entry ->
                     output.putNextEntry(JarEntry(entry.name))
                     input.getInputStream(entry).use { it.copyTo(output) }
                     output.closeEntry()

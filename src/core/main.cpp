@@ -19,6 +19,7 @@
 #include "route/orchestrator.hpp"
 
 #include <array>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -28,7 +29,53 @@
 using namespace lsprivilege;
 
 
+namespace {
+    /* One line that survives in the app-call logs.  The race timing depends on
+     * scheduling context, and the Shizuku UserService launch path differs from
+     * adb shell in nice value, cgroup placement and CPU affinity; record what
+     * this run actually inherited so a failed run can be compared with a
+     * successful one. */
+    std::string trim_field(std::string_view field) {
+        const auto first = field.find_first_not_of(" \t");
+        if (first == std::string_view::npos) return {};
+        const auto last = field.find_last_not_of(" \t\r\n");
+        return std::string(field.substr(first, last - first + 1));
+    }
+
+    void log_process_context() {
+        std::string cgroup = "?";
+        if (std::FILE *file = std::fopen("/proc/self/cgroup", "r")) {
+            char line[512] = {};
+            if (std::fgets(line, sizeof line, file) != nullptr) {
+                const std::string_view view(line);
+                const auto colon = view.find_last_of(':');
+                if (colon != std::string_view::npos) cgroup = trim_field(view.substr(colon + 1));
+            }
+            std::fclose(file);
+        }
+        std::string niced = "?";
+        std::string cpus = "?";
+        if (std::FILE *file = std::fopen("/proc/self/status", "r")) {
+            char line[512] = {};
+            while (std::fgets(line, sizeof line, file) != nullptr) {
+                const std::string_view view(line);
+                if (view.starts_with("Niced:")) {
+                    niced = trim_field(view.substr(6));
+                } else if (view.starts_with("Cpus_allowed_list:")) {
+                    cpus = trim_field(view.substr(18));
+                }
+            }
+            std::fclose(file);
+        }
+        pr_info("native context: nice=%s cpus=%s cgroup=%s\n", niced.c_str(), cpus.c_str(),
+                cgroup.c_str());
+    }
+} // namespace
+
+
 int main(int argc, char **argv) {
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    std::setvbuf(stderr, nullptr, _IONBF, 0);
     /* Re-exec entry for the CVE-2026-98260 child: it must own a private real
      * cred, and it never returns to the normal profile/CLI path. */
     if (argc >= 4 && std::strcmp(argv[1], "--ptimer-child") == 0) {
@@ -79,6 +126,7 @@ int main(int argc, char **argv) {
             return 1;
         }
         support::run_state::configure(status_record);
+        log_process_context();
 
         int32_t loaded;
         if (prebuilt_path != nullptr) {

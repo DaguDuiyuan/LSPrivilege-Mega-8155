@@ -8,6 +8,14 @@ import org.lsposed.lsprivilege.plugin.api.OperationOutcome
 import org.lsposed.lsprivilege.plugin.api.PluginContext
 import org.lsposed.lsprivilege.plugin.api.RunSessionStopHandler
 import org.lsposed.lsprivilege.plugin.api.ExternalEffectState
+import org.lsposed.lsprivilege.plugin.api.AttackDefinition
+import org.lsposed.lsprivilege.plugin.api.AttackSession
+import org.lsposed.lsprivilege.plugin.api.Container
+import org.lsposed.lsprivilege.plugin.api.OperationRef
+import org.lsposed.lsprivilege.plugin.ui.AttackUiProfile
+import org.lsposed.lsprivilege.plugin.ui.AttackUiScope
+import androidx.compose.runtime.Composable
+import org.lsposed.lsprivilege.generated.LSPrivilegeGeneratedOperationRefs
 import org.lsposed.lsprivilege.plugin.api.OperationOutcome.Completed
 import java.util.concurrent.CountDownLatch
 import kotlinx.serialization.Serializable
@@ -21,6 +29,32 @@ data class HostFixtureRequest(val value: String)
 interface HostFixtureOperations {
     @Operation(id = "run", displayNameKey = "fixture.run", domains = [ExecutionDomain.APP_UID])
     suspend fun run(request: HostFixtureRequest): OperationOutcome<String>
+}
+
+/** Small Attack contribution used by the shared Host runtime fixture. */
+class HostFixtureAttackDefinition(private val plugin: PluginContext) : AttackDefinition<HostFixtureRequest, String> {
+    override val id: String = "fixture-attack"
+    override val operation: OperationRef<HostFixtureRequest, String> = hostFixtureRunOperation()
+    override fun open(context: PluginContext): AttackSession<HostFixtureRequest, String> = HostFixtureAttackSession()
+}
+
+class HostFixtureAttackSession : AttackSession<HostFixtureRequest, String> {
+    var received: OperationOutcome<String>? = null
+        private set
+    override fun getQ(): HostFixtureRequest = HostFixtureRequest("fixture-request")
+    override suspend fun execute(container: Container): OperationOutcome<String> =
+        container.execute(hostFixtureRunOperation(), getQ())
+    override fun onResult(outcome: OperationOutcome<String>) { received = outcome }
+}
+
+@Suppress("UNCHECKED_CAST")
+private fun hostFixtureRunOperation(): OperationRef<HostFixtureRequest, String> =
+    LSPrivilegeGeneratedOperationRefs.byContractId.getValue("attack").single() as OperationRef<HostFixtureRequest, String>
+
+class HostFixtureAttackUiProfile(private val plugin: PluginContext) : AttackUiProfile<HostFixtureRequest, String> {
+    override val attackId: String = "fixture-attack"
+    @Composable override fun Preparation(scope: AttackUiScope<HostFixtureRequest, String>) = Unit
+    @Composable override fun Runtime(scope: AttackUiScope<HostFixtureRequest, String>) = Unit
 }
 
 @Contribution

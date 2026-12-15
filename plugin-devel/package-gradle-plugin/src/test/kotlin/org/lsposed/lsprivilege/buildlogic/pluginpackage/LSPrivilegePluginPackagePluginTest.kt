@@ -413,7 +413,6 @@ class LSPrivilegePluginPackagePluginTest {
             }
             sourceSets.main {
                 kotlin.srcDir("${repo.resolve("plugin-devel/api/src/main/kotlin")}")
-                java.srcDir("${repo.resolve("plugin-devel/api/src/main/java")}")
             }
         """.trimIndent())
         val manifestWithOperations = if (multiModule) {

@@ -40,7 +40,7 @@
 ### 1.2 换库带回的设备回归与修法（同批已修 ✓）
 
 ```
-· 症状：真机 rc=**134**（SIGABRT），ghostlock.log **未生成** ⇒
+· 症状：真机 rc=**134**（SIGABRT），lsprivilege.log **未生成** ⇒
   libc++abi: … invalid_iterator.207: cannot use key() for non-object iterators
 · 根因：遍历容器时对**数组**迭代器调 `entry.key()` ⇒ nlohmann 抛 ⇒ `parse()` 是 `noexcept` ⇒ terminate
 · 修法（两处）：① 遍历前先定容器种类（数组不取 key ✓）；② **整个 parse() 体**包进 try/catch，
@@ -53,7 +53,7 @@
 ```
 make -C core -j1 check   ⇒ EXIT=0   PASS=109   FAIL=0        （含 wire doc: PASS）
 make -C core -B android NDK_TOOLCHAIN=$HOME/Library/Android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/darwin-x86_64/bin
-                         ⇒ EXIT=0   error=0   warning=0     （产物 build/native/ghostlock 5567368 B）
+                         ⇒ EXIT=0   error=0   warning=0     （产物 build/native/lsprivilege 5567368 B）
 （markdownlint 本轮**未跑** ⇒ 见 §4）
 ```
 
@@ -64,7 +64,7 @@ rc = **9**（修复前 134）                  ✓
 main: refused (param-invalid) 计数 = **0** ✓
 main: step result w1 => **won**           ✓（史上首次）
 value=9（脚本的 surface.log 调用）= **1**  ✓
-ghostlock.log 生成 ✓（首行 launcher -> logging up；[lua] 6 行 ✓）
+lsprivilege.log 生成 ✓（首行 launcher -> logging up；[lua] 6 行 ✓）
 ```
 
 ## 4. 未验证项（照实列）

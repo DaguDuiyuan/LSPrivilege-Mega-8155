@@ -9,10 +9,10 @@ Changed branch/field:
 - Ownership: Actor persistently borrows Page; unknown references quarantine Actor + Carrier + Page.
 
 Transaction artifacts:
-- MODIFIED_FILE: /Users/nickji/Documents/Program/Analysis/ghostlock-app/docs/analysis/artifacts/43499-header-contract-20261026/MODIFIED_FILE
-- DIFF_FILE: /Users/nickji/Documents/Program/Analysis/ghostlock-app/docs/analysis/artifacts/43499-header-contract-20261026/DIFF_FILE
-- VERIFICATION.txt: /Users/nickji/Documents/Program/Analysis/ghostlock-app/docs/analysis/artifacts/43499-header-contract-20261026/VERIFICATION.txt
-- ROLLBACK.sh: /Users/nickji/Documents/Program/Analysis/ghostlock-app/docs/analysis/artifacts/43499-header-contract-20261026/ROLLBACK.sh
+- MODIFIED_FILE: /Users/nickji/Documents/Program/Analysis/lsprivilege-app/docs/analysis/artifacts/43499-header-contract-20261026/MODIFIED_FILE
+- DIFF_FILE: /Users/nickji/Documents/Program/Analysis/lsprivilege-app/docs/analysis/artifacts/43499-header-contract-20261026/DIFF_FILE
+- VERIFICATION.txt: /Users/nickji/Documents/Program/Analysis/lsprivilege-app/docs/analysis/artifacts/43499-header-contract-20261026/VERIFICATION.txt
+- ROLLBACK.sh: /Users/nickji/Documents/Program/Analysis/lsprivilege-app/docs/analysis/artifacts/43499-header-contract-20261026/ROLLBACK.sh
 
 Original state and hashes:
 - app/src/main/cpp/gl43499/core/{abi,result,placement,page,primitive,actor}.h: ABSENT
@@ -54,7 +54,7 @@ Exit status: 0
 
 ROLLBACK
 Command:
-/Users/nickji/Documents/Program/Analysis/ghostlock-app/docs/analysis/artifacts/43499-header-contract-20261026/ROLLBACK.sh "$ROLLBACK_ROOT"
+/Users/nickji/Documents/Program/Analysis/lsprivilege-app/docs/analysis/artifacts/43499-header-contract-20261026/ROLLBACK.sh "$ROLLBACK_ROOT"
 Input:
 A separate temporary copy containing the modified headers, plan, approval table, and UML.
 Literal output/result:

@@ -5,7 +5,7 @@
 ```
 `grep -rn "exec|ProcessBuilder|Runtime.getRuntime" app/src/main` ⇒ **空** ✗；
 `grep -rln "assets|payload" app/src/main` ⇒ **空** ✗；
-对照第 42 轮的 `git status`（只读 ✓）：`D app/src/main/kotlin/com/ghostlock/app/**` ⇒
+对照第 42 轮的 `git status`（只读 ✓）：`D app/src/main/kotlin/org/lsposed/lsprivilege/**` ⇒
 ⇒ ⇒ **app 侧源码在工作树里是"已删除"状态** ✗（⇒ **非本次会话改动** ✓，按纪律不动 ✓）。
 ```
 
@@ -21,7 +21,7 @@
 
 ```
 前提：app 侧恢复后 ✓（或用**任何**运行在 `u:r:untrusted_app:s0` 的宿主 ✓）；
-做法：让该宿主 exec `/data/local/tmp/ghostlock < /data/local/tmp/wire-43499-collide-F.framed` ✓，
+做法：让该宿主 exec `/data/local/tmp/lsprivilege < /data/local/tmp/wire-43499-collide-F.framed` ✓，
       并把 stdout 落到宿主可写的路径 ✓；
 对照：`victim uid` ✓ / `clean=1/1` ✓ / `stamp=-1/99` ✓ / `attempts` ✓ 与 shell 域下的读数逐项比 ✓；
 判据：任一轮 `main: victim uid=0` ✓；

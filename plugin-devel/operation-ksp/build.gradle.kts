@@ -41,10 +41,10 @@ tasks.test {
                 "schemas/plugin-package-v2.schema.json",
         ),
     ).withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty("ghostlock.repository.root", rootDir.absolutePath)
-    systemProperty("ghostlock.operation.processor.jar", tasks.jar.get().archiveFile.get().asFile.absolutePath)
+    systemProperty("lsprivilege.repository.root", rootDir.absolutePath)
+    systemProperty("lsprivilege.operation.processor.jar", tasks.jar.get().archiveFile.get().asFile.absolutePath)
     systemProperty(
-        "ghostlock.plugin.api.jar",
+        "lsprivilege.plugin.api.jar",
         project(":plugin-devel:api").tasks.named<Jar>("jar").get().archiveFile.get().asFile.absolutePath,
     )
 }

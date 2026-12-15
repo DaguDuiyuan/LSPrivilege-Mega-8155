@@ -1,6 +1,6 @@
 # ref/5f184760 → A 的 43284 全链逐行对照与移植清单
 
-> **B** = `ghostlock-app-ref`（HEAD `5f184760`，树 `src/core/**`；2026-10-16 22:50 真机成功）。**A** = 工作树（HEAD `4ce37fa7`，树 `core/src/**`）。
+> **B** = `lsprivilege-app-ref`（HEAD `5f184760`，树 `src/core/**`；2026-10-16 22:50 真机成功）。**A** = 工作树（HEAD `4ce37fa7`，树 `core/src/**`）。
 > **路径订正**：B 没有 `src/tools/pagecache_load_lkm.cpp`。B 的 staged runner 是 `src/core/backend/cve_2026_43284/stage_runner.cpp`；`--run-cve-2026-43284 / --stage / --cve43284-*` 已在 B 删除（`src/core/support/cli.hpp:19-35`），入口只剩「文档 → Pipeline」（`src/core/main.cpp:104-105`）。A 侧对应物是 `core/src/tools/pagecache_load_lkm.cpp`。
 
 ## §一 汇总表
@@ -41,7 +41,7 @@
 
 | 项 | B | A | 说明 |
 |---|---|---|---|
-| 模块大小 / 块数 | 23520 B / 1470 块（`stage_runner.cpp:249-261`） | 12304 B / 769 块（`tools/lkm/ghostlock/ghostlock.c:1` + `Makefile:5` 的 -Os 产物；12304 B 见 commit `f898dbbc`） | 块数不是瓶颈 |
+| 模块大小 / 块数 | 23520 B / 1470 块（`stage_runner.cpp:249-261`） | 12304 B / 769 块（`tools/lkm/lsprivilege/lsprivilege.c:1` + `Makefile:5` 的 -Os 产物；12304 B 见 commit `f898dbbc`） | 块数不是瓶颈 |
 | 每块 helper 次数 | 可直读载体 0 次；vendor 不可读 2 次（old 读 + splice，`pagecache.cpp:158-165,231-232`） | 同结构（`pagecache_write.hpp:141` 走 file_fd，door 不可读时走桥 `pagecache_step_runner.cpp:75-83`） | 差在载体是否可读 |
 | 每块 16B pread | 3 次：journal `chain.cpp:288`、write16 内 `pagecache.cpp:182`、verify `chain.cpp:321` | 2 次：write16 内 `pagecache_write.hpp:141`、verify `pagecache_steps.cpp:391` | A 少 1 次（无 journal） |
 | 是否逐块回读 | 是，region.verify=true（`stage_runner.cpp:265`、`chain.cpp:318-335`） | 是（`pagecache_steps.cpp:391-416`），另带 2ms 轮询 + 200ms 预算（`:373-449`、`Assembled43284.kt:495`） | 首读不中即烧预算 |
@@ -52,7 +52,7 @@
 
 ## §四 按钮接入
 
-B 的一条命令：`GhostlockUserService.runExploit`（`shizuku/GhostlockUserService.kt:26-55`）→ `appCallArgs`（`:111`、`shizuku/AppCallArgs.kt:19-31`）= `[bin, --ghostlock-app-call, --enable-status-record]` + GLKv3 文档走 stdin（`main.cpp:104-105`）→ Pipeline → `backend_terminal.cpp:390-437`。**参数全在文档，不在 argv。**
+B 的一条命令：`LSPrivilegeUserService.runExploit`（`shizuku/LSPrivilegeUserService.kt:26-55`）→ `appCallArgs`（`:111`、`shizuku/AppCallArgs.kt:19-31`）= `[bin, --lsprivilege-app-call, --enable-status-record]` + GLKv3 文档走 stdin（`main.cpp:104-105`）→ Pipeline → `backend_terminal.cpp:390-437`。**参数全在文档，不在 argv。**
 
 B 的字段名与来源（照抄即可）：
 
@@ -74,4 +74,4 @@ A 的临时按钮（`tempui/TempUiActivity.kt:252` → `TypedBackendProbe.run`�
 2. A 的链在 Kotlin（1548 行）且与 native 步骤重复，移植后必须删旧路径，否则两条流互撞（B 只有一条 `run_chain`，`chain.cpp:437`）。
 3. wait 默认值三处不一致（40ms 自检 / 5000 攻击 / 15000 文档），不统一仍会假超时。
 4. restore 接线后必须保证「先停写、后还原」的顺序（`chain.cpp:350-359`），否则边回滚边写。
-5. 模块身份不同（A 12304 B 退役形态、B 23520 B glk 形态），marker 都由 `root_cmd.sh` 打（A `tools/lkm/ghostlock/root_cmd.sh:46,99`；B 同文件 `:46,74`）；若 A 的模块不自卸载，`/sys/module/dirtyfrag` 常驻，"出现又消失=Failed"分支（`real_ops.cpp:421-429`）行为与 B 不同。
+5. 模块身份不同（A 12304 B 退役形态、B 23520 B glk 形态），marker 都由 `root_cmd.sh` 打（A `tools/lkm/lsprivilege/root_cmd.sh:46,99`；B 同文件 `:46,74`）；若 A 的模块不自卸载，`/sys/module/dirtyfrag` 常驻，"出现又消失=Failed"分支（`real_ops.cpp:421-429`）行为与 B 不同。

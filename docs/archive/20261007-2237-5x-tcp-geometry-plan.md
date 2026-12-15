@@ -121,8 +121,8 @@ flowchart TD
   仍早期崩溃”与之一致。需把这些常量参数化为 route 私有字段，并在 5.15 上实测取值。
 - 类似项目（已查）：commit `2b8cd59` 表明该 tcp route 移植自 `alex193a/Root-My-Pixel-Payloads`
   （Pixel 6.1，`MAIN_TCP_ROUTE_DEFAULT`）。核对其 `src/common.h`：`SKB_DATA_DELTA=-0xe80`、
-  `MM_STRUCT_SZ=0x500`、`SKB_FRAG_BIAS=0` 与 ghostlock 完全一致；`TCP_FAKE_TASK_OFF`/`TCP_CRED_COPY_OFF`/
-  `chunk_bias` 是移植时在 ghostlock 侧加入的。该项目只覆盖 Pixel 6.1/**无 5.15**，没有可直接引用的
+  `MM_STRUCT_SZ=0x500`、`SKB_FRAG_BIAS=0` 与 lsprivilege 完全一致；`TCP_FAKE_TASK_OFF`/`TCP_CRED_COPY_OFF`/
+  `chunk_bias` 是移植时在 lsprivilege 侧加入的。该项目只覆盖 Pixel 6.1/**无 5.15**，没有可直接引用的
   5.15 tcp 布局。
 - 取证受阻：pstore 需要 root，而 root 又要先成功攻击（鸡生蛋）；`--dump-kernel-log` 也在
   root script 里才拷贝 pstore（`attack/ops.cpp:282-305`），对 panic 无帮助。
@@ -201,7 +201,7 @@ flowchart TD
 |---|---|---|
 | 单测 | `make -C core native-host-tests` | 全绿（含 profile binary 契约/往返） |
 | 双侧 | `./gradlew :app:testDebugUnitTest` | `RouteCatalogAgreementTest`/exporter 对拍通过 |
-| 形状 | `python3 tools/cmp_disasm.py <baseline> build/native/ghostlock` | 8 函数 IDENTICAL 或已复核差异（缺省路径不变） |
+| 形状 | `python3 tools/cmp_disasm.py <baseline> build/native/lsprivilege` | 8 函数 IDENTICAL 或已复核差异（缺省路径不变） |
 | 提取器 | `cd tools/extract_rs && cargo test --release` | 全绿；5.15 tcp 几何用例 |
 | 离线 | A301SO `--format conf --route tcp_zerocopy` | 含 4 个落点键，值可核对 |
 | 真机 | A301SO tcp | 不 panic；`SELinux permissive` / `child is root!` |
@@ -231,10 +231,10 @@ flowchart TD
 - **判定：丙（混合）⇒ 留住，不归档**（本件整体仍是有效路线图；含少量已失效引用）。
 - **片段分类（三类分别记录，不笼统称「过时」）**：
   - **已删除**：（与 §A「common.h 已删」一致）；
-  - **已迁移**： ⇒ profile-core/bin/main/com/ghostlock/app/data/NativeProfile.kt
-profile-core/src/main/kotlin/com/ghostlock/app/data/NativeProfile.kt； ⇒ profile-core/bin/main/com/ghostlock/app/data/profile/ProfileResolver.kt
-profile-core/src/main/kotlin/com/ghostlock/app/data/profile/ProfileResolver.kt； ⇒ profile-core/bin/main/com/ghostlock/app/data/route/TcpConfig.kt
-profile-core/src/main/kotlin/com/ghostlock/app/data/route/TcpConfig.kt（find app profile-core 实测）；
+  - **已迁移**： ⇒ profile-core/bin/main/org/lsposed/lsprivilege/data/NativeProfile.kt
+profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/NativeProfile.kt； ⇒ profile-core/bin/main/org/lsposed/lsprivilege/data/profile/ProfileResolver.kt
+profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/profile/ProfileResolver.kt； ⇒ profile-core/bin/main/org/lsposed/lsprivilege/data/route/TcpConfig.kt
+profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/route/TcpConfig.kt（find app profile-core 实测）；
   - **不存在（待定性质）**：`core/src/kernel/target_constants.hpp` —— 计划原文是否称「将新建」需逐句核（本窗口未定论 ⇒ **待裁**，不猜）；
   - **检查口径问题（非产物缺失）**：`core/src/...` 为**省略号路径**，非真实路径；
 - **结论**：上述片段**不影响本件作为路线图的效力** ⇒ **不归档**；正文未改（只追加本节）。

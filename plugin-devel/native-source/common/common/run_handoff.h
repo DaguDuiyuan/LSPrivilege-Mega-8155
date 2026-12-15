@@ -1,9 +1,9 @@
-#ifndef GHOSTLOCK_RUN_HANDOFF_H
-#define GHOSTLOCK_RUN_HANDOFF_H
+#ifndef LSPRIVILEGE_RUN_HANDOFF_H
+#define LSPRIVILEGE_RUN_HANDOFF_H
 
 /**
  * @file common/run_handoff.h
- * @brief Execute the fixed GhostLock root-script handoff in the caller's process context.
+ * @brief Execute the fixed LSPrivilege root-script handoff in the caller's process context.
  * @note The helper owns only directory/script descriptors and the child it spawns. It borrows the current
  *       native log export fd without closing, retaining, or writing it directly.
  */
@@ -31,7 +31,7 @@ extern "C" {
 /**
  * @brief Locate, validate, spawn, and synchronously reap the fixed root handoff script.
  * @return Child exit 0..255, or one negative GL_HANDOFF_* infrastructure status.
- * @note Reads only `GHOSTLOCK_HOME/root-script/root-script.sh`; performs no uid check, scan, or fallback.
+ * @note Reads only `LSPRIVILEGE_HOME/root-script/root-script.sh`; performs no uid check, scan, or fallback.
  *       The child naturally inherits the caller's uid, gid, capabilities, and SELinux context.
  */
 int32_t run_handoff(void);
@@ -40,4 +40,4 @@ int32_t run_handoff(void);
 }
 #endif
 
-#endif /* GHOSTLOCK_RUN_HANDOFF_H */
+#endif /* LSPRIVILEGE_RUN_HANDOFF_H */

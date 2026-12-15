@@ -164,13 +164,13 @@ host 数据流 harness 重接。
 
 子批（每批 host+NDK）：
 - **A-3a**：组合层 `route/{pipeline,orchestrator,component_catalog,backend_contract,backend_policy,terminal_contract}.hpp` → `pipeline/`；
-  `ghostlock::runtime` → `ghostlock::pipeline`；`session/root_child_terminal.*` → `terminal/root_child.*`，
-  `ghostlock::session::terminal` → `ghostlock::terminal`。
-- **A-3b**：route policy/类 → `backend/cve_2026_43499/route/`，`ghostlock::route` → `ghostlock::backend::cve_2026_43499::route`。
-- **A-3c**：`session/backend/*` → `backend/`（扁平中间步），`ghostlock::session::backend` → `ghostlock::backend`；
+  `lsprivilege::runtime` → `lsprivilege::pipeline`；`session/root_child_terminal.*` → `terminal/root_child.*`，
+  `lsprivilege::session::terminal` → `lsprivilege::terminal`。
+- **A-3b**：route policy/类 → `backend/cve_2026_43499/route/`，`lsprivilege::route` → `lsprivilege::backend::cve_2026_43499::route`。
+- **A-3c**：`session/backend/*` → `backend/`（扁平中间步），`lsprivilege::session::backend` → `lsprivilege::backend`；
   per-CVE 子命名空间（`backend::cve_2026_43499`）留 A-4。
 - **A-3d**：`session/ancillary/*` → `ancillary/`；`victim_*` → backend victim；`handoff_probe` → terminal。
-- **A-3e**：`kernel/*` → `memory/`，`ghostlock::kernel` → `ghostlock::memory`（R6）。
+- **A-3e**：`kernel/*` → `memory/`，`lsprivilege::kernel` → `lsprivilege::memory`（R6）。
 
 ## Phase A · 批 2（A-2）：接口形状 + route 内部化 + terminal 接线 — 逐文件计划
 
@@ -202,7 +202,7 @@ host 数据流 harness 重接。
 |---|---|
 | `route/component_catalog.hpp` | `ComponentSelection` 去 middleware；`combination_supported`/`dispatch_target_of`/`DispatchTarget` 按 (backend,terminal)；保留 `route_name` 供日志 |
 | `route/backend_contract.hpp` | `BackendExecution<B>` 新签名（含 `RootedChild&`，无 middleware 模板） |
-| `route/terminal_contract.hpp` | `TerminalExecution<F>` 用 `RootedChild&`；修正 include guard 名 `GHOSTLOCK_TERMINAL_CONTRACT_HPP` |
+| `route/terminal_contract.hpp` | `TerminalExecution<F>` 用 `RootedChild&`；修正 include guard 名 `LSPRIVILEGE_TERMINAL_CONTRACT_HPP` |
 | `route/pipeline.hpp` | `Pipeline<Backend, Terminal>`；去掉 middleware/catalog 跨积；`pipeline_catalogued` 按对 |
 | `route/orchestrator.hpp` | 每 `(backend,terminal)` 一个 case + `static_assert(P::target==...)` |
 | `session/backend/cve_2026_43499_backend.hpp` | `run` 非模板；`run_steps<M>` 私有；其余模板不变 |
@@ -291,13 +291,13 @@ T1 引导写的具体调用点。细节“一边做一边定”，不再新增�
 
 - `core/src/route/*` → `core/src/backend/cve_2026_43499/route/`（route_api/route_policy/route_middleware/
   route_controller/route_status/route_lifecycle/select_stack/tcp_zerocopy/multicast_waiter）。
-- namespace `ghostlock::route` → `ghostlock::backend::cve_2026_43499::route`；include 路径同步。
+- namespace `lsprivilege::route` → `lsprivilege::backend::cve_2026_43499::route`；include 路径同步。
 - Makefile/CMake 的 `core/route/*.cpp` → `core/backend/cve_2026_43499/route/*.cpp`。
 
 - [x] Phase A 批 3b：route policy/类 → `backend/cve_2026_43499/route/`（host/NDK/lint/cmp 全绿）
-- [x] Phase A 批 3c：`session/backend/*` → `backend/`（扁平中间步），`ghostlock::session::backend` → `ghostlock::backend`（host/NDK/lint/cmp 全绿）
+- [x] Phase A 批 3c：`session/backend/*` → `backend/`（扁平中间步），`lsprivilege::session::backend` → `lsprivilege::backend`（host/NDK/lint/cmp 全绿）
 - [x] Phase A 批 3d：`ancillary/`、`backend/victim/`、`terminal/handoff_probe`（host/NDK/lint/cmp 全绿）
-- [x] Phase A 批 3e：`kernel/*` → `memory/`（`runtime_struct_offsets.h` 归 `profile/`）；`ghostlock::kernel` → `ghostlock::memory`（host/NDK/lint/cmp 全绿）
+- [x] Phase A 批 3e：`kernel/*` → `memory/`（`runtime_struct_offsets.h` 归 `profile/`）；`lsprivilege::kernel` → `lsprivilege::memory`（host/NDK/lint/cmp 全绿）
 - [x] **Phase A 机械重排完成（A1 + 批 2 + 批 3a–3e）**；整体真机门禁 `A3-01` PASS（`a43d5ee`，multicast 冷机）
 - [ ] Phase A 批 4：`stage_types` 拆分 + route 契约归位（可选细化）
 - [x] Phase A2-1：环境探测 → `platform::runtime`（host/NDK/lint/cmp 全绿；真机 `A2-1` PASS，二进制与 `A3-01` 完全一致）

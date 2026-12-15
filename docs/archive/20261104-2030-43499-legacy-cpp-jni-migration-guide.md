@@ -19,11 +19,11 @@
 
 ```text
 Kotlin/Lua
-  |-- NativeGeneralJni -> libghostlock_general.so
+  |-- NativeGeneralJni -> liblsprivilege_general.so
   |     kernel_discovery.c  kernelsnitch/futex_hash.c
   |     handle_registry.c   jni_kernel_discovery.c
   |
-  `-- Native43499Jni -> libghostlock43499.so
+  `-- Native43499Jni -> liblsprivilege43499.so
         page_resource.c pi_actor.c
         multicast_mechanism.c select_mechanism.c tcp_zerocopy_mechanism.c
         victim_protocol.c finish_script.c

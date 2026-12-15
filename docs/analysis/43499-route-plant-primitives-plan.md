@@ -21,19 +21,19 @@
 | `core/route_multicast.h` | `ae30ff9e37348f49` | `core/memory.cpp` | `748e33813947ef79` |
 | `core/route_tcp.cpp` | `49502985d62475ee` | `core/params.h` | `39dc5b730e661434` |
 
-产物：`build/ghostlock-core-dev` 1,141,552 B / 2026-10-25 17:23:29 / sha256 `065bd752…77a8b2`。
+产物：`build/lsprivilege-core-dev` 1,141,552 B / 2026-10-25 17:23:29 / sha256 `065bd752…77a8b2`。
 
 事实表（区分测量对象）：
 
 | 对象 | 事实 | 证据 |
 |---|---|---|
 | 路由**入口** `do_mcast_fake_lock_route` | 外部符号只剩 `printf` | `llvm-objdump -dr`，重构后产物 |
-| 重构**前**单体 `do_kernel5_fake_lock_route` | {`socket`,`setsockopt`,`close`,`memset`} | 同工具，`build/ghostlock-core-dev-baseline-c`（`62b6b8ca…42845`） |
+| 重构**前**单体 `do_kernel5_fake_lock_route` | {`socket`,`setsockopt`,`close`,`memset`} | 同工具，`build/lsprivilege-core-dev-baseline-c`（`62b6b8ca…42845`） |
 | 三条 route 直接调用交集 | 仅 `printf` | `-O0` 调用图 |
 | plant 落点 | 执行该 syscall 的**线程内核栈** | `route_multicast.cpp:111`；`route_tcp.cpp:385`；`route_select.cpp:457/466` |
 | select 的 arm 时机 | **plant 之前**（445 → 457/466） | `route_select.cpp:445,457,466` |
 | 地址来源 | `fake_*` 由 spray 的 `payload_base` 派生；tcp `zc` 含 native `mmap` 地址；select 每次 attempt 重喷页后重建 | `support.cpp:601-603`、`route_tcp.cpp:374-380`、`route_select.cpp:426-437` |
-| **KernelSnitch 归属** | 算法在 `glgeneral/kernelsnitch/`（DSO `ghostlock_general`，6 个 JNI 入口，`static` header-only）；43499 另有**第二份** `core/kernelsnitch.h`（1116 行，`context_*` + `KernelSnitchOwner`，依赖 `log.h/target.h`）。两份 **API 与实现都不同** | 670 行 vs 1116 行；函数名对照见 §十 决策 4 |
+| **KernelSnitch 归属** | 算法在 `glgeneral/kernelsnitch/`（DSO `lsprivilege_general`，6 个 JNI 入口，`static` header-only）；43499 另有**第二份** `core/kernelsnitch.h`（1116 行，`context_*` + `KernelSnitchOwner`，依赖 `log.h/target.h`）。两份 **API 与实现都不同** | 670 行 vs 1116 行；函数名对照见 §十 决策 4 |
 | copy↔walk 之间不得有 syscall | 本会话实测：插一条 `pr_info`（实为 `__android_log_print` → logd 写，`log.h:127-129`）后 `ro.boot.bootreason=kernel_panic` | **未归档**；同类见 `c-to-cpp-stability-gap.md:78`。补档列入 P-A 前置 |
 
 ## 二、目标与约束
@@ -147,7 +147,7 @@ sequenceDiagram
 - [x] **P-A-0 host 向量**：`core/tests/host/payload_vectors.cpp` 18/18 PASS（exit 0，设备无关）
 - [x] **P-A-1 契约**：`support::SprayResult{mm_struct, started}` + `land_with` 地址复核；`SprayFdSet` 推迟到喷页搬走时（否则是死字段）
 - [x] **P-A-2 拆分**：`prepare_kernel_page` → `spray_begin` + `land_with`；`prepare_good_kernel_page` 直接驱动两段
-- [x] **P-A-2 门禁**：冷机 W1 ×2 PASS（`routed=1 enforce_after=0`），产物 `build/ghostlock-core-dev` `3022b30b…`
+- [x] **P-A-2 门禁**：冷机 W1 ×2 PASS（`routed=1 enforce_after=0`），产物 `build/lsprivilege-core-dev` `3022b30b…`
 - [x] **JNI v0**：`jni43499.c`（8 入口）+ `core/api.{h,cpp}` + `Native43499Jni.kt`；契约 8/8；`.so` 链接通过
 - [x] **真机对拍 4/4 PASS**：直连 / 静态探针 / `.so` oneshot / `.so` split —— 均 `routed=1 enforce_after=0`
 - [x] **对拍抓到 2 个真缺陷**：① 页接受判据只在直连循环里 → 下沉 `land_with`；② `land_with` 未回写 `current->base` ⇒ 刷新判据跳过 ⇒ 用 0 下毒 panic（根因）

@@ -1,5 +1,5 @@
 --------- beginning of main
-10-28 19:31:26.419  1779  5791 D SmcInvoke_MinkDescriptor: cbthread[tid 476274117744] interrupted, continue 
+10-28 19:31:26.419  1779  5791 D SmcInvoke_MinkDescriptor: cbthread[tid 476274117744] interrupted, continue
 10-28 19:31:26.419  1779  5791 E SmcInvoke_MinkDescriptor: cbthread[tid 476274117744] exit
 10-28 19:31:26.420  1779  1779 I secd@1.1-service: key id ALIPAY status NOT_PROVISIONED
 10-28 19:31:26.420  1779  1779 I secd@1.1-service: message 36 ok
@@ -28,14 +28,14 @@
 10-28 19:31:26.421  5382  5414 I android_os_HwBinder: HwBinder: Starting thread pool for getting: vendor.somc.hardware.security.secd@1.1::IDeviceSecurity/default
 10-28 19:31:26.421  1779  1779 I QCOM-OEMCrypto: OEMCrypto_Initialize
 10-28 19:31:26.422  1779  1779 I QCOM-OEMCrypto: License: Widevine: YES CPZ: YES
-10-28 19:31:26.423  1779  5798 D SmcInvoke_MinkDescriptor: cbthread[tid 476270996592] interrupted, continue 
+10-28 19:31:26.423  1779  5798 D SmcInvoke_MinkDescriptor: cbthread[tid 476270996592] interrupted, continue
 10-28 19:31:26.423  1779  5798 E SmcInvoke_MinkDescriptor: cbthread[tid 476270996592] exit
 10-28 19:31:26.423  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
-10-28 19:31:26.424  1779  5797 D SmcInvoke_MinkDescriptor: cbthread[tid 476272036976] interrupted, continue 
+10-28 19:31:26.424  1779  5797 D SmcInvoke_MinkDescriptor: cbthread[tid 476272036976] interrupted, continue
 10-28 19:31:26.424  1779  5797 E SmcInvoke_MinkDescriptor: cbthread[tid 476272036976] exit
-10-28 19:31:26.425  1779  5796 D SmcInvoke_MinkDescriptor: cbthread[tid 476273077360] interrupted, continue 
+10-28 19:31:26.425  1779  5796 D SmcInvoke_MinkDescriptor: cbthread[tid 476273077360] interrupted, continue
 10-28 19:31:26.425  1779  5796 E SmcInvoke_MinkDescriptor: cbthread[tid 476273077360] exit
-10-28 19:31:26.426  1779  5795 D SmcInvoke_MinkDescriptor: cbthread[tid 476274117744] interrupted, continue 
+10-28 19:31:26.426  1779  5795 D SmcInvoke_MinkDescriptor: cbthread[tid 476274117744] interrupted, continue
 10-28 19:31:26.426  1779  5795 E SmcInvoke_MinkDescriptor: cbthread[tid 476274117744] exit
 10-28 19:31:26.431  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:26.440  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
@@ -83,8 +83,8 @@
 10-28 19:31:26.460  1346  5804 D QC-time-services: Daemon:Final Time = 1793230293668
 10-28 19:31:26.460  1005  1032 D DrmLibTime: QSEE Time Listener: Time GenOff - seconds: 1793230293
 10-28 19:31:26.460  1005  1032 D DrmLibTime: time_getutcsec returns 0, sec = 1793230293; nsec = 0
-10-28 19:31:26.460  1005  1032 D DrmLibTime: time_getutcsec finished! 
-10-28 19:31:26.460  1005  1032 D DrmLibTime: iotcl_continue_command finished! and return 0 
+10-28 19:31:26.460  1005  1032 D DrmLibTime: time_getutcsec finished!
+10-28 19:31:26.460  1005  1032 D DrmLibTime: iotcl_continue_command finished! and return 0
 10-28 19:31:26.460  1005  1032 D DrmLibTime: before calling ioctl to read the next time_cmd
 10-28 19:31:26.460  1346  1359 E QC-time-services: Daemon: Time-services: Waiting to acceptconnection
 10-28 19:31:26.464  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
@@ -510,25 +510,25 @@
 10-28 19:31:26.891  1649  5825 D AGM: graph: graph_open: 548 entry
 10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 79 *************************Metadata*************************
 10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 80 GKV size:4
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 83 key:0xa1000000, value:0xa100000e 
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 83 key:0xab000000, value:0x1 
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 83 key:0xa2000000, value:0xa2000001 
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 83 key:0xac000000, value:0xac000002 
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 87 
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 83 key:0xa1000000, value:0xa100000e
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 83 key:0xab000000, value:0x1
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 83 key:0xa2000000, value:0xa2000001
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 83 key:0xac000000, value:0xac000002
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 87
 10-28 19:31:26.891  1649  5825 D AGM: metadata: CKV count:2
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 90 key:0xa4000000, value:0xf 
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 90 key:0xd2000000, value:0x0 
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 92 
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 90 key:0xa4000000, value:0xf
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 90 key:0xd2000000, value:0x0
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 92
 10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 94 Property ID:134217744
 10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 95 property count:4
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 98 Property Values: 
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 100 0x1 
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 100 0x3 
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 100 0x2 
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 100 0x5 
-10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 102 
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 98 Property Values:
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 100 0x1
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 100 0x3
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 100 0x2
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 100 0x5
+10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 102
 10-28 19:31:26.891  1649  5825 D AGM: metadata: metadata_print: 103 ****************Metadata Done***************************
-10-28 19:31:26.891  1649  5825 D AGM: metadata: 
+10-28 19:31:26.891  1649  5825 D AGM: metadata:
 10-28 19:31:26.891  1649  5825 E ACDB    : AcdbCmdGetGraphAlias:3870 Error[19]: Graph Alias chunk data does not exist. Is it enabled?.
 10-28 19:31:26.891  1649  5825 E gsl     : gsl_get_graph_alias:2241 acdb get graph alias failed 19, len 255
 10-28 19:31:26.891  1649  5825 D AGM: graph: print_graph_alias: 2304 gsl_get_graph_alias failed: ret = 19
@@ -543,12 +543,12 @@
 10-28 19:31:26.895   852  1870 I audioadsprpcd: vendor/qcom/proprietary/adsprpc/src/apps_std_imp.c:988: Successfully opened file /vendor/dsp/adsp/spv5_module.so.1
 10-28 19:31:26.897  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:26.901  1649  2960 D AHAL: AudioStream: astream_out_set_parameters: 984: enter: usecase(1: low-latency-playback) kvpairs: stream_vol_l=0.0398109965;stream_vol_r=0.0398109965
-10-28 19:31:26.901  1649  2960 D AHAL: AudioStream: SetParameters: 2568: enter 
+10-28 19:31:26.901  1649  2960 D AHAL: AudioStream: SetParameters: 2568: enter
 10-28 19:31:26.901  1649  2960 I SonyPal : sony_pal_stream_o_set_param: 1747: Enter. stream=45694390, type=1
 10-28 19:31:26.901  1649  2960 I SonyGameEq: game_eq_stream_set_parameters: 540: +
 10-28 19:31:26.901  1649  2960 I SonyGameEq: game_eq_stream_set_parameters: 552: volume_l=0.039811, volume_r=0.039811
 10-28 19:31:26.901  1649  2960 I SonyGameEq: game_eq_stream_set_parameters: 555: -
-10-28 19:31:26.901  1649  2960 I SonyPal : sony_pal_stream_o_set_param: 1760: Exit. ret : 0 
+10-28 19:31:26.901  1649  2960 I SonyPal : sony_pal_stream_o_set_param: 1760: Exit. ret : 0
 10-28 19:31:26.901  1649  2960 D AHAL: AudioStream: SetParameters: 2624: exit 0
 10-28 19:31:26.901  1649  2960 D AHAL: AudioStream: astream_out_set_parameters: 1001: Exit ret: 0
 10-28 19:31:26.901  1649  3886 E AHAL: AudioStream: out_update_source_metadata_v7: 1121: track count is 1
@@ -638,14 +638,14 @@
 10-28 19:31:27.020  1987  2768 I GnssNetworkConnectivityHandler: updateNetworkState, state=CLOSED, connected=true, network=100, capabilityFlags=3, availableNetworkCount: 1
 10-28 19:31:27.022  1654  1736 W LocSvc_LocIpc: send:116] failed reason: No such file or directory
 10-28 19:31:27.022  4062  5012 D IpClient.wlan0: set max DTIM multiplier to 2
-10-28 19:31:27.023  4062  5012 D ApfFilter: (wlan0): Adding RA fe80::a236:9fff:fe1e:5a84 -> fe80::94ee:47ff:feb4:b6a4 2700s 2001:1970:5658:f000::/64 5400s/2700s fdeb:ff1f:b5c7::/64 5400s/2700s DNS 5400s fdeb:ff1f:b5c7::1 RIO 5400s 2001:1970:5658:f000::/56 RIO 5400s fdeb:ff1f:b5c7::/48 
+10-28 19:31:27.023  4062  5012 D ApfFilter: (wlan0): Adding RA fe80::a236:9fff:fe1e:5a84 -> fe80::94ee:47ff:feb4:b6a4 2700s 2001:1970:5658:f000::/64 5400s/2700s fdeb:ff1f:b5c7::/64 5400s/2700s DNS 5400s fdeb:ff1f:b5c7::1 RIO 5400s 2001:1970:5658:f000::/56 RIO 5400s fdeb:ff1f:b5c7::/48
 10-28 19:31:27.024  1987  3836 D WifiStaIfaceHidlImpl: setDtimMultiplier is not implemented by HIDL
 10-28 19:31:27.025  1987  3845 D ConnectivityService: NetReassign [no changes] [c 0] [a 1] [i 7]
 10-28 19:31:27.025  2333  2333 I cnss-daemon: Ready to update GW parameters
 10-28 19:31:27.028  4062  5012 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 26 up
 10-28 19:31:27.029  1987  3845 D DnsManager: sendDnsConfigurationForNetwork(ResolverParamsParcel{netId: 100, sampleValiditySeconds: 1800, successThreshold: 25, minSamples: 8, maxSamples: 64, baseTimeoutMsec: 3000, retryCount: 2, servers: [10.0.0.1], domains: [lan], tlsName: , tlsServers: [10.0.0.1], tlsFingerprints: [], caCertificate: , tlsConnectTimeoutMs: 0, resolverOptions: null, transportTypes: [1], meteredNetwork: false, dohParams: null, interfaceNames: [wlan0]})
 10-28 19:31:27.029  4117  5238 D QCNEJ/WlanStaInfoRelay: AndroidValidate from false to true
-10-28 19:31:27.030  1987  3845 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendStickyBroadcast:1655 android.net.connectivity.com.android.server.ConnectivityService.sendStickyBroadcast:4528 android.net.connectivity.com.android.server.ConnectivityService.sendGeneralBroadcast:4498 android.net.connectivity.com.android.server.ConnectivityService.sendInetConditionBroadcast:4475 android.net.connectivity.com.android.server.ConnectivityService.updateInetCondition:13496 
+10-28 19:31:27.030  1987  3845 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendStickyBroadcast:1655 android.net.connectivity.com.android.server.ConnectivityService.sendStickyBroadcast:4528 android.net.connectivity.com.android.server.ConnectivityService.sendGeneralBroadcast:4498 android.net.connectivity.com.android.server.ConnectivityService.sendInetConditionBroadcast:4475 android.net.connectivity.com.android.server.ConnectivityService.updateInetCondition:13496
 10-28 19:31:27.031  1385  5828 W resolv  : Validating DnsTlsServer {10.0.0.1/} with mark 0xf0064
 10-28 19:31:27.032  1385  1419 E netd    : Error adding route ::/0 -> fe80::a236:9fff:fe1e:5a84 wlan0 to table 1026: File exists
 10-28 19:31:27.033  1385  1419 E netd    : Error adding route 2001:1970:5658:f000::/56 -> fe80::a236:9fff:fe1e:5a84 wlan0 to table 1026: File exists
@@ -672,7 +672,7 @@
 10-28 19:31:27.055  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:27.209  4062  5012 D IpClient/wlan0: routeUpdated: fd3d:e1d9:3d8e:1::/64 -> fe80::1c0a:d7cf:eba2:2db7 wlan0 mtu 0
 10-28 19:31:27.209  4062  5012 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 26 up
-10-28 19:31:27.216  4062  5012 D ApfFilter: (wlan0): Adding RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64 
+10-28 19:31:27.216  4062  5012 D ApfFilter: (wlan0): Adding RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64
 10-28 19:31:27.217  1385  1419 E netd    : Error adding route fd3d:e1d9:3d8e:1::/64 -> fe80::1c0a:d7cf:eba2:2db7 wlan0 to table 1026: File exists
 10-28 19:31:27.224  4117  5238 D QCNEJ/NativeHalConnector: -> SND notifyWifiAvailable(v4Connected = truev6Connected = , true, isAndroidValidated = true)
 10-28 19:31:27.482  1575  1622 E minksocket: MinkIPC_QRTR_Service: client with node 1 port 44ac went down
@@ -683,11 +683,11 @@
 10-28 19:31:27.486  1575  1622 E minksocket: MinkIPC_QRTR_Service: client with node 1 port 44ae went down
 10-28 19:31:27.488  1575  1622 E minksocket: MinkIPC_QRTR_Service: client with node 1 port 44af went down
 10-28 19:31:27.488  1575  1616 E minksocket: MinkIPC_QRTR_Service: client with node 1 port 44af went down
-10-28 19:31:27.541  1987  2771 D ColorDisplayService: ColorDisplayService$NightDisplayTintController Animation cancelled: false to matrix: 
-10-28 19:31:27.541  1987  2771 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 min matrix coefficients: 
-10-28 19:31:27.541  1987  2771 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 max matrix coefficients: 
+10-28 19:31:27.541  1987  2771 D ColorDisplayService: ColorDisplayService$NightDisplayTintController Animation cancelled: false to matrix:
+10-28 19:31:27.541  1987  2771 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 min matrix coefficients:
+10-28 19:31:27.541  1987  2771 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 max matrix coefficients:
 10-28 19:31:27.541  1987  2771 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000
-10-28 19:31:27.553  2581  2581 I adbd    : adbd service requested 'shell,v2,TERM=dumb,raw:am instrument -w -e e1 true -e e1_ack W1_WRITE_ACK -e e1_enforce_enforcing true -e class com.ghostlock.app.backend.cve43499.victim.W1OnlyProbeTest com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner'
+10-28 19:31:27.553  2581  2581 I adbd    : adbd service requested 'shell,v2,TERM=dumb,raw:am instrument -w -e e1 true -e e1_ack W1_WRITE_ACK -e e1_enforce_enforcing true -e class org.lsposed.lsprivilege.backend.cve43499.victim.W1OnlyProbeTest org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner'
 10-28 19:31:27.635  5835  5835 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
 10-28 19:31:27.637  5835  5835 I app_process: MMAP_TRYLOCK is supported in uffd errno:2 addr:0x7af0ee6000 size:4096
 10-28 19:31:27.638  5835  5835 I AndroidRuntime: Using default boot image
@@ -696,7 +696,7 @@
 10-28 19:31:27.640  5835  5835 I app_process: Using generational CollectorTypeCMC GC.
 10-28 19:31:27.668  5835  5835 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
 10-28 19:31:27.672  5835  5835 D nativeloader: Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
-10-28 19:31:27.672  5835  5835 D app_process: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/8/icu") succeeded. 
+10-28 19:31:27.672  5835  5835 D app_process: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/8/icu") succeeded.
 10-28 19:31:27.672  5835  5835 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt75l.dat
 10-28 19:31:27.673  5835  5835 D nativeloader: Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
 10-28 19:31:27.673  5835  5835 D nativeloader: Load libopenjdk.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
@@ -704,10 +704,10 @@
 10-28 19:31:27.697  5835  5835 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
 10-28 19:31:27.698  5835  5835 D AndroidRuntime: Calling main entry com.android.commands.am.Am
 10-28 19:31:27.699  5835  5835 D UiAutomationConnection: Created on user UserHandle{0}
-10-28 19:31:27.700  1987  3737 I ActivityManager: Force stopping com.ghostlock.app appid=10672 user=0: start instr
+10-28 19:31:27.700  1987  3737 I ActivityManager: Force stopping org.lsposed.lsprivilege appid=10672 user=0: start instr
 10-28 19:31:27.701  1987  3737 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@22ccf86c does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
-10-28 19:31:27.701  1987  3737 E ActivityManager: Failure starting process com.ghostlock.app
-10-28 19:31:27.701  1987  3737 E ActivityManager: java.lang.SecurityException: Package com.ghostlock.app is not encryption aware!
+10-28 19:31:27.701  1987  3737 E ActivityManager: Failure starting process org.lsposed.lsprivilege
+10-28 19:31:27.701  1987  3737 E ActivityManager: java.lang.SecurityException: Package org.lsposed.lsprivilege is not encryption aware!
 10-28 19:31:27.701  1987  3737 E ActivityManager: 	at com.android.server.pm.PackageManagerService.checkPackageStartable(PackageManagerService.java:4645)
 10-28 19:31:27.701  1987  3737 E ActivityManager: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.checkPackageStartable(PackageManagerService.java:4770)
 10-28 19:31:27.701  1987  3737 E ActivityManager: 	at com.android.server.am.ProcessList.startProcessLocked(ProcessList.java:1877)
@@ -718,13 +718,13 @@
 10-28 19:31:27.701  1987  3737 E ActivityManager: 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2867)
 10-28 19:31:27.701  1987  3737 E ActivityManager: 	at android.os.Binder.execTransactInternal(Binder.java:1500)
 10-28 19:31:27.701  1987  3737 E ActivityManager: 	at android.os.Binder.execTransact(Binder.java:1444)
-10-28 19:31:27.701  1987  3737 I ActivityManager: Force stopping com.ghostlock.app appid=10672 user=0: start failure
+10-28 19:31:27.701  1987  3737 I ActivityManager: Force stopping org.lsposed.lsprivilege appid=10672 user=0: start failure
 10-28 19:31:27.702  4113  4234 I DynamicDDSService: handleMessage(ACTIVITY_INVOKE{appInfo=com.android.settings isFullScreen=}true)
 10-28 19:31:27.702  1987  3737 E libprocessgroup: No such cgroup attribute: /sys/fs/cgroup/uid_10672/cgroup.freeze
 10-28 19:31:27.702  1987  3737 W libprocessgroup: Failed to apply Frozen process profile: No such file or directory
 10-28 19:31:27.702  1987  3737 E libprocessgroup: No such cgroup attribute: /sys/fs/cgroup/uid_10672/cgroup.freeze
 10-28 19:31:27.702  1987  3737 W libprocessgroup: Failed to apply Unfrozen process profile: No such file or directory
-10-28 19:31:27.702  1987  2771 I ActivityManager: Exiting empty application process 0:com.ghostlock.app/u0a672 (null)
+10-28 19:31:27.702  1987  2771 I ActivityManager: Exiting empty application process 0:org.lsposed.lsprivilege/u0a672 (null)
 10-28 19:31:27.703  1987  2769 D DisplayManagerService: Drop pending events for gone uid 10672
 10-28 19:31:27.772  4062  5012 D IpClient/wlan0: addressUpdated: fdeb:ff1f:b5c7:0:b271:8c9e:c904:bf85/64 on ifindex 26 flags 0x00000001 scope 0 deprecationTime 2727677 expirationTime 5427677
 10-28 19:31:27.772  4062  5012 D IpClient/wlan0: addressUpdated: fdeb:ff1f:b5c7:0:94ee:47ff:feb4:b6a4/64 on ifindex 26 flags 0x00000100 scope 0 deprecationTime 2727678 expirationTime 5427678
@@ -733,9 +733,9 @@
 10-28 19:31:27.830  1793  3688 D ckb     : [CKB] cached key thread running
 10-28 19:31:27.953  2254  5819 D CCodecBufferChannel: [c2.android.vorbis.decoder#591] buffers after EOS ignored (0 us)
 10-28 19:31:27.954  2254  5819 D CCodecBufferChannel: [c2.android.vorbis.decoder#591] buffers after EOS ignored (0 us)
-10-28 19:31:28.030  1987  2771 D ColorDisplayService: GlobalSaturationTintController Animation cancelled: false to matrix: 
-10-28 19:31:28.030  1987  2771 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 min matrix coefficients: 
-10-28 19:31:28.030  1987  2771 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 max matrix coefficients: 
+10-28 19:31:28.030  1987  2771 D ColorDisplayService: GlobalSaturationTintController Animation cancelled: false to matrix:
+10-28 19:31:28.030  1987  2771 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 min matrix coefficients:
+10-28 19:31:28.030  1987  2771 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 max matrix coefficients:
 10-28 19:31:28.030  1987  2771 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000
 10-28 19:31:28.178  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:28.186  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
@@ -771,7 +771,7 @@
 10-28 19:31:28.395  1987  3848 I serviceDiscovery: [MdnsDiscoveryManager] Registering listener for serviceType: _adb-tls-connect._tcp.local
 10-28 19:31:28.418  4062  5012 D IpClient/wlan0: routeUpdated: fd3d:e1d9:3d8e:1::/64 -> fe80::a08c:e299:3bab:d178 wlan0 mtu 0
 10-28 19:31:28.418  4062  5012 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 26 up
-10-28 19:31:28.420  4062  5012 D ApfFilter: (wlan0): Adding RA fe80::a08c:e299:3bab:d178 -> ff02::1 0s RIO 1800s fd3d:e1d9:3d8e:1::/64 
+10-28 19:31:28.420  4062  5012 D ApfFilter: (wlan0): Adding RA fe80::a08c:e299:3bab:d178 -> ff02::1 0s RIO 1800s fd3d:e1d9:3d8e:1::/64
 10-28 19:31:28.428  1385  1419 E netd    : Error adding route fd3d:e1d9:3d8e:1::/64 -> fe80::a08c:e299:3bab:d178 wlan0 to table 1026: File exists
 10-28 19:31:28.433  4117  5238 D QCNEJ/NativeHalConnector: -> SND notifyWifiAvailable(v4Connected = truev6Connected = , true, isAndroidValidated = true)
 10-28 19:31:28.486  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
@@ -855,7 +855,7 @@
 10-28 19:31:28.567  2581  5865 I adbd    : fingerprint=[3248AE2A83A4D4E2FB471806F94359D50B0B784919C9BE537F66ABEB1BD0F917]
 10-28 19:31:28.567  2581  5865 I adbd    : fingerprint=[A4AE2349F0A2846E16799E9C8A95BA7F80A4D5428447F0551D26FBBD916CEF43]
 10-28 19:31:28.567  2581  5865 I adbd    : fingerprint=[F294E3F74879E1A77843A697AD92A4AE174C6CFCAE21D6F774FB81524A7342DA]
-10-28 19:31:28.567  2581  5865 E adbd    : Invalid base64 key 
+10-28 19:31:28.567  2581  5865 E adbd    : Invalid base64 key
 10-28 19:31:28.568  2581  5865 I adbd    : [server]: Starting adbwifi tls handshake
 10-28 19:31:28.569  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:28.570  2581  5872 I adbd    : [server]: Initializing adbwifi TlsConnection
@@ -864,7 +864,7 @@
 10-28 19:31:28.570  2581  5872 I adbd    : fingerprint=[3248AE2A83A4D4E2FB471806F94359D50B0B784919C9BE537F66ABEB1BD0F917]
 10-28 19:31:28.570  2581  5872 I adbd    : fingerprint=[A4AE2349F0A2846E16799E9C8A95BA7F80A4D5428447F0551D26FBBD916CEF43]
 10-28 19:31:28.570  2581  5872 I adbd    : fingerprint=[F294E3F74879E1A77843A697AD92A4AE174C6CFCAE21D6F774FB81524A7342DA]
-10-28 19:31:28.570  2581  5872 E adbd    : Invalid base64 key 
+10-28 19:31:28.570  2581  5872 E adbd    : Invalid base64 key
 10-28 19:31:28.571  2581  5872 I adbd    : [server]: Starting adbwifi tls handshake
 10-28 19:31:28.573  5653  5712 E FeatureFlagsImplExport: android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package com.android.libcore cannot be found on the device
 10-28 19:31:28.577  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
@@ -944,10 +944,10 @@
 10-28 19:31:28.762  2581  5897 I adbd    : fingerprint=[3248AE2A83A4D4E2FB471806F94359D50B0B784919C9BE537F66ABEB1BD0F917]
 10-28 19:31:28.762  2581  5897 I adbd    : fingerprint=[A4AE2349F0A2846E16799E9C8A95BA7F80A4D5428447F0551D26FBBD916CEF43]
 10-28 19:31:28.763  2581  5897 I adbd    : fingerprint=[F294E3F74879E1A77843A697AD92A4AE174C6CFCAE21D6F774FB81524A7342DA]
-10-28 19:31:28.763  2581  5897 E adbd    : Invalid base64 key 
+10-28 19:31:28.763  2581  5897 E adbd    : Invalid base64 key
 10-28 19:31:28.763  2581  5897 I adbd    : [server]: Starting adbwifi tls handshake
 10-28 19:31:28.765  5890  5890 D nativeloader: Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
-10-28 19:31:28.765  5890  5890 D app_process: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/8/icu") succeeded. 
+10-28 19:31:28.765  5890  5890 D app_process: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/8/icu") succeeded.
 10-28 19:31:28.765  5890  5890 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt75l.dat
 10-28 19:31:28.766  5890  5890 D nativeloader: Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
 10-28 19:31:28.766  5890  5890 D nativeloader: Load libopenjdk.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
@@ -961,7 +961,7 @@
 10-28 19:31:28.790  5890  5890 I BreventServer: library: /data/app/~~mSKc1lpv51QgQNsr1qd5Lw==/me.piebridge.brevent-6ryDAOxXz5joyiETfvQ0Vw==/base.apk!/lib/arm64-v8a/libbrevent.so
 10-28 19:31:28.790  5890  5890 I BreventServer: apk: /data/app/~~mSKc1lpv51QgQNsr1qd5Lw==/me.piebridge.brevent-6ryDAOxXz5joyiETfvQ0Vw==/base.apk, name: lib/arm64-v8a/libbrevent.so
 10-28 19:31:28.791  5885  5885 D nativeloader: Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
-10-28 19:31:28.791  5885  5885 D shizuku_server: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/8/icu") succeeded. 
+10-28 19:31:28.791  5885  5885 D shizuku_server: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/8/icu") succeeded.
 10-28 19:31:28.791  5885  5885 D shizuku_server: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt75l.dat
 10-28 19:31:28.792  5885  5885 D nativeloader: Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
 10-28 19:31:28.792  5622  5858 I SimpleAdb: recv, head: [87, 82, 84, 69, 29, 0, 0, 0, 1, 0, 0, 0, 6, 1, 0, 0, 116, 91, 0, 0, -88, -83, -85, -70]
@@ -997,10 +997,10 @@
 10-28 19:31:28.809  5885  5885 D nativeloader: InitExtendedPublicLibraries: libbinauralrenderer_wrapper.qti.so:libhoaeffects.qti.so:libupdateprof.qti.so:libthermalclient.qti.so:libdiag_system.qti.so:libqape.qti.so:libqesdk_ndk_platform.qti.so:liblistenjni.qti.so:libMiscTAApi.sony.so
 10-28 19:31:28.809  5885  5885 D nativeloader: Extending system_exposed_libraries: libbinauralrenderer_wrapper.qti.so:libhoaeffects.qti.so:libupdateprof.qti.so:libthermalclient.qti.so:libdiag_system.qti.so:libqape.qti.so:libqesdk_ndk_platform.qti.so:liblistenjni.qti.so:libMiscTAApi.sony.so
 10-28 19:31:28.810  5885  5885 D nativeloader: InitApexLibraries:
-10-28 19:31:28.810  5885  5885 D nativeloader:   
+10-28 19:31:28.810  5885  5885 D nativeloader:
 10-28 19:31:28.810  5885  5885 D nativeloader: InitVendorPublicLibraries: libqti-perfd-client.so:libadsprpc.so:libcdsprpc.so:libsdsprpc.so:libfastcvopt.so:libOpenCL.so
 10-28 19:31:28.810  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
-10-28 19:31:28.811  5885  5885 D nativeloader: InitProductPublicLibraries: 
+10-28 19:31:28.811  5885  5885 D nativeloader: InitProductPublicLibraries:
 10-28 19:31:28.812  5885  5885 D nativeloader: Load /data/app/~~GO3XG66n7UH_4eCe0vWJrg==/moe.shizuku.privileged.api-TiWaRtJ0ZhGX7sf-LR2IDg==/lib/arm64/librish.so using isolated ns clns-1 (caller=/data/app/~~GO3XG66n7UH_4eCe0vWJrg==/moe.shizuku.privileged.api-TiWaRtJ0ZhGX7sf-LR2IDg==/base.apk): ok
 10-28 19:31:28.814  4313  4669 D LocalImageResolver: Couldn't use ImageDecoder for drawable, falling back to non-resized load.
 10-28 19:31:28.817  2254  2254 I ExtendedNuUtils: printFileName fd(9) -> /data/system_de/0/ringtones/notification_sound_cache
@@ -1050,8 +1050,8 @@
 10-28 19:31:28.876  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:28.878  1987  5449 W ParceledListSlice: Element #578 is 20216 bytes.
 10-28 19:31:28.880  2581  2581 I adbd    : adbd service requested 'shell,v2:getprop'
-10-28 19:31:28.880  5885  5885 V Service : Add 0:com.ghostlock.app to power save temp whitelist for 30s
-10-28 19:31:28.881  5885  5885 E Service : provider is null com.ghostlock.app.shizuku 0
+10-28 19:31:28.880  5885  5885 V Service : Add 0:org.lsposed.lsprivilege to power save temp whitelist for 30s
+10-28 19:31:28.881  5885  5885 E Service : provider is null org.lsposed.lsprivilege.shizuku 0
 10-28 19:31:28.881  5885  5885 V Service : Add 0:bin.mt.plus to power save temp whitelist for 30s
 10-28 19:31:28.881  5885  5885 E Service : provider is null bin.mt.plus.shizuku 0
 10-28 19:31:28.882  5885  5885 V Service : Add 0:com.app.market to power save temp whitelist for 30s
@@ -1059,7 +1059,7 @@
 10-28 19:31:28.882  5885  5885 V Service : Add 0:com.aistra.hail to power save temp whitelist for 30s
 10-28 19:31:28.882  5885  5885 E Service : provider is null com.aistra.hail.shizuku 0
 10-28 19:31:28.883  5885  5885 V Service : Add 0:me.yuki.folk to power save temp whitelist for 30s
-10-28 19:31:28.884  1987  5449 I AppsFilter: interaction: PackageSetting{bc89ac0 com.ghostlock.app.test/10540} -> PackageSetting{41093f9 me.yuki.folk/10425} BLOCKED
+10-28 19:31:28.884  1987  5449 I AppsFilter: interaction: PackageSetting{bc89ac0 org.lsposed.lsprivilege.test/10540} -> PackageSetting{41093f9 me.yuki.folk/10425} BLOCKED
 10-28 19:31:28.885  1987  5449 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@7d4ff703 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
 10-28 19:31:28.885  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:28.888  1987  3127 W BroadcastLoopers: Found previously unknown looper Thread[PackageManager,5,main]
@@ -1176,7 +1176,7 @@
 10-28 19:31:29.041  4062  5012 D IpClient/wlan0: addressUpdated: fdeb:ff1f:b5c7:0:94ee:47ff:feb4:b6a4/64 on ifindex 26 flags 0x00000100 scope 0 deprecationTime 2728947 expirationTime 5428947
 10-28 19:31:29.041  4062  5012 D IpClient/wlan0: addressUpdated: fdeb:ff1f:b5c7:0:b271:8c9e:c904:bf85/64 on ifindex 26 flags 0x00000001 scope 0 deprecationTime 2728947 expirationTime 5428947
 10-28 19:31:29.042  4062  5012 W AlarmManager: Unrecognized alarm listener com.android.networkstack.android.net.ip.IpClientLinkObserver$Dhcp6PdPreferredPrefixAlarmListener@ce3226
-10-28 19:31:29.042  4062  5012 D ApfFilter: (wlan0): Ignoring RA RA fe80::a236:9fff:fe1e:5a84 -> ff02::1 2700s 2001:1970:5658:f000::/64 5400s/2700s fdeb:ff1f:b5c7::/64 5400s/2700s DNS 5400s fdeb:ff1f:b5c7::1 RIO 5400s 2001:1970:5658:f000::/56 RIO 5400s fdeb:ff1f:b5c7::/48  which matches RA fe80::a236:9fff:fe1e:5a84 -> fe80::94ee:47ff:feb4:b6a4 2700s 2001:1970:5658:f000::/64 5400s/2700s fdeb:ff1f:b5c7::/64 5400s/2700s DNS 5400s fdeb:ff1f:b5c7::1 RIO 5400s 2001:1970:5658:f000::/56 RIO 5400s fdeb:ff1f:b5c7::/48 
+10-28 19:31:29.042  4062  5012 D ApfFilter: (wlan0): Ignoring RA RA fe80::a236:9fff:fe1e:5a84 -> ff02::1 2700s 2001:1970:5658:f000::/64 5400s/2700s fdeb:ff1f:b5c7::/64 5400s/2700s DNS 5400s fdeb:ff1f:b5c7::1 RIO 5400s 2001:1970:5658:f000::/56 RIO 5400s fdeb:ff1f:b5c7::/48  which matches RA fe80::a236:9fff:fe1e:5a84 -> fe80::94ee:47ff:feb4:b6a4 2700s 2001:1970:5658:f000::/64 5400s/2700s fdeb:ff1f:b5c7::/64 5400s/2700s DNS 5400s fdeb:ff1f:b5c7::1 RIO 5400s 2001:1970:5658:f000::/56 RIO 5400s fdeb:ff1f:b5c7::/48
 10-28 19:31:29.043  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:29.051  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:29.059  2581  2581 I adbd    : adbd service requested 'shell:getprop'
@@ -1262,8 +1262,8 @@
 10-28 19:31:29.317  4321  4321 I QCC:JobManager: setJobProgressStatus statusFileName: 200-13.0-e685d2052746415094da0a6095852ff2-progress-9-705
 10-28 19:31:29.317  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:29.317  4321  4321 V QCC:OmaDMNative: qcc_hidl_create_file_to_system_dropbox() path=/data/misc/qcc/down/200/200-13.0-e685d2052746415094da0a6095852ff2-progress-9-705
-10-28 19:31:29.319  1648  1648 V qccsyshal: QccsyshalImpl::move_to_sys_dropbox(), path=/down/200/200-13.0-e685d2052746415094da0a6095852ff2-progress-9-705 length=0 
-10-28 19:31:29.320  1648  1648 V qccsyshal: QccsyshalImpl::move_to_sys_dropbox(), nres=0 
+10-28 19:31:29.319  1648  1648 V qccsyshal: QccsyshalImpl::move_to_sys_dropbox(), path=/down/200/200-13.0-e685d2052746415094da0a6095852ff2-progress-9-705 length=0
+10-28 19:31:29.320  1648  1648 V qccsyshal: QccsyshalImpl::move_to_sys_dropbox(), nres=0
 10-28 19:31:29.320  1648  5964 V qcc_file_agent: agent_monitor_thread_handler: event length: 80
 10-28 19:31:29.320  1648  5964 V qcc_file_agent: agent_check_download_result() 200-13.0-e685d2052746415094da0a6095852ff2-progress-9-705 want to check status file 200-13.0-e685d2052746415094da0a6095852ff2
 10-28 19:31:29.320  1648  5964 V qcc_file_agent: agent_check_download_result(): inprogress status 705 got for tid: 9
@@ -1271,7 +1271,7 @@
 10-28 19:31:29.320  1648  5964 V qcc_file_agent: agent_monitor_thread_handler() checking result returns 1
 10-28 19:31:29.320  1648  5964 V qcc_file_agent: client_recv_handler(): send result code 105(Periodic Download Request Accepted) to callback, key=v1/?uc=0x3E&mcc=%2D&di=2700&mb=0&fc=0x00&fv=3%2E3&pua=A%2F15%2FSony%2FA301SO%2Fkalama%2Funknown%2FQCX3 transaction id=9, spend 0(s)8(ms)
 10-28 19:31:29.320  1648  5964 I qccsyshal: qagent_process_download_result_v1_1() errorCode:105  dataLen: 0 transactionId:9
-10-28 19:31:29.320  4321  4321 I QCC:JobManager: runJobCycleStart 
+10-28 19:31:29.320  4321  4321 I QCC:JobManager: runJobCycleStart
 10-28 19:31:29.321  3514  5963 V QCCEventLogger: Logging from Module qti.location.xtra, eventId DownloadResult, type 4, payloadSize 1
 10-28 19:31:29.321  4321  4321 I QCC:JobManager: runJobCycleStart currentJobState:3
 10-28 19:31:29.326  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
@@ -1450,7 +1450,7 @@
 10-28 19:31:29.845  5980  5980 I brevent_server: Using generational CollectorTypeCMC GC.
 10-28 19:31:29.871  5980  5980 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
 10-28 19:31:29.876  5980  5980 D nativeloader: Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
-10-28 19:31:29.876  5980  5980 D brevent_server: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/8/icu") succeeded. 
+10-28 19:31:29.876  5980  5980 D brevent_server: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/8/icu") succeeded.
 10-28 19:31:29.876  5980  5980 D brevent_server: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt75l.dat
 10-28 19:31:29.876  5980  5980 D nativeloader: Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
 10-28 19:31:29.877  5980  5980 D nativeloader: Load libopenjdk.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
@@ -1478,9 +1478,9 @@
 10-28 19:31:29.936  5980  5980 D nativeloader: InitExtendedPublicLibraries: libbinauralrenderer_wrapper.qti.so:libhoaeffects.qti.so:libupdateprof.qti.so:libthermalclient.qti.so:libdiag_system.qti.so:libqape.qti.so:libqesdk_ndk_platform.qti.so:liblistenjni.qti.so:libMiscTAApi.sony.so
 10-28 19:31:29.936  5980  5980 D nativeloader: Extending system_exposed_libraries: libbinauralrenderer_wrapper.qti.so:libhoaeffects.qti.so:libupdateprof.qti.so:libthermalclient.qti.so:libdiag_system.qti.so:libqape.qti.so:libqesdk_ndk_platform.qti.so:liblistenjni.qti.so:libMiscTAApi.sony.so
 10-28 19:31:29.937  5980  5980 D nativeloader: InitApexLibraries:
-10-28 19:31:29.937  5980  5980 D nativeloader:   
+10-28 19:31:29.937  5980  5980 D nativeloader:
 10-28 19:31:29.937  5980  5980 D nativeloader: InitVendorPublicLibraries: libqti-perfd-client.so:libadsprpc.so:libcdsprpc.so:libsdsprpc.so:libfastcvopt.so:libOpenCL.so
-10-28 19:31:29.937  5980  5980 D nativeloader: InitProductPublicLibraries: 
+10-28 19:31:29.937  5980  5980 D nativeloader: InitProductPublicLibraries:
 10-28 19:31:29.938  5980  5980 D nativeloader: Load /data/app/~~mSKc1lpv51QgQNsr1qd5Lw==/me.piebridge.brevent-6ryDAOxXz5joyiETfvQ0Vw==/base.apk!/lib/arm64-v8a/libreader.so using isolated ns clns-1 (caller=/data/app/~~mSKc1lpv51QgQNsr1qd5Lw==/me.piebridge.brevent-6ryDAOxXz5joyiETfvQ0Vw==/base.apk): ok
 10-28 19:31:29.938  5980  5980 I BreventServer: add sigcont handler
 10-28 19:31:29.939  5980  5980 I BreventServer: sdk: 35, genuine: 0
@@ -1520,14 +1520,14 @@
 10-28 19:31:30.783  1721  4381 I QC2Comp : [hevcD_16] Mem-usage:  [In-1D: 4 bufs 33.750 MB] [1D-18: 12 bufs 0.188 MB] [2D-19: 14 bufs 79.570 MB] | Total: 113.508 MB
 10-28 19:31:30.794  5980  5980 I BreventServer: recents package name: com.sonymobile.launcher
 10-28 19:31:30.795  1987  5218 D CompatChangeReporter: Compat change id reported: 297989574; UID 2000; state: ENABLED
-10-28 19:31:30.802  1987  5218 I AppsFilter: interaction: PackageSetting{bc89ac0 com.ghostlock.app.test/10540} -> PackageSetting{a8b0156 me.piebridge.brevent/10445} BLOCKED
+10-28 19:31:30.802  1987  5218 I AppsFilter: interaction: PackageSetting{bc89ac0 org.lsposed.lsprivilege.test/10540} -> PackageSetting{a8b0156 me.piebridge.brevent/10445} BLOCKED
 10-28 19:31:30.803  5980  5980 I BreventServer: use com.sonymobile.launcher.auto_generated_rro_product__ to check upgrade and disable
-10-28 19:31:30.804  1987  5218 I AppsFilter: interaction: PackageSetting{bc89ac0 com.ghostlock.app.test/10540} -> PackageSetting{61bf5d7 com.sonymobile.launcher.auto_generated_rro_product__/10068} BLOCKED
+10-28 19:31:30.804  1987  5218 I AppsFilter: interaction: PackageSetting{bc89ac0 org.lsposed.lsprivilege.test/10540} -> PackageSetting{61bf5d7 com.sonymobile.launcher.auto_generated_rro_product__/10068} BLOCKED
 10-28 19:31:30.805  5980  5980 I BreventServer: update com.sonymobile.launcher.auto_generated_rro_product__ to disabled-user, new state: disabled-user
-10-28 19:31:30.805  1987  5218 I AppsFilter: interaction: PackageSetting{bc89ac0 com.ghostlock.app.test/10540} -> PackageSetting{74541ad com.sonymobile.launcher.auto_generated_rro_product__/10068} BLOCKED
+10-28 19:31:30.805  1987  5218 I AppsFilter: interaction: PackageSetting{bc89ac0 org.lsposed.lsprivilege.test/10540} -> PackageSetting{74541ad com.sonymobile.launcher.auto_generated_rro_product__/10068} BLOCKED
 10-28 19:31:30.805  5980  5980 I BreventServer: update com.sonymobile.launcher.auto_generated_rro_product__ to enabled, new state: enabled
 10-28 19:31:30.809  1987  5218 I ActivityManager: Force stopping com.sonymobile.launcher.auto_generated_rro_product__ appid=10068 user=0: from pid 5980
-10-28 19:31:30.812  1987  5218 I AppsFilter: interaction: PackageSetting{bc89ac0 com.ghostlock.app.test/10540} -> PackageSetting{74541ad com.sonymobile.launcher.auto_generated_rro_product__/10068} BLOCKED
+10-28 19:31:30.812  1987  5218 I AppsFilter: interaction: PackageSetting{bc89ac0 org.lsposed.lsprivilege.test/10540} -> PackageSetting{74541ad com.sonymobile.launcher.auto_generated_rro_product__/10068} BLOCKED
 10-28 19:31:30.813  5980  5980 W BreventServer: no app to check suspend
 10-28 19:31:30.814  5980  5980 I BreventServer: uid: 10445
 10-28 19:31:30.815  5980  5980 I BreventServer: registerProcessObserver
@@ -1712,7 +1712,7 @@
 10-28 19:31:31.623  5622  5858 I SimpleAdb: recv, head: [87, 82, 84, 69, 29, 0, 0, 0, 1, 0, 0, 0, -46, 0, 0, 0, -86, 74, 0, 0, -88, -83, -85, -70]
 10-28 19:31:31.623  5622  5858 I SimpleAdb: recv, command: WRTE, arg0: 29, arg1: 1
 10-28 19:31:31.624  5622  5858 I SimpleAdb: recv: data: success
-10-28 19:31:31.624  5622  5858 I SimpleAdb: 
+10-28 19:31:31.624  5622  5858 I SimpleAdb:
 10-28 19:31:31.624  5622  5858 I SimpleAdb: if you find any issues, please report bug to https://github.com/brevent/Brevent/issues/new with logs
 10-28 19:31:31.624  5622  5858 I SimpleAdb: for crash log: logcat -b crash -d
 10-28 19:31:31.624  5622  5858 I SimpleAdb: for brevent log: logcat -b main -d -s BreventLoader BreventServer
@@ -1731,7 +1731,7 @@
 10-28 19:31:31.628  5622  5858 I BreventUI: use exists /data/local/tmp/brevent
 10-28 19:31:31.628  5622  5858 I BreventUI: checking for server..started, pid: 5980
 10-28 19:31:31.628  5622  5858 I BreventUI: checking for stable..success
-10-28 19:31:31.628  5622  5858 I BreventUI: 
+10-28 19:31:31.628  5622  5858 I BreventUI:
 10-28 19:31:31.629  5622  5858 I BreventUI: if you find any issues, please report bug to https://github.com/brevent/Brevent/issues/new with logs
 10-28 19:31:31.629  5622  5858 I BreventUI: for crash log: logcat -b crash -d
 10-28 19:31:31.629  5622  5858 I BreventUI: for brevent log: logcat -b main -d -s BreventLoader BreventServer
@@ -1836,7 +1836,7 @@
 10-28 19:31:32.096  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:32.104  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:32.111  4062  5012 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 26 up
-10-28 19:31:32.112  4062  5012 D ApfFilter: (wlan0): Ignoring RA RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64  which matches RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64 
+10-28 19:31:32.112  4062  5012 D ApfFilter: (wlan0): Ignoring RA RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64  which matches RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64
 10-28 19:31:32.112  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:32.121  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:32.121  1818  2898 D audioserver: logFgsApiEnd: FGS Logger Transaction failed, -129
@@ -2085,7 +2085,7 @@
 10-28 19:31:34.498  1987  2971 I AdrenoGLES-0: QUALCOMM build                   : 0072b4b1a5, Icba6ef92d0
 10-28 19:31:34.498  1987  2971 I AdrenoGLES-0: Build Date                       : 04/19/25
 10-28 19:31:34.498  1987  2971 I AdrenoGLES-0: OpenGL ES Shader Compiler Version: E031.41.03.61
-10-28 19:31:34.498  1987  2971 I AdrenoGLES-0: Local Branch                     : 
+10-28 19:31:34.498  1987  2971 I AdrenoGLES-0: Local Branch                     :
 10-28 19:31:34.498  1987  2971 I AdrenoGLES-0: Remote Branch                    : refs/tags/AU_LINUX_ANDROID_LA.VENDOR.13.2.0.11.00.00.856.062
 10-28 19:31:34.498  1987  2971 I AdrenoGLES-0: Remote Branch                    : NONE
 10-28 19:31:34.498  1987  2971 I AdrenoGLES-0: Reconstruct Branch               : NOTHING
@@ -2195,7 +2195,7 @@
 10-28 19:31:34.842  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:34.850  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:34.858  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
-10-28 19:31:34.865  4072  4086 W System  : A resource failed to call close. 
+10-28 19:31:34.865  4072  4086 W System  : A resource failed to call close.
 10-28 19:31:34.867  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:34.875  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:34.884  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
@@ -2211,11 +2211,11 @@
 10-28 19:31:34.944  1664  1664 I sensors-hal: activate:119, android.sensor.device_orientation/272 en=0
 10-28 19:31:34.944  1664  1664 I sensors-hal: send_sync_sensor_request:424, send sync request
 10-28 19:31:34.944  1664  1664 I sensors-hal: send_sync_sensor_request:434, send_sync_sensor_request before send_request for device_orient with SUID low=16650122606157002411 high=3746546065547073961
-10-28 19:31:34.944  1664  1664 I sensors-hal: send_request:320, send_request start this=0xb4000078ab289290x 
+10-28 19:31:34.944  1664  1664 I sensors-hal: send_request:320, send_request start this=0xb4000078ab289290x
 10-28 19:31:34.944  1664  1664 I sensors-hal: send_request:405, send_request completed, this=0xb4000078ab289290x
 10-28 19:31:34.944  1664  1664 I sensors-hal: send_sync_sensor_request:453, wait for notification of response
 10-28 19:31:34.945  1685  2832 I SDM     : HWPeripheralDRM::SetPanelBrightness: Set vendor.backlight_on to 0
-10-28 19:31:34.945  1664  4734 I sensors-hal: ssc_conn_resp_cb:751, resp_value = 0 for device_orient 
+10-28 19:31:34.945  1664  4734 I sensors-hal: ssc_conn_resp_cb:751, resp_value = 0 for device_orient
 10-28 19:31:34.945  1664  4734 I sensors-hal: handle_resp_cb:507, handle_resp_cb Ended this=0xb4000078ab289290x
 10-28 19:31:34.946  1987  2971 E libEGL  : call to OpenGL ES API with no current context (logged once per thread)
 10-28 19:31:34.946  1987  2971 I DisplayBrightnessStrategySelector: Changing the DisplayBrightnessStrategy from InvalidBrightnessStrategy to ScreenOffBrightnessStrategy for display 0
@@ -2264,10 +2264,10 @@
 10-28 19:31:34.964  1664  1664 I sensors-hal: idd_submit_event:21, idd sensors ProximitySensorStats not active
 10-28 19:31:34.964  1664  1664 I sensors-hal: send_sync_sensor_request:424, send sync request
 10-28 19:31:34.964  1664  1664 I sensors-hal: send_sync_sensor_request:434, send_sync_sensor_request before send_request for proximity with SUID low=3046173514946712695 high=5230347032368999062
-10-28 19:31:34.964  1664  1664 I sensors-hal: send_request:320, send_request start this=0xb4000078ab289290x 
+10-28 19:31:34.964  1664  1664 I sensors-hal: send_request:320, send_request start this=0xb4000078ab289290x
 10-28 19:31:34.964  1664  1664 I sensors-hal: send_request:405, send_request completed, this=0xb4000078ab289290x
 10-28 19:31:34.964  1664  1664 I sensors-hal: send_sync_sensor_request:453, wait for notification of response
-10-28 19:31:34.964  1664  4734 I sensors-hal: ssc_conn_resp_cb:751, resp_value = 0 for proximity 
+10-28 19:31:34.964  1664  4734 I sensors-hal: ssc_conn_resp_cb:751, resp_value = 0 for proximity
 10-28 19:31:34.964  1664  4734 I sensors-hal: handle_resp_cb:507, handle_resp_cb Ended this=0xb4000078ab289290x
 10-28 19:31:34.964  1664  1664 I sensors-hal: send_sync_sensor_request:459, takes 0 ms to receive the response with 0
 10-28 19:31:34.965  1664  1664 I sensors-hal: ~ssc_qmi:53, ~ssc_qmi
@@ -2306,16 +2306,16 @@
 10-28 19:31:35.290  4313  4313 I vol.VolumeDialogImpl: mDialog.dismiss() reason: volume_controller from: com.android.systemui.volume.VolumeDialogImpl$7.onDismissRequested:3
 10-28 19:31:35.304  4313  4601 D KeyguardViewMediator: updateActivityLockScreenState(true, true)
 10-28 19:31:35.307  4313  4313 D Glance  : isUdfpsEnrolled true
-10-28 19:31:35.308  1833  1833 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+10-28 19:31:35.308  1833  1833 I BpBinder: onLastStrongRef automatically unlinking death recipients:
 10-28 19:31:35.309  4313  6092 W ActivityThread: Failed to find provider info for com.glance (user not unlocked)
 10-28 19:31:35.322  1664  1664 I sensors-hal: batch:154, android.sensor.pick_up_gesture/252, period=1000000, max_latency=0
 10-28 19:31:35.322  1664  1664 I sensors-hal: set_config:57, sample_period_ns is adjusted to 0 based on min/max delay_ns
 10-28 19:31:35.322  1664  1664 I sensors-hal: batch:163, android.sensor.pick_up_gesture/252, period=1000000, max_latency=0 request completed
 10-28 19:31:35.322  1664  1664 I sensors-hal: activate:119, android.sensor.pick_up_gesture/252 en=1
-10-28 19:31:35.323  1664  1664 I sensors-hal: acquire_ssc_interface:93, acquire_ssc_interface with sensor_id 16 , conn_type 1 
-10-28 19:31:35.323  1664  1664 I sensors-hal: acquire_ssc_interface:96, returning _shared_instance[SHARED_ON_CHANGE_WAKEUP].conn - wakeup 
-10-28 19:31:35.323  1664  1664 I sensors-hal: acquire_shared_instance:112, Create new Connection for type 1 
-10-28 19:31:35.324  1833  4486 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+10-28 19:31:35.323  1664  1664 I sensors-hal: acquire_ssc_interface:93, acquire_ssc_interface with sensor_id 16 , conn_type 1
+10-28 19:31:35.323  1664  1664 I sensors-hal: acquire_ssc_interface:96, returning _shared_instance[SHARED_ON_CHANGE_WAKEUP].conn - wakeup
+10-28 19:31:35.323  1664  1664 I sensors-hal: acquire_shared_instance:112, Create new Connection for type 1
+10-28 19:31:35.324  1833  4486 I BpBinder: onLastStrongRef automatically unlinking death recipients:
 10-28 19:31:35.325  1833  1833 W Layer   : gatherBufferInfo: Received unknown dataspace from gralloc
 10-28 19:31:35.325  1987  2971 I DisplayPowerController2[0]: BrightnessEvent: disp=0, physDisp=local:131, displayState=OFF, displayPolicy=DOZE, brt=0.0, initBrt=0.0, rcmdBrt=NaN, preBrt=NaN, lux=0.0, preLux=0.0, hbmMax=0.6492986, hbmMode=off, rbcStrength=50, thrmMax=1.0, powerFactor=1.0, wasShortTermModelActive=false, flags=, reason=screen_off, autoBrightness=true, strategy=ScreenOffBrightnessStrategy, autoBrightnessMode=default
 10-28 19:31:35.327  1575  1616 E minksocket: MinkIPC_QRTR_Service: client with node 1 port 44b0 went down
@@ -2329,12 +2329,12 @@
 10-28 19:31:35.332  1664  1664 I sensors-hal: register_cb:311, register_cb End with succes
 10-28 19:31:35.332  1664  1664 I sensors-hal: send_sync_sensor_request:424, send sync request
 10-28 19:31:35.332  1664  1664 I sensors-hal: send_sync_sensor_request:434, send_sync_sensor_request before send_request for pickup_gated with SUID low=1315142312826361506 high=1248620454642806941
-10-28 19:31:35.332  1664  1664 I sensors-hal: send_request:320, send_request start this=0xb4000078ab289290x 
+10-28 19:31:35.332  1664  1664 I sensors-hal: send_request:320, send_request start this=0xb4000078ab289290x
 10-28 19:31:35.332  1664  1664 I sensors-hal: send_request:405, send_request completed, this=0xb4000078ab289290x
 10-28 19:31:35.332  1664  1664 I sensors-hal: send_sync_sensor_request:453, wait for notification of response
 10-28 19:31:35.333  1575  1622 E minksocket: MinkIPC_QRTR_Service: client with node 1 port 44b3 went down
 10-28 19:31:35.333  1575  1616 E minksocket: MinkIPC_QRTR_Service: client with node 1 port 44b3 went down
-10-28 19:31:35.333  1664  6097 I sensors-hal: ssc_conn_resp_cb:751, resp_value = 0 for pickup_gated 
+10-28 19:31:35.333  1664  6097 I sensors-hal: ssc_conn_resp_cb:751, resp_value = 0 for pickup_gated
 10-28 19:31:35.333  1664  6097 I sensors-hal: handle_resp_cb:507, handle_resp_cb Ended this=0xb4000078ab289290x
 10-28 19:31:35.333  1664  1664 I sensors-hal: send_sync_sensor_request:459, takes 1 ms to receive the response with 0
 10-28 19:31:35.333  1664  1664 I sensors-hal: activate:132, android.sensor.pick_up_gesture/252 en=1 completed
@@ -2347,10 +2347,10 @@
 10-28 19:31:35.340  1664  1664 I sensors-hal: activate:119, android.sensor.light/51 en=0
 10-28 19:31:35.340  1664  1664 I sensors-hal: send_sync_sensor_request:424, send sync request
 10-28 19:31:35.340  1664  1664 I sensors-hal: send_sync_sensor_request:434, send_sync_sensor_request before send_request for ambient_light with SUID low=3046173514946711665 high=5230347032368999062
-10-28 19:31:35.340  1664  1664 I sensors-hal: send_request:320, send_request start this=0xb4000078ab28b540x 
+10-28 19:31:35.340  1664  1664 I sensors-hal: send_request:320, send_request start this=0xb4000078ab28b540x
 10-28 19:31:35.340  1664  1664 I sensors-hal: send_request:405, send_request completed, this=0xb4000078ab28b540x
 10-28 19:31:35.340  1664  1664 I sensors-hal: send_sync_sensor_request:453, wait for notification of response
-10-28 19:31:35.340  1664  3917 I sensors-hal: ssc_conn_resp_cb:751, resp_value = 0 for ambient_light 
+10-28 19:31:35.340  1664  3917 I sensors-hal: ssc_conn_resp_cb:751, resp_value = 0 for ambient_light
 10-28 19:31:35.340  1664  3917 I sensors-hal: handle_resp_cb:507, handle_resp_cb Ended this=0xb4000078ab28b540x
 10-28 19:31:35.341  4313  4313 D KeyguardViewMediator: KeyguardViewMediator queue processing message: NOTIFY_FINISHED_GOING_TO_SLEEP
 10-28 19:31:35.341  1664  1664 I sensors-hal: send_sync_sensor_request:459, takes 1 ms to receive the response with 0
@@ -2433,7 +2433,7 @@
 10-28 19:31:36.645  5980  5980 I BreventServer: charging wattage: 15
 10-28 19:31:36.648  5980  5980 I BreventServer: battery time: -1
 10-28 19:31:36.649  5980  5980 I BreventServer: charge time: 10080000
-10-28 19:31:36.728  4062  5012 D ApfFilter: (wlan0): Ignoring RA RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64  which matches RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64 
+10-28 19:31:36.728  4062  5012 D ApfFilter: (wlan0): Ignoring RA RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64  which matches RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64
 10-28 19:31:36.766  2320  3953 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
 10-28 19:31:36.792  5980  5980 I SimpleSh: >>> +++++++
 10-28 19:31:36.793  5980  5980 I SimpleSh: [shexec] settings put global adb_enabled 1; settings put global adb_allowed_connection_time 0
@@ -2484,7 +2484,7 @@
 10-28 19:31:40.785  1721  4381 I QC2Comp : [hevcD_16] Mem-usage:  [In-1D: 4 bufs 33.750 MB] [1D-18: 12 bufs 0.188 MB] [2D-19: 14 bufs 79.570 MB] | Total: 113.508 MB
 10-28 19:31:40.846  1987  6005 W OverlayManager: service 'idmap' died
 10-28 19:31:40.847  1793  3688 D ckb     : [CKB] cached key thread running
-10-28 19:31:40.852  4062  5012 D ApfFilter: (wlan0): Ignoring RA RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64  which matches RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64 
+10-28 19:31:40.852  4062  5012 D ApfFilter: (wlan0): Ignoring RA RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64  which matches RA fe80::1c0a:d7cf:eba2:2db7 -> fe80::94ee:47ff:feb4:b6a4 0s RIO 1800s fd3d:e1d9:3d8e:1::/64
 10-28 19:31:40.953  4072  6122 W ActivityThread: Failed to find provider info for com.android.contacts (user not unlocked)
 10-28 19:31:41.309  4783  4783 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.scheduler.ACTION_PROXY_SCHEDULE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
 10-28 19:31:41.847  1793  3688 D ckb     : [CKB] cached key thread running
@@ -2536,7 +2536,7 @@
 10-28 19:31:42.928  5980  5980 E BreventServer: cannot parse media.audio_flinger
 10-28 19:31:42.991  5980  5980 W BreventServer: dependencies is empty
 10-28 19:31:43.168  4062  5012 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 26 up
-10-28 19:31:43.169  4062  5012 D ApfFilter: (wlan0): Ignoring RA RA fe80::a08c:e299:3bab:d178 -> ff02::1 0s RIO 1800s fd3d:e1d9:3d8e:1::/64  which matches RA fe80::a08c:e299:3bab:d178 -> ff02::1 0s RIO 1800s fd3d:e1d9:3d8e:1::/64 
+10-28 19:31:43.169  4062  5012 D ApfFilter: (wlan0): Ignoring RA RA fe80::a08c:e299:3bab:d178 -> ff02::1 0s RIO 1800s fd3d:e1d9:3d8e:1::/64  which matches RA fe80::a08c:e299:3bab:d178 -> ff02::1 0s RIO 1800s fd3d:e1d9:3d8e:1::/64
 10-28 19:31:43.851  1793  3688 D ckb     : [CKB] cached key thread running
 10-28 19:31:43.919  1987  2785 I ActivityManager: Extending process start timeout by 6ms for ProcessRecord{3bb0f3e 5935:me.yuki.folk/u0a425}
 10-28 19:31:43.932  1987  6133 D ActivityManager: created ANR temporary file:/data/anr/temp_anr_3497628909791345123.txt
@@ -2553,7 +2553,7 @@
 10-28 19:31:43.935  1175  1175 I tombstoned: registered intercept for pid 5935 and type kDebuggerdJavaBacktrace
 10-28 19:31:43.935  1175  1175 W tombstoned: pid 5935 already registered, type kDebuggerdJavaBacktrace
 10-28 19:31:43.936  5935  5936 I me.yuki.folk: Thread[2,tid=5936,WaitingInMainSignalCatcherLoop,Thread*=0xb400007dfb38f6f0,peer=0x2078020,"Signal Catcher"]: reacting to signal 3
-10-28 19:31:43.936  5935  5936 I me.yuki.folk: 
+10-28 19:31:43.936  5935  5936 I me.yuki.folk:
 10-28 19:31:43.938  1987  6135 I ActivityManager: dumpStackTraces pids=null
 10-28 19:31:43.939  1987  6135 I ActivityManager: Dumping to /data/anr/anr_2026-10-28-19-31-43-938
 10-28 19:31:43.940  1987  6134 E system_server: libdebuggerd_client: unexpected registration response: 0
@@ -2601,7 +2601,7 @@
 10-28 19:31:44.082  1987  6135 E ActivityManager: ----- binder transactions from pid 5935 -----
 10-28 19:31:44.082  1987  6135 E ActivityManager: Error (-2) when reading the binder information
 10-28 19:31:44.082  1987  6135 E ActivityManager: ----- end binder transactions 5935 -----
-10-28 19:31:44.082  1987  6135 E ActivityManager: 
+10-28 19:31:44.082  1987  6135 E ActivityManager:
 10-28 19:31:44.082  1987  6135 E ActivityManager: ----- Output from /proc/pressure/memory -----
 10-28 19:31:44.082  1987  6135 E ActivityManager: some avg10=0.00 avg60=0.00 avg300=0.00 total=0
 10-28 19:31:44.082  1987  6135 E ActivityManager: full avg10=0.00 avg60=0.00 avg300=0.00 total=0
@@ -2614,7 +2614,7 @@
 10-28 19:31:44.082  1987  6135 E ActivityManager: some avg10=0.98 avg60=1.72 avg300=0.52 total=1852492
 10-28 19:31:44.082  1987  6135 E ActivityManager: full avg10=0.50 avg60=0.82 avg300=0.25 total=912642
 10-28 19:31:44.082  1987  6135 E ActivityManager: ----- End output from /proc/pressure/io -----
-10-28 19:31:44.082  1987  6135 E ActivityManager: 
+10-28 19:31:44.082  1987  6135 E ActivityManager:
 10-28 19:31:44.082  1987  6135 E ActivityManager: CPU usage from 30594ms to -2ms ago (2026-10-28 19:31:13.337 to 2026-10-28 19:31:43.933):
 10-28 19:31:44.082  1987  6135 E ActivityManager:   28% 1987/system_server: 18% user + 9.7% kernel / faults: 162720 minor 1144 major
 10-28 19:31:44.082  1987  6135 E ActivityManager:   10% 1793/vendor.somc.hardware.camera.provider@1.0-service: 9.3% user + 0.7% kernel / faults: 109741 minor 3 major
@@ -3087,10 +3087,10 @@
 10-28 19:32:12.792  4575  6205 D CellBroadcastReceiver: mockmodem is running? = false
 10-28 19:32:12.793  4755  4755 I EuiccGoogle: [2] SimCardStateChangedReceiver.onSimStateChanged: SIM card state changed: 1
 10-28 19:32:12.794  4755  6206 I EuiccGoogle: [55] EuiccServiceImpl$1$$ExternalSyntheticLambda0.run: Set mSimCardState to: 1
-10-28 19:32:12.794  1987  4645 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcastMultiplePermissions:1299 android.content.Context.sendBroadcastMultiplePermissions:2526 com.android.server.TelephonyRegistry.broadcastServiceStateChanged:3774 com.android.server.TelephonyRegistry.notifyServiceStateForPhoneId:1778 com.android.internal.telephony.ITelephonyRegistry$Stub.onTransact:553 
-10-28 19:32:12.795  1987  4645 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcastMultiplePermissions:1332 com.android.server.TelephonyRegistry.broadcastServiceStateChanged:3779 com.android.server.TelephonyRegistry.notifyServiceStateForPhoneId:1778 com.android.internal.telephony.ITelephonyRegistry$Stub.onTransact:553 android.os.Binder.execTransactInternal:1500 
-10-28 19:32:12.796  1987  4645 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcastMultiplePermissions:1332 com.android.server.TelephonyRegistry.broadcastServiceStateChanged:3788 com.android.server.TelephonyRegistry.notifyServiceStateForPhoneId:1778 com.android.internal.telephony.ITelephonyRegistry$Stub.onTransact:553 android.os.Binder.execTransactInternal:1500 
-10-28 19:32:12.796  1987  4645 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcastMultiplePermissions:1332 com.android.server.TelephonyRegistry.broadcastServiceStateChanged:3794 com.android.server.TelephonyRegistry.notifyServiceStateForPhoneId:1778 com.android.internal.telephony.ITelephonyRegistry$Stub.onTransact:553 android.os.Binder.execTransactInternal:1500 
+10-28 19:32:12.794  1987  4645 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcastMultiplePermissions:1299 android.content.Context.sendBroadcastMultiplePermissions:2526 com.android.server.TelephonyRegistry.broadcastServiceStateChanged:3774 com.android.server.TelephonyRegistry.notifyServiceStateForPhoneId:1778 com.android.internal.telephony.ITelephonyRegistry$Stub.onTransact:553
+10-28 19:32:12.795  1987  4645 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcastMultiplePermissions:1332 com.android.server.TelephonyRegistry.broadcastServiceStateChanged:3779 com.android.server.TelephonyRegistry.notifyServiceStateForPhoneId:1778 com.android.internal.telephony.ITelephonyRegistry$Stub.onTransact:553 android.os.Binder.execTransactInternal:1500
+10-28 19:32:12.796  1987  4645 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcastMultiplePermissions:1332 com.android.server.TelephonyRegistry.broadcastServiceStateChanged:3788 com.android.server.TelephonyRegistry.notifyServiceStateForPhoneId:1778 com.android.internal.telephony.ITelephonyRegistry$Stub.onTransact:553 android.os.Binder.execTransactInternal:1500
+10-28 19:32:12.796  1987  4645 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcastMultiplePermissions:1332 com.android.server.TelephonyRegistry.broadcastServiceStateChanged:3794 com.android.server.TelephonyRegistry.notifyServiceStateForPhoneId:1778 com.android.internal.telephony.ITelephonyRegistry$Stub.onTransact:553 android.os.Binder.execTransactInternal:1500
 10-28 19:32:12.796  4755  6206 I EuiccGoogle: [55] NetworkCache.getFirstActiveEuiccSlotId: isRemovableEsimDefault: false
 10-28 19:32:12.797  4309  4309 D ServiceStateProvider: subId=-1
 10-28 19:32:12.798  4313  4313 W KeyguardUpdateMonitorLog: invalid subId in handleServiceStateChange()
@@ -3104,7 +3104,7 @@
 10-28 19:32:12.800  4575  4640 E CellBroadcastConfigService: fails to setCellBroadcastRanges, result = 2
 10-28 19:32:12.801  4575  4575 D CellBroadcastReceiver: onReceive Intent { act=android.intent.action.SERVICE_STATE flg=0x1000010 cmp=com.google.android.cellbroadcastreceiver/com.android.cellbroadcastreceiver.CellBroadcastReceiver (has extras) }
 10-28 19:32:12.802  4575  4575 D CellBroadcastReceiver: onServiceStateChanged, ss: 1
-10-28 19:32:12.802  4575  4575 D CellBroadcastReceiver: networkOperator: 
+10-28 19:32:12.802  4575  4575 D CellBroadcastReceiver: networkOperator:
 10-28 19:32:12.804  4575  4575 D CellBroadcastReceiver: networkOperator on emergency mode: 302 for the country code: ca
 10-28 19:32:12.805  4575  4575 D CellBroadcastReceiver: isNetworkRoaming: false, ss: 1, networkOperator: 302, simOperator: , isReallyRoaming: false, flag: false
 10-28 19:32:12.805  4575  4575 D CellBroadcastReceiver: Roaming/NoService/TrueRoaming detected, checking roaming support
@@ -3114,7 +3114,7 @@
 10-28 19:32:12.806  4575  4575 D CellBroadcastReceiver: update supported roaming operator as 302
 10-28 19:32:13.020  4072  6207 W ActivityThread: Failed to find provider info for com.android.contacts (user not unlocked)
 10-28 19:32:13.158  1650  1650 D vendor.qti.bluetooth@1.1-ibs_handler: SerialClockVote: vote for UART CLK ON
-10-28 19:32:13.160  1650  1650 D vendor.qti.bluetooth@1.1-wake_lock: Acquire wakelock is acquired 
+10-28 19:32:13.160  1650  1650 D vendor.qti.bluetooth@1.1-wake_lock: Acquire wakelock is acquired
 10-28 19:32:13.160  1650  1650 I vendor.qti.bluetooth@1.1-ibs_handler: DeviceWakeUp: Writing IBS_WAKE_IND
 10-28 19:32:13.166  1650  4918 I vendor.qti.bluetooth@1.1-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_ACK: 0xFC
 10-28 19:32:13.167  1650  4918 I vendor.qti.bluetooth@1.1-ibs_handler: ProcessIbsCmd: Signal wack_cond_

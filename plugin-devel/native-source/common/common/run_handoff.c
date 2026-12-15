@@ -23,7 +23,7 @@ extern char **environ;
 
 #define GL_HANDOFF_SCRIPT_FD 198
 
-static const char GL_HANDOFF_HEADER[] = "#!/system/bin/sh\n# GHOSTLOCK_HANDOFF_V1\n";
+static const char GL_HANDOFF_HEADER[] = "#!/system/bin/sh\n# LSPRIVILEGE_HANDOFF_V1\n";
 static const char GL_HANDOFF_DIRECTORY[] = "root-script";
 static const char GL_HANDOFF_SCRIPT[] = "root-script.sh";
 
@@ -84,7 +84,7 @@ int32_t run_handoff(void) {
     pid_t child = (pid_t)-1;
     int32_t result = GL_HANDOFF_INTERNAL;
 
-    const char *const home = getenv("GHOSTLOCK_HOME");
+    const char *const home = getenv("LSPRIVILEGE_HOME");
     if (home == NULL) {
         return GL_HANDOFF_HOME_MISSING;
     }

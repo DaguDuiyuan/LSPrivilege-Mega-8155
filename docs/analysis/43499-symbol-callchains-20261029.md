@@ -14,7 +14,7 @@
 | [`kotlin-callgraph.tsv`](43499-callchains-20261029/kotlin-callgraph.tsv) | Kotlin 调用边（caller→callee，含 resolved 标记） | 20,418 行 |
 | [`native-symbols.tsv`](43499-callchains-20261029/native-symbols.tsv) | app C/C++ 函数符号（file/line/参数/static/TU） | 418 行 |
 | [`native-callgraph.tsv`](43499-callchains-20261029/native-callgraph.tsv) | C/C++ 调用边（caller→callee/file:line） | 1,462 行 |
-| [`jni-bridge.tsv`](43499-callchains-20261029/jni-bridge.tsv) | Kotlin `external fun` ↔ C `Java_com_ghostlock_app_jni_*` | 43 对 |
+| [`jni-bridge.tsv`](43499-callchains-20261029/jni-bridge.tsv) | Kotlin `external fun` ↔ C `Java_com_lsprivilege_app_jni_*` | 43 对 |
 | [`tools/`](43499-callchains-20261029/tools) | `native_ast.py`（clang AST 抽取）、`kotlin_parse.py`（Kotlin 解析）、`gen_report.py`（汇总） | — |
 
 复现：
@@ -164,7 +164,7 @@ Native43499Jni.kt:683/699/708  waitExitVictim / detachVictim / closeVictim
 | `VictimTransportJni.detachVictim` (:699) | jni43499.c:1784 |
 | `VictimTransportJni.closeVictim` (:708) | jni43499.c:1793 |
 | `NativeKernelSnitch.*`（6 个） | glgeneral/general_jni.c:98-186 |
-| `Native98260Jni.*` / `NativeLogBridge.*` | 在 98260 的 DSO（非 `libghostlock43499.so`），TSV 中标 MISSING |
+| `Native98260Jni.*` / `NativeLogBridge.*` | 在 98260 的 DSO（非 `liblsprivilege43499.so`），TSV 中标 MISSING |
 
 ## 4. pthread 线程入口（clang AST 提取，10 个）
 

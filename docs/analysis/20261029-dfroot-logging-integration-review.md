@@ -4,15 +4,15 @@
 
 ## 冻结快照与现状
 
-- 工作树：`/Users/nickji/.codex/worktrees/exec-glue-clean/ghostlock-app`；HEAD `b119085915748a940740d7ce919b5a30ed8e9346`，detached。工作区已有大量用户改动/删除及未跟踪文件；不得清理、覆盖或重置。
-- 目标源当前 SHA-256：`exp.c afdd68cb6b07fa9b04f93c7d4bd9f8ce0333f4dd2265416959cf9c630d55ac39`；`elf_parser.c 03500a7e5c635d46a92adc87b899a3eef2933c7c27cce3c66128cdd81d5ffb3e`；`bootstrap.c 5b19bfe9d4c632794d52de71a513d1bac2820e0fbd474ce19813913782111ce9`。目标 Glued 文件未跟踪，CMake 为 GhostLock 适配版。另一个 DFRoot checkout 有脏改动，禁止修改；先核验 pristine source copy/manifest，不能把其本地 `df_log.c/.h` 当作上游来源。
+- 工作树：`/Users/nickji/.codex/worktrees/exec-glue-clean/lsprivilege-app`；HEAD `b119085915748a940740d7ce919b5a30ed8e9346`，detached。工作区已有大量用户改动/删除及未跟踪文件；不得清理、覆盖或重置。
+- 目标源当前 SHA-256：`exp.c afdd68cb6b07fa9b04f93c7d4bd9f8ce0333f4dd2265416959cf9c630d55ac39`；`elf_parser.c 03500a7e5c635d46a92adc87b899a3eef2933c7c27cce3c66128cdd81d5ffb3e`；`bootstrap.c 5b19bfe9d4c632794d52de71a513d1bac2820e0fbd474ce19813913782111ce9`。目标 Glued 文件未跟踪，CMake 为 LSPrivilege 适配版。另一个 DFRoot checkout 有脏改动，禁止修改；先核验 pristine source copy/manifest，不能把其本地 `df_log.c/.h` 当作上游来源。
 - 已有 C logger：`app/src/main/cpp/common/gl_log.{h,c}`。默认阈值 I，提供 V/D/I/W/E API；但 Android 全部用 `ANDROID_LOG_INFO`，文件级别编码为 `V/~/*/-/!`，fd 写入循环多次 `write`，导出行无源文件行号且未规整换行/非 ASCII，尚未完全满足 AGENTS §12 的 `V/D/I/W/E`、ASCII、单行单次写和等级语义。
 - `43284glued/CMakeLists.txt` 的生产 ELF 与 M0 fixture 分支分别链接 `log`；生产 `exp.c` 有 57 处 `printf/fprintf`，`elf_parser.c` 有 26 处。App/Shizuku 的 `ExecutableBackendProcess` 合并 stdout/stderr 并由 collector 写 `run.log`；不能假设 system-root bootstrap 的 stdout 进入该文件。
 - M0 fixture 的源拷贝、解析器和失败现场与生产源分离；本提案不改 marker fixture，也不重跑已消耗的 A301SO marker retry。最近一次 M0 在 patch 前以 `vendor-tail-read` 失败，未加载 KO/UMH、未执行 Payload/Finish。
 
 ## 目标、行为与边界
 
-目标是在 Glued DFRoot 原执行流程中用 GhostLock 通用 logger 替换诊断输出，让默认 I 记录阶段与不可降级错误，D/V 仅提供可控诊断；日志失败始终不改变返回值、重试、清理、触发顺序或 Finish 交接。
+目标是在 Glued DFRoot 原执行流程中用 LSPrivilege 通用 logger 替换诊断输出，让默认 I 记录阶段与不可降级错误，D/V 仅提供可控诊断；日志失败始终不改变返回值、重试、清理、触发顺序或 Finish 交接。
 
 1. 先让 `gl_log` 满足项目日志约定：Android priority 精确映射 V/D/I/W/E；fd 行使用 `[级别/启动毫秒] body`，一条日志调用最多一次 `write(2)`，失败丢弃且不影响主流程；输出单行 ASCII，CR/LF/控制字节规整；logcat 仍为 `file:line body`。补现有测试框架内的级别、格式、过滤、单次写和失败隔离覆盖；检查所有现有 `gl_common` 使用者的行为回归。
 2. 生产 `43284Glued` 初始化 logger：以 stdout 为导出 fd（`ExecutableBackendProcess` 已将 stdout/stderr 合并并落入 run.log），同时输出 Android logcat；默认 I，Debug 构建可到 D，Release 不低于 I。bootstrap 是独立 system-root helper，仅输出 logcat，不将 stdout 误认为 app run.log。
@@ -58,7 +58,7 @@
 
 Pristine DFRoot 输入 SHA-256：`exp.c afdd68cb6b07fa9b04f93c7d4bd9f8ce0333f4dd2265416959cf9c630d55ac39`；`elf_parser.c 03500a7e5c635d46a92adc87b899a3eef2933c7c27cce3c66128cdd81d5ffb3e`；`bootstrap.c 5b19bfe9d4c632794d52de71a513d1bac2820e0fbd474ce19813913782111ce9`。修改后 hash 与 pinned revision `49e992ef3c9f7ec03c8efea6e3cf552f7ec6a347` 记于 `43284glued/SOURCE-MANIFEST.json`。外部 DFRoot checkout 未改；该 checkout 本地没有 pinned commit object。
 
-Debug APK `build/app/outputs/apk/debug/GhostLock-v2.0.12(1342)-arm64-v8a-debug.apk`：SHA-256 `37cf44d5be3aa346ad9b72b8b8fb1ab304255ec74e5d4e61ba0a048f9ae892c4`；`aapt` 确认 package `com.ghostlock.app`、version `2.0.12`/1342。APK 内 `lib43284Glued.so` 为 ELF PIE/ET_DYN、1,945,568 B、SHA `c539ff9e5553768bb1f3667878212442aad38f964e09d217fc4624b7e88a9f3a`；`libbootstrap.so` 为 ELF PIE/ET_DYN、19,984 B、SHA `dbe7f35f9924e73d431a1feb150edc968afe5bac297ebf3a2362051e420f0787`；两者均含 `GhostLockNative` 与 `__android_log_write`。这是 APK 静态检查，不是设备日志验证。
+Debug APK `build/app/outputs/apk/debug/LSPrivilege-v2.0.12(1342)-arm64-v8a-debug.apk`：SHA-256 `37cf44d5be3aa346ad9b72b8b8fb1ab304255ec74e5d4e61ba0a048f9ae892c4`；`aapt` 确认 package `org.lsposed.lsprivilege`、version `2.0.12`/1342。APK 内 `lib43284Glued.so` 为 ELF PIE/ET_DYN、1,945,568 B、SHA `c539ff9e5553768bb1f3667878212442aad38f964e09d217fc4624b7e88a9f3a`；`libbootstrap.so` 为 ELF PIE/ET_DYN、19,984 B、SHA `dbe7f35f9924e73d431a1feb150edc968afe5bac297ebf3a2362051e420f0787`；两者均含 `LSPrivilegeNative` 与 `__android_log_write`。这是 APK 静态检查，不是设备日志验证。
 
 ### 验证矩阵
 

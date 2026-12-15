@@ -12,8 +12,8 @@
 
 > **状态**：**P1 实施中**（用户 2026-10-21 临时批准：测试分支、git 备份、可自由改码、纯 C 可用、例外需注释）。P0a/P0b 完成。
 > **2026-10-22 冻结**：very_legacy 拆分路线判定成本过高；JNI 重写改见 [43499-43284-jni-rewrite-plan.md](43499-43284-jni-rewrite-plan.md)（待批）。
-> **边界裁定（C1，v4，已批准）**：本件修改现有 app-owned `ghostlock43499`/`ghostlock43284` target；`externalNativeBuild` 会打包为 `lib*.so`，属生产路径改动。用户已在测试分支批准；每批真机门禁仍是合入前提，未过只标 `device-gate-pending`。`jni-two-backend-plan` 仅历史参考。
-> **快照**：HEAD `d2778a1a`，2026-10-21T20:30Z。基线：`build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43499.so` sha256 `e0fc7fe5…f9c475`；`libghostlock43284.so` sha256 `5d922ffb…c8b9f4`。两者均带调试符号（`llvm-nm` 可见 `waiter_thread`/`patch_hook`），非 stripped。
+> **边界裁定（C1，v4，已批准）**：本件修改现有 app-owned `lsprivilege43499`/`lsprivilege43284` target；`externalNativeBuild` 会打包为 `lib*.so`，属生产路径改动。用户已在测试分支批准；每批真机门禁仍是合入前提，未过只标 `device-gate-pending`。`jni-two-backend-plan` 仅历史参考。
+> **快照**：HEAD `d2778a1a`，2026-10-21T20:30Z。基线：`build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43499.so` sha256 `e0fc7fe5…f9c475`；`liblsprivilege43284.so` sha256 `5d922ffb…c8b9f4`。两者均带调试符号（`llvm-nm` 可见 `waiter_thread`/`patch_hook`），非 stripped。
 > **附件**：[核心清单与全局/字面量盘点](../analysis/43499-43284-core-inventory.md)。本件只留决策与指针；拆分依据是职责边界，不是文件大小。
 
 ## 0. 目标与完成定义
@@ -44,7 +44,7 @@
 
 附件 B 给出精确表：43499 `main.c` 27 个可变全局、`fops.c` 13、`util.c` 26；43284 `exp.c` **6** 个（`g_encap_port`、`g_sender_port`、`g_spi`、`g_aes_key`、`g_seq`、`g_libcxx_r`）；`bootstrap.c` 4 个路径常量；root script/perf/sigaction 单列。附件 C 给出数字字面量分类与 P0 生成 `build/analysis/literals.tsv` 的命令（`tools/glk_literal_inventory.py`，P0b 实测 2,558 条：A163/B236/C220/D33/E1246/L660/?0，104 条人工覆盖）；D3 不接受“≈”，E 类按具名类别复核，见附件 C。
 
-越权 env：`GHOSTLOCK_CORE`、`GHOSTLOCK_CONSUMER_CORE`、`GHOSTLOCK_5X_RESIDENT`、`GHOSTLOCK_5X_PHASE1_PROBE`、`GHOSTLOCK_W1_ONLY`、`GHOSTLOCK_TCP_ROUTE` 必须变参数；只保留 `GHOSTLOCK_HOME`/`TMPDIR`/`GHOSTLOCK_KSU_LOG`（AGENTS §4）。
+越权 env：`LSPRIVILEGE_CORE`、`LSPRIVILEGE_CONSUMER_CORE`、`LSPRIVILEGE_5X_RESIDENT`、`LSPRIVILEGE_5X_PHASE1_PROBE`、`LSPRIVILEGE_W1_ONLY`、`LSPRIVILEGE_TCP_ROUTE` 必须变参数；只保留 `LSPRIVILEGE_HOME`/`TMPDIR`/`LSPRIVILEGE_KSU_LOG`（AGENTS §4）。
 
 ## 2. 设计
 
@@ -123,12 +123,12 @@ jint  glk43284Destroy(jlong handle);
 
 **P0 状态（2026-10-21）**：**P0a/P0b 完成**。证据：[cmp-disasm 基线记录](../analysis/cmp-disasm-baseline-20261021.md)、`build/analysis/literals.tsv`（2,558 条：A163/B236/C220/D33/E1246/L660/?0，104 manual）、`build/native/baseline-20261021/`。P1 已获用户批准；C8 因 AGENTS §4 删除 C++23 条文关闭。
 
-**P1–P5a 状态（2026-10-21）**：43499 P1a…P4 完成，Target/Session 持有全部状态；43284 P5a 完成，`Glk43284State` 持有端口/SPI/AES/seq/restore，payload 复制到 state，`libcxx.S` 移入 `.rodata`，`df_log.g_min` 改 const。两个 .so 的 `llvm-nm` `b/B`=0，43284 无 D 段；剩余仅 `.data.rel.ro` 常量与 libc。43499 important 54/220→218、无 COUNT/ORDER FAIL、87 arg diff；43284 important 12/52→52 PASS。构建 rc=0/0 warnings。P5b C API 完成：`glk43499_handle_*`/`glk43284_handle_*` 堆句柄，无全局。P6a 完成：三个 SHARED（43499/43284/ghostlock_jni），hidden 内部符号，导出 API + `attachFd*`；`attachFd*` 暂为 no-op。P6b 完成 JNI 会话/jlong/Kotlin bridge（Kotlin 编译阻塞）；P6c 设计阻断 0；S1–S7 + S8a–S8f 完成；证据：../analysis/refactor-completion.md。记录：[P4](../analysis/p4-zero-globals.md)、[P5a](../analysis/p5a-43284-state.md)、[P5b](../analysis/p5b-c-api.md)。
+**P1–P5a 状态（2026-10-21）**：43499 P1a…P4 完成，Target/Session 持有全部状态；43284 P5a 完成，`Glk43284State` 持有端口/SPI/AES/seq/restore，payload 复制到 state，`libcxx.S` 移入 `.rodata`，`df_log.g_min` 改 const。两个 .so 的 `llvm-nm` `b/B`=0，43284 无 D 段；剩余仅 `.data.rel.ro` 常量与 libc。43499 important 54/220→218、无 COUNT/ORDER FAIL、87 arg diff；43284 important 12/52→52 PASS。构建 rc=0/0 warnings。P5b C API 完成：`glk43499_handle_*`/`glk43284_handle_*` 堆句柄，无全局。P6a 完成：三个 SHARED（43499/43284/lsprivilege_jni），hidden 内部符号，导出 API + `attachFd*`；`attachFd*` 暂为 no-op。P6b 完成 JNI 会话/jlong/Kotlin bridge（Kotlin 编译阻塞）；P6c 设计阻断 0；S1–S7 + S8a–S8f 完成；证据：../analysis/refactor-completion.md。记录：[P4](../analysis/p4-zero-globals.md)、[P5a](../analysis/p5a-43284-state.md)、[P5b](../analysis/p5b-c-api.md)。
 
 ## 4. 判据
 
 - 构建：`./gradlew :app:externalNativeBuildDebug --offline` 退出码 0；P1 起 C 目标加 `-Wall -Wextra -Wconversion -Wsign-conversion`，新码零告警。
-- 静态：getenv 只允许 `GHOSTLOCK_HOME`/`TMPDIR`/`GHOSTLOCK_KSU_LOG`；`llvm-nm -S` 的 `b/B/d/D` 段最终必须为空（目标零可写全局）；字面量 TSV 逐行分类。
+- 静态：getenv 只允许 `LSPRIVILEGE_HOME`/`TMPDIR`/`LSPRIVILEGE_KSU_LOG`；`llvm-nm -S` 的 `b/B/d/D` 段最终必须为空（目标零可写全局）；字面量 TSV 逐行分类。
 - cmp_disasm：P0 自比 smoke；每批 baseline vs candidate 的 strict/reviewed 差异分类；禁止差异（控制流/顺序）即停批。
 - 真机：43499 冷机/固定 CPU 对/单 route/KSU 未加载；43284 按 B 系列；门禁记录完整归档且不设篇幅门。无真机只到 P0，P1+ 标 `device-gate-pending`。
 - 文档：full-process-uml 与 introduction §一/§五/§八 同批更新。

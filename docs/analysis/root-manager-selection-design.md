@@ -11,13 +11,13 @@
 现状问题：
 
 1. **App 无法选择**：`contract::RootProgramKind` 早已存在，但 wire 侧**零键**（`core/src/profile/**` 与 Kotlin 侧 grep `root_program` 均 0 命中）——生产路径上该枚举**除测试外无人使用**；
-2. **运行时硬编码**：43284 的 `set_root_program()` 把 argv 拼成 `$GHOSTLOCK_HOME/ksud` 且 `kind = KernelSU`，即「选择」实际被写死；
+2. **运行时硬编码**：43284 的 `set_root_program()` 把 argv 拼成 `$LSPRIVILEGE_HOME/ksud` 且 `kind = KernelSU`，即「选择」实际被写死；
 3. **FolkPatch 是已声明的空壳**：枚举里有值、代码里无机制、包名/入口均未知；
 4. 因此今天的「默认档」= 隐式的 KernelSU；需求是**把隐式变显式**，并给未实现项一个诚实的「计划中」位。
 
-**关键洞察（FolkPatch 越狱模式的官方机制，见 §2.1 E4）**：FolkPatch 越狱模式的**前置条件正是 GhostLock 的产物**——「设备已拥有 Root」+「SELinux Permissive」，而这两者恰好是 GhostLock 的 W1/W2 结果。因此 GhostLock → 装载 `kernelpatch.ko`（手动符号重定位 + 绕过 CRC/vermagic + `init_module`）是一条**天然衔接**的路径。
+**关键洞察（FolkPatch 越狱模式的官方机制，见 §2.1 E4）**：FolkPatch 越狱模式的**前置条件正是 LSPrivilege 的产物**——「设备已拥有 Root」+「SELinux Permissive」，而这两者恰好是 LSPrivilege 的 W1/W2 结果。因此 LSPrivilege → 装载 `kernelpatch.ko`（手动符号重定位 + 绕过 CRC/vermagic + `init_module`）是一条**天然衔接**的路径。
 
-⇒ 由此确定 **`kind = folkpatch` 在 GhostLock 侧的语义**：**加载 KernelPatch 内核模块**（而不是「启动 FolkPatch 管理器 App」）；它与 `kernelsu`（ksud late-load）**机制完全不同**，两者的输入 / 加载手段 / 生效条件必须分别列清（见 §4.1 对照表）。
+⇒ 由此确定 **`kind = folkpatch` 在 LSPrivilege 侧的语义**：**加载 KernelPatch 内核模块**（而不是「启动 FolkPatch 管理器 App」）；它与 `kernelsu`（ksud late-load）**机制完全不同**，两者的输入 / 加载手段 / 生效条件必须分别列清（见 §4.1 对照表）。
 
 **两条轴不得重合**（用户 2026-10-05 指出）：**root 管理器轴**（本设计）=「**谁来接管 root**」，制品**必须来自系统里已安装的管理器**（用户不提供制品、也没有导入 UI）；**payload 轴** =「**接管之后对这台设备做什么**」，**用户提供内容**——「用户自备 `.ko`」正是 payload 的 **`ko` 档**。两轴的职责 / 来源 / 禁止重合见 **§4.2**。
 
@@ -27,7 +27,7 @@
 |---|---|---|
 | 1 | `enum class RootProgramKind : uint8_t { KernelSU = 0, FolkPatch = 1, Custom = 2 }` 与 `struct RootProgram{kind; std::array<char,192> argv; set_argv(); argv_view();}` 已在 contract，注释原文：「Which root program the App selected for this session (single value). The program is a parameter, never a compile-time binding; both the root_child and the umh_forward terminal can launch it.」 | `core/src/contract/identity.hpp:366-380`（枚举 `:368`，结构 `:376`，`kArgvCapacity = 192` `:377`） |
 | 2 | **wire 侧零键**：App 无法选择（选择只能是文档，不能是 CLI/编译期） | 本批 grep：`core/src/profile/**`、`profile-core/src/main`、`app/src/main` 的 `root_program` 命中数 = 0 |
-| 3 | 运行时硬编码：`set_root_program()` 以 `$GHOSTLOCK_HOME/ksud` 构造 argv 并置 `kind = KernelSU`（注释：Kotlin 入口会把 ksud 拷到该路径） | `core/src/backend/cve_2026_43284/execution_binding.cpp:49-56` |
+| 3 | 运行时硬编码：`set_root_program()` 以 `$LSPRIVILEGE_HOME/ksud` 构造 argv 并置 `kind = KernelSU`（注释：Kotlin 入口会把 ksud 拷到该路径） | `core/src/backend/cve_2026_43284/execution_binding.cpp:49-56` |
 | 4 | 43284 走 ksud late-load：`build_late_load_command(root_program, package_name, late_load_args, selinux_exec_context, UmhCommand&, …)` → `{program, "late-load", flags…}`；注释：**无 shell、不做字符串拼接**、长度有界、控制字节受检 | `core/src/backend/cve_2026_43284/lkm/lkm_image.hpp:85-92`；调用点 `backend_terminal.cpp:145-150` |
 | 5 | 包名权威：`default_root_package(kind)` = KernelSU → `me.weishu.kernelsu`，**其它 kind → 空**（从不猜包名） | `backend/cve_2026_43284/schema.hpp:68-77`（`kCve2026_43284RootPackageKernelSU` + `root_package_convention`）、`lkm/lkm_image.cpp:346-348` |
 | 6 | 兼容头：`terminal/root_program.hpp` 只是 `contract::RootProgram(Kind)` 的别名转发 | `core/src/terminal/root_program.hpp` |
@@ -89,17 +89,17 @@ payload {
 
 | 维度 | `kernelsu`（含各分支） | `folkpatch`（KernelPatch 越狱模式） |
 |---|---|---|
-| **输入** | `ksud` 程序（现状：Kotlin 入口拷到 `$GHOSTLOCK_HOME/ksud`）+ **可选** `manager` 包名 | 用户提供的 **`kernelpatch.ko`**（从 FolkPatch 管理器提取后导入，或用户自备） |
+| **输入** | `ksud` 程序（现状：Kotlin 入口拷到 `$LSPRIVILEGE_HOME/ksud`）+ **可选** `manager` 包名 | 用户提供的 **`kernelpatch.ko`**（从 FolkPatch 管理器提取后导入，或用户自备） |
 | **加载手段** | **`ksud late-load`**：`build_late_load_command` → `{ksud, "late-load", flags…}`，**无 shell、无拼接**（`lkm_image.hpp:85-92`） | **`apd insmod` 式手动重定位**：未定义符号对照 `/proc/kallsyms`、**绕过 modversions(CRC) 与 vermagic**、经 **`init_module`** 加载（E4；不经过 `ksud`） |
 | **生效条件** | late-load 即时生效（无需重启） | **软重启**（仅重启 Android 框架、不重启内核）后才 Root 生效；**重启后失效**（E4） |
-| **前置条件** | 现有链已满足（uid0 + 内核写能力） | **SELinux Permissive + 设备已 Root**——**正是 GhostLock 的 W1/W2 产物**（E4，本设计的天然衔接点） |
+| **前置条件** | 现有链已满足（uid0 + 内核写能力） | **SELinux Permissive + 设备已 Root**——**正是 LSPrivilege 的 W1/W2 产物**（E4，本设计的天然衔接点） |
 | **成熟度** | 生产路径已验证 | 官方标注**不稳定/尝鲜**：兼容性受限、失败可能影响稳定性（「请勿反复尝试」） |
 
 **分期状态（2026-10-05 更新）：检测 + 列表 + 默认项——UI/跳转已落地，wire/late-load 待 native**
 
 | 段 | 内容 | 状态 |
 |---|---|---|
-| **UI / 跳转（已落地）** | `app/src/main/kotlin/com/ghostlock/app/ui/RootManagerLaunch.kt`：`RootManager`（**App 侧唯一包名镜像**，注释指向 native `default_root_package()`；未知 ⇒ `null`，绝不猜）+ `RootManagerAction{Launch\|Hint\|Skip}` + 纯函数 `rootManagerAction(succeeded, rootProduced, packageName, launchable)`（提交 `e500b407` + `4a02d19b`） | ✅ **已落地** |
+| **UI / 跳转（已落地）** | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/RootManagerLaunch.kt`：`RootManager`（**App 侧唯一包名镜像**，注释指向 native `default_root_package()`；未知 ⇒ `null`，绝不猜）+ `RootManagerAction{Launch\|Hint\|Skip}` + 纯函数 `rootManagerAction(succeeded, rootProduced, packageName, launchable)`（提交 `e500b407` + `4a02d19b`） | ✅ **已落地** |
 | **默认档 = 「启动 root 管理器」+ 子菜单（检测列表）** | 「系统默认 KernelSU（默认）」或「检测到的其它受支持管理器」；**系统默认 = 不发射任何 `payload` 键**（逐字节不变）；**未安装的不列出/置灰 + 具名原因**，不得让用户选不存在的目标 | 🚧 **在途**（UI 侧；`<queries>` 已在 manifest 声明） |
 | **wire 发射（`payload.tier = "root"` + `payload.root.*`）** | native 当前只接受 `tier ∈ {exec, script, ko}` ⇒ **UI 已可选 ≠ 已发射**；本轴 P1 的 wire 属**下一批 native** | ⏳ **待 native** |
 
@@ -148,7 +148,7 @@ payload {
 
 | 选择 | 状态 | 行为 |
 |---|---|---|
-| 不写 `payload`（默认） | **可用（现状）** | 走 `set_root_program()` → `$GHOSTLOCK_HOME/ksud`，`kind = KernelSU` |
+| 不写 `payload`（默认） | **可用（现状）** | 走 `set_root_program()` → `$LSPRIVILEGE_HOME/ksud`，`kind = KernelSU` |
 | `kind = "kernelsu"`（**P1**） | **可用（显式化）** | 与默认**等价**（P1 需断言 late-load argv 逐字节一致）；**默认按 ksud 走**，`manager` **可选**——填了用作 package 参数，没填用代码权威默认 `me.weishu.kernelsu` |
 | 任意 KernelSU 分支（**P1**） | **可用** | 分支**共享 `ksud`** ⇒ **无需机制白名单**；包名未核实的**允许手填 `manager`**（用户自己的声明，UI 提示「由你负责」）或走 `custom`；核实过的进 UI 候选列表 |
 | `kind = "custom"`（**P1**） | **可用** | 用户指定程序/argv（**不猜任何包名**）；显式授权 + 执行前摘要；argv 有界、无 shell |
@@ -193,7 +193,7 @@ payload {
 **P2 · 计划中（置灰）：`folkpatch`（KernelPatch 模块加载）**
 
 - **机制**（E4）：`kernelpatch.ko`（**只从已安装的 FolkPatch 管理器 APK 提取，不允许用户自备**——§4.2 提取路径 1–4）→ 手动符号重定位（`/proc/kallsyms`）+ 绕过 modversions(CRC)/vermagic + `init_module` → **软重启**生效；**不复用** `ksud late-load`；
-- **前置条件**：SELinux Permissive + 设备已 Root（**GhostLock 的 W1/W2 产物**）——是**天然衔接**，但仍需独立机制设计与**独立真机门禁**；
+- **前置条件**：SELinux Permissive + 设备已 Root（**LSPrivilege 的 W1/W2 产物**）——是**天然衔接**，但仍需独立机制设计与**独立真机门禁**；
 - **真机门禁（P2）**：正例（`init_module` 成功 + **软重启后 Root 生效**）+ 负例（非 Permissive / 模块缺失 / 哈希不符 / 内核不兼容 → 拒绝且不执行）+ 「重启后失效」记录 + AVB 12/0；
 - 官方标注**不稳定/尝鲜**：文档与 UI 必须如实标注；**未落地前保持「计划中」**。
 

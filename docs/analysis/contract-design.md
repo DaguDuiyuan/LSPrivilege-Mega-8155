@@ -33,7 +33,7 @@ contract/
 ## 3. 能力词汇（`capability.hpp`）
 
 ```cpp
-namespace ghostlock::contract {
+namespace lsprivilege::contract {
 
 /* 全 backend 并集（R7）。低 7 位与 CM 插件 ABI 的 glk_capability 逐位一致（static_assert 强制）。 */
 /* 全 backend 并集（R7）。低 7 位与 CM 插件 ABI 的 glk_capability 逐位一致（static_assert 强制）。 */
@@ -75,7 +75,7 @@ public:
     [[nodiscard]] virtual CapabilityKind kind() const noexcept = 0;
 };
 
-} // namespace ghostlock::contract
+} // namespace lsprivilege::contract
 ```
 
 ## 3.5 访问域 AccessDomain —— 所有 backend 的读写目标（**先调研后设计**）
@@ -356,7 +356,7 @@ R8（一个子系统一个家）与本节合成一条：**`contract/`（含 `abi
 
 ## 3.11 推演：43284 侧（UMH/LKM + 对策插件）与「要不要给 .ko 加接口」
 
-**代码取证**：`tools/lkm/ghostlock/ghostlock.c` 内部**已有内核能力**——
+**代码取证**：`tools/lkm/lsprivilege/lsprivilege.c` 内部**已有内核能力**——
 ① `kallsyms_lookup_name`（kprobe 技巧取任意符号，`:98-107`）；② 置 SELinux permissive；
 ③ `call_usermodehelper` 跑一条命令；④ 可选 **Samsung Defex kprobe 对策**（`:70/129-131`）。
 **但对外只有加载期 module_param**（`cmd`/`permissive`/`defex`/`restore_enforce`），**没有运行时请求通道**。
@@ -524,7 +524,7 @@ struct glk_lkm_req {
 2. **`resident` 默认 = 1**（常驻，等待 `UNLOAD`），兜底 `GLK_LKM_RESIDENT_TIMEOUT_MS = 5000`：
    shellcode 槽位表固定 7 项（`exe_path` 19B / `ko_target` 64B）**无法追加 argv**，故不能用 `insmod … resident=1`；
    改为默认常驻 + native 在窗口结束时 `UNLOAD`；native 未接线时 5s 兜底自卸载（行为不回归，仅多 ≤5s）。
-3. **内核侧 ABI 常量是镜像**：`tools/lkm/ghostlock/ghostlock.c` 无法 include 用户态树（out-of-tree 容器构建），
+3. **内核侧 ABI 常量是镜像**：`tools/lkm/lsprivilege/lsprivilege.c` 无法 include 用户态树（out-of-tree 容器构建），
    故 `glk_lkm_op`/`glk_lkm_req`/ioctl 号在两侧各有一份；`contract/abi/glk_contract_abi.h` 为权威，
    需一侧改动时两侧同步并由真机门禁兜底（后续可加 host 对拍脚本）。
 4. **地址合法性 ≠ 授权**：`glk_lkm_addr_ok` 用 `virt_addr_valid()` 校验 `addr` 与 `addr+len-1` 均在 direct-map 内；
@@ -585,7 +585,7 @@ struct glk_lkm_req {
 | 文件 | 动作 |
 |---|---|
 | `contract/abi/glk_contract_abi.h` | 增 `glk_lkm_*`（op/req/版本常量）；γ 批已把该头归位 |
-| `tools/lkm/ghostlock/ghostlock.c` | 增 misc device + `ioctl` 实现（direct-map 校验、`UNLOAD`）；保留现有 `cmd/permissive` 语义 |
+| `tools/lkm/lsprivilege/lsprivilege.c` | 增 misc device + `ioctl` 实现（direct-map 校验、`UNLOAD`）；保留现有 `cmd/permissive` 语义 |
 | `core/src/plugin/kernel_channel.{hpp,cpp}` | 新：`KernelMemory`/`KernelAlias` 的通道适配器 + `PING` 版本校验 |
 | `core/src/backend/cve_2026_43284/steps/chain.cpp`（或 terminal） | 窗口包住：最后使用点后立即卸载（含回滚路径） |
 | `core/src/tests/kernel_channel_test.cpp` | host：假 ioctl 后端，断言版本不匹配 fail-closed、`Closed` 后调用报错、地址越界 `-EFAULT` |
@@ -818,22 +818,22 @@ plugin {
 
 **P2 已落地（2026-10-05，`593e51de`）**：extractor 新增 `--plugin-descriptor <probe-stdout.tsv>`（**可重复**、**仅 `--format conf`**）——严格解析 §3.14.7.2 的 7 列 TSV → `PluginDescriptor`；取值解析顺序 **R1**（读回正在产出的 profile 字面量，限已发射路径）/ **R3**（BTF `struct.<s>.<f>` 偏移或 `sizeof.<s>`）/ **R2**（kallsyms 符号名，基址相对）。**写入者 = extractor**：输出 `plugin { <id> { extract { … } } }`——**仅 `extract`**、是**可导入片段**而非 wire 文档、追加在 `countermeasure` 之后、无条目时输出**逐字节不变**；`required` 无法解析 = 硬错误，`optional` 缺失 = 省略（**default 不顶替**），声明类型与解析值矛盾 = 硬错误；HOCON 键简单 token 裸写、含点/特殊字符加引号（R1 的 owner-qualified 键**始终加引号**，与 App `HoconSupport.keyName` 一致）。**P1 只校验形状**：键名与类型来自描述符，不由 P1 决定。
 
-**实现顺序（相对 S4）**：R1（schema 权威）→ R2（wire `plugin` 大项 + 生成式映射）→ **P1** native 探针 + Kotlin 导入/校验 UI → **P2** extractor 投影（**已落地 `593e51de`**）→ **P3 参考插件**（**已移出为独立项目 `ghostlock-plugin-example`**——插件作者不需要 exploit 仓库；本仓库只留 `tools/plugins/README.md` 指引与宿主侧 `core/src/plugin/**`；**CM-4 的 Vivo 对策仍未完成**）。
+**实现顺序（相对 S4）**：R1（schema 权威）→ R2（wire `plugin` 大项 + 生成式映射）→ **P1** native 探针 + Kotlin 导入/校验 UI → **P2** extractor 投影（**已落地 `593e51de`**）→ **P3 参考插件**（**已移出为独立项目 `lsprivilege-plugin-example`**——插件作者不需要 exploit 仓库；本仓库只留 `tools/plugins/README.md` 指引与宿主侧 `core/src/plugin/**`；**CM-4 的 Vivo 对策仍未完成**）。
 
 ### 3.14.7 P1 接口冻结（2026-10-05）
 
 **冻结范围**：P1 落实 §3.14.6 四投影中的 **native + Kotlin** 两投影——探针 CLI、探针 stdout 描述、C ABI 尾部追加、`countermeasures/` 根、`plugin.*` wire 字段。
-**extractor 投影 = P2**（`extract_schema` / `plugin.<id>.extract.*`），**参考插件 = P3**（独立项目 `ghostlock-plugin-example`，内置 ABI 头 + `build.sh android|host|abi-check`；CM-4 的 Vivo 对策仍待真机）。
+**extractor 投影 = P2**（`extract_schema` / `plugin.<id>.extract.*`），**参考插件 = P3**（独立项目 `lsprivilege-plugin-example`，内置 ABI 头 + `build.sh android|host|abi-check`；CM-4 的 Vivo 对策仍待真机）。
 本节条文自 2026-10-05 起**冻结**：`native-core` 与 `kotlin-app` 按此编码；需要偏离时先改本节（= Lead 裁决）再改代码。
 本节未冻结的细节只有一处：`RuntimeInfo`（见 3.14.7.3 末条）。
 
 #### 3.14.7.1 探针 CLI
 
 ```
-ghostlock --plugin-probe <path.so> [--expect-sha256 <hex>]
+lsprivilege --plugin-probe <path.so> [--expect-sha256 <hex>]
 ```
 
-- 独立入口 `support::cli::Mode::PluginProbe`，与 `--ghostlock-app-call` / `--load-prebuilt-profile` / `--probe-cve-2026-43284` **互斥**（多入口 = 参数错误，fail-closed）；
+- 独立入口 `support::cli::Mode::PluginProbe`，与 `--lsprivilege-app-call` / `--load-prebuilt-profile` / `--probe-cve-2026-43284` **互斥**（多入口 = 参数错误，fail-closed）；
 - **不读 profile、不读 stdin**，不需要 root；只读描述后 **`dlclose` 即退出**，**不注册 hook、不运行 hook**、不保留 Fd 或映射；
 - 独立进程运行，启动即 `prctl(PR_SET_NO_NEW_PRIVS, 1)`；
 - `--expect-sha256` 给定时先对文件算 SHA-256：不一致 → 拒绝（`reject` 行 + 非 0 退出码），且**不进 `dlopen`**；
@@ -868,7 +868,7 @@ stdout **只**输出 TSV（诊断走 stderr）。**描述行的第一列是 `kin
 - `stage_availability` 语法：`<backend>:<stage>[,<stage>];<backend>:<stage>[;…]`；`<backend>` 用**短 token**（`43499` / `43284`），`<stage>` 取 `pre_spawn|post_spawn|pre_terminal|post_terminal`；当前冻结字面量：`stage_availability\t43499:pre_terminal;43284:post_terminal`；
 - **唯一权威 = native `core/src/plugin/schema.hpp` 的 `RuntimeBackend` + `stage_available_on()`**（探针 header 与 host 注册校验都从它生成）；**Kotlin 不得硬编码该矩阵**（违反按 F4 的「禁硬编码」处理）；
 - **缺该行 = 无可用阶段**（保守置灰）；未知 `<backend>` / `<stage>` token → **fail-closed**；
-- `countermeasures_root` 取相对目录名的理由：**环境无关**——探针进程的 `GHOSTLOCK_HOME` 与 App 的 `filesDir` 未必相同，绝对路径无法对拍；App 侧**精确匹配该字面量 `countermeasures`**；`-` 仅表示探针无 home、不可校验；
+- `countermeasures_root` 取相对目录名的理由：**环境无关**——探针进程的 `LSPRIVILEGE_HOME` 与 App 的 `filesDir` 未必相同，绝对路径无法对拍；App 侧**精确匹配该字面量 `countermeasures`**；`-` 仅表示探针无 home、不可校验；
 - **行结束**：行以 `\n` 或 `\r\n` 结束；**孤立的 `\r` 不是分隔符**（不得当换行处理）；
 - 解析规则：首列命中 kind 词汇即为描述行，其前为 header 行（`键<TAB>值`）——该区分规则为冻结语义；
 - 对拍测试（native ↔ Kotlin agreement test）按上表逐列断言。
@@ -912,8 +912,8 @@ reject→<id>→<reason>
 
 #### 3.14.7.4 常量与目录：唯一权威
 
-- 插件根目录 = `<GHOSTLOCK_HOME>/countermeasures`（`default_countermeasure_dir()`，`plugin/loader.cpp:166`），P1 起为唯一权威；
-- `plugin.<id>.module_path` 是**相对 `<GHOSTLOCK_HOME>/countermeasures`** 的路径，形如 `<id>/<version>/<file>.so`：加载器对非绝对路径做 `target = whitelist_dir_ + "/" + target`（`plugin/loader.cpp:296`；`whitelist_dir_` = `default_countermeasure_dir()`）。**绝对路径不属于 P1 契约**；
+- 插件根目录 = `<LSPRIVILEGE_HOME>/countermeasures`（`default_countermeasure_dir()`，`plugin/loader.cpp:166`），P1 起为唯一权威；
+- `plugin.<id>.module_path` 是**相对 `<LSPRIVILEGE_HOME>/countermeasures`** 的路径，形如 `<id>/<version>/<file>.so`：加载器对非绝对路径做 `target = whitelist_dir_ + "/" + target`（`plugin/loader.cpp:296`；`whitelist_dir_` = `default_countermeasure_dir()`）。**绝对路径不属于 P1 契约**；
 - 探针 header 的 `countermeasures_root` 报告**相对目录名 `countermeasures`**（不是绝对路径）：探针进程与 App 的 home 未必相同，绝对路径无法对拍；
 - 该字面量与拼接规则**必须**同时出现在探针 header 与 Kotlin agreement test 中并对拍，不允许第二份手写常量。
 
@@ -922,7 +922,7 @@ reject→<id>→<reason>
 - 路径冻结：`plugin.<id>.enabled` / `.stage` / `.module_path` / `.module_hash` / `.params.<key>` / `.extract.<key>`（§3.14.3 / §3.14.4）；
 - **native 先行**：先落 `FieldSpec` 与 `profile-manifest-v3.tsv` 的 `plugin.*` 字段（类型 / 必填 / 默认值），Kotlin 只按 manifest 生成映射（沿用 R2 生成式映射与 F4 禁硬编码机制）；
 - **`plugin.conf` 资产取消（裁决 2026-10-05）**：插件配置属**设备/用户特有**，走既有**覆盖存储**（导入流程与高级设置写入用户配置），**不加资产、不改 67 个资产的 `include`（含 `index.conf`）**；`ProfileLayout` 的键白名单接受 `plugin.<id>.*` 并 **fail-closed**（未声明前缀 / 未识别键仍拒绝）；§3.14.4 的「统一管理点 + include」表述由本条取代；
-- `module_path` / `module_hash` **不进资产**（由导入流程写入用户配置）；`module_path` 的相对基准见 §3.14.7.4（`<GHOSTLOCK_HOME>/countermeasures`）；
+- `module_path` / `module_hash` **不进资产**（由导入流程写入用户配置）；`module_path` 的相对基准见 §3.14.7.4（`<LSPRIVILEGE_HOME>/countermeasures`）；
 - **默认关闭**：`enabled` 缺省 false；只有 `enabled = true` 时 Kotlin 才把该插件的 `plugin.<id>.*` 写进文档，未启用插件不得出现在 wire 里。
 
 **跨语言形状（canonical，2026-10-05 修复）**：`plugin` 是**段名**，其键是**平铺的 `<id>.<field>`**（如 `plugin` 段下的 `vivo_vr_guard.enabled`）。
@@ -956,7 +956,7 @@ reject→<id>→<reason>
 
 **静态四行**（`plugin` 为第三类顶层 owner，`<id>` 是路径占位符）：
 `plugin.<id>.enabled`（bool，默认 `literal:0` = 关闭）/ `.stage`（str，host stage token）/
-`.module_path`（str，**相对 `<GHOSTLOCK_HOME>/countermeasures`**，不含额外一层）/ `.module_hash`（str，64 位小写 hex）。
+`.module_path`（str，**相对 `<LSPRIVILEGE_HOME>/countermeasures`**，不含额外一层）/ `.module_hash`（str，64 位小写 hex）。
 
 **绑定 / 校验规则**：`enabled` bool；`stage` ∈ host stage token 集合；`module_path` 相对路径、无 `..`、非绝对；`module_hash` 64 位小写 hex；`params.*` / `extract.*` 键非空、类型按**描述符**校验；**未启用的插件不得出现在 wire 文档里**（§3.14.7.5）。
 
@@ -971,7 +971,7 @@ reject→<id>→<reason>
 
 - **native**：`core/src/tests/plugin_wire_test.cpp` —— `std::size(kUnionScalarTypes) == 4` 且联合拼写 `uint|int|bool|str`；`kPluginGlkv3Fields` 6 行中恰 2 条 union；`plugin_dynamic_key` matcher 矩阵（params / extract / 空 key / 前导点 / 非 plugin 段）；**11 例文档校验**（none + good 两例通过，其余命中上述错误名）；`plugin_descriptor_declares` 的 **v1-size 拒绝**；
 - **Kotlin**：`PluginProbeGoldenTest`（设备 golden 硬断言）+ `PluginProbeTest` / `PluginConfigValidatorTest` / `PluginManifestTest`；
-- **设备 golden**：`app/src/test/resources/plugin-probe-golden.tsv`（commit `7d54ce78`，**11 行、逐字节来自设备探针 stdout**，覆盖 4 种 param 类型 + `hook` 行 + 多值 `stages`/`caps`；消费方 `app/src/test/kotlin/com/ghostlock/app/data/plugin/PluginProbeGoldenTest.kt`），完整 stdout 见 `docs/analysis/device-gates/s4-p1-probe-20261005-pass.md` §5。
+- **设备 golden**：`app/src/test/resources/plugin-probe-golden.tsv`（commit `7d54ce78`，**11 行、逐字节来自设备探针 stdout**，覆盖 4 种 param 类型 + `hook` 行 + 多值 `stages`/`caps`；消费方 `app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/PluginProbeGoldenTest.kt`），完整 stdout 见 `docs/analysis/device-gates/s4-p1-probe-20261005-pass.md` §5。
 
 #### 3.14.7.8 阶段可用性（按 backend 核实，取代一切旧推演）
 
@@ -992,7 +992,7 @@ reject→<id>→<reason>
 
 **已废弃的原假设（2026-10-05）**：本文早先写过「`pre_spawn` 不在 Pipeline 层，而是 `w1()` 成功之后、`w2()` 之前」——该假设是按 Pipeline 边界**推测**的，已被上面的「按写尝试开关的窗口」**推翻**：`w1()` 与 `w2()` 之间并不存在满足前置条件的插入点。随之，原先记的「`run<Route>` 模板体内行号待钉死」一项**关闭**（问题不再存在）。
 
-**与 §3.14.6 的关系**：P1 = native + Kotlin 两投影的落地；extractor 投影 = P2；参考插件 = P3（独立项目 `ghostlock-plugin-example`）。
+**与 §3.14.6 的关系**：P1 = native + Kotlin 两投影的落地；extractor 投影 = P2；参考插件 = P3（独立项目 `lsprivilege-plugin-example`）。
 
 **UML**：本节是设计冻结，尚无落地结构；P1 落地后按 AGENTS.md 同批刷新 `docs/development/full-process-uml.md` 的 §3.1 / §3.2 / §3.3（新增插件类与关系）。
 
@@ -1071,7 +1071,7 @@ reject→<id>→<reason>
 | `payload.tier` | str | ∈ {`exec`, `script`, `ko`}；缺失/为空 ⇒ payload 不启用 |
 | `payload.exec.command` | str | **argv 形式**，≤256 B；**永不 shell 拼接** |
 | `payload.exec.sha256` | str | 可选；64 位小写 hex |
-| `payload.script.path` | str | 相对 `<GHOSTLOCK_HOME>`，≤256 B |
+| `payload.script.path` | str | 相对 `<LSPRIVILEGE_HOME>`，≤256 B |
 | `payload.script.sha256` | str | 可选；64 位小写 hex |
 | `payload.ko.count` | uint | 1..8 |
 | `payload.ko.<i>.path` | str | `i` 十进制且 `0 ≤ i < count`；路径规则同上 |
@@ -1093,7 +1093,7 @@ reject→<id>→<reason>
 
 - **最终 wire 拼写（唯一权威）**：`payload.tier` / `payload.exec.{command,sha256}` / `payload.script.{path,sha256}` / `payload.ko.count` / **`payload.ko.<i>.{path,sha256}`**（`0 ≤ i < count ≤ 8`）；
 - **旧拼写 `payload.<i>.path`（无 `ko.` 前缀）现被 fail-closed 拒绝**（**负例**）——它在实现里曾与 `ko.count` 自洽但**与设计文档不一致**，且会产生「`ko.count` 在 `ko.` 下、索引却在顶层」的怪状；
-- **角括号占位符约定**：`section` + `<占位符>` 的**后缀匹配**，与 `plugin.<id>.params.*` **同规**（`plugin_dynamic_key()` 即此形态）；Kotlin 侧 `declarationFor()`（`profile-core/src/main/kotlin/com/ghostlock/app/data/profile/NativeProfileGlkv3Adapter.kt:126`）**当前只对 `plugin.` 前缀做后缀匹配**，**具体索引路径的匹配分支留给 batch (b)**；
+- **角括号占位符约定**：`section` + `<占位符>` 的**后缀匹配**，与 `plugin.<id>.params.*` **同规**（`plugin_dynamic_key()` 即此形态）；Kotlin 侧 `declarationFor()`（`profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/profile/NativeProfileGlkv3Adapter.kt:126`）**当前只对 `plugin.` 前缀做后缀匹配**，**具体索引路径的匹配分支留给 batch (b)**；
 - **⏸ 状态：随 payload 冻结失效（沿革保留）**—— ① **原实现曾在工作树落地但未提交**（`kPayloadGlkv3Fields` 用 `ko.<i>.path` / `ko.<i>.sha256`、校验器**要求 `ko.` 前缀**并拒绝裸 `<i>.path`、两份 manifest 重生成且逐字节一致，工作树 sha256 `018804b363583612…`；**已提交的 `74db3594` 是旧拼写那次**——归因只写实际包含该改动的那次提交，故本节**不写提交号**）；② **冻结后 `payload` 段出现即拒（fail-closed）** ⇒ **`ko.<i>` 对齐当前无运行时消费者**（`kPayloadGlkv3Fields`、校验分支、manifest 8 行、相关测试与 Makefile 目标均已**字面注释**）；③ **恢复＝撤销注释 + 跑门禁**（恢复清单见 `docs/archive/20261007-2237-branch-plan.md` 冻结清单与 `task-9`）；④ 上文原始裁决与拼写规则**保留不删**（沿革）；
 - **剩余（Kotlin 侧）**：`declarationFor()` 的**索引路径匹配分支**仍留给 batch (b)——Lead ping `kotlin-i18n` **重钉**其测试后，本节再补一句「Kotlin 已同步」。
 
@@ -1101,7 +1101,7 @@ reject→<id>→<reason>
 
 | 维度 | 规则 |
 |---|---|
-| 路径 | 一律相对 `<GHOSTLOCK_HOME>`；禁绝对 / `..` / 反斜杠 / NUL；**realpath 二次校验**；≤256 B（形状可复用 `plugin_module_path_valid()`，根不同） |
+| 路径 | 一律相对 `<LSPRIVILEGE_HOME>`；禁绝对 / `..` / 反斜杠 / NUL；**realpath 二次校验**；≤256 B（形状可复用 `plugin_module_path_valid()`，根不同） |
 | 哈希钉 | `sha256` 给定时，**执行 / 加载之前**逐字节比对（`support::sha256_file`）；不符 ⇒ fail-closed **且不执行**——**native 侧语义**；**App 页不再录入**（见 §3.15.2 用户决定） |
 | 大小 | 先 `stat` 大小上限、**再读入**（ko 建议 ≤64 MiB，与 43499 module 上限同量级） |
 | ko 内容 | **必须**过 `lkm::precheck_module_file`（ELF / vermagic / `__versions` / 签名）；**不得**因「用户自定义」放宽 |
@@ -1135,7 +1135,7 @@ reject→<id>→<reason>
 
 payload 是**新顶层 owner** ⇒ 同批更新：
 
-- `docs/development/full-process-uml.md`：§3.1 的 owner 段与 schema（`ghostlock__payload`）、§3.2 的 Kotlin layout / UI 组、§1 IPO 的 C 段（校验 → 绑定 → 接管后执行）；
+- `docs/development/full-process-uml.md`：§3.1 的 owner 段与 schema（`lsprivilege__payload`）、§3.2 的 Kotlin layout / UI 组、§1 IPO 的 C 段（校验 → 绑定 → 接管后执行）；
 - `AGENTS.md` 的顶层 owner 白名单表述（`common` / `backend.` / `platform.` / `countermeasure.` / 精确 `plugin` / **新增 `payload`**）；
 - 提交信息写明更新了哪几张图。
 
@@ -1161,7 +1161,7 @@ payload 是**新顶层 owner** ⇒ 同批更新：
   - **包名白名单硬规则（只允许有仓库/官方证据的包名）**：已核实起点 = `core/src/terminal/root_script.cpp:40-50` 的四个查找模式（`me.weishu.kernelsu.pr*`、`me.weishu.kernelsu-*`、`com.resukisu.resukisu*`、`com.kowx712.supermanager*`）+ `lkm/lkm_image.cpp` 的 `me.weishu.kernelsu`；**Android 11+ 必须用 `<queries>` 才能检测**（现已在 `app/src/main/AndroidManifest.xml` 声明：`moe.shizuku.privileged.api`、`me.weishu.kernelsu.pr`、`me.weishu.kernelsu`、`com.resukisu.resukisu`、`com.kowx712.supermanager`）；**未核实的包名不得加入白名单**（与「分支包名不得猜」同规）；FolkPatch `me.yuki.folk` 属 **P2**；
 
 - **两条轴禁止重合（用户裁决 2026-10-05）**：**root 管理器轴不接受用户制品、也没有文件导入 UI**——其制品必须来自**系统里已安装的管理器**（`kernelsu` = 系统 `ksud`；`folkpatch` = **从已安装的 FolkPatch 管理器 APK 提取内置模块**：`getApplicationInfo(pkg).sourceDir` → APK 内取预构建模块 → SHA-256 → no-backup 不可变目录 → 路径+哈希交 native 并复核；不可用 ⇒ 置灰 + 具名原因，fail-closed 且不执行）；**凡「用户自备 `.ko`」一律走 `payload.tier = "ko"`**（§3.15 的 payload 轴），不得挂在 root 管理器轴上——详见 `root-manager-selection-design.md` §4.2；
-- **成功后自动跳转 root 管理器界面（**已落地** `e500b407` + `4a02d19b`）**：App 侧**唯一包名镜像** = `app/src/main/kotlin/com/ghostlock/app/ui/RootManagerLaunch.kt` 的 `RootManager` 枚举（注释指向 native `lkm_image.cpp:343-348`；未知 ⇒ `null`，**绝不猜**；P1 加行时同步 schema 行），`RootManagerAction{Launch|Hint|Skip}` + 纯函数 `rootManagerAction(...)` 决定「打开它 / 说明它 / 什么都不做」（`force_attack_test` 不产生 root 状态 ⇒ `Skip`）；KernelSU ⇒ 目标包名 `me.weishu.kernelsu`，且**必须与 native 权威同源**——实现里**集中一处映射**并注释指向 `backend/cve_2026_43284/lkm/lkm_image.cpp:345-347`（`default_root_package()`），**不得**在 UI 里出现第二个包名真相；`custom`/未实现分支不跳转（只提示）；待 root 管理器 P1 放行时一并回填状态；
+- **成功后自动跳转 root 管理器界面（**已落地** `e500b407` + `4a02d19b`）**：App 侧**唯一包名镜像** = `app/src/main/kotlin/org/lsposed/lsprivilege/ui/RootManagerLaunch.kt` 的 `RootManager` 枚举（注释指向 native `lkm_image.cpp:343-348`；未知 ⇒ `null`，**绝不猜**；P1 加行时同步 schema 行），`RootManagerAction{Launch|Hint|Skip}` + 纯函数 `rootManagerAction(...)` 决定「打开它 / 说明它 / 什么都不做」（`force_attack_test` 不产生 root 状态 ⇒ `Skip`）；KernelSU ⇒ 目标包名 `me.weishu.kernelsu`，且**必须与 native 权威同源**——实现里**集中一处映射**并注释指向 `backend/cve_2026_43284/lkm/lkm_image.cpp:345-347`（`default_root_package()`），**不得**在 UI 里出现第二个包名真相；`custom`/未实现分支不跳转（只提示）；待 root 管理器 P1 放行时一并回填状态；
 - **P1/P2 边界（v2，用户口径 + E4）**：**P1 可落地** = `kernelsu`（**KernelSU 及分支共享 `ksud` ⇒ 默认按 ksud 走**，`manager` 可选、行为与今天等价）+ `custom`（用户指定程序/argv，不猜包名）+ **存在性/可启动检查（App 预检 + native 复核，权威在 native）**；**P2 计划中（置灰）** = `folkpatch`（**加载 KernelPatch 模块**：`apd insmod` 式手动重定位 + 绕过 CRC/vermagic + `init_module` + **软重启生效**，官方标注不稳定；需独立机制设计 + 独立真机门禁）；详见 `root-manager-selection-design.md` §2.1 E4/§4.1/§9；
 - **可用性**：native 导出矩阵（沿用 `stage_availability` 纪律），**Kotlin 不硬编码**；`folkpatch`/未核实分支一律**「计划中」**（注册、解析接受、**选择门禁拒绝**、UI 置灰）；
 - **纪律**：包名/入口**未在代码中验证过的一律不猜**（现状 `schema.hpp:68-77`：非 KernelSU → 空包名）；每个 P2 项都要 file:line 依据 + 真机门禁；
@@ -1187,9 +1187,9 @@ payload 是**新顶层 owner** ⇒ 同批更新：
 
 - **`kernel_minor` 为重构新增**；`kernel_major` / `kernel_minor` **保留**（「以后有用」）；`safe_mode` 由 `common` 上提为根级标量；
 - **43284**：`steps` 留在 backend 顶层（**选择轴**）；`late_load_args` / `selinux_exec_context` / `module_poll_attempts` / `module_poll_interval_ms` / `wait_timeout_ms` → **`execution.*`**；
-- **`kmi` / `lkm_path` / `carrier_path` 从 profile 删除**：**wire 字段保留**，由 native **运行时现算注入**；`lkm_path` / `carrier_path` / 各 `.ko` 路径统一在 **GhostLock 内部目录**解析；
+- **`kmi` / `lkm_path` / `carrier_path` 从 profile 删除**：**wire 字段保留**，由 native **运行时现算注入**；`lkm_path` / `carrier_path` / 各 `.ko` 路径统一在 **LSPrivilege 内部目录**解析；
 - **`available` 两级**：先选可用 backend（键），再在其下选组合 token（值）；运行时的选择写入 wire 的 **`backend.<id>.steps`**；**根级 `available` 不是 wire 段**；
-- **消歧**：`index.conf` 的 `backends = [{ id, available }]` 改名 **`usable`**（构建/资产层语义），与 profile 层的 `ghostlock.available{}` **刻意不同名**；
+- **消歧**：`index.conf` 的 `backends = [{ id, available }]` 改名 **`usable`**（构建/资产层语义），与 profile 层的 `lsprivilege.available{}` **刻意不同名**；
 - **extractor**：`tools/extract_rs --format conf` **同批产出新形状**（**已完成**：过渡层 `translate_conf_path` 删除 = **`a6241bc0`**，最终词汇 only）；`profile-legacy/*.conf`（v1 输入夹具）**保留旧形状**。
 
 ### 3.16.1 根段承载（`kRootSection`）——**不要改回具名成员**
@@ -1221,7 +1221,7 @@ payload 是**新顶层 owner** ⇒ 同批更新：
 - **列**：`label / android_release / kmi / ko_filename`（8 行）；
 - **单一真相**：native 导出，**两份逐字节一致**（对拍副本 + 运行时副本）——与 `profile-manifest-v3.tsv`（字段表）、`combination-manifest.tsv`（组合 token）、`vocabulary-manifest.tsv`（组件词汇）**同一制度**：*native 是唯一权威，其它端只读消费、由测试对拍*；
 - **消费方**：Gradle（`buildLkmImages` 逐 KMI 构建、`copyLkmIntoAssets` 校验落 assets）与 Kotlin（UI/校验）；**任何一端都不得手写这 8 个 label**；
-- **构建入口（Gradle-only）**：`buildLkmImages`（**显式任务**，需容器引擎 `podman`→`docker`，可 `-PcontainerEngine=` 覆盖）与 `copyLkmIntoAssets`（**fail-closed** 校验，挂 `merge*Assets`、**不挂** `preBuild`）；`tools/lkm/ghostlock/Makefile`（**容器内**配方）与 `root_cmd.sh`（**设备端**载荷）**保留**；
+- **构建入口（Gradle-only）**：`buildLkmImages`（**显式任务**，需容器引擎 `podman`→`docker`，可 `-PcontainerEngine=` 覆盖）与 `copyLkmIntoAssets`（**fail-closed** 校验，挂 `merge*Assets`、**不挂** `preBuild`）；`tools/lkm/lsprivilege/Makefile`（**容器内**配方）与 `root_cmd.sh`（**设备端**载荷）**保留**；
 - **跨平台硬要求**：构建脚本不得依赖 `shasum`/`sha256sum`/`mkdir -p`/`mv`/`cp`/`find`/bash（用 JVM/Gradle API：`MessageDigest` / `Copy` / `Sync` / `FileTree`）；工具链（如 `llvm-objcopy`）由既有 NDK 解析器（`android.ndkDirectory`）定位，**不依赖 PATH**，prebuilt host tag 用通配；
 - **`.sh` 的边界**：仅允许**设备端与运维**（如 `root_cmd.sh` 是经 `call_usermodehelper` 执行的设备载荷、`tools/device-guard/*`、`.github/scripts/*`）；**构建**一律不得用 `.sh`。
 - **设计意图的实证（2026-10-06，探针重采）**：`ko_vermagic=5.15.202-android13-5.15.202_r00-dirty` 与设备 `5.15.189-…` **不同字**，但 precheck 仍 **`match=1` / `ver_diff=None`** ⇒ **判定基于 KMI label（`5015`），不是逐字 vermagic** ⇒ 印证「**label 是交付身份、文件名跟随 label**」（`ko_filename` 由 label 派生，不由 vermagic 派生）。**物证**：`docs/analysis/device-gates/probe-resample-20261006-010653/`（原始 stdout 2470 B + `ko.sha256`；提交 `45725ba2`），**取代**旧摘要式基线 `B5-9a-20261003-readonly-probe-pass.md`（沿革保留：旧基线只存 11 行摘要，新基线存原始 stdout 全文，结论无实质差异）。

@@ -9,14 +9,14 @@
 |---|---|---|
 | 冷启动（本会话未加载过模块） | `grep -ci kernelsu /proc/modules` ⇒ `0` | 按钮立即 `skip: kernelsu already loaded` |
 | 站点为原厂字 | `dd if=/system/lib64/libc++.so bs=1 skip=733356 count=4 \| od -An -tx1` ⇒ `bf 23 03 d5` | 若显示 `83 2d 01 14`，说明页里还留着上轮钩子 ⇒ 需冷启动 |
-| UMH 脚本已部署（新版 103 行） | `wc -l /data/local/tmp/.ghostlock_lkm_cmd.sh` ⇒ `103` | 旧版 81 行 ⇒ 旧脚本，缺 `post-fs-data/services/boot-completed` |
-| 应用已安装且临时 UI 在 | `pm path com.ghostlock.app` 有输出 | — |
+| UMH 脚本已部署（新版 103 行） | `wc -l /data/local/tmp/.lsprivilege_lkm_cmd.sh` ⇒ `103` | 旧版 81 行 ⇒ 旧脚本，缺 `post-fs-data/services/boot-completed` |
+| 应用已安装且临时 UI 在 | `pm path org.lsposed.lsprivilege` 有输出 | — |
 
 ## 1. 操作（只有一步）
 
-1. 启动临时 UI：`adb shell monkey -p com.ghostlock.app -c android.intent.category.LAUNCHER 1`
+1. 启动临时 UI：`adb shell monkey -p org.lsposed.lsprivilege -c android.intent.category.LAUNCHER 1`
 2. 点「★ 完整攻击（43284 …）」这一个按钮（屏幕坐标以面板布局为准；本轮为 `548 265`）。
-3. 观察**统一日志面板**（它显示的与 `files/ghostlock-run.log` 逐行一致）。
+3. 观察**统一日志面板**（它显示的与 `files/lsprivilege-run.log` 逐行一致）。
 
 ## 2. 判据表（按出现顺序）
 
@@ -32,7 +32,7 @@
 | 标记 | `/dev/dfm0` 存在（`/dev/df` 亦在），`/dev/dfm1` 不存在 | app 侧只可 stat，不可读（`Permission denied` 即“存在”） |
 | 内核 | `grep -i kernelsu /proc/modules` ⇒ `kernelsu <size> 1 - Live …` | 模块在内核 |
 | 用户侧 | `su -c id` ⇒ `uid=0(root) … context=u:r:ksu:s0`；`getenforce` ⇒ `Enforcing` | 根已可用 |
-| UMH | `tail -8 /data/local/tmp/.ghostlock_lkm.log` 含：`late-load exit=0` · `post-fs-data exit=0` · `boot-completed exit=0` · `ksu dir=present` · `[+] KernelSU module loaded` | ksud 常驻侧就绪 ⇒ **管理器显示“已加载”** |
+| UMH | `tail -8 /data/local/tmp/.lsprivilege_lkm.log` 含：`late-load exit=0` · `post-fs-data exit=0` · `boot-completed exit=0` · `ksu dir=present` · `[+] KernelSU module loaded` | ksud 常驻侧就绪 ⇒ **管理器显示“已加载”** |
 
 ## 3. 具名失败与处置（全部已在真机见过）
 
@@ -49,18 +49,18 @@
 
 ```text
 /dev/df /dev/dfm0 /dev/dfm1            # 三标记（root 可删）
-/data/local/tmp/.ghostlock_lkm_ok .ghostlock_lkm_fail
-/data/local/tmp/.ghostlock_lkm.log     # 历史，保留便于比对
+/data/local/tmp/.lsprivilege_lkm_ok .lsprivilege_lkm_fail
+/data/local/tmp/.lsprivilege_lkm.log     # 历史，保留便于比对
 ```
 
 ## 5. 复核命令（一次性粘）
 
 ```text
-adb -s QV770MFGJ1 shell 'grep -i kernelsu /proc/modules; ls -l /dev/df /dev/dfm0 /dev/dfm1; su -c id; getenforce; tail -8 /data/local/tmp/.ghostlock_lkm.log'
-adb -s QV770MFGJ1 shell 'run-as com.ghostlock.app tail -20 files/ghostlock-run.log'
+adb -s QV770MFGJ1 shell 'grep -i kernelsu /proc/modules; ls -l /dev/df /dev/dfm0 /dev/dfm1; su -c id; getenforce; tail -8 /data/local/tmp/.lsprivilege_lkm.log'
+adb -s QV770MFGJ1 shell 'run-as org.lsposed.lsprivilege tail -20 files/lsprivilege-run.log'
 ```
 
-## 6. 速度基线（2026-10-16 晚，对齐 `ghostlock-app-ref@5f184760`）
+## 6. 速度基线（2026-10-16 晚，对齐 `lsprivilege-app-ref@5f184760`）
 
 | 项 | 参照实现 | 我们（本批之后） | 依据 |
 |---|---|---|---|
@@ -85,7 +85,7 @@ adb -s QV770MFGJ1 shell 'run-as com.ghostlock.app tail -20 files/ghostlock-run.l
 
 ## 9. 收尾（restore）
 
-参照实现在**唯一边界**无条件恢复钩子（`ghostlock-app-ref@5f184760:chain.cpp:350-359`：It runs on every terminus path），
+参照实现在**唯一边界**无条件恢复钩子（`lsprivilege-app-ref@5f184760:chain.cpp:350-359`：It runs on every terminus path），
 并以 `hook_restored=1` 记录。我们已有 `steps::restore_hook`（幂等 + 单测）；接线（JNI + Kotlin try/finally）在 `18ca836e` 批次进行中。
 
 ## 10. vermagic 写回的契约（与 ref 逐条对照）
@@ -116,7 +116,7 @@ hook trigger code=0 delayMs=500             载荷被踩到 ✓
 /dev/df 出现（shell 视角 Permission denied） 载荷执行到建互斥 ✓
 UMH 日志停在 20:46                           模块**未进入内核** ✗
 hook restore=true                           钩子被撤 ✓（不再遗留）
-wait terminal=2                             因无 .ghostlock_lkm_ok ⇒ 超时（判据正确）
+wait terminal=2                             因无 .lsprivilege_lkm_ok ⇒ 超时（判据正确）
 ```
 
 ### 下一步的定性实验

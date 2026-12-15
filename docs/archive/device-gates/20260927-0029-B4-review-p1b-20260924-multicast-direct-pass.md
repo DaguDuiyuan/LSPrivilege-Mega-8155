@@ -2,7 +2,7 @@
 
 # B4 架构审查修正 真机门禁：middleware 模板绑定（multicast_waiter，direct）— PASS
 
-对应候选 `build/native/ghostlock`（Batch 4 架构审查 P1-B/P2/P3/P4，提交 `32ed4f9`）SHA-256
+对应候选 `build/native/lsprivilege`（Batch 4 架构审查 P1-B/P2/P3/P4，提交 `32ed4f9`）SHA-256
 `cacc2c6c7530710d6ec0ec7085452389fe58f6dfd0a7e286948fdf517e5040f9`。
 （基线 `bd35b701…`（pipeline 落地候选），由提交 `1241ced` 重建复现。）
 
@@ -13,7 +13,7 @@
 
 ## 结果
 
-- PASS（用户确认，2026-09-24）。日志归档于设备 `Download/GhostLock/`。
+- PASS（用户确认，2026-09-24）。日志归档于设备 `Download/LSPrivilege/`。
 
 ## 变更说明
 

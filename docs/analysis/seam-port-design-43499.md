@@ -6,8 +6,8 @@
 
 ### 旧 `route/route_controller.h`（18 行）的形状
 
-- `struct RouteController final { ghostlock::race::PiRace *race; const ghostlock::profile::TargetProfile *profile; ... }`
-- 方法：`execute(const ghostlock::memory::WriteRequest *request) -> RouteStatus`
+- `struct RouteController final { lsprivilege::race::PiRace *race; const lsprivilege::profile::TargetProfile *profile; ... }`
+- 方法：`execute(const lsprivilege::memory::WriteRequest *request) -> RouteStatus`
 
 ⇒ 也就是说：**控制器持有 race 状态与 profile** ⇒ 而 profile 这条依赖按 **ADR-0015** 在执行层**必须不存在** ✗ ⇒ 移植时它要变成：**race 状态由一个传入的结构给，值由脚本给** ✓（与 43284 侧 `SaMaterial` 同样的处理 ✓）。
 

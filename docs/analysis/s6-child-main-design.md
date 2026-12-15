@@ -89,8 +89,8 @@ child_launch_root(p);
 ```text
 build 0 warnings
 python3 tools/important_flatten.py \
-  build/native/baseline-20261021/libghostlock43499.so \
-  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43499.so \
+  build/native/baseline-20261021/liblsprivilege43499.so \
+  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43499.so \
   --parent child_main \
   --helper child_init --helper child_cmd_C --helper child_cmd_F \
   --helper child_cmd_M --helper child_cmd_P --helper child_handle_cmd \

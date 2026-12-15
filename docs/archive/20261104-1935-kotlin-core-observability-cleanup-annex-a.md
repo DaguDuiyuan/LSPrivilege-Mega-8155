@@ -19,32 +19,32 @@
 
 ### A1.1 删除的 production 文件（18）
 
-1. `app/src/main/kotlin/com/ghostlock/app/core/NativeSession.kt`
-2. `app/src/main/kotlin/com/ghostlock/app/core/SessionPhase.kt`
-3. `app/src/main/kotlin/com/ghostlock/app/core/access/AccessCapabilities.kt`
-4. `app/src/main/kotlin/com/ghostlock/app/core/access/AccessCapability.kt`
-5. `app/src/main/kotlin/com/ghostlock/app/core/access/AccessIo.kt`
-6. `app/src/main/kotlin/com/ghostlock/app/core/access/AccessResult.kt`
-7. `app/src/main/kotlin/com/ghostlock/app/core/access/AccessSession.kt`
-8. `app/src/main/kotlin/com/ghostlock/app/core/access/AccessSessionFactory.kt`
-9. `app/src/main/kotlin/com/ghostlock/app/core/access/InitializationReceipt.kt`
-10. `app/src/main/kotlin/com/ghostlock/app/core/access/KernelMemoryAccess.kt`
-11. `app/src/main/kotlin/com/ghostlock/app/core/access/PageCacheAccess.kt`
-12. `app/src/main/kotlin/com/ghostlock/app/core/access/SessionSnapshot.kt`
-13. `app/src/main/kotlin/com/ghostlock/app/core/access/ShutdownReceipt.kt`
-14. `app/src/main/kotlin/com/ghostlock/app/core/nativeabi/NativeCallResult.kt`
-15. `app/src/main/kotlin/com/ghostlock/app/core/nativehandle/NativeHandlePort.kt`
-16. `app/src/main/kotlin/com/ghostlock/app/core/nativehandle/NativeHandleState.kt`
-17. `app/src/main/kotlin/com/ghostlock/app/core/nativehandle/OwnedNativeHandle.kt`
-18. `app/src/main/kotlin/com/ghostlock/app/core/nativehandle/RunResourceScope.kt`
+1. `app/src/main/kotlin/org/lsposed/lsprivilege/core/NativeSession.kt`
+2. `app/src/main/kotlin/org/lsposed/lsprivilege/core/SessionPhase.kt`
+3. `app/src/main/kotlin/org/lsposed/lsprivilege/core/access/AccessCapabilities.kt`
+4. `app/src/main/kotlin/org/lsposed/lsprivilege/core/access/AccessCapability.kt`
+5. `app/src/main/kotlin/org/lsposed/lsprivilege/core/access/AccessIo.kt`
+6. `app/src/main/kotlin/org/lsposed/lsprivilege/core/access/AccessResult.kt`
+7. `app/src/main/kotlin/org/lsposed/lsprivilege/core/access/AccessSession.kt`
+8. `app/src/main/kotlin/org/lsposed/lsprivilege/core/access/AccessSessionFactory.kt`
+9. `app/src/main/kotlin/org/lsposed/lsprivilege/core/access/InitializationReceipt.kt`
+10. `app/src/main/kotlin/org/lsposed/lsprivilege/core/access/KernelMemoryAccess.kt`
+11. `app/src/main/kotlin/org/lsposed/lsprivilege/core/access/PageCacheAccess.kt`
+12. `app/src/main/kotlin/org/lsposed/lsprivilege/core/access/SessionSnapshot.kt`
+13. `app/src/main/kotlin/org/lsposed/lsprivilege/core/access/ShutdownReceipt.kt`
+14. `app/src/main/kotlin/org/lsposed/lsprivilege/core/nativeabi/NativeCallResult.kt`
+15. `app/src/main/kotlin/org/lsposed/lsprivilege/core/nativehandle/NativeHandlePort.kt`
+16. `app/src/main/kotlin/org/lsposed/lsprivilege/core/nativehandle/NativeHandleState.kt`
+17. `app/src/main/kotlin/org/lsposed/lsprivilege/core/nativehandle/OwnedNativeHandle.kt`
+18. `app/src/main/kotlin/org/lsposed/lsprivilege/core/nativehandle/RunResourceScope.kt`
 
-`app/src/main/kotlin/com/ghostlock/app/core/victim/VictimScriptLauncher.kt` **不在删除集**。它当前 production caller 为 0，但 98260 的 script-detach 需求、现有类合同和专属测试仍把它定义为保留机制；KC1 只把其 disposition 从 `FROZEN` 改为 `KEEP`，不得借 dead-island 批删除。
+`app/src/main/kotlin/org/lsposed/lsprivilege/core/victim/VictimScriptLauncher.kt` **不在删除集**。它当前 production caller 为 0，但 98260 的 script-detach 需求、现有类合同和专属测试仍把它定义为保留机制；KC1 只把其 disposition 从 `FROZEN` 改为 `KEEP`，不得借 dead-island 批删除。
 
 ### A1.2 删除的专属测试（3 文件 / 9 cases）
 
-1. `app/src/test/kotlin/com/ghostlock/app/core/access/AccessIoTest.kt`：3 cases。
-2. `app/src/test/kotlin/com/ghostlock/app/core/nativeabi/NativeCallResultTest.kt`：1 case。
-3. `app/src/test/kotlin/com/ghostlock/app/core/nativehandle/OwnedNativeHandleTest.kt`：5 cases。
+1. `app/src/test/kotlin/org/lsposed/lsprivilege/core/access/AccessIoTest.kt`：3 cases。
+2. `app/src/test/kotlin/org/lsposed/lsprivilege/core/nativeabi/NativeCallResultTest.kt`：1 case。
+3. `app/src/test/kotlin/org/lsposed/lsprivilege/core/nativehandle/OwnedNativeHandleTest.kt`：5 cases。
 
 ### A1.3 symbol 与外部契约负证据
 
@@ -67,25 +67,25 @@ KC1 的 scanner 输入固定为 A1.1 文件定义的下列类型：
 
 下列内容在 KC 全程保持原 package/name，不迁移：
 
-- `com.ghostlock.app.core.flow.FlowEntry`
-- `com.ghostlock.app.core.flow.FlowHostEnv`
-- `com.ghostlock.app.core.flow.FlowEntrySpec`
-- `com.ghostlock.app.core.flow.FlowEntryResolution`
-- `com.ghostlock.app.core.flow.FlowEntryValidator`
-- `com.ghostlock.app.core.flow.FlowEntryRegistry`
+- `org.lsposed.lsprivilege.core.flow.FlowEntry`
+- `org.lsposed.lsprivilege.core.flow.FlowHostEnv`
+- `org.lsposed.lsprivilege.core.flow.FlowEntrySpec`
+- `org.lsposed.lsprivilege.core.flow.FlowEntryResolution`
+- `org.lsposed.lsprivilege.core.flow.FlowEntryValidator`
+- `org.lsposed.lsprivilege.core.flow.FlowEntryRegistry`
 
 原因不是“core 可以随意依赖 Android”，而是 `FlowHostEnv` 已进入反射方法 descriptor。现行入口 descriptor 的参数必须继续是：
 
-`Lcom/ghostlock/app/core/flow/FlowHostEnv;`
+`Lorg/lsposed/lsprivilege/core/flow/FlowHostEnv;`
 
 把接口移动到 `backend/host` 会在源码看似等价时改变 JVM descriptor，并使 profile/registry 中既有 reflection symbol 的入口签名失配。因此本计划只登记一个有界例外：`FlowHostEnv.context: android.content.Context?` 可留在该 ABI 文件，`core/flow` 其它文件不得新增 Android import。
 
 ### A2.2 唯一移动项
 
-`app/src/main/kotlin/com/ghostlock/app/core/flow/FlowHostParams.kt` 拆成：
+`app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/FlowHostParams.kt` 拆成：
 
 1. 原路径保留 pure `FlowHostParams`、预算常量与 map 校验；不再 import `android.os.Bundle`。
-2. 新建 `app/src/main/kotlin/com/ghostlock/app/backend/host/FlowHostParamsBundleCodec.kt`，只拥有 `Bundle` 编解码。
+2. 新建 `app/src/main/kotlin/org/lsposed/lsprivilege/backend/host/FlowHostParamsBundleCodec.kt`，只拥有 `Bundle` 编解码。
 
 所有入口、registry、annotation、validator 和 `FlowHostEnv` 均不移动。KC3 的 ABI 门必须比较改前/改后 validator 接受的 exact descriptor、annotation、return type、registry symbol set；不以只编译成功代替。
 
@@ -199,13 +199,13 @@ App/`:flowhost`/Shizuku 的 Flow terminal authority仍是 `FlowResult + host sta
 |---|---|---|---|
 | main | role detect → `ProcessLogFile` startup检查/open → `NativeLogBridge.attach` → `ProcessLogController` → repositories/UI | 1 AppContainer、1 finish repository、1 process controller/root fd | FlowHostProcessContainer |
 | `:flowhost` | role detect → minimal FlowHostProcessContainer → valid configure/prepare → transferred fd owner → run-scoped`NativeLogBridge.attach` → dispatcher → Flow | 1 minimal host container、至多1 active/pending run dispatcher、run fd的既有native duplicates | AppContainer、finish/settings/backend UI repositories、process root fd、startup attach |
-| Shizuku | UserService create → registry snapshot → valid configure → per-run dispatcher/transferred fd | service/run-scoped objects | GhostLockApp/AppContainer/main repositories/root fd |
+| Shizuku | UserService create → registry snapshot → valid configure → per-run dispatcher/transferred fd | service/run-scoped objects | LSPrivilegeApp/AppContainer/main repositories/root fd |
 
 `ProcessLogController` 用单一 `AtomicReference<LogLevel>`保存一般app日志threshold。settings init/save/observe同步更新它；worker/fd/sequence不重建。每个run只在创建时snapshot一次，host不得读prefs/env/profile。process role与threshold tests使用显式fake factory计数实例，不靠日志推断。
 
 | 当前 caller | KC5 目标 | 注入/保留规则 |
 |---|---|---|
-| `GhostLockApp.kt` | process emitter | main composition创建后发startup事实；flowhost不发main startup事实 |
+| `LSPrivilegeApp.kt` | process emitter | main composition创建后发startup事实；flowhost不发main startup事实 |
 | `data/backend/SharedPreferencesBackendConfigStore.kt` | process emitter | constructor注入 |
 | `data/backend/BackendSessionStore.kt` | process emitter | constructor/factory注入 |
 | `ui/util/AppIconCache.kt` | process emitter | caller显式传入；`AppIconImage.kt`负责从composition取得 |
@@ -262,7 +262,7 @@ canonical body：V/D/I恰为`message`；W/E恰为`message + " reason=" + reason`
 
 ### A4.2 Shizuku
 
-`IGhostlockCallback` 保持 interface-level `oneway`，因此既有1..4和新增5全部异步：
+`ILSPrivilegeCallback` 保持 interface-level `oneway`，因此既有1..4和新增5全部异步：
 
 | id | 方法 | 调用型态 |
 |---:|---|---|
@@ -274,7 +274,7 @@ canonical body：V/D/I恰为`message`；W/E恰为`message + " reason=" + reason`
 
 Flow callback sink执行`terminal()`时只在本地worker形成FIFO/close barrier，不调用legacy `onComplete`；Flow终态仍由`getFlowState/verifyFlow`读取。App `IFlowHostCallback.onTerminal`保留诊断通知是既有两接口不对称的一部分，不为“统一外观”新增Shizuku transaction 6。
 
-`IGhostlockUserService` 保持 1..20 与 16777114；仅在尾部追加：
+`ILSPrivilegeUserService` 保持 1..20 与 16777114；仅在尾部追加：
 
 | id | 方法 | 规则 |
 |---:|---|---|
@@ -290,7 +290,7 @@ Flow callback sink执行`terminal()`时只在本地worker形成FIFO/close barrie
 | 重复configure或prepare已开始 | 9 | `flow-observability:state` | 原config/state不变 |
 | 未configure就prepare/prepareFlow | 10 | `flow-observability:not-configured` | prepare未开始，仍IDLE |
 
-7..10是`FlowHostProtocol`及两个**新增configure方法**的method-local合同；`GhostlockUserService` legacy non-Flow方法现有`GENERIC_ERR_STATE=7`/`GENERIC_ERR_UNSUPPORTED=9`保持原义，不迁移也不与configure结果共用decoder。测试必须按method分别断言，禁止造一个跨所有UserService方法的模糊全局error enum。
+7..10是`FlowHostProtocol`及两个**新增configure方法**的method-local合同；`LSPrivilegeUserService` legacy non-Flow方法现有`GENERIC_ERR_STATE=7`/`GENERIC_ERR_UNSUPPORTED=9`保持原义，不迁移也不与configure结果共用decoder。测试必须按method分别断言，禁止造一个跨所有UserService方法的模糊全局error enum。
 
 prepare业务失败不解冻config；是否可重试仍由原state machine决定。callback rebind/death不重置config。只有新`:flowhost` process或新UserService instance从UNCONFIGURED开始。generated Proxy/Stub测试同时核对callback的`FLAG_ONEWAY`与service配置方法**无**该flag。
 
@@ -344,7 +344,7 @@ data class FinishDefinition(
 
 main-only `AppContainer` 创建唯一 `SharedPreferencesFinishRepository` 实例；`:flowhost`/Shizuku不得创建。constructor在repository锁内从prefs读取/decode恰一次，之后`read()`只返回内存snapshot；进程外直接改prefs不支持热同步，只有main process重启才重新读磁盘。它拥有：
 
-- prefs=`ghostlock.finish`、key=`state`；
+- prefs=`lsprivilege.finish`、key=`state`；
 - v2 encoder 与现有 v1→v2 decoder；
 - constructor decode后的内存 snapshot；
 - 一把只保护 `read → transform → memory publish → SharedPreferences.apply()` 的锁。
@@ -382,7 +382,7 @@ main-only `AppContainer` 创建唯一 `SharedPreferencesFinishRepository` 实例
 ### A6.1 owner 处置
 
 - `core/victim` 保留纯 `VictimNative` port、protocol、session、capability、identity、result 和 `VictimScriptLauncher` orchestration。
-- `VictimNativeJni.kt` 移到 `backend/backends/cve43499/victim/Cve43499VictimNativeJni.kt`，因为它调用 `VictimTransportJni`，后者实际 `System.loadLibrary("ghostlock43499")`。
+- `VictimNativeJni.kt` 移到 `backend/backends/cve43499/victim/Cve43499VictimNativeJni.kt`，因为它调用 `VictimTransportJni`，后者实际 `System.loadLibrary("lsprivilege43499")`。
 - `Cve43499CommonVictimRuntime`、`Cve43499JniVictimRuntime` 与 43499 factory显式注入该 adapter。
 - `VictimScriptLauncher` 删除生产默认 `VictimNativeJni` 依赖，改为构造时必须注入 `sessionFactory`；当前 production caller 为 0，98260 将来必须由自己的 backend composition root 注入 transport，禁止 core 反向找具体 DSO。
 
@@ -414,7 +414,7 @@ KC6 移动adapter owner/注入点，并关闭现有valid-token-untransferred异�
 | KC2 | finish authority垂直迁移（旧模型/store/renderer必须一起退役） | §A7.1.1 KC2 exact paths；不留compat mapper | finish class + resource + sequence三图 |
 | KC3 | Bundle codec owner only | `core/flow/FlowHostParams.kt`、新 `backend/host/FlowHostParamsBundleCodec.kt`、host/launcher/UserService codec callers | Flow params IPO/class diagram |
 | KC4 | 删除虚假 auto-export UI/无caller tailer | `log/{LogExport,NativeLogTailer}.kt`、settings domain/adapter/ViewModel、`Settings{Screen,Material,Miuix,UiState}.kt`；旧 preference key只忽略不复用 | settings capability table |
-| KC5 | raw progress/global logger/重复DTO → structured observability 的单次垂直迁移 | 新 `observability/{contract,runtime}/**`、`data/observability/**`、settings severity、RunSession/renderer、`AppContainer`/`GhostLockApp`/旧log runtime、A2.3、A4 两组 AIDL、所有 Flow entry/host/launcher/UserService/callback caller、`Cve43499RunLog`、`SequentialFlow`、删除 `FlowProgress.kt` | observability class + dispatcher state/resource + Run/Flow sequence/state/wire tables |
+| KC5 | raw progress/global logger/重复DTO → structured observability 的单次垂直迁移 | 新 `observability/{contract,runtime}/**`、`data/observability/**`、settings severity、RunSession/renderer、`AppContainer`/`LSPrivilegeApp`/旧log runtime、A2.3、A4 两组 AIDL、所有 Flow entry/host/launcher/UserService/callback caller、`Cve43499RunLog`、`SequentialFlow`、删除 `FlowProgress.kt` | observability class + dispatcher state/resource + Run/Flow sequence/state/wire tables |
 | KC6 | victim JNI concrete owner | A6.1 exact files与直接 tests | victim class/resource diagram |
 | KC7 | authority final only | machine guards、README 双语、计划指针、review/device-gate index | 只收口，不首次改结构 |
 
@@ -422,13 +422,13 @@ KC6 移动adapter owner/注入点，并关闭现有valid-token-untransferred异�
 
 ### A7.1.1 KC2–KC6 exact path ledger
 
-下列清单才是实现边界；上表中的`**`只用于概括package，不授权编辑本清单以外的路径。除已经写出`app/`、`docs/`、`tools/`、Gradle根路径者外，production Kotlin路径均相对`app/src/main/kotlin/com/ghostlock/app/`，unit test路径均相对`app/src/test/kotlin/com/ghostlock/app/`，AIDL路径均相对`app/src/main/aidl/com/ghostlock/app/`；因此每个literal都可还原为唯一repo-relative path。
+下列清单才是实现边界；上表中的`**`只用于概括package，不授权编辑本清单以外的路径。除已经写出`app/`、`docs/`、`tools/`、Gradle根路径者外，production Kotlin路径均相对`app/src/main/kotlin/org/lsposed/lsprivilege/`，unit test路径均相对`app/src/test/kotlin/org/lsposed/lsprivilege/`，AIDL路径均相对`app/src/main/aidl/org/lsposed/lsprivilege/`；因此每个literal都可还原为唯一repo-relative path。
 
 每条必须带action：`DELETE`删除、`MOVE`保持行为的owner迁移、`MODIFY`原路径编辑、`ADD`新文件。每个计数/结构批还可修改下列共享authority，除此之外发现新路径必须先amendment：
 
 - `MODIFY build.gradle.kts`：唯一`expectedKotlinTests`与root `verifyAllTestXml/checkAll`依赖。
 - `MODIFY app/build.gradle.kts`：app XML verifier只消费root expected；不得复制数字。
-- `MODIFY tools/kotlin_architecture_d0.py`、`app/src/test/resources/architecture/kotlin-file-actions-v1.tsv`、`app/src/test/kotlin/com/ghostlock/app/architecture/ArchitectureInventoryTest.kt`：对应batch的file/dependency guards。
+- `MODIFY tools/kotlin_architecture_d0.py`、`app/src/test/resources/architecture/kotlin-file-actions-v1.tsv`、`app/src/test/kotlin/org/lsposed/lsprivilege/architecture/ArchitectureInventoryTest.kt`：对应batch的file/dependency guards。
 - `MODIFY docs/development/full-process-uml.md`：对应batch列出的图，必须同批。
 - `MODIFY docs/plan/kotlin-core-observability-cleanup-plan.md`、`docs/plan/kotlin-core-observability-cleanup-annex-a.md`、`docs/analysis/architecture-review-log.md`：checkbox、实际路径/结果与评审沿革；不能借此扩production scope。
 
@@ -443,15 +443,15 @@ KC6 移动adapter owner/注入点，并关闭现有valid-token-untransferred异�
 
 #### KC3 exact paths
 
-- `MODIFY` `core/flow/FlowHostParams.kt`、`backend/host/FlowHostService.kt`、`backend/launcher/AppProcessFlowLauncher.kt`、`backend/launcher/ShizukuProcessFlowLauncher.kt`、`shizuku/GhostlockUserService.kt`、`core/flow/FlowHostParamsTest.kt`。
+- `MODIFY` `core/flow/FlowHostParams.kt`、`backend/host/FlowHostService.kt`、`backend/launcher/AppProcessFlowLauncher.kt`、`backend/launcher/ShizukuProcessFlowLauncher.kt`、`shizuku/LSPrivilegeUserService.kt`、`core/flow/FlowHostParamsTest.kt`。
 - `ADD` `backend/host/FlowHostParamsBundleCodec.kt`与`backend/host/FlowHostParamsBundleCodecTest.kt`。
 - `core/flow/FlowEntryValidationTest.kt` 只新增 descriptor/FQCN invariant；KC3 不修改 `FlowEntry.kt` production bytes。
 
 #### KC4 exact paths
 
 - `DELETE` `log/LogExport.kt`、`log/NativeLogTailer.kt`。
-- `MODIFY` `domain/settings/OperationalPreferences.kt`、`data/settings/SharedPreferencesOperationalPreferencesAdapter.kt`、`ui/viewmodel/SettingsViewModel.kt`、`ui/screen/settings/SettingsUiState.kt`、`SettingsScreen.kt`、`SettingsMaterial.kt`、`SettingsMiuix.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt`。
-- `MODIFY app/src/test/resources/architecture/kotlin-file-actions-v1.tsv`；`ADD app/src/test/kotlin/com/ghostlock/app/data/settings/AutoExportCapabilityRemovalTest.kt`（4）。
+- `MODIFY` `domain/settings/OperationalPreferences.kt`、`data/settings/SharedPreferencesOperationalPreferencesAdapter.kt`、`ui/viewmodel/SettingsViewModel.kt`、`ui/screen/settings/SettingsUiState.kt`、`SettingsScreen.kt`、`SettingsMaterial.kt`、`SettingsMiuix.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/architecture/UiBaselineFixtures.kt`。
+- `MODIFY app/src/test/resources/architecture/kotlin-file-actions-v1.tsv`；`ADD app/src/test/kotlin/org/lsposed/lsprivilege/data/settings/AutoExportCapabilityRemovalTest.kt`（4）。
 - KC4 不得修改其它 logger/Flow/AIDL 文件。
 
 #### KC5 target additions
@@ -465,12 +465,12 @@ KC6 移动adapter owner/注入点，并关闭现有valid-token-untransferred异�
 #### KC5 current paths modified/deleted
 
 - `DELETE` `log/log.kt`、`log/LogOrigin.kt`、`log/FileSink.kt`、`log/LogFile.kt`、`core/flow/FlowProgress.kt`。
-- `MODIFY` composition/runtime：`AppContainer.kt`、`GhostLockApp.kt`、`ui/MainActivity.kt`、`log/NativeLogBridge.kt`（只允许KDoc/caller wiring；external ABI/list/branches不变）、`data/diagnostics/AndroidDiagnosticReportBuilder.kt`。
+- `MODIFY` composition/runtime：`AppContainer.kt`、`LSPrivilegeApp.kt`、`ui/MainActivity.kt`、`log/NativeLogBridge.kt`（只允许KDoc/caller wiring；external ABI/list/branches不变）、`data/diagnostics/AndroidDiagnosticReportBuilder.kt`。
 - `MODIFY` process-emitter callers：`data/backend/SharedPreferencesBackendConfigStore.kt`、`data/backend/BackendSessionStore.kt`、`ui/util/AppIconCache.kt`、`ui/component/AppIconImage.kt`、`ui/component/markdown/GithubMarkdown.kt`、`ui/component/markdown/MarkdownContent.kt`、`ui/component/dialog/Dialog.kt`。
 - `MODIFY` settings/run/UI：`domain/settings/OperationalPreferences.kt`、`data/settings/SharedPreferencesOperationalPreferencesAdapter.kt`、`ui/viewmodel/SettingsViewModel.kt`、`domain/run/RunSessionState.kt`、`backend/launcher/RunCoordinator.kt`、`data/backend/BackendRunSessionAdapter.kt`、`ui/viewmodel/RunViewModel.kt`、`ui/screen/run/RunUiState.kt`、`ui/screen/run/RunPage.kt`。
 - `MODIFY` Flow contract/producer：`core/flow/FlowEntry.kt`、`core/flow/SequentialFlow.kt`、`backend/backends/cve43499/flow/Cve43499RunLog.kt`、`backend/backends/cve43499/flow/Flow43499Impl.kt`、`backend/backends/cve43499/flow/Flow43499Request.kt`、`backend/backends/cve43499/request/Cve43499RequestFactory.kt`、`backend/backends/lua/FlowLuaImpl.kt`、`backend/backends/debugprobe/FlowDebugProbeEntry.kt`、`backend/diagnostics/DiagnosticFlowEntries.kt`、`backend/host/HostProcessExec.kt`。
-- `MODIFY` host/launcher/Shizuku：`backend/host/FlowHostService.kt`、`backend/launcher/AppProcessFlowLauncher.kt`、`backend/launcher/ShizukuProcessFlowLauncher.kt`、`shizuku/GhostlockUserService.kt`、`shizuku/ShizukuFlowHostClient.kt`、`shizuku/ShizukuBackendClient.kt`。
-- `MODIFY` AIDL：`app/src/main/aidl/com/ghostlock/app/flow/IFlowHostCallback.aidl`、`app/src/main/aidl/com/ghostlock/app/flow/IFlowHost.aidl`、`app/src/main/aidl/com/ghostlock/app/shizuku/IGhostlockCallback.aidl`、`app/src/main/aidl/com/ghostlock/app/shizuku/IGhostlockUserService.aidl`。
+- `MODIFY` host/launcher/Shizuku：`backend/host/FlowHostService.kt`、`backend/launcher/AppProcessFlowLauncher.kt`、`backend/launcher/ShizukuProcessFlowLauncher.kt`、`shizuku/LSPrivilegeUserService.kt`、`shizuku/ShizukuFlowHostClient.kt`、`shizuku/ShizukuBackendClient.kt`。
+- `MODIFY` AIDL：`app/src/main/aidl/org/lsposed/lsprivilege/flow/IFlowHostCallback.aidl`、`app/src/main/aidl/org/lsposed/lsprivilege/flow/IFlowHost.aidl`、`app/src/main/aidl/org/lsposed/lsprivilege/shizuku/ILSPrivilegeCallback.aidl`、`app/src/main/aidl/org/lsposed/lsprivilege/shizuku/ILSPrivilegeUserService.aidl`。
 - `MODIFY` existing contract fakes/tests：`core/flow/FlowEntryValidationTest.kt`、`backend/core/HostProcessExecTest.kt`、`backend/backends/cve43499/flow/Cve43499RunLogTest.kt`、`backend/backends/cve43499glued/Glued43499ExecParamsTest.kt`、`backend/declarations/FlowEntryRegistryAssemblyTest.kt`、`shizuku/ShizukuLauncherSharedTest.kt`。
 - architecture manifest/checker 与 exact `full-process-uml.md` 图同批。若实现前 exact caller scan发现本清单外 caller，停止 KC5 并先 amendment，不临时扩写范围。
 

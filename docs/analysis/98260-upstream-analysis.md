@@ -57,10 +57,10 @@
 4. slab order、`wmem_max/rmem_max`、trace buffer 大小、CPU 数未探测（移植 preflight 需补）。
 5. 上游仓库无 LICENSE 文件（README 声称 MIT）；发布前需核对。
 
-## 8. 对 GhostLock 的移植结论（供计划使用）
+## 8. 对 LSPrivilege 的移植结论（供计划使用）
 
 1. **形态**：独立静态 helper（`add_executable`，`lib*.so`），由 **Shizuku UserService 进程内 JNI posix_spawn** 启动；app 只做编排/日志解析/验证/重启状态机，**永不 kill/timeout/reap**。
 2. **参数**：`#define` 常量改为运行时 `struct glk98260_params`（argv 十六进制串），profile 提供数值；helper 不内置目标内核常量。
-3. **链选择**：fake cred → 内置 KSU late-load 为 backend 目标（GhostLock 的用途）；real-cred 链只作诊断/前置实验（default 模式保留）。
+3. **链选择**：fake cred → 内置 KSU late-load 为 backend 目标（LSPrivilege 的用途）；real-cred 链只作诊断/前置实验（default 模式保留）。
 4. **顺序重排**：SELinux 关闭与 panic_on_warn 处理提前到 fake cred 之前（上游顺序有 panic 风险）。
 5. **不可宣称**：未过真机门禁前不得标 supported；UI 明示"重启前不可清理"。

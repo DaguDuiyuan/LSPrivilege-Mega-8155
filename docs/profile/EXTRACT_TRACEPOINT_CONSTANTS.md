@@ -165,7 +165,7 @@ with open('boot.img', 'rb') as f:
     kernel_size = struct.unpack('<I', hdr[0x10:0x14])[0]
     page_size = struct.unpack('<I', hdr[0x24:0x28])[0]
     header_ver = struct.unpack('<I', hdr[0x28:0x2c])[0]
-    
+
     print(f"kernel_size={kernel_size} ({hex(kernel_size)})")
     print(f"page_size={page_size}")
     print(f"header_version={header_ver}")
@@ -257,6 +257,6 @@ A: 可能是：
 
 ---
 
-**作者**: GhostLock Team  
-**日期**: 2026-10-02  
+**作者**: LSPrivilege Team
+**日期**: 2026-10-02
 **版本**: PD2463 / iQOO15 (SM8750 + kernel 6.6.89-android15-8)

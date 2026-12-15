@@ -15,12 +15,12 @@
 
 D0 只允许以下新增与明确修改；`app/src/main` 源代码只读：
 
-- `app/src/test/kotlin/com/ghostlock/app/architecture/ArchitectureInventoryTest.kt`
-- `app/src/test/kotlin/com/ghostlock/app/architecture/ComponentApiManifestTest.kt`
-- `app/src/test/kotlin/com/ghostlock/app/architecture/KsuBoundaryLedgerTest.kt`
-- `app/src/test/kotlin/com/ghostlock/app/architecture/UiSurfaceManifestTest.kt`
-- `app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineCaptureTest.kt`
-- `app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt`（D0 只向现有 production composable 提供普通输入/slot；不得复制 production renderer、不得构造 Run M5a 状态、不得启动真实攻击）
+- `app/src/test/kotlin/org/lsposed/lsprivilege/architecture/ArchitectureInventoryTest.kt`
+- `app/src/test/kotlin/org/lsposed/lsprivilege/architecture/ComponentApiManifestTest.kt`
+- `app/src/test/kotlin/org/lsposed/lsprivilege/architecture/KsuBoundaryLedgerTest.kt`
+- `app/src/test/kotlin/org/lsposed/lsprivilege/architecture/UiSurfaceManifestTest.kt`
+- `app/src/androidTest/kotlin/org/lsposed/lsprivilege/architecture/UiBaselineCaptureTest.kt`
+- `app/src/androidTest/kotlin/org/lsposed/lsprivilege/architecture/UiBaselineFixtures.kt`（D0 只向现有 production composable 提供普通输入/slot；不得复制 production renderer、不得构造 Run M5a 状态、不得启动真实攻击）
 - `tools/kotlin_architecture_d0.py`（inventory/verify/capture/pack 唯一运维入口）
 - `app/src/test/resources/architecture/kotlin-file-actions-v1.tsv`
 - `app/src/test/resources/architecture/component-api-v1.tsv`
@@ -47,7 +47,7 @@ G1 前仅冻结以下语义边界，不授权写入：
 | D1a | 新 `domain/{settings,device,backend}` DTO/port/usecase + 对应 unit tests | 只加纯合同，不接生产 |
 | D1b | `ui/data/repository/SettingsRepository*.kt` -> `data/settings/SharedPreferencesUiPreferencesRepository.kt` | 一个 prefs adapter，key 不变 |
 | D1c | `ui/Kernels.kt` -> `data/device/KernelVersionReader.kt`；`ui/util/SELinuxChecker.kt` -> `data/device/SELinuxStatusReader.kt` | 一个 device adapter；不搬无 caller 的 private `runGetenforce` |
-| D1d | `GhostLockApp.kt`、新 `AppContainer.kt`、明确列出的 VM factory | 只接 composition；不改页面 |
+| D1d | `LSPrivilegeApp.kt`、新 `AppContainer.kt`、明确列出的 VM factory | 只接 composition；不改页面 |
 | D1e | `ui/BuildConfig.kt` consumers | 只统一 generated BuildConfig |
 | D2a | `component/bottombar/{BottomBar,BottomBarMaterial,BottomBarMiuix,NavigationRailMaterial,NavigationRailMiuix}.kt` | badge/destination 与 `fullFeatured/page count` 输入化 |
 | D2b | `component/profile/*.kt` + neutral draft；`ui/profile/{Capabilities,Groups}.kt` 移入 component/profile | 去 `Natives.Profile`，catalog/API 1:1 |
@@ -58,14 +58,14 @@ G1 前仅冻结以下语义边界，不授权写入：
 | D3d | `screen/settings/*`、`SettingsViewModel.kt`、settings port/adapter | 只删假 KSU setting |
 | D3e | REMOVE ledger 的 resource rows | 只清资源；component/manifest引用保留 |
 | D4a-g | Home / Backend / Settings / About / ColorPalette / Finish / Run shell 各自 rows | 每次一页 |
-| D5-pre | 新 `app/src/androidTest/kotlin/com/ghostlock/app/backend/core/Real43284GateTest.kt` | 只建双 opt-in 真实门；G1 单独批准，不运行 |
+| D5-pre | 新 `app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/core/Real43284GateTest.kt` | 只建双 opt-in 真实门；G1 单独批准，不运行 |
 | D5a-e | domain run contract / dispatcher adapter / VM / renderer / registry amendment（含 `FlowEntryRegistryAssembly.kt` 单 snapshot）; D5d seam 绿后补 M5a 20 基线 | 每次一条边界；视觉捕获只调 production renderer、不 dispatch |
 
 D3b 的页面初始集合：`superuser, appprofile, sulog, template, templateeditor, executemoduleaction, scriptrun`；`module` 只删除 `ModuleScreen.kt/ModuleUiState.kt/ShortcutType.kt`，保留 `BackendPage.kt` 与 `backends/Finish*.kt`。最终不得用 glob 作为删除输入，必须由 TSV 逐文件驱动。
 
 D0 对不存在的 production path 只可生成以下 exact ADD/MOVE/RENAME targets（花括号逐字展开为所列 basename，不是 glob）：D1=`domain/settings/{UiPreferences,UiPreferencesPort,ObserveUiPreferencesUseCase}.kt`、`domain/device/{DeviceStatus,DeviceStatusPort,ReadDeviceStatusUseCase}.kt`、`domain/backend/{BackendRuntimeSpec,BackendRegistrySnapshot,BackendCatalogPort,GetBackendCatalogUseCase}.kt`、`data/settings/SharedPreferencesUiPreferencesRepository.kt`、`data/device/{AndroidDeviceStatusAdapter,KernelVersionReader,SELinuxStatusReader}.kt`、根包 `{AppContainer,AppViewModelFactory}.kt`；D2=`ui/component/CapabilityGate.kt`、`ui/component/profile/{ProfileDraft,Capabilities,Groups}.kt`；D5=`domain/run/{RunCommand,RunSessionState,RunSessionPort,RunBackendUseCase}.kt`、`backend/launcher/RunCoordinator.kt`、`data/backend/{BackendCatalogAdapter,BackendPresentationAdapter,BackendRunSessionAdapter}.kt`、`ui/screen/run/{RunUiState,RunActions}.kt`、`ui/viewmodel/RunViewModel.kt`。变更 target path 或新增 production path 都是计划变更，先重审。
 
-theme 映射固定为：Kotlin `KernelSUTheme -> GhostLockAppTheme`、`MaterialKernelSUTheme -> MaterialGhostLockTheme`、`MiuixKernelSUTheme -> MiuixGhostLockTheme`；XML `Theme.KernelSU -> Theme.GhostLock.App`、`.Starting -> Theme.GhostLock.Starting`，无 caller 的 `.WebUI -> ABSENT`。既存 XML `Theme.GhostLock` 保持；dormant Kotlin `GhostlockTheme` 在 caller=0 后单列 DELETE，禁止同名覆盖。
+theme 映射固定为：Kotlin `KernelSUTheme -> LSPrivilegeAppTheme`、`MaterialKernelSUTheme -> MaterialLSPrivilegeTheme`、`MiuixKernelSUTheme -> MiuixLSPrivilegeTheme`；XML `Theme.KernelSU -> Theme.LSPrivilege.App`、`.Starting -> Theme.LSPrivilege.Starting`，无 caller 的 `.WebUI -> ABSENT`。既存 XML `Theme.LSPrivilege` 保持；dormant Kotlin `LSPrivilegeTheme` 在 caller=0 后单列 DELETE，禁止同名覆盖。
 
 D0 seed 的终态 source delete closure 是 69 Kotlin+1 AIDL（只读扫描的68 Kotlin再加本计划裁定删除的 `IntentDispatcher.kt`），但必须按依赖分配到 D1e/D2/D3/D4，不能整批标 D3b：`BuildConfig` 属 D1e；`Natives/KsuApp/KsuCli` 待全部保留 caller 迁完；dormant theme 待 live theme 门绿；AIDL/service/repository/旧页面只在 D3a 可达性归零后删。exact 70 path 由 TSV 锁定；任何 source/测试/resource 额外 row 都须证据与 G1 批准。
 
@@ -112,7 +112,7 @@ D0 seed 的终态 source delete closure 是 69 Kotlin+1 AIDL（只读扫描的68
 - `ui/{Natives,KsuApp,KsuService,BuildConfig}.kt`、`aidl/.../IKsuInterface.aidl`、`ui/util/KsuCli.kt`。
 - `ui/navigation3/IntentDispatcher.kt` 的 `ksu://`、module ZIP；Routes 的 KSU page keys。
 - D3b 七组 screen、其 repository/model/script/profile/VM/util 依赖。
-- `Theme.KernelSU*`、`KernelSUTheme`、`rememberKernelSU*`、`KernelSU_bugreport_*` 等 UI branding 改 GhostLock 中性名。
+- `Theme.KernelSU*`、`KernelSUTheme`、`rememberKernelSU*`、`KernelSU_bugreport_*` 等 UI branding 改 LSPrivilege 中性名。
 - component 中 `Natives/ksuApp` 依赖进入 D2，不以“component 保留”为由进入 KEEP。
 - `BackendCve43499.kt` 等注释中“UI stub”事实在 stub 删除后改为真实 readiness/历史说明；真实 KSU guard 不删。
 
@@ -122,11 +122,11 @@ Gate 不是简单 `rg KernelSU`：`KsuBoundaryLedgerTest` 读取两个 TSV，REM
 
 `ArchitectureInventoryTest` 对 Kotlin package/import 建图，最终断言：
 
-1. `domain/**` 禁 `android.*`、`androidx.*`、`com.ghostlock.app.{attack,backend,core,data,jni,log,shizuku,ui}`。
-2. `ui/screen/**` 与 `ui/viewmodel/**` 禁 `com.ghostlock.app.{attack,backend,core,data,jni,log,shizuku}` 及 `com.ghostlock.app.ui.data`；只经 domain/本 UI。
-3. `ui/component/**` 禁 `Natives`、`ksuApp`、具体 repository/profile 与 `com.ghostlock.app.ui.data`；不做文件白名单。
+1. `domain/**` 禁 `android.*`、`androidx.*`、`org.lsposed.lsprivilege.{attack,backend,core,data,jni,log,shizuku,ui}`。
+2. `ui/screen/**` 与 `ui/viewmodel/**` 禁 `org.lsposed.lsprivilege.{attack,backend,core,data,jni,log,shizuku}` 及 `org.lsposed.lsprivilege.ui.data`；只经 domain/本 UI。
+3. `ui/component/**` 禁 `Natives`、`ksuApp`、具体 repository/profile 与 `org.lsposed.lsprivilege.ui.data`；不做文件白名单。
 4. `data/**` 可依 domain/Android，不依 `ui/screen`、`ui/viewmodel`。
 5. 现有 execution adapter 可依 backend/core/jni/shizuku/log 与 domain，不反向被 domain import。
-6. composition roots 仅为 `com.ghostlock.app.GhostLockApp`/`AppContainer`、`backend.host.FlowHostService`、`shizuku.GhostlockUserService`，可依对应外层；其它包不得 import具体 adapter implementation；D6 时 `ui/data/**` source 必须为 0，避免旧包绕过第 2 条。
+6. composition roots 仅为 `org.lsposed.lsprivilege.LSPrivilegeApp`/`AppContainer`、`backend.host.FlowHostService`、`shizuku.LSPrivilegeUserService`，可依对应外层；其它包不得 import具体 adapter implementation；D6 时 `ui/data/**` source 必须为 0，避免旧包绕过第 2 条。
 
 迁移中测试按 batch rows 只检查“已迁集合”；D6 检查全仓，违规计数必须 0。不得用 allowlist 掩盖既有违规。

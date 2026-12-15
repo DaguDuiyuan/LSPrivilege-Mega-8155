@@ -179,154 +179,154 @@
 
 | 位置 | 级别 | 调用 |
 |---|---|---|
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:229 | I | step("typed: ipsec spi skipped no-ipsec-service") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:235 | I | step("typed: ipsec spi allocated=0x" + Integer.toHexString(allocated.spi)) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:239 | I | step("typed: ipsec spi closed") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:242 | I | step("typed: ipsec spi refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:253 | I | step("typed: ipsec encap skipped no-ipsec-service") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:258 | I | step("typed: ipsec encap opened port=4500") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:262 | I | step("typed: ipsec encap closed") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:265 | I | step("typed: ipsec encap refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:306 | I | step("typed: sa frame refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:338 | I | step("typed: ipsec sa refused no-ipsec-service") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:348 | I | step("typed: ipsec sa encapPort=" + encapPort) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:357 | I | step("typed: ipsec sa senderPort=" + saSenderPort) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:365 | I | step("typed: ipsec sa spi=0x" + Integer.toHexString(spi)) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:398 | I | step("typed: ipsec sa refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:419 | I | step("typed: ipsec sa frame=" + written + " (SA 已建、帧按同一材料落盘)") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:421 | I | step("typed: ipsec sa frame refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:833 | I | step("typed: 43499 library missing (lib" + Native43499.LIBRARY + ".so)") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:836 | I | step("typed: 43499 library loaded") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:843 | I | step("typed: 43499 create failed") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:846 | I | step("typed: 43499 create ok") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:855 | I | step("typed: 43499 initialize code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:869 | I | step("typed: 43499 prepare code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:874 | I | step("typed: 43499 writeWord code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:879 | I | step("typed: 43499 finishVictim code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:884 | I | step("typed: 43499 shutdown code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:888 | I | step("typed: 43499 destroy code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:892 | I | step("typed: 43499 shutdown-after-destroy code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:932 | I | step("typed: 43284 library missing (lib" + Native43284.LIBRARY + ".so)") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:936 | I | step("typed: 43284 library loaded") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:943 | I | step("typed: 43284 create failed") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:947 | I | step("typed: 43284 create ok") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:952 | I | step("typed: 43284 initialize code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:999 | I | step("typed: 43284 moduleCheck code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1059 | I | step("typed: 43284 resolveTarget code=" + code + " ticket=" + ticket[0] + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1086 | I | step("typed: 43284 patch1-via-kotlin no-helper refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1109 | I | step("typed: 43284 patch1-via-kotlin blocks=" + written + " refusedAt=" + refusedAt) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1143 | V | vstep("typed: 43284 writeBlock code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1165 | I | step("typed: 43284 resolveTarget(bad) code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1183 | I | step("typed: 43284 trigger code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1188 | I | step("typed: 43284 shutdown code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1192 | I | step("typed: 43284 destroy code=" + code + " refusal=" + refusal[0]) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1203 | I | step("typed: assembled 43499 create failed") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1228 | I | step("typed: assembled 43499 init=" + inited + " refusal=" + assembled43499.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1233 | I | step("typed: assembled 43499 write=" + wrote + " refusal=" + assembled43499.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1245 | I | step("typed: assembled 43499 shutdown=" + shut + " refusal=" + assembled43499.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1250 | I | step("typed: assembled 43499 close=" + closed43499) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1500 | I | step("typed: assembled 43284 library missing") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1553 | I | step("typed: assembled 43284 create failed") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1561 | I | step("typed: assembled 43284 init code=" + session.lastCode) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1565 | I | step("typed: assembled 43284 open code=" + session.lastCode + " ticket=" + ticket) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1585 | I | step("typed: stepwise 43284 open target=" + stepTarget + " refusal=" + stepwise.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1597 | I | step("typed: probe pattern wrote=" + wrote + " at=" + hex(atSame)) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1601 | I | step("typed: probe pattern below=" + hex(atBelow)) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1605 | I | step("typed: probe pattern above=" + hex(atAbove)) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1606 | I | }.onFailure { problem -> step("typed: probe pattern refused " + problem.javaClass.simpleName) } |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1610 | I | step("typed: stepwise 43284 socket=" + stepSocket + " refusal=" + stepwise.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1614 | I | step("typed: stepwise 43284 surface=" + stepSurface + " refusal=" + stepwise.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1618 | I | step("typed: stepwise 43284 landing=" + stepLanding + " refusal=" + stepwise.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1620 | I | step("typed: stepwise 43284 bringUp=skipped-path-b") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1637 | I | step("typed: stepwise 43284 access=" + stepAccess + " refusal=" + stepwise.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1679 | I | step("typed: stepwise 43284 accessInit=" + accessInit + " refusal=" + stepwise.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1695 | D | dstep("typed: stepwise 43284 patch1 wrote=" + patch1Wrote + " refusal=" + stepwise.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1699 | I | step("typed: stepwise 43284 accessDestroy=" + stepAccessDestroyed) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1724 | I | step("typed: patcher reuses socket=" + stepwise.socketId) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1728 | I | step("typed: patcher surfaceId=" + madeSurface + " code=" + patcher.lastCode + " refusal=" + patcher.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1732 | I | step("typed: patcher landingId=" + madeLanding + " code=" + patcher.lastCode + " refusal=" + patcher.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1733 | I | step("typed: marker-before-ids") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1734 | I | step("typed: patch1 door=" + patchDoor + " refusal=" + patcher.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1738 | I | step("typed: patch1 access=" + patchAccess) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1749 | I | step("typed: ids refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1755 | I | step("typed: patch1 init=" + patchInit + " refusal=" + patcher.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1793 | I | step("typed: old-page direct=" + directHex + " viaChain=" + chainHex + |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1796 | I | step("typed: old-page refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1804 | I | step("typed: next-sequence=" + patchNextSeq + " refusal=" + patcher.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1806 | I | step("typed: next-sequence refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1815 | I | step("typed: xfrm-stat=" + stat) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1817 | I | step("typed: xfrm-stat refused " + problem.javaClass.simpleName) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1829 | I | step("typed: encap state refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1850 | I | step("typed: direct udp to encap port=" + saEncapPort + " => " + directResult) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1854 | I | step("typed: network active=" + (cm?.activeNetwork != null)) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1856 | I | step("typed: network refused " + problem.javaClass.simpleName) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1897 | V | vstep("typed: nextSequence before hook=" + seq.value + " patcherLanding=" + patcher.landingId) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1901 | I | step("typed: hook init=" + hookInit + " code=" + hook.lastCode + " refusal=" + hook.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1909 | V | vstep("typed: reader wrote=" + wrote + " same=" + hex(hook.readBlock(hookDoor, 0xFE600L))) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1910 | V | vstep("typed: reader below=" + hex(hook.readBlock(hookDoor, 0xFE5F0L)) + " above=" + hex(hook.readBlock(hookDoor, 0xFE61 |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1911 | V | vstep("typed: reader skew -8=" + hex(hook.readBlock(hookDoor, 0xFE5F8L)) + " +8=" + hex(hook.readBlock(hookDoor, 0xFE608 |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1912 | V | vstep("typed: reader skew -16=" + hex(hook.readBlock(hookDoor, 0xFE5F0L)) + " +16=" + hex(hook.readBlock(hookDoor, 0xFE6 |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1913 | V | vstep("typed: reader wide -32=" + hex(hook.readBlock(hookDoor, 0xFE5E0L)) + " +32=" + hex(hook.readBlock(hookDoor, 0xFE6 |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1914 | V | vstep("typed: reader wide -64=" + hex(hook.readBlock(hookDoor, 0xFE5C0L)) + " +64=" + hex(hook.readBlock(hookDoor, 0xFE6 |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1915 | V | vstep("typed: reader wide +128=" + hex(hook.readBlock(hookDoor, 0xFE680L)) + " +256=" + hex(hook.readBlock(hookDoor, 0xF |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1916 | I | }.onFailure { problem -> step("typed: reader refused " + problem.javaClass.simpleName) } |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1973 | I | step("typed: " + checked.refusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1978 | I | step("typed: plan:check-refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1992 | I | step("typed: hook rewrite plan site=" + site + " branch=" + brAt + " block=" + blk0 + " within=" + within + " imm=0x" +  |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:1993 | I | step("typed: hook rewrite word=0x" + word.toString(16)) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2001 | I | step("typed: hook branch rewrite=" + branchFix + " code=" + hook.lastCode + " refusal=" + hook.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2008 | V | vstep("typed: hook site after=" + (blk?.joinToString(" ") { b -> "%02x".format(b) } ?: "unreadable")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2034 | I | step("typed: hook site image wrote=" + imWrote + " word=0x" + word.toString(16) + " block=" + blk0) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2036 | I | step("typed: hook site image skipped: block unreadable") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2038 | I | }.onFailure { problem -> step("typed: hook site image refused " + problem.javaClass.simpleName) } |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2048 | V | vstep("typed: hook adopt=" + hookAdopt2 + " seq=" + seq.value) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2057 | D | dstep("typed: hook wrote=" + hookWrote + " code=" + hook.lastCode + " refusal=" + hook.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2065 | V | vstep("typed: hook payload bytes=" + (payload?.size ?: -1)) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2069 | V | vstep("typed: hook landing=" + hookLanding) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2078 | V | vstep("typed: hook payload slots=" + payloadSlots) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2087 | D | dstep("typed: hook payload wrote=" + payloadWrote + " code=" + hook.lastCode + " refusal=" + hook.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2109 | I | step("typed: hook site block before=" + before.joinToString(" ") { b -> "%02x".format(b) } + " word=0x" + word2.toString |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2141 | I | step("typed: hook site block wrote=" + siteWrote + " afterWord=0x" + afterWord.toString(16) + " verified=" + (afterWord  |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2143 | I | step("typed: hook site block unreadable") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2145 | I | }.onFailure { problem -> step("typed: hook site block refused " + problem.javaClass.simpleName) } |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2149 | I | step("typed: hook payload refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2170 | D | dstep("module precheck: name=" + pre.name + " vermagic=" + pre.vermagic) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2172 | D | dstep("module precheck: refused " + pre) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2184 | V | vstep("typed: module bytes=" + moduleBytes.size) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2217 | D | dstep("typed: module init=" + moduleInit + " code=" + module.lastCode + " refusal=" + module.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2243 | I | step("module write: skipped (carrier already holds this module)") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2254 | D | dstep("typed: module wrote=" + moduleWrote + " code=" + module.lastCode + " refusal=" + module.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2292 | V | vstep("typed: carrier scan off=" + probeOffset + " head=" + (blk?.take(4)?.joinToString(" ") { b -> "%02x".format(b) } ? |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2294 | V | }.onFailure { problem -> vstep("typed: carrier scan refused " + problem.javaClass.simpleName) } |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2296 | I | step("typed: module refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2320 | D | dstep("typed: trigger-time apply wrote=" + triggerApplyWrote) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2322 | D | }.onFailure { problem -> dstep("typed: trigger-time apply refused " + problem.javaClass.simpleName) } |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2366 | I | //     step("typed: detonate exit=" + exit) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2368 | I | //     step("typed: detonate refused " + problem.javaClass.simpleName) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2371 | I | step("typed: detonate disabled (init-reap only, ref exec_path=nullptr)") |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2404 | I | step("typed: hook wait terminal=" + terminal + " refusal=" + hook.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2445 | V | vstep("typed: retry " + attempt + " mutex=" + mutex + " slots=" + slots + " payload=" + wrote) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2491 | V | }.onFailure { problem -> vstep("typed: retry " + attempt + " refused " + problem.javaClass.simpleName) } |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2521 | I | step("typed: ksud status sysfsModule=" + (if (moduleDir) "1" else "0") + " umh=" + (if (umh) "1" else "0") + " lkmOk=" + |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2522 | I | step("typed: ksud status markers=" + markers) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2523 | I | step("typed: ksud status rootlog=" + logTail) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2525 | I | step("typed: ksud status refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2534 | I | step("typed: hook refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2561 | D | dstep("typed: hook restore=false refusal=" + absent) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2578 | V | vstep("typed: restore site before=" + (before?.joinToString(" ") { b -> "%02x".format(b) } ?: "null")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2586 | V | vstep("typed: restore site after=" + (after?.joinToString(" ") { b -> "%02x".format(b) } ?: "null")) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2592 | D | dstep("typed: hook restore=" + restored + " refusal=" + restoreSession.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2610 | D | dstep("typed: patch1 wrote=" + patchWrote + " refusal=" + patcher.lastRefusal + |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2615 | I | step("typed: patch1 accessDestroy=" + patchAccessDestroy) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2619 | I | step("typed: patch1 teardown=" + patchTorn) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2623 | I | step("typed: stepwise 43284 sequence=" + stepSeq) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2627 | I | step("typed: stepwise 43284 tearDown=" + stepTorn + " refusal=" + stepwise.lastRefusal) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2631 | I | step("typed: stepwise 43284 destroy=" + stepDestroyed) |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt:2635 | I | step("typed: assembled 43284 close ok=" + closed) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:229 | I | step("typed: ipsec spi skipped no-ipsec-service") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:235 | I | step("typed: ipsec spi allocated=0x" + Integer.toHexString(allocated.spi)) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:239 | I | step("typed: ipsec spi closed") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:242 | I | step("typed: ipsec spi refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:253 | I | step("typed: ipsec encap skipped no-ipsec-service") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:258 | I | step("typed: ipsec encap opened port=4500") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:262 | I | step("typed: ipsec encap closed") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:265 | I | step("typed: ipsec encap refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:306 | I | step("typed: sa frame refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:338 | I | step("typed: ipsec sa refused no-ipsec-service") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:348 | I | step("typed: ipsec sa encapPort=" + encapPort) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:357 | I | step("typed: ipsec sa senderPort=" + saSenderPort) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:365 | I | step("typed: ipsec sa spi=0x" + Integer.toHexString(spi)) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:398 | I | step("typed: ipsec sa refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:419 | I | step("typed: ipsec sa frame=" + written + " (SA 已建、帧按同一材料落盘)") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:421 | I | step("typed: ipsec sa frame refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:833 | I | step("typed: 43499 library missing (lib" + Native43499.LIBRARY + ".so)") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:836 | I | step("typed: 43499 library loaded") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:843 | I | step("typed: 43499 create failed") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:846 | I | step("typed: 43499 create ok") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:855 | I | step("typed: 43499 initialize code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:869 | I | step("typed: 43499 prepare code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:874 | I | step("typed: 43499 writeWord code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:879 | I | step("typed: 43499 finishVictim code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:884 | I | step("typed: 43499 shutdown code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:888 | I | step("typed: 43499 destroy code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:892 | I | step("typed: 43499 shutdown-after-destroy code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:932 | I | step("typed: 43284 library missing (lib" + Native43284.LIBRARY + ".so)") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:936 | I | step("typed: 43284 library loaded") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:943 | I | step("typed: 43284 create failed") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:947 | I | step("typed: 43284 create ok") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:952 | I | step("typed: 43284 initialize code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:999 | I | step("typed: 43284 moduleCheck code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1059 | I | step("typed: 43284 resolveTarget code=" + code + " ticket=" + ticket[0] + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1086 | I | step("typed: 43284 patch1-via-kotlin no-helper refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1109 | I | step("typed: 43284 patch1-via-kotlin blocks=" + written + " refusedAt=" + refusedAt) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1143 | V | vstep("typed: 43284 writeBlock code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1165 | I | step("typed: 43284 resolveTarget(bad) code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1183 | I | step("typed: 43284 trigger code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1188 | I | step("typed: 43284 shutdown code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1192 | I | step("typed: 43284 destroy code=" + code + " refusal=" + refusal[0]) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1203 | I | step("typed: assembled 43499 create failed") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1228 | I | step("typed: assembled 43499 init=" + inited + " refusal=" + assembled43499.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1233 | I | step("typed: assembled 43499 write=" + wrote + " refusal=" + assembled43499.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1245 | I | step("typed: assembled 43499 shutdown=" + shut + " refusal=" + assembled43499.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1250 | I | step("typed: assembled 43499 close=" + closed43499) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1500 | I | step("typed: assembled 43284 library missing") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1553 | I | step("typed: assembled 43284 create failed") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1561 | I | step("typed: assembled 43284 init code=" + session.lastCode) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1565 | I | step("typed: assembled 43284 open code=" + session.lastCode + " ticket=" + ticket) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1585 | I | step("typed: stepwise 43284 open target=" + stepTarget + " refusal=" + stepwise.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1597 | I | step("typed: probe pattern wrote=" + wrote + " at=" + hex(atSame)) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1601 | I | step("typed: probe pattern below=" + hex(atBelow)) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1605 | I | step("typed: probe pattern above=" + hex(atAbove)) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1606 | I | }.onFailure { problem -> step("typed: probe pattern refused " + problem.javaClass.simpleName) } |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1610 | I | step("typed: stepwise 43284 socket=" + stepSocket + " refusal=" + stepwise.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1614 | I | step("typed: stepwise 43284 surface=" + stepSurface + " refusal=" + stepwise.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1618 | I | step("typed: stepwise 43284 landing=" + stepLanding + " refusal=" + stepwise.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1620 | I | step("typed: stepwise 43284 bringUp=skipped-path-b") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1637 | I | step("typed: stepwise 43284 access=" + stepAccess + " refusal=" + stepwise.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1679 | I | step("typed: stepwise 43284 accessInit=" + accessInit + " refusal=" + stepwise.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1695 | D | dstep("typed: stepwise 43284 patch1 wrote=" + patch1Wrote + " refusal=" + stepwise.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1699 | I | step("typed: stepwise 43284 accessDestroy=" + stepAccessDestroyed) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1724 | I | step("typed: patcher reuses socket=" + stepwise.socketId) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1728 | I | step("typed: patcher surfaceId=" + madeSurface + " code=" + patcher.lastCode + " refusal=" + patcher.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1732 | I | step("typed: patcher landingId=" + madeLanding + " code=" + patcher.lastCode + " refusal=" + patcher.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1733 | I | step("typed: marker-before-ids") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1734 | I | step("typed: patch1 door=" + patchDoor + " refusal=" + patcher.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1738 | I | step("typed: patch1 access=" + patchAccess) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1749 | I | step("typed: ids refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1755 | I | step("typed: patch1 init=" + patchInit + " refusal=" + patcher.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1793 | I | step("typed: old-page direct=" + directHex + " viaChain=" + chainHex + |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1796 | I | step("typed: old-page refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1804 | I | step("typed: next-sequence=" + patchNextSeq + " refusal=" + patcher.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1806 | I | step("typed: next-sequence refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1815 | I | step("typed: xfrm-stat=" + stat) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1817 | I | step("typed: xfrm-stat refused " + problem.javaClass.simpleName) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1829 | I | step("typed: encap state refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1850 | I | step("typed: direct udp to encap port=" + saEncapPort + " => " + directResult) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1854 | I | step("typed: network active=" + (cm?.activeNetwork != null)) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1856 | I | step("typed: network refused " + problem.javaClass.simpleName) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1897 | V | vstep("typed: nextSequence before hook=" + seq.value + " patcherLanding=" + patcher.landingId) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1901 | I | step("typed: hook init=" + hookInit + " code=" + hook.lastCode + " refusal=" + hook.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1909 | V | vstep("typed: reader wrote=" + wrote + " same=" + hex(hook.readBlock(hookDoor, 0xFE600L))) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1910 | V | vstep("typed: reader below=" + hex(hook.readBlock(hookDoor, 0xFE5F0L)) + " above=" + hex(hook.readBlock(hookDoor, 0xFE61 |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1911 | V | vstep("typed: reader skew -8=" + hex(hook.readBlock(hookDoor, 0xFE5F8L)) + " +8=" + hex(hook.readBlock(hookDoor, 0xFE608 |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1912 | V | vstep("typed: reader skew -16=" + hex(hook.readBlock(hookDoor, 0xFE5F0L)) + " +16=" + hex(hook.readBlock(hookDoor, 0xFE6 |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1913 | V | vstep("typed: reader wide -32=" + hex(hook.readBlock(hookDoor, 0xFE5E0L)) + " +32=" + hex(hook.readBlock(hookDoor, 0xFE6 |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1914 | V | vstep("typed: reader wide -64=" + hex(hook.readBlock(hookDoor, 0xFE5C0L)) + " +64=" + hex(hook.readBlock(hookDoor, 0xFE6 |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1915 | V | vstep("typed: reader wide +128=" + hex(hook.readBlock(hookDoor, 0xFE680L)) + " +256=" + hex(hook.readBlock(hookDoor, 0xF |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1916 | I | }.onFailure { problem -> step("typed: reader refused " + problem.javaClass.simpleName) } |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1973 | I | step("typed: " + checked.refusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1978 | I | step("typed: plan:check-refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1992 | I | step("typed: hook rewrite plan site=" + site + " branch=" + brAt + " block=" + blk0 + " within=" + within + " imm=0x" +  |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:1993 | I | step("typed: hook rewrite word=0x" + word.toString(16)) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2001 | I | step("typed: hook branch rewrite=" + branchFix + " code=" + hook.lastCode + " refusal=" + hook.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2008 | V | vstep("typed: hook site after=" + (blk?.joinToString(" ") { b -> "%02x".format(b) } ?: "unreadable")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2034 | I | step("typed: hook site image wrote=" + imWrote + " word=0x" + word.toString(16) + " block=" + blk0) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2036 | I | step("typed: hook site image skipped: block unreadable") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2038 | I | }.onFailure { problem -> step("typed: hook site image refused " + problem.javaClass.simpleName) } |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2048 | V | vstep("typed: hook adopt=" + hookAdopt2 + " seq=" + seq.value) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2057 | D | dstep("typed: hook wrote=" + hookWrote + " code=" + hook.lastCode + " refusal=" + hook.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2065 | V | vstep("typed: hook payload bytes=" + (payload?.size ?: -1)) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2069 | V | vstep("typed: hook landing=" + hookLanding) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2078 | V | vstep("typed: hook payload slots=" + payloadSlots) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2087 | D | dstep("typed: hook payload wrote=" + payloadWrote + " code=" + hook.lastCode + " refusal=" + hook.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2109 | I | step("typed: hook site block before=" + before.joinToString(" ") { b -> "%02x".format(b) } + " word=0x" + word2.toString |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2141 | I | step("typed: hook site block wrote=" + siteWrote + " afterWord=0x" + afterWord.toString(16) + " verified=" + (afterWord  |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2143 | I | step("typed: hook site block unreadable") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2145 | I | }.onFailure { problem -> step("typed: hook site block refused " + problem.javaClass.simpleName) } |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2149 | I | step("typed: hook payload refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2170 | D | dstep("module precheck: name=" + pre.name + " vermagic=" + pre.vermagic) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2172 | D | dstep("module precheck: refused " + pre) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2184 | V | vstep("typed: module bytes=" + moduleBytes.size) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2217 | D | dstep("typed: module init=" + moduleInit + " code=" + module.lastCode + " refusal=" + module.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2243 | I | step("module write: skipped (carrier already holds this module)") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2254 | D | dstep("typed: module wrote=" + moduleWrote + " code=" + module.lastCode + " refusal=" + module.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2292 | V | vstep("typed: carrier scan off=" + probeOffset + " head=" + (blk?.take(4)?.joinToString(" ") { b -> "%02x".format(b) } ? |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2294 | V | }.onFailure { problem -> vstep("typed: carrier scan refused " + problem.javaClass.simpleName) } |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2296 | I | step("typed: module refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2320 | D | dstep("typed: trigger-time apply wrote=" + triggerApplyWrote) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2322 | D | }.onFailure { problem -> dstep("typed: trigger-time apply refused " + problem.javaClass.simpleName) } |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2366 | I | //     step("typed: detonate exit=" + exit) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2368 | I | //     step("typed: detonate refused " + problem.javaClass.simpleName) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2371 | I | step("typed: detonate disabled (init-reap only, ref exec_path=nullptr)") |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2404 | I | step("typed: hook wait terminal=" + terminal + " refusal=" + hook.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2445 | V | vstep("typed: retry " + attempt + " mutex=" + mutex + " slots=" + slots + " payload=" + wrote) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2491 | V | }.onFailure { problem -> vstep("typed: retry " + attempt + " refused " + problem.javaClass.simpleName) } |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2521 | I | step("typed: ksud status sysfsModule=" + (if (moduleDir) "1" else "0") + " umh=" + (if (umh) "1" else "0") + " lkmOk=" + |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2522 | I | step("typed: ksud status markers=" + markers) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2523 | I | step("typed: ksud status rootlog=" + logTail) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2525 | I | step("typed: ksud status refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2534 | I | step("typed: hook refused " + problem.javaClass.simpleName + ":" + (problem.message ?: "")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2561 | D | dstep("typed: hook restore=false refusal=" + absent) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2578 | V | vstep("typed: restore site before=" + (before?.joinToString(" ") { b -> "%02x".format(b) } ?: "null")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2586 | V | vstep("typed: restore site after=" + (after?.joinToString(" ") { b -> "%02x".format(b) } ?: "null")) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2592 | D | dstep("typed: hook restore=" + restored + " refusal=" + restoreSession.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2610 | D | dstep("typed: patch1 wrote=" + patchWrote + " refusal=" + patcher.lastRefusal + |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2615 | I | step("typed: patch1 accessDestroy=" + patchAccessDestroy) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2619 | I | step("typed: patch1 teardown=" + patchTorn) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2623 | I | step("typed: stepwise 43284 sequence=" + stepSeq) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2627 | I | step("typed: stepwise 43284 tearDown=" + stepTorn + " refusal=" + stepwise.lastRefusal) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2631 | I | step("typed: stepwise 43284 destroy=" + stepDestroyed) |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt:2635 | I | step("typed: assembled 43284 close ok=" + closed) |
 
 ## 4 改格式只需动这四处
 
-1. native → logcat：gl_log.hpp::write 里的 __android_log_print(INFO/DEBUG, "GhostLockNative", "%s", "file:line body")
+1. native → logcat：gl_log.hpp::write 里的 __android_log_print(INFO/DEBUG, "LSPrivilegeNative", "%s", "file:line body")
 2. native → 文件：同函数里的 "%s %c %s:%d %s\n"（时间戳、级别字符、file、line、body）
 3. Kotlin → logcat：runOnce 的 emit() 里 GhostLog.i/d(TAG, line)
 4. Kotlin → 文件/UI：emit() 里的 lines += line 与 lineListener?.invoke(line)

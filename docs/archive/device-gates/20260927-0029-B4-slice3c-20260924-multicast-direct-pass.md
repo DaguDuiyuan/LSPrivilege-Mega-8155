@@ -2,10 +2,10 @@
 
 # B4 切片3c 真机门禁：middleware hook 收敛为 policy 静态接口（multicast_waiter，direct）— PASS
 
-对应候选 `build/native/ghostlock`（Batch 4 D1=B 切片 3c）SHA-256
+对应候选 `build/native/lsprivilege`（Batch 4 D1=B 切片 3c）SHA-256
 `fed6b7cf255b15949e0ed7e1d2cf95f8e81a7f9f71b6ae5ee667693ce918373f`。
 （本片 `cmp_disasm` 基线为 `1ac25ff9…`，由提交 `24a583b` worktree 重建复现，另存
-`/private/tmp/ghostlock-b4-slice3c-base`。）
+`/private/tmp/lsprivilege-b4-slice3c-base`。）
 
 ## 设备与入口
 
@@ -14,7 +14,7 @@
 
 ## 结果
 
-- PASS（用户执行并确认，2026-09-24）。日志归档于设备 `Download/GhostLock/`。
+- PASS（用户执行并确认，2026-09-24）。日志归档于设备 `Download/LSPrivilege/`。
 
 ## 变更说明
 

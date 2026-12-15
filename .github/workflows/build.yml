@@ -53,13 +53,13 @@ jobs:
           ./gradlew :androidApp:assembleRelease --no-daemon
 
       - name: Rename Release APK
-        run: mv build/app/outputs/apk/release/*.apk GhostLock-release.apk
+        run: mv build/app/outputs/apk/release/*.apk LSPrivilege-release.apk
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v7
         with:
-          name: GhostLock-release
-          path: GhostLock-release.apk
+          name: LSPrivilege-release
+          path: LSPrivilege-release.apk
           archive: false
 
   prerelease:
@@ -86,7 +86,7 @@ jobs:
           mkdir -p release-files
           find artifacts -type f -exec cp {} release-files/ \;
           cd release-files
-          sha256sum GhostLock-release.apk > sha256sum.txt
+          sha256sum LSPrivilege-release.apk > sha256sum.txt
           cd ..
 
           VERSION_NAME=$(sed -nE 's/^[[:space:]]*val appVersionName = "([^"]+)".*/\1/p' androidApp/build.gradle.kts)
@@ -106,14 +106,14 @@ jobs:
           short_hash = os.environ.get("SHORT_HASH", "Unknown")
           commit_count = os.environ.get("COMMIT_COUNT", "0")
           commit_msg = os.environ.get("COMMIT_MSG", "No commit message").strip()
-          repo = os.environ.get("GITHUB_REPOSITORY", "YuKongA/ghostlock-app")
+          repo = os.environ.get("GITHUB_REPOSITORY", "LSPosed/LSPrivilege")
           sha = os.environ.get("GITHUB_SHA", "")
 
           with open("release-files/sha256sum.txt", "r", encoding="utf-8") as f:
               checksums = f.read().strip()
 
           lines = [
-              "### GhostLock Pre-release",
+              "### LSPrivilege Pre-release",
               "",
               f"- **Version**: `v{version}` (`{commit_count}`)",
               f"- **Commit**: [`{short_hash}`](https://github.com/{repo}/commit/{sha})",
@@ -124,7 +124,7 @@ jobs:
               "```",
               "",
               "#### Files",
-              "- `GhostLock-release.apk`: GhostLock Android Application",
+              "- `LSPrivilege-release.apk`: LSPrivilege Android Application",
               "",
               "#### SHA256 Checksums",
               "```",
@@ -152,7 +152,7 @@ jobs:
         with:
           tag_name: pre-release
           target_commitish: ${{ github.sha }}
-          name: GhostLock Pre-release
+          name: LSPrivilege Pre-release
           body_path: release-notes.md
           prerelease: true
           files: release-files/*

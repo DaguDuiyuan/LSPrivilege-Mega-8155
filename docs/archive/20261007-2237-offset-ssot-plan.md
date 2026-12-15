@@ -22,7 +22,7 @@
 - 分支 `vr-ko-bypass-dev`；起草时 HEAD 从 `63a45bc` 前进到 `59985fc`（`feat(backend): register cve_2026_43284 as known-but-unavailable (S3 B3)`）。A2-3c 以 `59985fc` 为基线。
 - 43284 identity/catalog/wire 已随 `59985fc` 落地：`core/Makefile`、`pipeline/{backend_contract,backend_policy,component_catalog}.hpp`、`profile/binary.h`、
   `tests/{backend_contract_test,component_catalog_test,profile_binary_test}.cpp`、`backend/cve_2026_43284_backend.hpp`。A2-3c 不再与这些文件争抢，但必须兼容其新增的 `kBackendCve202643284`/`BackendKind::Cve2026_43284` 与 43284 私有 section 规划。
-- 攻击基线二进制：`build/native/ghostlock-B0`（sha256 `ae63a890…`，见总 plan §5）。A2-3c 的目标是
+- 攻击基线二进制：`build/native/lsprivilege-B0`（sha256 `ae63a890…`，见总 plan §5）。A2-3c 的目标是
   **43499 攻击函数逐字节不变**。
 
 ### 1.2 offset/字段今天如何分散
@@ -204,7 +204,7 @@ flowchart LR
 
 | 文件 | 改动 |
 |---|---|
-| `profile-core/src/main/kotlin/com/ghostlock/app/data/NativeProfile.kt` | 键名沿用；`sections()/apply()` 与 manifest 对拍；无字节改动 |
+| `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/NativeProfile.kt` | 键名沿用；`sections()/apply()` 与 manifest 对拍；无字节改动 |
 | `profile-core/.../data/profile/ProfileResolver.kt` | 若新增 manifest 校验接入点，仅调用不改优先级 |
 | `app/src/test/.../NativeProfileDocumentTest.kt` | 增加 manifest/未知键断言 |
 | `app/src/test/.../NativeDocumentEquivalenceTest.kt` + `native-doc-golden.sha256` | **保持不变**（回归护栏，不得更新 golden） |
@@ -247,8 +247,8 @@ flowchart TD
 | A2-3c-3 | strict 拒绝 + manifest + Kotlin/extractor 对拍 | 全绿 | 零告警 | 0 | 必跑 | 冷机 multicast 最少 1 次 PASS，按 `device-gates/*.md` 归档 |
 | A2-3c-4 | 平台/vivo View 物理抽离（与 A2-4 协同） | 全绿 | 零告警 | 0 | 必跑 | 完整真机门禁（冷机、固定 CPU 对 0/1、KernelSU 未加载） |
 
-- 每批门禁命令：`make -C core native-host-tests`、`make -C core ghostlock`、`make -C core lint-tidy`、
-  `python3 tools/cmp_disasm.py build/native/ghostlock-B0 build/native/ghostlock`；Kotlin 批加
+- 每批门禁命令：`make -C core native-host-tests`、`make -C core lsprivilege`、`make -C core lint-tidy`、
+  `python3 tools/cmp_disasm.py build/native/lsprivilege-B0 build/native/lsprivilege`；Kotlin 批加
   `./gradlew :profile-core:test :app:testDebugUnitTest`；extractor 批加
   `(cd tools/extract_rs && cargo test --release)`。
 - 同一批次门禁连续失败 2 次即停止前进（AGENTS）；上一批通过再进下一批。

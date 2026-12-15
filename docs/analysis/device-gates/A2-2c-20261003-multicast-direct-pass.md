@@ -7,7 +7,7 @@
 
 - A301SO；`5.15.189-android13-8-00016-g51bba4309aac-ab14546557`；冷启动 `boot_ms=34246`；
   KernelSU 未加载、Enforcing、uid 2000。route = multicast_waiter；CPU 对 0/1。
-- 入口：`GHOSTLOCK_HOME=/data/local/tmp /data/local/tmp/ghostlock-a2d --load-prebuilt-profile
+- 入口：`LSPRIVILEGE_HOME=/data/local/tmp /data/local/tmp/lsprivilege-a2d --load-prebuilt-profile
   /data/local/tmp/p0.bin`。
 
 ## 结果
@@ -26,7 +26,7 @@ PASS（一次冷机跑通过；完整输出见 `.native.log`）：
 ## 变更说明
 
 `log_execution_settings`/`resolve_profile_addresses`/`install_profile` 从 `attack::ops.*` 迁到
-`backend/cve_2026_43499/bootstrap.*`（namespace `ghostlock::backend`）。
+`backend/cve_2026_43499/bootstrap.*`（namespace `lsprivilege::backend`）。
 
 **落点修正**：计划原写“→ pipeline bootstrap”，但 backend 不得依赖 pipeline（ADR-0004 R1），且这三个函数
 直接读写 43499 backend state（profile/addresses/mcast_tuning），故落在 backend 内部。backend.cpp 调用点改为

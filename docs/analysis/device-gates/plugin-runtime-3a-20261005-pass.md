@@ -1,6 +1,6 @@
 # 插件运行时接线（step 3a）真机门禁 — **PASS**（2026-10-05）
 
-驱动方式：**adb-only 试验台**（冷启 → 43499 bootstrap 取得 root → 合成 IpSec SA + UDP 封装 socket → 生产 `--ghostlock-app-call` 路径），**不需要 App、不需要解锁屏幕**。
+驱动方式：**adb-only 试验台**（冷启 → 43499 bootstrap 取得 root → 合成 IpSec SA + UDP 封装 socket → 生产 `--lsprivilege-app-call` 路径），**不需要 App、不需要解锁屏幕**。
 构建：`67c32185`（含 UML 同批更新 `00667d12`）。设备：A301SO / `5.15.189-android13-8-00016-g51bba4309aac-ab14546557`，slot `_a`。
 
 ## 覆盖范围
@@ -60,7 +60,7 @@ lkm_window opened=1 closed=1 calls=0 abi_version=1 unload_ok=1
 avbcheck avb-verify --slot _a   →  ok=12 fail=0 skip=0 err=0   AVB_VERIFY=OK
 ls /dev/glk                      →  不存在（无窗口泄漏）
 grep -c kernelsu /proc/modules   →  1
-grep -c ghostlock /proc/modules  →  0        （LKM 自卸载）
+grep -c lsprivilege /proc/modules  →  0        （LKM 自卸载）
 getenforce                       →  Enforcing
 ```
 
@@ -68,10 +68,10 @@ getenforce                       →  Enforcing
 
 1. **`kmi` 字段必须与 release 派生值一致**：自造文档里写 `kmi=5150`（沿用了测试值），而设备 release `5.15.189-…` 派生出的 KMI 是 **5015**（运行期 stderr 自证：`profile_resolved kmi=5015`）⇒ `lkm_policy.cpp:44-48` 判定 **`KmiFieldMismatch`**（`LkmPolicyError=5`），链在进入 LKM 前失败、`called=0`。**修法**：不手写 `kmi`，用工具 `--drop backend.cve_2026_43284 kmi` 让 schema 派生生效。
    - ⚠️ **过程教训**：本轮曾把该错误码**误判为模块 vermagic 不匹配**。反证是既有 PASS 记录 `43284-production-20261005-pass.md`——同一台设备、同一份 5.15.202 的 `helper.ko`、`EXIT=0`。**结论必须由错误码枚举 + 既有物证共同支持**，不得凭现象自造根因。
-2. **试验台清理必须包含镜像标记**（扩展既有修复 ②）：只清 `/dev/df`、`/dev/dfm0` **不够**——新引入的 shell 可读标记 `/data/local/tmp/.ghostlock_lkm_ok` 会**跨运行残留**，使 `WaitResult` 误判 `LkmLoaded` → 窗口 `open()` 失败（`lkm_window opened=0`）而**链仍 `EXIT=0`**，**静默吃掉 `called`**。每次运行前须清：
+2. **试验台清理必须包含镜像标记**（扩展既有修复 ②）：只清 `/dev/df`、`/dev/dfm0` **不够**——新引入的 shell 可读标记 `/data/local/tmp/.lsprivilege_lkm_ok` 会**跨运行残留**，使 `WaitResult` 误判 `LkmLoaded` → 窗口 `open()` 失败（`lkm_window opened=0`）而**链仍 `EXIT=0`**，**静默吃掉 `called`**。每次运行前须清：
 
 ```sh
-su -c 'rm -f /dev/df /dev/dfm0 /dev/dfm1 /data/local/tmp/.ghostlock_lkm_ok /data/local/tmp/.ghostlock_lkm_fail'
+su -c 'rm -f /dev/df /dev/dfm0 /dev/dfm1 /data/local/tmp/.lsprivilege_lkm_ok /data/local/tmp/.lsprivilege_lkm_fail'
 ```
 
 ## 仓内 gate 工具（本批新增）

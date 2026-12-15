@@ -61,7 +61,7 @@
 ## F. 设备日志判据（N2）
 
 ```text
-设备 Download/ghostlock-debug-log/<时间>/*.log.txt
+设备 Download/lsprivilege-debug-log/<时间>/*.log.txt
 同目录 profile.conf / profile.bin
 判据：route 命中、写验证、child uid=0、无 panic
 归档：docs/analysis/device-gates/*.md（证据完整、不设字节或篇幅门）+ 原始日志路径

@@ -2,10 +2,10 @@
 
 # B4 pipeline 落地 真机门禁：run_pipeline + ExploitProcedure 退场（multicast_waiter，direct）— PASS
 
-对应候选 `build/native/ghostlock`（Batch 4 D1=B pipeline 落地，提交 `1241ced`）SHA-256
+对应候选 `build/native/lsprivilege`（Batch 4 D1=B pipeline 落地，提交 `1241ced`）SHA-256
 `bd35b7012151e4b445e6e1e16da4660c6186ede5918f769e0a36a8e1e449a34d`。
 （本片 `cmp_disasm` 基线 `fed6b7cf…`，由提交 `722230a` worktree 重建复现，另存
-`/private/tmp/ghostlock-b4-pipeline-base`。）
+`/private/tmp/lsprivilege-b4-pipeline-base`。）
 
 ## 设备与入口
 
@@ -14,7 +14,7 @@
 
 ## 结果
 
-- PASS（用户执行并确认，2026-09-24）。日志归档于设备 `Download/GhostLock/`；首个归档日志
+- PASS（用户执行并确认，2026-09-24）。日志归档于设备 `Download/LSPrivilege/`；首个归档日志
   第一行为 App 版本/构建日期（提交 `4a319bd`）。
 
 ## 变更说明

@@ -5,8 +5,8 @@
 ## 1. 命令与**原样**输出
 
 ```
-$ adb shell '/data/local/tmp/ghostlock --probe-cve-2026-43284 /data/local/tmp/android13-5.15.ko'
-module name=ghostlock vermagic=5.15.202-android13-5.15.202_r00-dirty SMP preempt mod_unload modversions aarch64
+$ adb shell '/data/local/tmp/lsprivilege --probe-cve-2026-43284 /data/local/tmp/android13-5.15.ko'
+module name=lsprivilege vermagic=5.15.202-android13-5.15.202_r00-dirty SMP preempt mod_unload modversions aarch64
 device release=5.15.189-android13-8-00016-g51bba4309aac-ab14546557 belongs=no
 EXIT=4
 ```
@@ -15,7 +15,7 @@ EXIT=4
 
 | 项 | 值 |
 |---|---|
-| 文件 | `build/app/lkm/android13-5.15/ghostlock.ko`（**本机 label 对应那一份**）· **23 512 B**（实测复核一致 ✓） |
+| 文件 | `build/app/lkm/android13-5.15/lsprivilege.ko`（**本机 label 对应那一份**）· **23 512 B**（实测复核一致 ✓） |
 | 推至设备后读取 | `/data/local/tmp/android13-5.15.ko` ✓ |
 | 设备 release | `5.15.189-android13-8-00016-g51bba4309aac-ab14546557` |
 | 模块自述 vermagic | **`5.15.202-android13-5.15.202_r00-dirty`** SMP preempt mod_unload modversions aarch64（`strings` 复核一致 ✓） |
@@ -28,9 +28,9 @@ EXIT=4
 
 ## 4. 核对结论（**kotlin-app 只读核对，2026-10-08；未改资产/脚本**）
 
-1. **构建树 = 容器镜像自带**（与设备/档位无关）：`app/build.gradle.kts:389-401` 用 `ghcr.io/ylarod/ddk-min:<label>`（digest 已 pin：ledger `sha256:9e68cd9f…`），容器内 `make -C /opt/ddk/kdir/<label> M=/work ARCH=arm64 LLVM=1 modules` ⇒ 树 = **镜像内 `/opt/ddk/kdir/android13-5.15`**；`tools/lkm/ghostlock/Makefile:7-8` 只转发 `$(MAKE) -C $(KDIR) M=…`（**不选树、不传版本**）⇒ 该 label 产物 vermagic = **`5.15.202-…`**。
+1. **构建树 = 容器镜像自带**（与设备/档位无关）：`app/build.gradle.kts:389-401` 用 `ghcr.io/ylarod/ddk-min:<label>`（digest 已 pin：ledger `sha256:9e68cd9f…`），容器内 `make -C /opt/ddk/kdir/<label> M=/work ARCH=arm64 LLVM=1 modules` ⇒ 树 = **镜像内 `/opt/ddk/kdir/android13-5.15`**；`tools/lkm/lsprivilege/Makefile:7-8` 只转发 `$(MAKE) -C $(KDIR) M=…`（**不选树、不传版本**）⇒ 该 label 产物 vermagic = **`5.15.202-…`**。
 2. **vermagic 由内核构建自己写**（`modpost` 写 `.modinfo`），**全链无改写**：Makefile 13 行无版本操作；唯一后处理 = `app/build.gradle.kts:405-414` 的 `llvm-objcopy --strip-unneeded -R .comment -R .note.* -R .BTF…`，而 **`.modinfo` 不在删除列表** ⇒ 原值保留。
-3. **同 label 多 release 共用一份**（**按 KMI label 8 份，无 release 维度**）：manifest 4 列 × 8 行、`KMI_COUNT = 8` 硬校验（`build.gradle.kts:230`/`:243-245`）；构建按 label 循环 ⇒ `build/app/lkm/<label>/ghostlock.ko`（实测 8 份 ✓）；运行期按 uname-r 派生 label（`LkmImageProvisioner.kt:36-43` 的 `labelFor` = `android<NN>-<major>.<minor>`）⇒ **5.15.167 / 189 / 202 都落到 `android13-5.15` ⇒ 同一份 `.ko`**。
+3. **同 label 多 release 共用一份**（**按 KMI label 8 份，无 release 维度**）：manifest 4 列 × 8 行、`KMI_COUNT = 8` 硬校验（`build.gradle.kts:230`/`:243-245`）；构建按 label 循环 ⇒ `build/app/lkm/<label>/lsprivilege.ko`（实测 8 份 ✓）；运行期按 uname-r 派生 label（`LkmImageProvisioner.kt:36-43` 的 `labelFor` = `android<NN>-<major>.<minor>`）⇒ **5.15.167 / 189 / 202 都落到 `android13-5.15` ⇒ 同一份 `.ko`**。
 
 **8 个 label 实测 vermagic（同一风险面）**：
 

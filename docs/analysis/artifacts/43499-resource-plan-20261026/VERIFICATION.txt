@@ -53,7 +53,7 @@ Exit status: 0
 
 ROLLBACK
 Command:
-/Users/nickji/Documents/Program/Analysis/ghostlock-app/docs/analysis/artifacts/43499-resource-plan-20261026/ROLLBACK.sh /var/folders/4r/3kzkcr7d6773msn42l9t90n40000gn/T/tmp.0WGxvcLU5C
+/Users/nickji/Documents/Program/Analysis/lsprivilege-app/docs/analysis/artifacts/43499-resource-plan-20261026/ROLLBACK.sh /var/folders/4r/3kzkcr7d6773msn42l9t90n40000gn/T/tmp.0WGxvcLU5C
 Input:
 A separate copy containing the final five changed documents and transaction artifacts.
 Literal output/result:

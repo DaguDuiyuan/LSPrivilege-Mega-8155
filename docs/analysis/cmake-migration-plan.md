@@ -37,7 +37,7 @@ CLion 从 CMake target 获得源码成员和 include path；生产流程仍从 M
 
 | 阶段 | 命令 | 预期 |
 |---|---|---|
-| 配置 | `cmake -S core -B /tmp/ghostlock-cmake-index` | CLion 模型配置成功 |
+| 配置 | `cmake -S core -B /tmp/lsprivilege-cmake-index` | CLion 模型配置成功 |
 | include | 检查 `compile_commands.json` | 含 `core/src` 与 `core/lib/lua/src` |
 | 生产回归 | `git diff -- core/Makefile` | 无差异 |
 

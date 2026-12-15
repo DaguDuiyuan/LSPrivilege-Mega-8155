@@ -37,7 +37,7 @@
 
 ## 下一步
 
-1. 新增 `libghostlock_jni.so`（SHARED）承载 `attachFdLegacy`。
+1. 新增 `liblsprivilege_jni.so`（SHARED）承载 `attachFdLegacy`。
 2. 43499/43284 改为 SHARED，保留 `main` 仅作 CLI 兼容或拆出 `*_cli`。
 3. JNI `create/run/destroy` 用 `jlong` 持有 API 句柄。
 4. 统一日志 sink（避免把 fd 再做成全局）。

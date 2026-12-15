@@ -184,7 +184,7 @@ int CmdHash(int argc, char** argv) {
 // ---------------------------------------------------------------------------
 void WriteBaselineHeader(FILE* f, const std::string& serial,
                          const std::string& slot, const std::string& image_dir) {
-  std::fprintf(f, "# ghostlock avb_guard baseline v1 (TSV, columns below)\n");
+  std::fprintf(f, "# lsprivilege avb_guard baseline v1 (TSV, columns below)\n");
   std::fprintf(f, "# serial=%s\n", serial.c_str());
   std::fprintf(f, "# date=on-device\n");
   std::fprintf(f, "# image_dir=%s\n",
@@ -318,7 +318,7 @@ int CmdCheck(int argc, char** argv) {
     std::fprintf(stderr, "avbcheck check: cannot write %s\n", out_path.c_str());
     return 2;
   }
-  std::fprintf(f, "# ghostlock avb_guard check (on-device avbcheck)\n");
+  std::fprintf(f, "# lsprivilege avb_guard check (on-device avbcheck)\n");
   std::fprintf(f, "# baseline=%s slot=%s\n", baseline.c_str(),
                GetProperty("ro.boot.slot_suffix").c_str());
   int total = 0, oks = 0, fails = 0, errs = 0, vars = 0;

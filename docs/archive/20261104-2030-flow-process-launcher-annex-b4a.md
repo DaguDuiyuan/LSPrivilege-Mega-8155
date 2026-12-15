@@ -20,7 +20,7 @@
 |---|---|---|
 | `host.uid` / `host.pid` | Int | host 进程身份（`android.os.Process`） |
 | `host.domain` | String | SELinux domain（读 `/proc/self/attr/current`，去 NUL/空白） |
-| `host.run_dir` | String | host 为本 run 新建的目录（app: app filesDir 下；shell: `/data/local/tmp/ghostlock-flow/<runId>`），0700 |
+| `host.run_dir` | String | host 为本 run 新建的目录（app: app filesDir 下；shell: `/data/local/tmp/lsprivilege-flow/<runId>`），0700 |
 | `host.native_lib_dir` | String | host 进程可见的 nativeLibraryDir（app host=applicationInfo.nativeLibraryDir；shell host=package context 可解析时；不可解析 ⇒ 具名失败） |
 | `host.log_path` | String | run 日志文件路径（在 run_dir 下） |
 
@@ -35,7 +35,7 @@
 - entry：`@FlowEntry fun entry(env: FlowHostEnv): FlowResult`：
   1) 从 env.params 取三键（缺失 ⇒ `flow-entry:43499:params`）；
   2) 在 `host.run_dir` 写 `profile.conf`/`profile.bin`（0600）；
-  3) `ProcessBuilder(host.native_lib_dir/lib43499-Glued.so, "--ghostlock-app-call")`，stdin=profile.bin，env=`GHOSTLOCK_HOME=host.run_dir`、`TMPDIR=host.run_dir`、`GHOSTLOCK_KSU_LOG=host.log_path`；
+  3) `ProcessBuilder(host.native_lib_dir/lib43499-Glued.so, "--lsprivilege-app-call")`，stdin=profile.bin，env=`LSPRIVILEGE_HOME=host.run_dir`、`TMPDIR=host.run_dir`、`LSPRIVILEGE_KSU_LOG=host.log_path`；
   4) stdout/stderr 逐行 → `env.log`；`process.waitFor()`；终态 evidence：`backend=43499-Glued`、`exit=<code>`、`profile=<release>`、`host_run_dir`；
   5) exit!=0 ⇒ `FlowResult.Failed("exec-exit:<n>")`；启动失败 ⇒ `flow-entry:43499:start:*`。
 - 不得在 entry 内读 `BackendCve43499Glued` 全局/profileReference（host 进程无 UI 状态）；不得 fallback 到旧 runner。
@@ -44,7 +44,7 @@
 
 - `BackendSpec.flowSymbol: FlowSymbol?`（默认 null）；`flowParams(context): Map<String,Any?>`（默认空）供 dispatcher 构造参数。
 - `runCapability = FLOW_RUN` 当 `runner != null || flowSymbol != null`。
-- `BackendCve43499Glued`：`flowSymbol = FlowSymbol("com.ghostlock.app.backend.cve43499glued.Flow43499GluedEntry","entry")`，`runner = null`（旧路径不可达）；其它 backend（43284Glued/98260/原版）本批不动。
+- `BackendCve43499Glued`：`flowSymbol = FlowSymbol("org.lsposed.lsprivilege.backend.cve43499glued.Flow43499GluedEntry","entry")`，`runner = null`（旧路径不可达）；其它 backend（43284Glued/98260/原版）本批不动。
 - dispatcher（`BackendRunGate`）：`spec.flowSymbol != null` ⇒ 新通道 `FlowLaunchParent.launchSymbol(context, executor, spec.flowSymbol, spec.flowParams(context), onLine)`；APP→`AppProcessFlowLauncher`、SHIZUKU→`ShizukuProcessFlowLauncher`；否则走既有 `local runner` 旧通道（迁移期，B5c 删）。
 - UI 状态：launcher 返回 `BackendRunUiState`；`HandoffRequested`/`Finished`/`Refused` 原样映射，无二次判定。
 
@@ -52,7 +52,7 @@
 
 - JVM（无设备）：`FlowEntryParamsTest`（保留键拒绝/覆盖语义/预算）、`Glued43499ExecParamsTest`（参数编码/解码、缺键具名失败）。
 - 编译：`:app:compileDebugKotlin`、`:app:testDebugUnitTest`（定向）、`:app:assembleDebug :app:assembleDebugAndroidTest`。
-- 设备（B4a-b，A301SO）：**no-op fixture APK**（沿用 `docs/exec-glue/transaction-safe-exec-fixture/MODIFIED_FILE/lib43499-Glued.so` 标记 fixture；替换当前 APK 两个 Glued ELF 后重签）→ `Flow43499GluedHostSmokeTest` 断言：gate allowed、`Finished.Ok`、输出含 `fixture=ghostlock-exec-noop-v1`、host pid≠app pid、两次 run 新 host pid、`evidence.host_run_dir` 存在；**不运行真实漏洞 ELF**。真实攻击冷机门禁属 B4b，另行批准。
+- 设备（B4a-b，A301SO）：**no-op fixture APK**（沿用 `docs/exec-glue/transaction-safe-exec-fixture/MODIFIED_FILE/lib43499-Glued.so` 标记 fixture；替换当前 APK 两个 Glued ELF 后重签）→ `Flow43499GluedHostSmokeTest` 断言：gate allowed、`Finished.Ok`、输出含 `fixture=lsprivilege-exec-noop-v1`、host pid≠app pid、两次 run 新 host pid、`evidence.host_run_dir` 存在；**不运行真实漏洞 ELF**。真实攻击冷机门禁属 B4b，另行批准。
 - 报告归档 `docs/analysis/device-gates/`；所有真机项单列已验证/未验证。
 
 ## 5 未决/风险

@@ -1,6 +1,6 @@
 # 43499 · requeue：ref 给出的三字分工（2026-10-12，用户指示「先参考 ref」）
 
-## 一、ref 的权威做法（ghostlock-app-ref/src/core/race/threads.cpp:20-72 逐字）
+## 一、ref 的权威做法（lsprivilege-app-ref/src/core/race/threads.cpp:20-72 逐字）
 
 ```
 futex_op(&race->chain_futex,  FUTEX_LOCK_PI, ...)                       ⇒ 等待者**持有** chain_futex

@@ -1,12 +1,12 @@
 # A2-5-1/2 真机门禁：entry 产出中性 Document + 绑定移入 backend（43499 multicast）— PASS
 
-对应提交 `504583d`（A2-5-1/2）。候选二进制 `build/native/ghostlock`（1669296B）；profile 为 GLKv3 v3（5.15.189）。
+对应提交 `504583d`（A2-5-1/2）。候选二进制 `build/native/lsprivilege`（1669296B）；profile 为 GLKv3 v3（5.15.189）。
 
 ## 冷机与入口
 
 - A301SO / `5.15.189-android13-8-00016-g51bba4309aac-ab14546557`；USB serial `QV770MFGJ1`（同时无线 transport 在线）。
 - 冷机：reboot → `sys.boot_completed=1`；post-boot `su` 不可用、无 kernelsu（干净启动）。
-- 入口：`GHOSTLOCK_HOME=/data/local/tmp setsid timeout 60 /data/local/tmp/glk-a251 --load-prebuilt-profile /data/local/tmp/p0-v3.bin`。
+- 入口：`LSPRIVILEGE_HOME=/data/local/tmp setsid timeout 60 /data/local/tmp/glk-a251 --load-prebuilt-profile /data/local/tmp/p0-v3.bin`。
 
 ## 结果：PASS
 
@@ -16,7 +16,7 @@
 [+] child is root!
 [+] no app seccomp filter (adb/shell flow); skipping W3
 [*] [T+17731ms] exploit complete
-[*] handoff: root script path=/data/local/tmp/.ghostlock_root.sh
+[*] handoff: root script path=/data/local/tmp/.lsprivilege_root.sh
 [+] KernelSU ready
 ```
 

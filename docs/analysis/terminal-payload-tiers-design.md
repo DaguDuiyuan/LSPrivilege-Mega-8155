@@ -66,7 +66,7 @@ payload {
 
 | 维度 | 规则 |
 |---|---|
-| 路径 | 一律相对 `<GHOSTLOCK_HOME>`；禁绝对/`..`/反斜杠/NUL；realpath 二次校验；≤256B；形状规则可复用 `plugin_module_path_valid()`（根不同） |
+| 路径 | 一律相对 `<LSPRIVILEGE_HOME>`；禁绝对/`..`/反斜杠/NUL；realpath 二次校验；≤256B；形状规则可复用 `plugin_module_path_valid()`（根不同） |
 | 哈希 | 每个 `path`/命令可选 `sha256`（64 位小写 hex）；给定时在执行/加载前逐字节比对（复用 `support::sha256_file`），不符 ⇒ fail-closed **且不执行** |
 | 大小 | `stat` 大小上限后才读入（ko 建议 ≤64 MiB，与 43499 module 上限同量级；脚本/命令另行给限） |
 | ko 内容 | **必须**过现有 `lkm::precheck_module_file`（ELF/vermagic/`__versions`/签名）；**不得**因「用户自定义」放宽 |

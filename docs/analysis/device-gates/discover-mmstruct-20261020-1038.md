@@ -1,7 +1,7 @@
 # Discover found mm_struct + Kotlin processor · 2026-10-20 10:38
 
 - 设备：`Pixel_5(AVD) - 13`
-- 命令：`./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.ghostlock.app.DiscoverProbeInstrumentedTest`
+- 命令：`./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.lsposed.lsprivilege.DiscoverProbeInstrumentedTest`
 
 ## 原始读数
 

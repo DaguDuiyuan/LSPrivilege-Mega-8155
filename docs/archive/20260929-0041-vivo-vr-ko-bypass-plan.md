@@ -18,7 +18,7 @@
 - 支持列表现状：
   - `docs/kernel_profiles/SUPPORTED_DEVICES.md` / `_ZH.md` 是**手写文本**（vivo T4 / iQOO 12 见第 34 行），无生成脚本。
   - 机器可读的 `app/src/main/assets/kernel_profiles/index.conf` 每条只有 `release` + `file`，**无厂商/机型**。
-  - 运行时设备识别只在 `AndroidGhostlockRepository.kt:983` `resolveDeviceName()` 里有一个用于显示名的 `"vivo"` 分支，不参与任何逻辑。
+  - 运行时设备识别只在 `AndroidLSPrivilegeRepository.kt:983` `resolveDeviceName()` 里有一个用于显示名的 `"vivo"` 分支，不参与任何逻辑。
 - KSuRoot（`hmascs/KSuRoot`）的做法（作为本次对照基线）：
   - 机制：`vr.ko` 给 app-origin task 打 tag A `+0x06` / tag B `+0x2c`，并在 `thread_info.flags` 置 `VR_SYSCALL_TP_FLAG(0x400)`；task 拿到 euid 0 后由 `sys_exit` tracepoint 探针杀。
   - 清理：**先清 `0x400`**（`AND ~0x400`），**再逐字节清 tag A / tag B**，回读自证（`root vr detag`）。
@@ -113,8 +113,8 @@ flowchart TD
 ### 取舍说明（为什么不照搬"逐字节 + 回读"）
 
 - KSuRoot 的 C 载荷有 `pipe_phys_write_data`/`pipe_write64`，可做任意值/单字节写与回读；
-  GhostLock 的 PI 写原语只有"写 8 字节零"（`WriteMode::Zero`）与"复制 cred"（`Credential`）。
-- GhostLock 现有两笔**整字清零**在语义上已满足 KSuRoot 的两条不变量：
+  LSPrivilege 的 PI 写原语只有"写 8 字节零"（`WriteMode::Zero`）与"复制 cred"（`Credential`）。
+- LSPrivilege 现有两笔**整字清零**在语义上已满足 KSuRoot 的两条不变量：
   第一笔同时清 `0x400` 与 tag A（先清 `0x400` 的要求满足），且 tag A/B 在同一轮内被**同时**清。
   代价是 `thread_info.flags` 的其它位（TIF_*）也被清 —— 对攻击 child 可容忍，且与现状一致。
 - 因此本次只改**门控与归属**，写入保持现状；"精确掩码写 + 回读自证"列为批次 2（需新原语，另立项）。

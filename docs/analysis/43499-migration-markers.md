@@ -9,7 +9,7 @@
 - 标记：`mv <file> <file>.disabled`（最可逆，不删除、不改内容）。
 - 恢复：`mv <file>.disabled <file>`；有依赖组的要整组恢复（见 §四）。
 - 效果域：`core/*.cpp` 只被**手工 NDK dev 构建**用 glob 选中；Gradle 的
-  `ghostlock43499` 只列 `gl43499/jni43499.c`，因此本清单**不改 Gradle 产物**，
+  `lsprivilege43499` 只列 `gl43499/jni43499.c`，因此本清单**不改 Gradle 产物**，
   但手工 dev 入口（`main_dev`/`api_probe`）会缺符号。
 
 ## 二、已标记（13 个）
@@ -94,7 +94,7 @@ llvm-nm -u <保留 .o> ∩ llvm-nm --defined-only <11 个 disabled .o>  =  ∅
 目标形态（每个机制）：
 
 ```c
-struct McastMechanism { ghostlock::support::UniqueFd socket; };   /* Actor 持有 */
+struct McastMechanism { lsprivilege::support::UniqueFd socket; };   /* Actor 持有 */
 int32_t mcast_prepare(McastMechanism&, const glk_primitive&, glk_call_result&);
 int32_t mcast_execute(McastMechanism&, const glk_primitive&, glk_call_result&); /* 窗口 */
 void    mcast_close(McastMechanism&);

@@ -12,20 +12,20 @@ import zipfile
 from pathlib import Path
 
 
-PLUGIN_ID = "dev.ghostlock.hostfixture"
-OPERATION = "META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json"
-DESCRIPTOR = "META-INF/ghostlock/operation-descriptors/dev.ghostlock.hostfixture_main_attack.json"
-FORBIDDEN = ("Lcom/ghostlock/plugin/api/", "Lkotlin/", "Lkotlinx/", "Landroidx/", "Landroid/")
+PLUGIN_ID = "dev.lsprivilege.hostfixture"
+OPERATION = "META-INF/lsprivilege/operations/dev.lsprivilege.hostfixture_main_attack.json"
+DESCRIPTOR = "META-INF/lsprivilege/operation-descriptors/dev.lsprivilege.hostfixture_main_attack.json"
+FORBIDDEN = ("Lorg/lsposed/lsprivilege/plugin/api/", "Lkotlin/", "Lkotlinx/", "Landroidx/", "Landroid/")
 D8_SYNTHETIC_CLASSES = {"Lcom/android/tools/r8/annotations/LambdaMethod;"}
 FIXTURE_KSP_CLASSES = {
-    "Lcom/ghostlock/generated/GhostLockGeneratedOperationModule;",
-    "Lcom/ghostlock/generated/GhostLockGeneratedOperationRefs;",
+    "Lorg/lsposed/lsprivilege/generated/LSPrivilegeGeneratedOperationModule;",
+    "Lorg/lsposed/lsprivilege/generated/LSPrivilegeGeneratedOperationRefs;",
 }
 
 
 def is_fixture_owned_class(descriptor: str) -> bool:
     """Accept fixture source classes and only this producer's two KSP products."""
-    return descriptor.startswith("Ldev/ghostlock/hostfixture/") or descriptor in FIXTURE_KSP_CLASSES
+    return descriptor.startswith("Ldev/lsprivilege/hostfixture/") or descriptor in FIXTURE_KSP_CLASSES
 
 
 def digest(data: bytes) -> str:
@@ -78,7 +78,7 @@ def main() -> None:
             raise SystemExit("fixture jar lacks owned classes or generated operation resources")
         resources = {name: source.read(name) for name in (OPERATION, DESCRIPTOR)}
 
-    with tempfile.TemporaryDirectory(prefix="ghostlock-host-fixture-d8-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="lsprivilege-host-fixture-d8-") as temporary:
         raw = Path(temporary) / "fixture-d8.jar"
         command = [*d8_command, "--min-api", "31", "--output", str(raw)]
         for entry in args.classpath:
@@ -126,7 +126,7 @@ def main() -> None:
             "id": "main", "loading": "REQUIRED", "dependencies": [],
             "codeRoots": ["fixture-dex.jar"], "extensionPoints": [],
             "extensions": [
-                {"point": "ghostlock.consumer", "id": "fixture-consumer", "properties": {
+                {"point": "lsprivilege.consumer", "id": "fixture-consumer", "properties": {
                     "rootOperation": {
                         "contractId": operation_descriptor["contractId"],
                         "dispatchKey": root_dispatch["dispatchKey"],
@@ -134,11 +134,11 @@ def main() -> None:
                     "operationContracts": [operation_descriptor["contractId"]],
                     "inputAssemblerClass": f"{PLUGIN_ID}.HostFixtureConsumerAssembler",
                     "optionsFactoryClass": f"{PLUGIN_ID}.HostFixtureConsumerUiFactory"}},
-                {"point": "ghostlock.configurationSource", "id": "fixture-provider",
+                {"point": "lsprivilege.configurationSource", "id": "fixture-provider",
                  "implementationClass": f"{PLUGIN_ID}.HostFixtureSourceFactory", "properties": {
                     "outputKind": "CONFIGURATION", "configurationTypeId": {"owner": {"groupId": PLUGIN_ID, "pluginId": PLUGIN_ID}, "localId": "profile"},
                     "domains": ["HOST"]}},
-                {"point": "ghostlock.configurationRepository", "id": "profile",
+                {"point": "lsprivilege.configurationRepository", "id": "profile",
                  "implementationClass": f"{PLUGIN_ID}.HostFixtureRepositoryFactory", "properties": {
                     "documentClass": f"{PLUGIN_ID}.HostFixtureProfile"}},
                 operation,

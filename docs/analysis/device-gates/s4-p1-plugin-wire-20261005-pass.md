@@ -4,15 +4,15 @@
 
 ## 1. 方法
 
-用手构 GLKv3 文档（Python 最小 MessagePack writer，键按 UTF-8 排序）+ **真插件**：把 aarch64 的 `glk_probe.so` 放到 `<GHOSTLOCK_HOME>/countermeasures/glk.probe/1.0/glk_probe.so`，再跑
-`GHOSTLOCK_HOME=/data/local/tmp ./glk-p1b --ghostlock-app-call [--enable-status-record]`。
+用手构 GLKv3 文档（Python 最小 MessagePack writer，键按 UTF-8 排序）+ **真插件**：把 aarch64 的 `glk_probe.so` 放到 `<LSPRIVILEGE_HOME>/countermeasures/glk.probe/1.0/glk_probe.so`，再跑
+`LSPRIVILEGE_HOME=/data/local/tmp ./glk-p1b --lsprivilege-app-call [--enable-status-record]`。
 
 文档中的插件段（owner-qualified section `plugin.glk.probe`）：
 
 ```
 enabled        = true                     # bool
 stage          = "post_terminal"          # host stage token
-module_path    = "glk.probe/1.0/glk_probe.so"   # 相对 <GHOSTLOCK_HOME>/countermeasures
+module_path    = "glk.probe/1.0/glk_probe.so"   # 相对 <LSPRIVILEGE_HOME>/countermeasures
 module_hash    = "<sha256 of glk_probe.so>"     # 64 位小写 hex
 params.threshold = 5                       # 动态键（联合类型 uint|int|bool|str）
 ```

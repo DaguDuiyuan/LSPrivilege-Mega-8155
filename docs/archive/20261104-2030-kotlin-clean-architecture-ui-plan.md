@@ -33,8 +33,8 @@
 
 ## 1. 现状事实与范围
 
-- 启动链为 `GhostLockApp -> MainActivity -> HorizontalPager(主页/后端/执行/设置)`；`NavDisplay` 承载二级页；页面按 `LocalUiMode` 分 Material/Miuix。结构、四页顺序与可见外观保留。
-- `ui` 有 206 个 Kotlin 文件，`ui/component` 有 71 个文件；只读 scanner 发现 98 个 public/internal Composable 声明行、至少 51 个 public/internal 顶层非 Composable API，且 16 个文件没有 public/internal Composable。故 component 保留门不能只数 Composable。`GhostLockApp` 写全局 `ksuApp`；Home/Settings/MainActivity 读固定值 `Natives/KsuCli`；KSU profile/module/template/sulog/ZIP/deep-link 路由仍在。
+- 启动链为 `LSPrivilegeApp -> MainActivity -> HorizontalPager(主页/后端/执行/设置)`；`NavDisplay` 承载二级页；页面按 `LocalUiMode` 分 Material/Miuix。结构、四页顺序与可见外观保留。
+- `ui` 有 206 个 Kotlin 文件，`ui/component` 有 71 个文件；只读 scanner 发现 98 个 public/internal Composable 声明行、至少 51 个 public/internal 顶层非 Composable API，且 16 个文件没有 public/internal Composable。故 component 保留门不能只数 Composable。`LSPrivilegeApp` 写全局 `ksuApp`；Home/Settings/MainActivity 读固定值 `Natives/KsuCli`；KSU profile/module/template/sulog/ZIP/deep-link 路由仍在。
 - `RunPage.kt` 731 行且复制两套运行状态/dispatch，Compose 直接碰 Context、文件、Intent、进程。
 - `RunPage.kt` 的 `RunState/TerminalEntry` 为 private，Material/Miuix renderer 各自 `remember` 私有状态且入口只收 `bottomInnerPadding`；D0 的 androidTest 无法向**生产 renderer**注入 Running/Blocked/Handoff/Done/long-log。复制一份 test-only renderer 不构成生产视觉基线，真实 dispatch 又不具确定性且可能触及攻击路径。
 - 当前 `core` **不是纯层**：含 Android/Compose/data/backend/JNI 依赖。因此本计划不把 `core` 整体称为 domain，也不允许新 domain 依赖它。
@@ -44,7 +44,7 @@
 
 ~~~mermaid
 flowchart LR
-  ROOT[GhostLockApp composition root] --> UI[ui presentation]
+  ROOT[LSPrivilegeApp composition root] --> UI[ui presentation]
   ROOT --> AD[data and execution adapters]
   ROOT --> REG[backend registry snapshot]
   UI --> DOM[domain pure models ports use cases]
@@ -69,7 +69,7 @@ flowchart LR
 
 - ~~每个 object 直接拥有 `ConfigCard()`，由 backend 指向 UI kit。~~ 该 D5 前口径已被 D5e 与 §9 D7 取代：backend object 只投影 neutral `BackendConfiguration`；UI 只按 neutral DTO 选择 semantic renderer，backend 不 import UI/Compose/kit。
 - object 提供不可变即时 `BackendRuntimeSpec`（纯 domain DTO；flow symbol 仅为 String，adapter 才映射现有 core 类型）。它不得注册、缓存、持久化，也不得形成 list；`key` 必须与 owner object 相等。
-- 每个进程的 composition root 只读一次 `Backends.all`，复制成带 version 的不可变 `BackendRegistrySnapshot`；app root=`GhostLockApp/AppContainer`，host roots=`FlowHostService`、`GhostlockUserService`。`BackendCatalogAdapter`、`BackendPresentationAdapter` 与 `FlowEntryRegistryAssembly` 都显式接收同一进程 snapshot，禁止各自再读 registry。跨进程比较 version/content hash，不共享对象；UI/domain 均不直接 import backend 实现。
+- 每个进程的 composition root 只读一次 `Backends.all`，复制成带 version 的不可变 `BackendRegistrySnapshot`；app root=`LSPrivilegeApp/AppContainer`，host roots=`FlowHostService`、`LSPrivilegeUserService`。`BackendCatalogAdapter`、`BackendPresentationAdapter` 与 `FlowEntryRegistryAssembly` 都显式接收同一进程 snapshot，禁止各自再读 registry。跨进程比较 version/content hash，不共享对象；UI/domain 均不直接 import backend 实现。
 - D7 进一步冻结：`BackendSpec` 不是 pure/neutral domain type；它可保留现有 Android `Context`/`@StringRes`/`R` 与 core `FlowSymbol` outer-contract 类型，只允许 composition/data/execution adapter 与 backend registry 持有。UI/domain/core 不持有或 import `BackendSpec`，只收 neutral DTO/port；concrete backend 的依赖箭头指向 `BackendSpec`，不得反画成 contract 依赖实现。
 - 必测：唯一 key、selectable implies flowSymbol、object key=runtime key、snapshot 两投影集合相等；覆盖 register/unregister 前后 version，源码扫描不得出现第二 mutable registry/catalog/list。
 - D0 不生效 amendment，也不改旧 registry 计划；G1 批准本 amendment 时才同批更新其指针。未批准不得改 `BackendSpec`。
@@ -77,8 +77,8 @@ flowchart LR
 ## 4. UI 单一权威与外观不变量
 
 - selector 只留 `UiMode + LocalUiMode`；prefs `ui_mode` 与默认 Miuix 不变。
-- theme 只留一个生产 `GhostLockAppTheme`：当前 live `KernelSUTheme` 及 Material/Miuix 子函数按附件 A 的无冲突映射机械迁名；既存 dormant `GhostlockTheme` 在 caller 归零后删除，XML 既存 `Theme.GhostLock` 不改名。
-- semantic surface 只留 `GhostlockKit + LocalUiKit`；root 根据 `LocalUiMode` 提供 Material/Miuix implementation。
+- theme 只留一个生产 `LSPrivilegeAppTheme`：当前 live `KernelSUTheme` 及 Material/Miuix 子函数按附件 A 的无冲突映射机械迁名；既存 dormant `LSPrivilegeTheme` 在 caller 归零后删除，XML 既存 `Theme.LSPrivilege` 不改名。
+- semantic surface 只留 `LSPrivilegeKit + LocalUiKit`；root 根据 `LocalUiMode` 提供 Material/Miuix implementation。
 - 每页一份 immutable `UiState`、一份 `Actions`、一个 control path。`*Material`/`*Miuix` 可作为薄 renderer 保留 page geometry，但不得读取 repository、文件或进程。
 - component 双重保留：71 个 baseline 文件均有 file row，不得丢失/合并（可 1:1 path rename）；每个 public/internal reusable declaration（top-level 与 public/internal member 的 class/data class/interface/sealed/enum/object/typealias/property/function/extension、构造器及 Composable）均有 API row。private/local 可排除。身份使用附件 A 的无行号 canonical key 区分 overload；完整 visibility/参数名与类型/default/return/annotation/slot/资源/双皮肤/semantics 作为对拍属性。baseline API 只能 `preserve-exact`、`rename-1to1` 或 `inputize-signature-1to1`；target-only 新 API 必须是 G1 逐签的 `add-approved`。compile/reference fixture 覆盖全部，无 caller 也不例外。
 - 视觉唯一矩阵、环境与像素阈值见附件 B §2。KSU 内容删除区域逐矩形登记；区域外不得以“内容变了”豁免。
@@ -107,7 +107,7 @@ D0 AVD 唯一权威是 `Pixel_5/default_boot`：tool 以固定 port、`-read-onl
 
 ### D3 KSU 管理器残留删除
 
-D3a 先移除 KSU route/deep-link/ZIP 可达性，并在 neutral action=0 后删除 `IntentDispatcher.kt`；D3b 再删 service/AIDL/repository/screen/viewmodel；D3c Home 改 GhostLock device/backend state；D3d Settings 删除假 SU/module controls；D3e 仅按资源 ledger 清理。每项单独 build；真实 KSU handoff KEEP 集合逐字不增不减。
+D3a 先移除 KSU route/deep-link/ZIP 可达性，并在 neutral action=0 后删除 `IntentDispatcher.kt`；D3b 再删 service/AIDL/repository/screen/viewmodel；D3c Home 改 LSPrivilege device/backend state；D3d Settings 删除假 SU/module controls；D3e 仅按资源 ledger 清理。每项单独 build；真实 KSU handoff KEEP 集合逐字不增不减。
 
 ### D4 语义 UI
 
@@ -220,7 +220,7 @@ UI 只把 semantic icon token 映射到现有 icon，并把 DTO 转成现有 `Co
 
 | 字段 | 唯一物理持久化 owner | backend runtime mirror | UI |
 |---|---|---|---|
-| 43284 `kernel_access_after_relay` | `FinishConfig` 的 `ghostlock.finish/state` 是 canonical physical authority | `FinishConfig.state.kernelAccessAfterRelay` 是同一 owner 的内存态；旧 typed key 只作一次性迁移输入，迁后清除且不再正常读取/写入 | `Toggle` 派生快照 |
+| 43284 `kernel_access_after_relay` | `FinishConfig` 的 `lsprivilege.finish/state` 是 canonical physical authority | `FinishConfig.state.kernelAccessAfterRelay` 是同一 owner 的内存态；旧 typed key 只作一次性迁移输入，迁后清除且不再正常读取/写入 | `Toggle` 派生快照 |
 | 43499 `profile_reference` | 同一 typed store | `Backend43499ProfileState`，保存 `builtin:<release>`/`uri:<uri>` | `ChoiceDocument` 派生，不解析编码 |
 | Custom `script_uri` | 同一 typed store | `LuaScriptSelectionStore.state` | `Document` 派生 |
 
@@ -321,7 +321,7 @@ D7.3 与 D7.4 合并成一个不可分割的 attack-owner move gate：先完成 
 |---|---|---|---|
 | `nativeTestHost` 111 tests | 已删除 `core/src/tests` 与 `core/src/pipeline/tests` | 历史实现随 2.0.5 target graph 退役；不伪造 111 数字。改为完整 current-tree eligible inventory 的 33 项：43499-Glued 27、native contracts 5、avbcheck 1 | machine disposition manifest 必须覆盖所有 current-tree `*_test.c/cpp` 与具名 harness；新增候选未处置即失败 |
 | 10 structural checks | 只读旧 core 的 pipeline/contract/profile 文件 | 随对应实现退役；D7 Kotlin edge 由 `kotlin_architecture_d0.py`，当前 native test registration 由 module drift guard，Android target graph 由 artifact manifest 分别接管 | 不把旧路径不存在当 PASS；每个 current-tree authority 都有可执行 guard |
-| `verifyJniLibs` | 旧三库 `libghostlock43499.so/libghostlock43284.so/libghostlock_jni.so` 与已删除 JNI source dirs | 由 current CMake 自导出的 target/artifact/type/JNI-export manifest + `verifyNativeArtifacts` 取代 | merged arm64 artifact set 必须与 manifest 完全一致；每件非空、AArch64；JNI expected/exported exact match，缺件/多件/串库均失败 |
+| `verifyJniLibs` | 旧三库 `liblsprivilege43499.so/liblsprivilege43284.so/liblsprivilege_jni.so` 与已删除 JNI source dirs | 由 current CMake 自导出的 target/artifact/type/JNI-export manifest + `verifyNativeArtifacts` 取代 | merged arm64 artifact set 必须与 manifest 完全一致；每件非空、AArch64；JNI expected/exported exact match，缺件/多件/串库均失败 |
 | `make -C core check/android` | 已删除 Make/CMake tree | `./gradlew nativeTestHost` + `./gradlew nativeBuildAndroid` | 同批更新 `AGENTS.md` §8 与 introduction，保留“旧口径已由 current-tree Gradle task 取代”的沿革 |
 | Android compile success | 只证明 AGP target 能退出 0 | AGP `mergeDebugNativeLibs` 后运行 manifest verifier | 默认本批 target graph 必须由 native manifest导出并实得 4 件：general、43499-Glued、43284Glued、bootstrap；名单不在 Gradle 手抄 |
 
@@ -365,7 +365,7 @@ D7.3 与 D7.4 合并成一个不可分割的 attack-owner move gate：先完成 
 5. `app/build.gradle.kts`：把 stable manifest output path 作为 CMake argument；在 debug variant 内注册 typed `verifyDebugNativeArtifacts`，输入通过 `variant.artifacts.get(SingleArtifact.MERGED_NATIVE_LIBS)` Provider 取得，`llvm-readelf/llvm-nm` 从同一 `androidComponents.sdkComponents.ndkDirectory` Provider 派生；另注册 exact-four-bucket `verifyDebugUnitTestXml`。不复制 artifact list，不读取硬编码 AGP intermediate path/task name。
 6. `build.gradle.kts`：新增两个 typed module host task（各自在一个 `@TaskAction` 内 configure→build→CTest）、`verifyNativeTestInventory` 与 global `nativeTestHost/nativeBuildAndroid/checkAll`；既有 `AvbcheckHostTask` 改为注入统一 tool paths 并加入 aggregate。root Android lifecycle 只依赖 app 自有 public task `:app:verifyDebugNativeArtifacts`，不读取 app variant artifact/path。
 7. `AGENTS.md` §8：以 exact Gradle commands 取代已失效的 `make -C core`，保留 replacement 沿革；其它真机判据不变。
-8. `docs/development/introduction.md`：删除不存在的 `nativeConfigureHost/nativeBuildHost`/`build/host ghostlock` 口径，写 current module aggregate 与产物位置。
+8. `docs/development/introduction.md`：删除不存在的 `nativeConfigureHost/nativeBuildHost`/`build/host lsprivilege` 口径，写 current module aggregate 与产物位置。
 9. `docs/development/full-process-uml.md`：增加 module host CMake→module task→root `nativeTestHost`，以及 app CMake manifest→AGP merge→artifact verifier→`nativeBuildAndroid` 两条不可互替链。
 10. `docs/plan/kotlin-clean-architecture-ui-plan.md`、`docs/analysis/kotlin-clean-architecture-d0.md`、`docs/analysis/architecture-review-log.md`：唯一计划、checkbox、critic closure 与验证证据。
 

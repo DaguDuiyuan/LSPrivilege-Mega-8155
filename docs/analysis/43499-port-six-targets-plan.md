@@ -32,7 +32,7 @@ TARGETS 共 6 条（每条含旧的 demangled 拼写与命名空间限定拼写�
 
 ```
 
-旧树 ../ghostlock-app-ref/src/core      89 文件 / 10148 行
+旧树 ../lsprivilege-app-ref/src/core      89 文件 / 10148 行
 新树 core/src/backend/cve_2026_43499    102 文件 / 11051 行
   逐模块：memory 2297 · leak 2172 · landing 2232 · steps 1920 · route 510 · race 455
 => 两侧规模几乎相等 —— 所以问题不在体量，在"能不能工作"。用户判定新树的不工作，故取旧树的这 6 个函数。
@@ -106,9 +106,9 @@ docs/analysis/config-wire-redesign-plan.md §9 P4 逐字：删 mpack/Document/�
 cmp_disasm 用法（工具 :548-557）：cmp_disasm.py [--reviewed] <baseline> <candidate>
 
 baseline（旧树二进制）—— 路径已明确，且独立于 mpack：
-  旧树构建入口 src/Makefile（另有 src/CMakeLists.txt）；目标 all: ghostlock(:86) / ghostlock(:88)
-  grep -c mpack ../ghostlock-app-ref/src/Makefile => 0    => 不受用户删 mpack 的影响
-  命令：make -C ../ghostlock-app-ref/src ghostlock
+  旧树构建入口 src/Makefile（另有 src/CMakeLists.txt）；目标 all: lsprivilege(:86) / lsprivilege(:88)
+  grep -c mpack ../lsprivilege-app-ref/src/Makefile => 0    => 不受用户删 mpack 的影响
+  命令：make -C ../lsprivilege-app-ref/src lsprivilege
   注意：那是一棵独立 worktree，构建会写它自己的 build 目录；未获用户同意前不擅自跑。
 
 candidate（新树二进制）—— 缺件，且是整条链现在唯一的缺件：
@@ -138,7 +138,7 @@ candidate（新树二进制）—— 缺件，且是整条链现在唯一的缺�
 
 乙类 登记在、等条件的（不得当垃圾删）
   run_pipeline_temp：登记于 docs/analysis/device-gates/20261009-1621-temp-entry-steps.md:3
-    （经 --ghostlock-app-call 启动，符合 AGENTS §2 的例外条款）；
+    （经 --lsprivilege-app-call 启动，符合 AGENTS §2 的例外条款）；
     清理表与前置见 docs/analysis/pending-rulings.md:75（需设备 + SA 材料，两者不在仓库内）
   43284/session_frame.cpp:5/:7 与 43284/ipsec/aes256.cpp:232：
     逐字含 TODO(ipsec-not-ported) 与 Removal condition（等 IPsec 层落地才可删）

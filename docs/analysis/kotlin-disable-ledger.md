@@ -16,7 +16,7 @@
 
 ## 二、两条必须知道的事实
 
-1. **`SessionSecretFrame` / `ChannelBStdin` 原本住在 `profile-core`**（`profile-core/src/main/kotlin/com/ghostlock/app/data/profile/`）⇒ profile-core 不进构建后，app 侧的 `AndroidIpsecSessionFactory` 无法编译，已一并禁用。
+1. **`SessionSecretFrame` / `ChannelBStdin` 原本住在 `profile-core`**（`profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/profile/`）⇒ profile-core 不进构建后，app 侧的 `AndroidIpsecSessionFactory` 无法编译，已一并禁用。
    ⇒ **新启动器必须自带那个 88 字节帧格式**（4 B 长度前缀 + 载荷）；若要复用，把类搬进 app，**不要重新引入 profile-core**（用户裁定其删除）。
 2. 临时启动器删除后 **SA 供给路径暂时缺位**（`am start` → external files 写帧 → adb 抓取那条）。native 侧 `tools/pagecache_load_lkm.cpp` 的 `--frame-stdin` 模式**未动**，新启动器可以直接用。
 
@@ -24,7 +24,7 @@
 
 1. **生产源码**：对 `app/src/main/kotlin` 下所有 `*.kt.disabled` 去掉 `.disabled` 后缀（`find` + 改名，逐条如此，无内容改动）。
 2. **测试**：对 `app/src/test` 与 `app/src/androidTest` 同样去掉后缀。
-3. **临时启动器**：把 `docs/archive/20261010-2048-TempLaunchActivity.kt.txt` 复制回 `app/src/main/kotlin/com/ghostlock/app/temp/TempLaunchActivity.kt`，并取消 manifest 里那段注释。
+3. **临时启动器**：把 `docs/archive/20261010-2048-TempLaunchActivity.kt.txt` 复制回 `app/src/main/kotlin/org/lsposed/lsprivilege/temp/TempLaunchActivity.kt`，并取消 manifest 里那段注释。
 4. **profile-core**：取消 `settings.gradle.kts` 与 `app/build.gradle.kts` 里 `kotlin-disable-20261010` 注释。
 
 ## 四、门禁状态

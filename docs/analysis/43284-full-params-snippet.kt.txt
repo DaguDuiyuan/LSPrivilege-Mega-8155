@@ -13,8 +13,8 @@
         fun fullAccessParams(
             carrierPath: String,
             markerDir: String = "/data/local/tmp",
-        ): com.ghostlock.app.core.generated.AccessParams43284 =
-            com.ghostlock.app.core.generated.AccessParams43284(
+        ): org.lsposed.lsprivilege.core.generated.AccessParams43284 =
+            org.lsposed.lsprivilege.core.generated.AccessParams43284(
                 accessCarrierPath = carrierPath.toByteArray(),
                 accessDevCarrierPath = ByteArray(0),
                 accessPatchTargetPath = PATCH1_TARGET.toByteArray(),
@@ -29,8 +29,8 @@
                 accessHookPlanSet = false,
                 accessTriggerDelayMs = 0L,
                 accessWaitMs = 0L,
-                accessSuccessMarkerPath = (markerDir + "/ghostlock-success").toByteArray(),
-                accessFailureMarkerPath = (markerDir + "/ghostlock-failure").toByteArray(),
-                accessInFlightMarkerPath = (markerDir + "/ghostlock-inflight").toByteArray(),
-                accessModuleMarkerPath = (markerDir + "/ghostlock-module").toByteArray(),
+                accessSuccessMarkerPath = (markerDir + "/lsprivilege-success").toByteArray(),
+                accessFailureMarkerPath = (markerDir + "/lsprivilege-failure").toByteArray(),
+                accessInFlightMarkerPath = (markerDir + "/lsprivilege-inflight").toByteArray(),
+                accessModuleMarkerPath = (markerDir + "/lsprivilege-module").toByteArray(),
             )

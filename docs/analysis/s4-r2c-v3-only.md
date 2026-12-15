@@ -18,7 +18,7 @@
 
 - `core/src/profile/entry.cpp`：去掉 `binary_profile::frame`（v2）回退；v2 与未知一律拒绝；
 - `core/src/profile/binary.{hpp,cpp}`：**删除**（v2 framer + v2 writer）；`looks_like_glkv3` 若在此则迁入 `glkv3_parse`；
-- `core/Makefile`：移除 `-DGHOSTLOCK_ENABLE_V2_WRITER`；清理相关目标/测试；
+- `core/Makefile`：移除 `-DLSPRIVILEGE_ENABLE_V2_WRITER`；清理相关目标/测试；
 - `core/src/README.md`：删除 v2 相关段落；
 - 测试：删除 v2 专属（`profile_manifest_test` 等），保留/新增「v2 被拒」的负向用例（断言拒绝码与错误信息）。
 
@@ -49,7 +49,7 @@
    **R2c-2**：把 `orchestrator.hpp` 该处改为 `contract::BackendKind::Cve2026_43284`（一行），随后**整头删除**。
 2. **Kotlin：App 侧仍在用 v2 codec**
    实测调用点：`app/src/main/.../Profile.kt:79/94`、`AndroidProfileConfigController.kt:561`、
-   `GhostlockUserService.kt:70`、`AndroidGhostlockRepository.kt:457/668`（`NativeProfileDocument.toBinary/fromBinary/patchSafeMode`）。
+   `LSPrivilegeUserService.kt:70`、`AndroidLSPrivilegeRepository.kt:457/668`（`NativeProfileDocument.toBinary/fromBinary/patchSafeMode`）。
    R2c 的处理：**保留**这些 API（否则 `app/src/main` 编译红），只删 v2 manifest（`profile-manifest.tsv`）+ 其测试 + 仅被该测试使用的 `declaredWireKeys()`。
    **R2c-2**：把这 4 处调用迁到 v3（或删除死路径），然后删除 `NativeProfileDocument.toBinary/fromBinary` 与 `Magic/Version`。
 
@@ -68,7 +68,7 @@
 - 删除 `Profile.toBinary()` / `Profile.fromBinary()`（`@VisibleForTesting`，仅测试用）；
 - 删除 `AndroidProfileConfigController.nativeDocumentV2()`（`@VisibleForTesting`，注释自述「Retained for the frozen native-doc-golden.sha256 and v2 tests」）；
 - 删除 `NativeProfileDocument.toBinary()` / `fromBinary()` 与 `Magic` / `Version` 常量；
-- **保留** `NativeProfileDocument.patchSafeMode(...)`：它作用于 **GLKv3 字节**，是 3 处生产路径（`GhostlockUserService:70`、`AndroidGhostlockRepository:457/668`）的活代码；注释里的 "v2:" 措辞陈旧，应一并改。
+- **保留** `NativeProfileDocument.patchSafeMode(...)`：它作用于 **GLKv3 字节**，是 3 处生产路径（`LSPrivilegeUserService:70`、`AndroidLSPrivilegeRepository:457/668`）的活代码；注释里的 "v2:" 措辞陈旧，应一并改。
 
 **测试迁移（6 个文件）**
 

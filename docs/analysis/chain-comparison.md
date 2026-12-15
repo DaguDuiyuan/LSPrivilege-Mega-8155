@@ -65,7 +65,7 @@ uid=0 / Enforcing / kernelsu=1 + ksu.log: [*] late-load kmi=android13-5.15 · ex
 | 序号链路连续 | `carrier_next_after=91` ⇒ 站点/载荷/载体同一条 SA 序号 | 对齐 real_ops.cpp:306-307 的纪律 |
 | 槽值全部对齐参考 | SELinux 长度含尾 NUL（+1）· mutex `/dev/df` | 依据 hook_patch.cpp:303 与 hook_patch.hpp:146 逐字 |
 | 载荷在 **app 域**起火但无权限 | 应用域执行 `crash_dump64` ⇒ `detonate exit=139`（SIGSEGV）；三标记全无 | “踩”已被证明可行 ⇒ **剩唯一变量＝执行域** |
-| 设备资产完好 | `/data/local/tmp/.ghostlock_lkm_cmd.sh`(755) · `.ghostlock_root.sh` | 一旦加载成功，UMH 日志会刷新（现停在 10-10 ⇒ 从未成功） |
+| 设备资产完好 | `/data/local/tmp/.lsprivilege_lkm_cmd.sh`(755) · `.lsprivilege_root.sh` | 一旦加载成功，UMH 日志会刷新（现停在 10-10 ⇒ 从未成功） |
 
 ### 当前唯一未解变量：**在哪个域里被“踩”**
 

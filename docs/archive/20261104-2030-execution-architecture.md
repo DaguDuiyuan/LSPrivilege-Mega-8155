@@ -216,7 +216,7 @@ stateDiagram-v2
 ## 8. 非目标
 
 - 不建通用 read/write JNI；不建 Step/Stage 继承层级。
-- 不迁移 43284 JNI 包名/ABI；`ghostlock43284` 仍是外部工件。
+- 不迁移 43284 JNI 包名/ABI；`lsprivilege43284` 仍是外部工件。
 - 不在本文写进度、批次或 UI/配置接线（分别属 MASTER-PLAN、kt-step 计划、后端计划）。
 
 
@@ -232,7 +232,7 @@ flowchart TB
     BF --> CL["Cve98260ServiceClient（AIDL + log fd）"]
   end
   subgraph SVC["UserService（uid 2000 / shell 域）"]
-    SV["GhostlockUserService（公用 host）"] --> HT["Cve98260ShizukuHost"]
+    SV["LSPrivilegeUserService（公用 host）"] --> HT["Cve98260ShizukuHost"]
     HT --> RE["RemoteExecutor"]
     RE --> VL["core/victim VictimScriptLauncher（公用）"]
     VL --> VS["VictimSession + helper"]

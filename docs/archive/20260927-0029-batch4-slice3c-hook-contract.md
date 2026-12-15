@@ -37,7 +37,7 @@
 
 ## 存量证据（只读）
 
-- 基线候选 `1ac25ff9…`（`build/native/ghostlock`）自比 `cmp_disasm` 8 函数 **IDENTICAL/PASS**。
+- 基线候选 `1ac25ff9…`（`build/native/lsprivilege`）自比 `cmp_disasm` 8 函数 **IDENTICAL/PASS**。
 - `do_one_write`：`0x37088 ldr x8,[x8,#0x10]` + `0x3708c blr x8` → `resident_write` 仍是 vtable
   间接调用（offset `0x10`），未被 LTO 去虚化。
 - 调用点仅 `main.cpp:99-100`（`set_force_attack` / `run`）；`orchestrator.hpp` 返回
@@ -70,7 +70,7 @@ flowchart LR
 - **middleware policy 静态接口**（host 可编译 + Android 覆写 + concept 编译期契约）：
 
 ```cpp
-namespace ghostlock::session { struct ExploitSession; }   // 前向声明，避免 session 依赖进入 host 头
+namespace lsprivilege::session { struct ExploitSession; }   // 前向声明，避免 session 依赖进入 host 头
 
 struct RoutePolicyDefaults {
     static constexpr bool multicast = false;
@@ -129,7 +129,7 @@ static_assert(MiddlewarePolicy<SelectPolicy> && MiddlewarePolicy<TcpPolicy> &&
 
 - 候选 `fed6b7cf255b15949e0ed7e1d2cf95f8e81a7f9f71b6ae5ee667693ce918373f`；
   基线 `1ac25ff9eb168fc0238f13a73210693b1d84337136320cba0482a67b6503fbd5`
-  （由 `24a583b` worktree 重建复现，另存 `/private/tmp/ghostlock-b4-slice3c-base`）。
+  （由 `24a583b` worktree 重建复现，另存 `/private/tmp/lsprivilege-b4-slice3c-base`）。
 - 改动文件：`route_policy.hpp`（契约 + concept）、`route/middleware_hooks.{hpp,cpp}`（新，
   direct dispatch + noinline）、`exploit_procedure.{hpp,cpp}`（删虚 hook、调用点、W1b 搬入）、
   `multicast_waiter_route.cpp`（`MulticastPolicy` 定义）、`tcp_zerocopy_route.cpp`（删 override）、
@@ -145,9 +145,9 @@ static_assert(MiddlewarePolicy<SelectPolicy> && MiddlewarePolicy<TcpPolicy> &&
 | 项 | 命令 | 结果 |
 |---|---|---|
 | host | `make -C src native-host-tests` | 全部通过（含 `route_policy_test` 的 `MiddlewarePolicy` concept） |
-| 构建 | `make -C src ghostlock`（NDK 30.0.16248370，`-B` 全量） | 零告警 |
+| 构建 | `make -C src lsprivilege`（NDK 30.0.16248370，`-B` 全量） | 零告警 |
 | 静态 | `make -C src lint-tidy` | 0 findings |
-| 反汇编 | `python3 tools/cmp_disasm.py /private/tmp/ghostlock-b4-slice3c-base build/native/ghostlock` | 7 函数 IDENTICAL；`do_one_write` 6 行差异（见上）已逐条复核等价 |
+| 反汇编 | `python3 tools/cmp_disasm.py /private/tmp/lsprivilege-b4-slice3c-base build/native/lsprivilege` | 7 函数 IDENTICAL；`do_one_write` 6 行差异（见上）已逐条复核等价 |
 | 真机 | 冷机、固定 CPU 对、multicast、KernelSU 未加载 | **待跑**（候选 `fed6b7cf…`）；结果归档 `docs/analysis/device-gates/` |
 
 ## 进度

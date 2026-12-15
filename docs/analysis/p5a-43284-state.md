@@ -15,7 +15,7 @@
 ## 符号
 
 ```text
-libghostlock43284.so：llvm-nm b/B = 0；无 D 段
+liblsprivilege43284.so：llvm-nm b/B = 0；无 D 段
 剩余 d：
   detect_ko_target.candidates   .data.rel.ro
   exploit.markers               .data.rel.ro

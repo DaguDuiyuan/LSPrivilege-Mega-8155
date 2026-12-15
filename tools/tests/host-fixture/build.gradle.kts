@@ -23,8 +23,8 @@ dependencies {
 }
 
 ksp {
-    arg("ghostlock.groupId", "dev.ghostlock.hostfixture")
-    arg("ghostlock.pluginId", "dev.ghostlock.hostfixture")
-    arg("ghostlock.moduleId", "main")
-    arg("ghostlock.operationModuleByContract", "attack=main")
+    arg("lsprivilege.groupId", "dev.lsprivilege.hostfixture")
+    arg("lsprivilege.pluginId", "dev.lsprivilege.hostfixture")
+    arg("lsprivilege.moduleId", "main")
+    arg("lsprivilege.operationModuleByContract", "attack=main")
 }

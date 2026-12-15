@@ -37,7 +37,7 @@
 |---|---|---|
 | **HOCON**（`app/src/main/assets/profile/*.conf`） | `release/kernel_major/backend{steps}/route/fallback/kernelsnitch/task_struct/cred/offset`；`index.conf` 列 release→file；`execution-*.conf` 公共调参 | ① **无 `backend.kind`**（由 Kotlin 注入）；② 组几乎全是 43499 专属，**43284 没有落脚点**；③ route 与 backend 强耦合（43284 是 route-less）；④ 没有「哪个 backend 支持哪些 steps/terminal」的矩阵 |
 | **kprofile**（HOCON→运行时 profile） | `AndroidProfileConfigController` + **手写**映射 + 注入 `backend.kind`/`steps` | ① **43284 私有策略不填**（磁盘实测 section 里只有 `steps`）；② 默认值散在 native 代码，Kotlin 不知道；③ 加 backend 要改多处手写代码 |
-| **wire**（GLKv3 MessagePack，`schema==3`） | 类型只有 `uint/int/bool`（94/3/4），路径如 `backend.cve_2026_43284.carrier_path`（**数值 token**） | ① **无 string** → 路径类只能靠 token 或硬约定（本机靠 `$GHOSTLOCK_HOME/helper.ko`）；② token 语义不可自解释；③ required 与 backend 代码检查**不一致**（连续撞到 `ProfileIncomplete`/`MissingProfileKmi`/`MissingLkmPath`） |
+| **wire**（GLKv3 MessagePack，`schema==3`） | 类型只有 `uint/int/bool`（94/3/4），路径如 `backend.cve_2026_43284.carrier_path`（**数值 token**） | ① **无 string** → 路径类只能靠 token 或硬约定（本机靠 `$LSPRIVILEGE_HOME/helper.ko`）；② token 语义不可自解释；③ required 与 backend 代码检查**不一致**（连续撞到 `ProfileIncomplete`/`MissingProfileKmi`/`MissingLkmPath`） |
 | **profile**（native `profile/` + owner schema） | `profile` 只做 framing；owner：`platform::abi` 31 / `cve_2026_43499` 63 / `cve_2026_43284` 7；manifest TSV 为对拍权威 | ① **required/默认值没有单一权威**（一半在 schema、一半在 `run_backend_terminal`）；② `bind_all` 与校验模式不统一；③ 新 backend 要自造 token 约定 |
 | **CLI** | 15 个标志，其中 **10 个是 43284 dev/策略标志**，且**绕过 Pipeline** | 选择与策略从命令行来；dev 门禁跑的不是生产路径（B6/T5 接线缺口长期无人发现，即由此） |
 
@@ -88,7 +88,7 @@
 ```mermaid
 flowchart TD
     subgraph Authoring["L0 编写层（人 / 提取器）"]
-        H["HOCON<br/>ghostlock { common, selection, platform, backend.<id> }<br/>schema_version = 1（不变）"]
+        H["HOCON<br/>lsprivilege { common, selection, platform, backend.<id> }<br/>schema_version = 1（不变）"]
     end
     subgraph App["L1 App 侧（Kotlin）"]
         K["ResolvedProfile<br/>{ common, selection, owners, provenance }<br/>映射由 manifest 生成（不再手写）"]
@@ -112,7 +112,7 @@ FieldSpec {
   path      :  owner-qualified 路径（R2）
   wire      :  uint | int | bool | string          // string 为本次新增
   required  :  bool                                 // true 且缺失 → 绑定期 Rejected，错误带 path
-  default   :  字面量 | derived 回调（如 KMI 由 release 推导）| convention 路径（如 $GHOSTLOCK_HOME/helper.ko）
+  default   :  字面量 | derived 回调（如 KMI 由 release 推导）| convention 路径（如 $LSPRIVILEGE_HOME/helper.ko）
   source    :  profile | derived | convention | platform
   doc       :  一句话语义（同步进 manifest 与文档）
 }
@@ -129,7 +129,7 @@ FieldSpec {
 **没有 HOCON v2**：`schema_version = 1` 是 Kotlin 侧校验（`AndroidProfileConfigController` 的 `require(... == 1)`，63 个内置 conf 全为 1），native 不解析 HOCON。本次只做**键布局重排 + 旧键别名归一化**，不新增版本号、不引入第二种格式。
 
 ```hocon
-ghostlock {
+lsprivilege {
   schema_version = 1                    # 不变
   release = "5.15.189-android13-8-00016-…"
   selection { backend = "cve_2026_43499"  steps = "w1_w3"  terminal = "root_child" }
@@ -175,7 +175,7 @@ ghostlock {
 
 | 类别 | 标志 |
 |---|---|
-| 传输 | `--ghostlock-app-call` \| `--load-prebuilt-profile <bin>` |
+| 传输 | `--lsprivilege-app-call` \| `--load-prebuilt-profile <bin>` |
 | 运行控制 | `--stage=probe\|plan\|write\|trigger\|full`（默认 full） |
 | **安全（封闭清单，数据永不授权）** | `--force-attack`、`--allow-dev-target`、`--allow-vermagic-rewrite` |
 | 可观测 | `--enable-status-record`、`--dump-kernel-log <dir>` |
@@ -232,7 +232,7 @@ ghostlock {
 **安全审查（必须落进实现批次）**
 
 1. `cmd` 现为 `sh -c` 字符串（**注入面**）：wire 携带 **path + argv**，native **直接 exec（不经 shell）**或安全转义；
-2. **路径白名单**（`/data/adb/`、`/data/local/tmp/`、app files、`$GHOSTLOCK_HOME`）+ 拒绝相对路径/`..`/symlink 逃逸（`realpath` 复核）/非可执行位；
+2. **路径白名单**（`/data/adb/`、`/data/local/tmp/`、app files、`$LSPRIVILEGE_HOME`）+ 拒绝相对路径/`..`/symlink 逃逸（`realpath` 复核）/非可执行位；
 3. **长度**：`kArgvCapacity=192` 偏紧 → 与 string 上限一起定（建议 256）；
 4. **安全默认** `restore_enforce`；`leave_permissive` 必须显式勾选 + UI 警告；
 5. **可审计**：实际生效的 program/selinux 策略必须出现在诊断里（R5）。
@@ -313,7 +313,7 @@ backend_profile/accessors.hpp, leak/address_discovery.h}` —— 即白名单不
 
 **定位（R6）**：这张矩阵是 `selection` 的 **Kotlin 侧投影**，必须与 native catalog（`combination_supported`/`dispatch_target`）**同源对拍**；单一权威仍是 native catalog，Kotlin 从导出的 manifest/矩阵**派生** UI 选项。新增 terminal 时只改「矩阵 + catalog」两处。
 
-**待修的 UI 缝隙（M 级）**：`GhostlockUI.kt:755` 是 `ExecutionMode.entries.forEach`，**不按 backend 过滤**——非法组合被 resolver 静默改写而非置灰。改为按矩阵过滤/置灰。
+**待修的 UI 缝隙（M 级）**：`LSPrivilegeUI.kt:755` 是 `ExecutionMode.entries.forEach`，**不按 backend 过滤**——非法组合被 resolver 静默改写而非置灰。改为按矩阵过滤/置灰。
 
 ---
 
@@ -375,7 +375,7 @@ flowchart LR
 - **manifest 规模**：`profile-manifest-v3.tsv` = 94 `uint` + 3 `int` + 4 `bool`；owner 分布 `cve_2026_43499` 63 / `platform::abi` 31 / `cve_2026_43284` 7；**无 string 类型**。
 - **HOCON**：63 个内置 conf 的 `schema_version` 全为 1；Kotlin `require(... == 1)`；native 不解析 HOCON。
 - **Kotlin 可用性**：`FrontendKind` RootChild=true、UmhForward=true；`BackendKind` 43499=true、43284=true、64560=false。
-- **CLI**：15 个标志（`--ghostlock-app-call`、`--load-prebuilt-profile`、`--enable-status-record`、`--dump-kernel-log`、`--force-attack`、`--allow-dev-target`、`--run-cve-2026-43284`、`--probe-cve-2026-43284`、`--stage`、`--cve43284-hook-target`、`--cve43284-hook-symbol`、`--cve43284-hook-guard`、`--cve43284-carrier`、`--cve43284-patch1-target`、`--cve43284-allow-vermagic-rewrite`）。
+- **CLI**：15 个标志（`--lsprivilege-app-call`、`--load-prebuilt-profile`、`--enable-status-record`、`--dump-kernel-log`、`--force-attack`、`--allow-dev-target`、`--run-cve-2026-43284`、`--probe-cve-2026-43284`、`--stage`、`--cve43284-hook-target`、`--cve43284-hook-symbol`、`--cve43284-hook-guard`、`--cve43284-carrier`、`--cve43284-patch1-target`、`--cve43284-allow-vermagic-rewrite`）。
 - **生产路径实证故障链**（2026-10-04 真机）：`CarrierRejected(4)` → `ProfileIncomplete(2)` → `MissingProfileKmi(4)` → `ChainRejected(10)`，逐个暴露「默认值在代码里」与「required 无单权威」。
 - **vivo 代码**：`platform/vivo/` 8 文件；`VivoAncillaryPolicies = tuple<VrGuardPolicy, VrTaskTagPolicy>`。
 - **第三方库**：`core/lib/mpack`（MIT，`MPACK_DIR := lib/mpack`）；上游 DirtyFrag 系列已**不再 vendored**，来源与 commit 记入 README 的「Credits & License」。

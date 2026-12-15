@@ -1,12 +1,12 @@
 {
   "format": 2,
   "plugin": {
-    "groupId": "com.ghostlock.firstparty",
+    "groupId": "org.lsposed.lsprivilege.firstparty",
     "pluginId": "diagnose-plan-provider",
     "versionCode": 1,
     "versionName": "1.0.0",
     "name": "Diagnose Plan Provider",
-    "vendor": "GhostLock"
+    "vendor": "LSPrivilege"
   },
   "hostApi": { "major": 2, "minMinor": 0 },
   "main": {
@@ -14,7 +14,7 @@
     "loading": "REQUIRED",
     "dependencies": [
       {
-        "groupId": "com.ghostlock.firstparty",
+        "groupId": "org.lsposed.lsprivilege.firstparty",
         "pluginId": "diagnose",
         "moduleId": "diagnose",
         "version": { "minVersionCode": 1, "maxVersionCode": 1 }
@@ -24,8 +24,8 @@
     "extensions": [
       {
         "point": "diagnose.planProviders",
-        "id": "com.ghostlock.firstparty.diagnose.defaultPlan",
-        "implementationClass": "com.ghostlock.firstparty.diagnose.planprovider.DiagnosePlanProviderDefinition",
+        "id": "org.lsposed.lsprivilege.firstparty.diagnose.defaultPlan",
+        "implementationClass": "org.lsposed.lsprivilege.firstparty.diagnose.planprovider.DiagnosePlanProviderDefinition",
         "properties": {}
       }
     ],

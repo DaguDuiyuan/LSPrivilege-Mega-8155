@@ -12,14 +12,14 @@
 - 为获取 adb root，用户在本 boot 内**启动了 KernelSU**（`/data/adb/ksu` 生效，`su` 可用，`scontext=u:r:ksu:s0`）。
 - 历史 Multicast 门禁（`CPP12m/n`、`CPP14-release` 等）均在 **KernelSU 未加载**的干净启动上运行；攻击自身会在成功后加载 KernelSU。
 - 日志证据（本 boot）：
-  - `KernelSU: tp_marker: unmark process: ... comm:m.ghostlock.app` / `comm:libghostlock.so`（557s，攻击进程被 KernelSU 处理）
+  - `KernelSU: tp_marker: unmark process: ... comm:m.lsprivilege.app` / `comm:liblsprivilege.so`（557s，攻击进程被 KernelSU 处理）
   - `audit: ... pid=22570 comm="ghostleaf_01234" ... scontext=u:r:kernel:s0 ... permissive=1`（victim 已以 kernel 域写日志 = W2 已成功）
 
 ## 崩溃时间线（dmesg，uptime 秒）
 
 | 时间 | 事件 |
 |---|---|
-| 557s | KernelSU 已加载并处理 GhostLock 进程；victim `ghostleaf_01234` 以 `kernel` 域活动（W2 成功） |
+| 557s | KernelSU 已加载并处理 LSPrivilege 进程；victim `ghostleaf_01234` 以 `kernel` 域活动（W2 成功） |
 | 632s | 首批 `binder: undelivered transaction ... process died`（进程开始死亡） |
 | 667–677s | `SELinux: avc: denied { find } ... scontext=u:r:system_server:s0 ... permissive=0` 连续出现（**SELinux 被 KernelSU re-enforce 回 enforcing**） |
 | 678–680s | 大量进程死亡（binder death notification/transaction 批量 undelivered）、`gunyah: Failed to dealloc VMID`、`CAM_WARN ... userspace process has died` |

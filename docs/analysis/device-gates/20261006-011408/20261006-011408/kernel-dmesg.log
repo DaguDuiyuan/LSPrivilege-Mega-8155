@@ -65,13 +65,13 @@
 [    1.794851] nfc_i2c_dev_probe:nfc secure_zone = false
 [    1.794912] nfc_i2c_dev_probe: probing nfc i2c success
 [    1.798824] qcom_slim_ngd_runtime_resume QMI handle is NULL
-[    1.798843] btfm_slim_probe: name = 217:221:1:0   
+[    1.798843] btfm_slim_probe: name = 217:221:1:0
 [    1.798845] btfm_slim_probe: name = btfmslim_slave
 [    1.798847] btfm_slim_probe: is_laddr_valid is true
 [    1.800301] Failed to create system directory gsi
 [    1.801452] (NULL device *): msm_gsi_probe:5880 No MSIs configured
 [    1.803187] cnss: Suspending PCI link
-[    1.808995] btfmslim-driver btfmslim_slave: 
+[    1.808995] btfmslim-driver btfmslim_slave:
 [    1.812475] Failed to create system directory rmnet
 [    1.820840] Failed to create system directory rmnet
 [    1.820868] Failed to create system directory rmnet
@@ -345,7 +345,7 @@
 [    1.848883] Failed to create system directory kgsl
 [    1.848912] Failed to create system directory kgsl
 [    1.848979] Failed to create system directory kgsl
-[    1.849396] DATARMNET163e93649e(): Starting rmnet SHS module 43a6b 
+[    1.849396] DATARMNET163e93649e(): Starting rmnet SHS module 43a6b
 [    1.852277] DATARMNETb1c42acd9c(): rmnet_offload initializing
 [    1.854336] DATARMNET5e4be08a32(): Loading
 [    1.855195] DATARMNET7eb0fa5c8f(): rmnet_wlan initializing
@@ -814,7 +814,7 @@
 [    6.300469] fsck.f2fs:     to "5.15.189-android13-8-00016-g51bba4309aac-ab14546557"
 [    6.300471] fsck.f2fs: Info: superblock features = 1499 :  encrypt extra_attr project_quota quota verity casefold
 [    6.300472] fsck.f2fs: Info: superblock encrypt level = 0, salt = 00000000000000000000000000000000
-[    6.300474] fsck.f2fs: Info: checkpoint stop reason: shutdown(166) 
+[    6.300474] fsck.f2fs: Info: checkpoint stop reason: shutdown(166)
 [    6.325867] ueventd: firmware: loading 'ipa_fws.b04' for '/devices/platform/soc/3e00000.qcom,ipa/firmware/ipa_fws.b04'
 [    6.342600] ipa 3e00000.qcom,ipa: Direct firmware load for ipa_fws.b01 failed with error -2
 [    6.342606] ipa 3e00000.qcom,ipa: Falling back to sysfs fallback for: ipa_fws.b01
@@ -1023,34 +1023,34 @@
 [    7.385554] cnss: Setting MHI state: POWER_ON(2)
 [    7.385855] cnss_pci 0000:01:00.0: Direct firmware load for kiwi/amss20.bin failed with error -2
 [    7.385859] cnss_pci 0000:01:00.0: Falling back to sysfs fallback for: kiwi/amss20.bin
-[    7.390784] [EGISFP] egisfp_open 
-[    7.390790] [EGISFP] egisfp_parse_dt : start 
-[    7.390977] [EGISFP] egisfp_parse_dt : vcc_33v_pin gpio num is 297 
-[    7.390980] [EGISFP] egisfp_parse_dt : Config Regulator for ext_ldo_source 
-[    7.390982] [EGISFP] egisfp_parse_dt : vcc regulator voltage get Max = 3800000, Min = 3400000 
-[    7.390984] [EGISFP] egisfp_parse_dt : vcc regulator current get 1000000 
-[    7.390985] [EGISFP] egisfp_parse_dt : regulator max voltage get = 3960000 
-[    7.390990] [EGISFP] egisfp_parse_dt : rst pin gpio num is 343 
-[    7.390992] [EGISFP] egisfp_parse_dt : irq pin gpio num is 341 
-[    7.390993] [EGISFP] egisfp_parse_dt : successful 
-[    7.390995] [EGISFP] egisfp_open : open ioctl user count = 1 
-[    7.391020] [EGISFP] egisfp_ioctl : cmd = 0x11 
-[    7.391022] [EGISFP] egisfp_ioctl : FP_GET_RESOURCE 
-[    7.391023] [EGISFP] egisfp_platforminit : Version 20220922 
-[    7.391312] [EGISFP] egisfp_platforminit : find node enter 
-[    7.391760] [EGISFP] egisfp_platforminit : successful status = 0 gpio num -> vcc = 297 rst = 343 Irq = 341 
-[    7.391763] [EGISFP] egisfp_ioctl done 
-[    7.391794] [EGISFP] egisfp_ioctl : cmd = 0x5 
-[    7.391796] [EGISFP] egisfp_ioctl : FP_POWER_ONOFF 
-[    7.391797] [EGISFP] do_egisfp_power_onoff : power_onoff = 2 
-[    7.391799] [EGISFP] egisfp_vreg_setup : original voltage = 3400000 
-[    7.391800] [EGISFP] egisfp_vreg_setup : enable_3_8V 
-[    7.391956] [EGISFP] egisfp_vreg_setup : modified voltage = 3800000, ret = 0 
-[    7.391990] [EGISFP] egisfp_vreg_setup : regulator enable, ret = 0 
-[    7.401880] [EGISFP] do_egisfp_power_onoff : power_pin value = 1 
-[    7.401885] [EGISFP] egisfp_ioctl done 
-[    7.401984] [EGISFP] egisfp_ioctl : cmd = 0xAD 
-[    7.401987] [EGISFP] egisfp_ioctl done 
+[    7.390784] [EGISFP] egisfp_open
+[    7.390790] [EGISFP] egisfp_parse_dt : start
+[    7.390977] [EGISFP] egisfp_parse_dt : vcc_33v_pin gpio num is 297
+[    7.390980] [EGISFP] egisfp_parse_dt : Config Regulator for ext_ldo_source
+[    7.390982] [EGISFP] egisfp_parse_dt : vcc regulator voltage get Max = 3800000, Min = 3400000
+[    7.390984] [EGISFP] egisfp_parse_dt : vcc regulator current get 1000000
+[    7.390985] [EGISFP] egisfp_parse_dt : regulator max voltage get = 3960000
+[    7.390990] [EGISFP] egisfp_parse_dt : rst pin gpio num is 343
+[    7.390992] [EGISFP] egisfp_parse_dt : irq pin gpio num is 341
+[    7.390993] [EGISFP] egisfp_parse_dt : successful
+[    7.390995] [EGISFP] egisfp_open : open ioctl user count = 1
+[    7.391020] [EGISFP] egisfp_ioctl : cmd = 0x11
+[    7.391022] [EGISFP] egisfp_ioctl : FP_GET_RESOURCE
+[    7.391023] [EGISFP] egisfp_platforminit : Version 20220922
+[    7.391312] [EGISFP] egisfp_platforminit : find node enter
+[    7.391760] [EGISFP] egisfp_platforminit : successful status = 0 gpio num -> vcc = 297 rst = 343 Irq = 341
+[    7.391763] [EGISFP] egisfp_ioctl done
+[    7.391794] [EGISFP] egisfp_ioctl : cmd = 0x5
+[    7.391796] [EGISFP] egisfp_ioctl : FP_POWER_ONOFF
+[    7.391797] [EGISFP] do_egisfp_power_onoff : power_onoff = 2
+[    7.391799] [EGISFP] egisfp_vreg_setup : original voltage = 3400000
+[    7.391800] [EGISFP] egisfp_vreg_setup : enable_3_8V
+[    7.391956] [EGISFP] egisfp_vreg_setup : modified voltage = 3800000, ret = 0
+[    7.391990] [EGISFP] egisfp_vreg_setup : regulator enable, ret = 0
+[    7.401880] [EGISFP] do_egisfp_power_onoff : power_pin value = 1
+[    7.401885] [EGISFP] egisfp_ioctl done
+[    7.401984] [EGISFP] egisfp_ioctl : cmd = 0xAD
+[    7.401987] [EGISFP] egisfp_ioctl done
 [    7.407559] NetBpfLoad: /apex/com.android.tethering/bin/netbpfload api:35///3500 kver:50f00bd (64-on-aarch64:4k) libbpf: v1.4 uid:0 rc:01 user:100
 [    7.407891] NetBpfLoad: Tethering APEX version 372038420
 [    7.407968] WARNING: Unprivileged eBPF is enabled, data leaks possible via Spectre v2 BHB attacks!
@@ -1062,11 +1062,11 @@
 [    7.411576] NetBpfLoad: skipping prog schedcls_tether_upstream6_rawip: kernel version 0x50f00bd is outside required range [0x4090000, 0x40e0000)
 [    7.411578] NetBpfLoad: skipping prog schedcls_tether_downstream4_rawip: kernel version 0x50f00bd is outside required range [0x5040000, 0x50a0000)
 [    7.411579] NetBpfLoad: skipping prog schedcls_tether_upstream4_rawip: kernel version 0x50f00bd is outside required range [0x5040000, 0x50a0000)
-[    7.445332] [EGISFP] egisfp_ioctl : cmd = 0x4 
-[    7.445340] [EGISFP] egisfp_ioctl : FP_SENSOR_RESET 
+[    7.445332] [EGISFP] egisfp_ioctl : cmd = 0x4
+[    7.445340] [EGISFP] egisfp_ioctl : FP_SENSOR_RESET
 [    7.454400] printk: netbpfload: 107 output lines suppressed due to ratelimiting
-[    7.458367] [EGISFP] do_egisfp_reset : reset_pin = 1 
-[    7.458373] [EGISFP] egisfp_ioctl done 
+[    7.458367] [EGISFP] do_egisfp_reset : reset_pin = 1
+[    7.458373] [EGISFP] egisfp_ioctl done
 [    7.469443] update_verifier: AIDL IBootControl not available, falling back to HIDL.
 [    7.474049] update_verifier: Using HIDL version 1.2 of IBootControl
 [    7.474331] update_verifier: Booting slot 0: isSlotMarkedSuccessful=1
@@ -1082,15 +1082,15 @@
 [    7.638511] remoteproc remoteproc1: powering up 3000000.remoteproc-adsp
 [    7.638523] remoteproc remoteproc1: Direct firmware load for adsp.mdt failed with error -2
 [    7.638526] remoteproc remoteproc1: Falling back to sysfs fallback for: adsp.mdt
-[    7.640669] [EGISFP] egisfp_ioctl : cmd = 0x11 
-[    7.640675] [EGISFP] egisfp_ioctl : FP_GET_RESOURCE 
-[    7.640676] [EGISFP] egisfp_platforminit : Version 20220922 
-[    7.640678] [EGISFP] egisfp_platforminit : platform already init 
-[    7.640679] [EGISFP] egisfp_ioctl done 
-[    7.640687] [EGISFP] egisfp_ioctl : cmd = 0xAD 
-[    7.640688] [EGISFP] egisfp_ioctl done 
-[    7.640954] [EGISFP] egisfp_ioctl : cmd = 0x4 
-[    7.640957] [EGISFP] egisfp_ioctl : FP_SENSOR_RESET 
+[    7.640669] [EGISFP] egisfp_ioctl : cmd = 0x11
+[    7.640675] [EGISFP] egisfp_ioctl : FP_GET_RESOURCE
+[    7.640676] [EGISFP] egisfp_platforminit : Version 20220922
+[    7.640678] [EGISFP] egisfp_platforminit : platform already init
+[    7.640679] [EGISFP] egisfp_ioctl done
+[    7.640687] [EGISFP] egisfp_ioctl : cmd = 0xAD
+[    7.640688] [EGISFP] egisfp_ioctl done
+[    7.640954] [EGISFP] egisfp_ioctl : cmd = 0x4
+[    7.640957] [EGISFP] egisfp_ioctl : FP_SENSOR_RESET
 [    7.641730] remoteproc remoteproc2: Booting fw image cdsp.mdt, size 5084
 [    7.641859] qcom_q6v5_pas 32300000.remoteproc-cdsp: Direct firmware load for cdsp_dtb.mdt failed with error -2
 [    7.641863] qcom_q6v5_pas 32300000.remoteproc-cdsp: Falling back to sysfs fallback for: cdsp_dtb.mdt
@@ -1102,15 +1102,15 @@
 [    7.650327] msm_cvp: sess: init.qti.write. opening cvp instance: 0000000000000000 type 3 cnt 0
 [    7.652223] qcom_q6v5_pas 32300000.remoteproc-cdsp: Direct firmware load for cdsp_dtb.b02 failed with error -2
 [    7.652227] qcom_q6v5_pas 32300000.remoteproc-cdsp: Falling back to sysfs fallback for: cdsp_dtb.b02
-[    7.653989] [EGISFP] do_egisfp_reset : reset_pin = 1 
-[    7.653993] [EGISFP] egisfp_ioctl done 
-[    7.654559] [EGISFP] egisfp_ioctl : cmd = 0x4 
-[    7.654562] [EGISFP] egisfp_ioctl : FP_SENSOR_RESET 
+[    7.653989] [EGISFP] do_egisfp_reset : reset_pin = 1
+[    7.653993] [EGISFP] egisfp_ioctl done
+[    7.654559] [EGISFP] egisfp_ioctl : cmd = 0x4
+[    7.654562] [EGISFP] egisfp_ioctl : FP_SENSOR_RESET
 [    7.655351] msm_cvp:  pwr: cvp (eva) powered on
 [    7.655396] msm_cvp ab00000.qcom,cvp: Direct firmware load for evass.mbn failed with error -2
 [    7.655398] msm_cvp ab00000.qcom,cvp: Falling back to sysfs fallback for: evass.mbn
-[    7.667586] [EGISFP] do_egisfp_reset : reset_pin = 1 
-[    7.667592] [EGISFP] egisfp_ioctl done 
+[    7.667586] [EGISFP] do_egisfp_reset : reset_pin = 1
+[    7.667592] [EGISFP] egisfp_ioctl done
 [    7.670344] qcom_q6v5_pas 3000000.remoteproc-adsp: Direct firmware load for adsp_dtb.b01 failed with error -2
 [    7.670352] qcom_q6v5_pas 3000000.remoteproc-adsp: Falling back to sysfs fallback for: adsp_dtb.b01
 [    7.675885] adsprpc: fastrpc_restart_notifier_cb: subsystem lpass is about to start
@@ -1389,15 +1389,15 @@
 [    8.187038] cnss: PM relax, state: 0x2c0000f, count: 0
 [    8.187122] cnss: Received QMI WLFW pin connect result indication
 [    8.187124] cnss: Pin connect Result: pwr_pin: 0x1 phy_io_pin: 0x0 rf_io_pin: 0x0
-[    8.284641] [EGISFP] egisfp_ioctl : cmd = 0x7 
-[    8.284648] [EGISFP] egisfp_ioctl : FP_RESET_SET 
-[    8.284650] [EGISFP] do_egisfp_reset_set : reset_high_low = 0 
-[    8.284666] [EGISFP] do_egisfp_reset_set : reset_pin value = 0 
-[    8.284668] [EGISFP] egisfp_ioctl done 
-[    8.284703] [EGISFP] egisfp_ioctl : cmd = 0x5 
-[    8.284705] [EGISFP] egisfp_ioctl : FP_POWER_ONOFF 
-[    8.284706] [EGISFP] do_egisfp_power_onoff : power_onoff = 0 
-[    8.284895] [EGISFP] egisfp_vreg_setup : regulator disable, ret = 0 
+[    8.284641] [EGISFP] egisfp_ioctl : cmd = 0x7
+[    8.284648] [EGISFP] egisfp_ioctl : FP_RESET_SET
+[    8.284650] [EGISFP] do_egisfp_reset_set : reset_high_low = 0
+[    8.284666] [EGISFP] do_egisfp_reset_set : reset_pin value = 0
+[    8.284668] [EGISFP] egisfp_ioctl done
+[    8.284703] [EGISFP] egisfp_ioctl : cmd = 0x5
+[    8.284705] [EGISFP] egisfp_ioctl : FP_POWER_ONOFF
+[    8.284706] [EGISFP] do_egisfp_power_onoff : power_onoff = 0
+[    8.284895] [EGISFP] egisfp_vreg_setup : regulator disable, ret = 0
 [    8.285346] adsprpc: fastrpc_restart_notifier_cb: lpass subsystem is up
 [    8.285352] remoteproc remoteproc1: remote processor 3000000.remoteproc-adsp is now up
 [    8.285595] cnss: DRV subsystem is connected
@@ -1428,8 +1428,8 @@
 [    8.317743] cnss: Sending pcss recovery status: 0
 [    8.319803] cnss: req 55 success
 [    8.324244] init: wait for '/sys/class/leds/cs40l25:vibrator/device' took 0ms
-[    8.337881] [EGISFP] do_egisfp_power_onoff : power_pin value = 0 
-[    8.337889] [EGISFP] egisfp_ioctl done 
+[    8.337881] [EGISFP] do_egisfp_power_onoff : power_pin value = 0
+[    8.337889] [EGISFP] egisfp_ioctl done
 [    8.343588] spf-core-platform soc:spf_core_platform: __spf_core_is_apm_ready: send_command ret
 [    8.343616] qcom,gpr 3000000.remoteproc-adsp:glink-edge.adsp_apps.-1.-1: gpr_send_pkt: domain_id[2], Still Dsp is not Up
 [    8.345938] read descriptors
@@ -1541,7 +1541,7 @@
 [    8.825318] kalama-asoc-snd soc:spf_core_platform:sound: msm_asoc_machine_probe: Sound card kalama-qrd-snd-card registered
 [    8.826275] kalama-asoc-snd soc:spf_core_platform:sound: msm_common_snd_init: No DT match for tdm clk attribute, set to default
 [    8.826279] kalama-asoc-snd soc:spf_core_platform:sound: msm_common_snd_init: No DT match for mi2s clk attribute, set to default
-[    8.826433] kalama-asoc-snd soc:spf_core_platform:sound: num_links 33 
+[    8.826433] kalama-asoc-snd soc:spf_core_platform:sound: num_links 33
 [    8.827143] audio_prm_callback: Failed response received
 [    8.827161] prm_gpr_send_pkt: DSP returned error 2
 [    8.827170] msm_set_upd_config: upd cdc duty cycling registration failed
@@ -1564,7 +1564,7 @@
 [    8.920910] healthd: battery l=100 v=4247 t=31.0 h=2 st=3 c=-1467809 fc=4434000 cc=0 chg=
 [    8.930645] healthd: battery l=100 v=4247 t=31.0 h=2 st=3 c=-1467809 fc=4434000 cc=0 chg=
 [    8.938820] sps_register_bam_device: sps:BAM 0x000000000a704000 is registered
-[    8.939099] lxs_ts 2-0028: after probe start 
+[    8.939099] lxs_ts 2-0028: after probe start
 [    8.939103] lxs_ts 2-0028: start init work
 [    8.939155] lxs_ts 2-0028: LXS(SW82907) after probe start(0.01b-f1)
 [    8.939160] lxs_ts 2-0028: lxs_ts_after_probe_func: change power status to power on
@@ -1586,9 +1586,9 @@
 [    8.939200] lxs_ts 2-0028:  drv_reset_low   : 5 ms
 [    8.939201] lxs_ts 2-0028:  drv_delay       : 30 ms
 [    8.939202] lxs_ts 2-0028: [tc cmd set] (mode bit 0007h)
-[    8.939203] lxs_ts 2-0028:  0001h [LP  ] 
-[    8.939205] lxs_ts 2-0028:  0301h [NP  ] 
-[    8.939207] lxs_ts 2-0028:  0004h [STOP] 
+[    8.939203] lxs_ts 2-0028:  0001h [LP  ]
+[    8.939205] lxs_ts 2-0028:  0301h [NP  ]
+[    8.939207] lxs_ts 2-0028:  0004h [STOP]
 [    8.939209] lxs_ts 2-0028: fw upgrade setup
 [    8.944262] lxs_ts 2-0028: gpio_reset: gpio_set_value(325, 1)
 [    8.950885] msm_vidc:     fw: <VFW_E:HostDr:unkn:--------:--> VenusHostDriver_ParseC2SysPacket(1072): licence unique code is not matched
@@ -1750,9 +1750,9 @@
 [    9.710178] synx: [sess: 22017] session destroyed cvp-kernel-client, uid: 22017
 [    9.718587] kgsl-3d 3d00000.qcom,kgsl-3d0: Direct firmware load for a740_zap.mbn failed with error -2
 [    9.718591] kgsl-3d 3d00000.qcom,kgsl-3d0: Falling back to sysfs fallback for: a740_zap.mbn
-[    9.721977] (virq:irq_count)- GICv3:IPI(1):33818 GICv3:ufshcd(35):14257 GICv3:IPI(2):13770 GICv3:IPI(6):12660 GICv3:arch_timer(11):9360 GICv3:ipcc_0(37):3183 ipcc:glink-native-adsp(385):3119 GICv3:apps_rsc-drv-2(20):749 GICv3:i2c_geni(279):695 GICv3:i2c_geni(280):664 
-[    9.721991] (cpu:irq_count)- 0:17775 1:2925 2:2753 3:11387 4:11380 5:11858 6:11452 7:24208 
-[    9.721997] (ipi:irq_count)- 0:33818 1:13770 2:0 3:0 4:0 5:12660 6:0 
+[    9.721977] (virq:irq_count)- GICv3:IPI(1):33818 GICv3:ufshcd(35):14257 GICv3:IPI(2):13770 GICv3:IPI(6):12660 GICv3:arch_timer(11):9360 GICv3:ipcc_0(37):3183 ipcc:glink-native-adsp(385):3119 GICv3:apps_rsc-drv-2(20):749 GICv3:i2c_geni(279):695 GICv3:i2c_geni(280):664
+[    9.721991] (cpu:irq_count)- 0:17775 1:2925 2:2753 3:11387 4:11380 5:11858 6:11452 7:24208
+[    9.721997] (ipi:irq_count)- 0:33818 1:13770 2:0 3:0 4:0 5:12660 6:0
 [    9.730489] qcom_q6v5_pas 4080000.remoteproc-mss: Direct firmware load for modem.b31 failed with error -2
 [    9.730497] qcom_q6v5_pas 4080000.remoteproc-mss: Falling back to sysfs fallback for: modem.b31
 [    9.730854] msm_vidc: err : e20b4fc0:  avcE_0: msm_venc_subscribe_event: invalid type 5 id 0
@@ -2022,33 +2022,33 @@
 [   13.029274] read descriptors
 [   13.029279] read strings
 [   13.053404] msm_cvp:  pwr: cvp (eva) power collapsed
-[   13.129857] [EGISFP] egisfp_ioctl : cmd = 0x5 
-[   13.129865] [EGISFP] egisfp_ioctl : FP_POWER_ONOFF 
-[   13.129868] [EGISFP] do_egisfp_power_onoff : power_onoff = 2 
-[   13.129873] [EGISFP] egisfp_vreg_setup : original voltage = 3400000 
-[   13.129875] [EGISFP] egisfp_vreg_setup : enable_3_8V 
-[   13.130116] [EGISFP] egisfp_vreg_setup : modified voltage = 3800000, ret = 0 
-[   13.130119] [EGISFP] egisfp_vreg_setup : regulator enable, ret = 0 
-[   13.137882] [EGISFP] do_egisfp_power_onoff : power_pin value = 1 
-[   13.137890] [EGISFP] egisfp_ioctl done 
-[   13.139036] [EGISFP] egisfp_ioctl : cmd = 0x4 
-[   13.139043] [EGISFP] egisfp_ioctl : FP_SENSOR_RESET 
-[   13.152314] [EGISFP] do_egisfp_reset : reset_pin = 1 
-[   13.152322] [EGISFP] egisfp_ioctl done 
+[   13.129857] [EGISFP] egisfp_ioctl : cmd = 0x5
+[   13.129865] [EGISFP] egisfp_ioctl : FP_POWER_ONOFF
+[   13.129868] [EGISFP] do_egisfp_power_onoff : power_onoff = 2
+[   13.129873] [EGISFP] egisfp_vreg_setup : original voltage = 3400000
+[   13.129875] [EGISFP] egisfp_vreg_setup : enable_3_8V
+[   13.130116] [EGISFP] egisfp_vreg_setup : modified voltage = 3800000, ret = 0
+[   13.130119] [EGISFP] egisfp_vreg_setup : regulator enable, ret = 0
+[   13.137882] [EGISFP] do_egisfp_power_onoff : power_pin value = 1
+[   13.137890] [EGISFP] egisfp_ioctl done
+[   13.139036] [EGISFP] egisfp_ioctl : cmd = 0x4
+[   13.139043] [EGISFP] egisfp_ioctl : FP_SENSOR_RESET
+[   13.152314] [EGISFP] do_egisfp_reset : reset_pin = 1
+[   13.152322] [EGISFP] egisfp_ioctl done
 [   13.289843] apexd: getSessions() received by ApexService
 [   13.574516] gsi soc:qcom,msm_gsi: gsi_stop_channel:3615 chan=1 busy try again
 [   13.576056] gsi soc:qcom,msm_gsi: gsi_stop_channel:3615 chan=14 busy try again
-[   13.785371] [EGISFP] egisfp_ioctl : cmd = 0x7 
-[   13.785380] [EGISFP] egisfp_ioctl : FP_RESET_SET 
-[   13.785381] [EGISFP] do_egisfp_reset_set : reset_high_low = 0 
-[   13.785400] [EGISFP] do_egisfp_reset_set : reset_pin value = 0 
-[   13.785401] [EGISFP] egisfp_ioctl done 
-[   13.785412] [EGISFP] egisfp_ioctl : cmd = 0x5 
-[   13.785413] [EGISFP] egisfp_ioctl : FP_POWER_ONOFF 
-[   13.785414] [EGISFP] do_egisfp_power_onoff : power_onoff = 0 
-[   13.785601] [EGISFP] egisfp_vreg_setup : regulator disable, ret = 0 
-[   13.837929] [EGISFP] do_egisfp_power_onoff : power_pin value = 0 
-[   13.837939] [EGISFP] egisfp_ioctl done 
+[   13.785371] [EGISFP] egisfp_ioctl : cmd = 0x7
+[   13.785380] [EGISFP] egisfp_ioctl : FP_RESET_SET
+[   13.785381] [EGISFP] do_egisfp_reset_set : reset_high_low = 0
+[   13.785400] [EGISFP] do_egisfp_reset_set : reset_pin value = 0
+[   13.785401] [EGISFP] egisfp_ioctl done
+[   13.785412] [EGISFP] egisfp_ioctl : cmd = 0x5
+[   13.785413] [EGISFP] egisfp_ioctl : FP_POWER_ONOFF
+[   13.785414] [EGISFP] do_egisfp_power_onoff : power_onoff = 0
+[   13.785601] [EGISFP] egisfp_vreg_setup : regulator disable, ret = 0
+[   13.837929] [EGISFP] do_egisfp_power_onoff : power_pin value = 0
+[   13.837939] [EGISFP] egisfp_ioctl done
 [   14.090097] audit: audit_lost=31 audit_rate_limit=20 audit_backlog_limit=128
 [   14.090105] audit: rate limit exceeded
 [   14.353533] bt_ioctl: BT_CMD_PWR_CTRL pwr_cntrl: 0
@@ -2073,37 +2073,37 @@
 , fd = 19
 [   15.264548] qcedev_ioctl: info: vaddr = ff200000
 , fd = 21
-[   15.357198] [EGISFP] egisfp_ioctl : cmd = 0x5 
-[   15.357206] [EGISFP] egisfp_ioctl : FP_POWER_ONOFF 
-[   15.357209] [EGISFP] do_egisfp_power_onoff : power_onoff = 2 
-[   15.357215] [EGISFP] egisfp_vreg_setup : original voltage = 3400000 
-[   15.357218] [EGISFP] egisfp_vreg_setup : enable_3_8V 
-[   15.357393] [EGISFP] egisfp_vreg_setup : modified voltage = 3800000, ret = 0 
-[   15.357397] [EGISFP] egisfp_vreg_setup : regulator enable, ret = 0 
-[   15.361886] [EGISFP] do_egisfp_power_onoff : power_pin value = 1 
-[   15.361896] [EGISFP] egisfp_ioctl done 
-[   15.363147] [EGISFP] egisfp_ioctl : cmd = 0x4 
-[   15.363154] [EGISFP] egisfp_ioctl : FP_SENSOR_RESET 
-[   15.376272] [EGISFP] do_egisfp_reset : reset_pin = 1 
-[   15.376280] [EGISFP] egisfp_ioctl done 
+[   15.357198] [EGISFP] egisfp_ioctl : cmd = 0x5
+[   15.357206] [EGISFP] egisfp_ioctl : FP_POWER_ONOFF
+[   15.357209] [EGISFP] do_egisfp_power_onoff : power_onoff = 2
+[   15.357215] [EGISFP] egisfp_vreg_setup : original voltage = 3400000
+[   15.357218] [EGISFP] egisfp_vreg_setup : enable_3_8V
+[   15.357393] [EGISFP] egisfp_vreg_setup : modified voltage = 3800000, ret = 0
+[   15.357397] [EGISFP] egisfp_vreg_setup : regulator enable, ret = 0
+[   15.361886] [EGISFP] do_egisfp_power_onoff : power_pin value = 1
+[   15.361896] [EGISFP] egisfp_ioctl done
+[   15.363147] [EGISFP] egisfp_ioctl : cmd = 0x4
+[   15.363154] [EGISFP] egisfp_ioctl : FP_SENSOR_RESET
+[   15.376272] [EGISFP] do_egisfp_reset : reset_pin = 1
+[   15.376280] [EGISFP] egisfp_ioctl done
 [   15.481860] smcinvoke: process_tzcb_req: CBobj timed out cb-tzhandle:-2147483626, retry:0, op:0 counts :16416
 [   15.481898] smcinvoke: process_tzcb_req: CBobj -2147483626 timedout pid 979,tid 979, srvr state=0, srvr id:22
-[   15.485250] [EGISFP] egisfp_ioctl : cmd = 0xA5 
-[   15.485260] [EGISFP] egisfp_interrupt_free 
-[   15.485261] [EGISFP] egisfp_ioctl : INT_TRIGGER_CLOSE 0  
-[   15.485263] [EGISFP] egisfp_ioctl done 
-[   15.485269] [EGISFP] egisfp_ioctl : cmd = 0xA4 
-[   15.485271] [EGISFP] egisfp_interrupt_init :  mode = 3 period = 0 threshold = 0 
-[   15.485272] [EGISFP] egisfp_interrupt_init :  request_irq_done = 0 gpio_irq = 0  pin = 341 
-[   15.485326] [EGISFP] egisfp_interrupt_init : fp_irq number 403 
-[   15.485328] [EGISFP] egisfp_interrupt_init : current flag : 0 disable: 0 enable: 1 
-[   15.485329] [EGISFP] egisfp_interrupt_init : LEVEL_TRIGGER_HIGH 
-[   15.485383] [EGISFP] egisfp_interrupt_init : request_irq return 0 
-[   15.485385] [EGISFP] egisfp_interrupt_init : current flag : 1 disable: 0 enable: 1 
-[   15.485386] [EGISFP] egisfp_interrupt_init : enable irq with mode = 3 
-[   15.485387] [EGISFP] egisfp_interrupt_enable : enable 
-[   15.485389] [EGISFP] egisfp_ioctl : INT_TRIGGER_INIT 0 
-[   15.485390] [EGISFP] egisfp_ioctl done 
+[   15.485250] [EGISFP] egisfp_ioctl : cmd = 0xA5
+[   15.485260] [EGISFP] egisfp_interrupt_free
+[   15.485261] [EGISFP] egisfp_ioctl : INT_TRIGGER_CLOSE 0
+[   15.485263] [EGISFP] egisfp_ioctl done
+[   15.485269] [EGISFP] egisfp_ioctl : cmd = 0xA4
+[   15.485271] [EGISFP] egisfp_interrupt_init :  mode = 3 period = 0 threshold = 0
+[   15.485272] [EGISFP] egisfp_interrupt_init :  request_irq_done = 0 gpio_irq = 0  pin = 341
+[   15.485326] [EGISFP] egisfp_interrupt_init : fp_irq number 403
+[   15.485328] [EGISFP] egisfp_interrupt_init : current flag : 0 disable: 0 enable: 1
+[   15.485329] [EGISFP] egisfp_interrupt_init : LEVEL_TRIGGER_HIGH
+[   15.485383] [EGISFP] egisfp_interrupt_init : request_irq return 0
+[   15.485385] [EGISFP] egisfp_interrupt_init : current flag : 1 disable: 0 enable: 1
+[   15.485386] [EGISFP] egisfp_interrupt_init : enable irq with mode = 3
+[   15.485387] [EGISFP] egisfp_interrupt_enable : enable
+[   15.485389] [EGISFP] egisfp_ioctl : INT_TRIGGER_INIT 0
+[   15.485390] [EGISFP] egisfp_ioctl done
 [   15.713957] cnss: Received QMI WLFW pin connect result indication
 [   15.713969] cnss: Pin connect Result: pwr_pin: 0x0 phy_io_pin: 0x0 rf_io_pin: 0x2b
 [   15.716089] cnss: Received Cal done indication. File size: 8442616
@@ -2475,7 +2475,7 @@
 [   16.959101] init: Control message: Processed ctl.interface_start for 'aidl/android.hardware.wifi.supplicant.ISupplicant/default' from pid: 1000 (/system/bin/servicemanager)
 [   16.975533] capability: warning: `wpa_supplicant' uses 32-bit capabilities (legacy support in use)
 [   16.976239] servicemanager: Caller(pid=5094,uid=1010,sid=u:r:hal_wifi_supplicant_default:s0) Found android.hardware.wifi.supplicant.ISupplicant/default in device VINTF manifest.
-[   16.976587] BpBinder: onLastStrongRef automatically unlinking death recipients: 
+[   16.976587] BpBinder: onLastStrongRef automatically unlinking death recipients:
 [   16.988693] [wifi@1][0x1a42f86a][05:14:01.330411] wlan: [1698:E:HDD] hdd_convert_nl80211_to_reg_band_mask: band: 2 not supported
 [   17.002274] [wifi@1][0x1a46f317][05:14:01.343993] wlan: [1698:E:OSIF] wlan_hdd_set_station_stats_request_pending: peer is null
 [   17.064850] [kworke][0x1a594843][05:14:01.406569] wlan: [662:I:REGULATORY] reg_set_band: set band bitmap: 3
@@ -2492,9 +2492,9 @@
 [   17.729843] cnss: Suspending PCI link
 [   17.729846] cnss: Use PCIe DRV suspend
 [   17.733235] cnss: Runtime suspend status: 0
-[   19.193932] (virq:irq_count)- GICv3:IPI(1):93696 GICv3:IPI(6):36995 GICv3:ufshcd(35):31069 GICv3:arch_timer(11):25403 GICv3:IPI(2):19982 GICv3:ipcc_0(37):8348 ipcc:glink-native-adsp(385):6371 ipcc:glink-native-modem(402):2223 GICv3:i2c_geni(280):1894 GICv3:apps_rsc-drv-2(20):1604 
-[   19.193946] (cpu:irq_count)- 0:44483 1:6168 2:6131 3:31320 4:31855 5:32482 6:30891 7:52017 
-[   19.193950] (ipi:irq_count)- 0:93696 1:19982 2:0 3:0 4:0 5:36995 6:0 
+[   19.193932] (virq:irq_count)- GICv3:IPI(1):93696 GICv3:IPI(6):36995 GICv3:ufshcd(35):31069 GICv3:arch_timer(11):25403 GICv3:IPI(2):19982 GICv3:ipcc_0(37):8348 ipcc:glink-native-adsp(385):6371 ipcc:glink-native-modem(402):2223 GICv3:i2c_geni(280):1894 GICv3:apps_rsc-drv-2(20):1604
+[   19.193946] (cpu:irq_count)- 0:44483 1:6168 2:6131 3:31320 4:31855 5:32482 6:30891 7:52017
+[   19.193950] (ipi:irq_count)- 0:93696 1:19982 2:0 3:0 4:0 5:36995 6:0
 [   19.394028] gsi soc:qcom,msm_gsi: gsi_stop_channel:3615 chan=1 busy try again
 [   19.396130] gsi soc:qcom,msm_gsi: gsi_stop_channel:3615 chan=14 busy try again
 [   19.421328] USB cable not connected
@@ -2548,8 +2548,8 @@
 [   23.514866] cnss: Set PCI link status to: 2
 [   23.514878] cnss: Setting MHI state: RESUME(7)
 [   23.515805] [kworke][0x21bb35d8][05:14:07.857523] wlan: [657:I:PMO] pmo_core_psoc_send_host_wakeup_ind_to_fw: Host wakeup indication sent to fw
-[   23.517129] Boot completed 
-[   23.520744] Boot completed 
+[   23.517129] Boot completed
+[   23.520744] Boot completed
 [   23.523231] cnss: Runtime resume status: 0
 [   23.535648] SELinux: avc:  denied  { find } for pid=1930 uid=1000 name=vendor.qti.hardware.servicetrackeraidl.IServicetracker/default scontext=u:r:system_server:s0 tcontext=u:object_r:default_android_service:s0 tclass=service_manager permissive=0
 [   23.536413] SELinux: avc:  denied  { find } for pid=1930 uid=1000 name=vendor.qti.hardware.servicetrackeraidl.IServicetracker/default scontext=u:r:system_server:s0 tcontext=u:object_r:default_android_service:s0 tclass=service_manager permissive=0
@@ -2574,7 +2574,7 @@
 [   24.658718] [wifi@1][0x230a0c4b][05:14:09.000436] wlan: [1698:E:DP] dp_rx_flush_rx_cached: txrx_peer NULL!! peer mac_addr(3c:38:f4:2e:16:56)
 [   24.658747] [wifi@1][0x230a0e82][05:14:09.000465] wlan: [1698:E:DP] dp_tx_flow_pool_unmap_handler: flow pool id: 0 is inactive, ignore unmap
 [   24.683201] [schedu][0x2311385b][05:14:09.024917] wlan: [5078:I:CMN_MLME] vdev 0 cm_id 0xc000001: Connecting to BELL1143 18:fd:74:fe:34:a4 rssi: -53 freq: 5180 akm 0x800 cipher: uc 0x8 mc 0x8, wps 0 osen 0 force RSN 0 CC: CA
-[   24.684140] [schedu][0x23117ee5][05:14:09.025857] wlan: [5078:I:WMI] send_vdev_start_cmd_tlv: vdev_id 0 freq 5180 chanmode 18 ch_info: 0x12 is_dfs 0 beacon interval 100 dtim 0 center_chan 5210 center_freq2 0 reg_info_1: 0x0 reg_info_2: 0x0, req->max_txpow: 0x0 Tx SS 2, Rx SS 2, ldpc_rx: 0, cac 0, regd 1, HE ops: 0req->dis_hw_ack: 0 
+[   24.684140] [schedu][0x23117ee5][05:14:09.025857] wlan: [5078:I:WMI] send_vdev_start_cmd_tlv: vdev_id 0 freq 5180 chanmode 18 ch_info: 0x12 is_dfs 0 beacon interval 100 dtim 0 center_chan 5210 center_freq2 0 reg_info_1: 0x0 reg_info_2: 0x0, req->max_txpow: 0x0 Tx SS 2, Rx SS 2, ldpc_rx: 0, cac 0, regd 1, HE ops: 0req->dis_hw_ack: 0
 [   24.768040] [schedu][0x232a134b][05:14:09.109756] wlan: [5078:I:PE] Auth TX: success (0)
 [   24.804227] [schedu][0x2334ad5b][05:14:09.145943] wlan: [5078:I:PE] Auth RX: vdev 0 sys role 2 lim_state 29 from 18:fd:74:fe:34:a4 rssi -48 auth_alg 3 seq 373
 [   24.804254] [schedu][0x2334af68][05:14:09.145971] wlan: [5078:I:PE] SAE Auth RX type 0 subtype 11 from 18:fd:74:fe:34:a4
@@ -2616,7 +2616,7 @@
 [   26.737512] qti_ocp_notifier(E) spss_utils(E) usbmon(E) sps_drv(E) qcom_spss(E) qcom_spmi_temp_alarm(E) qcom_sysmon(E) phy_qcom_emu(E) qseecom_proxy(E) hvc_gunyah(E) qcom_ramdump(E) altmode_glink(E) qti_battery_debug(E) qcom_iommu_debug(E) phy_msm_ssusb_qmp(E) reboot_mode(E) sg(E) pinctrl_somc_pmic(E) rq_stats(E) gpucc_kalama(E) glink_probe(E) qcom_glink_spss(E) memlat(E) pwm_qti_lpg(E) soc_sleep_stats(E) pci_msm_drv(E) bam_dma(E) qcom_cpuss_sleep_stats(E) phy_qcom_ufs_qmp_v4_khaje(E) pmic_glink(E) pdr_interface(E) debugcc_kalama(E) qmi_helpers(E) rproc_qcom_common(E) qcom_smd(E) qcom_glink_smem(E) qcom_glink(E) msm_show_resume_irq(E) msm_sysstats(E) zram(E) wakeup_irq_debug(E) zsmalloc(E) nvme(E) nvme_core(E) bcl_pmic5(E) c1dcvs_scmi(E) c1dcvs_vendor(E) qcom_rimps(E) sdhci_msm(E) arm_smmu(E) ufs_qcom(E) ufshcd_crypto_qti(E) msm_qmp(E) qcom_aoss(E) stub_regulator(E) socinfo(E) rtc_pm8xxx(E) qrtr(E) qcom_reboot_reason(E) spmi_pmic_arb(E) qcom_spmi_pmic(E) regmap_spmi(E)
 [   26.737681] qti_regmap_debugfs(E) pmu_scmi(E) pmu_vendor(E) qcom_pmu_lib(E) qcom_llcc_pmu(E) qcom_iommu_util(E) qcom_logbuf_vh(E) debug_symbol(E) qcom_dload_mode(E) pinctrl_somc(E) phy_qcom_ufs_qrbtc_sdm845(E) phy_qcom_ufs_qmp_v4_kalama(E) phy_qcom_ufs(E) nvmem_qcom_spmi_sdam(E) ns(E) qnoc_kalama(E) qnoc_qos(E) pinctrl_kalama(E) pinctrl_msm(E) memory_dump_v2(E) mem_buf(E) qcom_dma_heaps(E) msm_dma_iommu_mapping(E) mem_buf_msgq(E) mem_buf_dev(E) mem_hooks(E) llcc_qcom(E) iommu_logger(E) gunyah(E) mdt_loader(E) secure_buffer(E) gh_ctrl(E) videocc_kalama(E) tcsrcc_kalama(E) dispcc_kalama(E) dcc_v2(E) crypto_qti_common(E) crypto_qti_hwkm(E) hwkm(E) tmecom_intf(E) cqhci(E) clk_dummy(E) cpu_hotplug(E) thermal_pause(E) sched_walt(E) qcom_cpufreq_hw(E) bwmon(E) qcom_dcvs(E) dcvs_fp(E) rpmh_regulator(E) qcom_tsens(E) thermal_minidump(E) qcom_pdc(E) qcom_ipcc(E) camcc_kalama(E) icc_rpmh(E) icc_debug(E) icc_bcm_voter(E) gcc_kalama(E) clk_qcom(E) gdsc_regulator(E)
 [   26.737849] debug_regulator(E) proxy_consumer(E) clk_rpmh(E) qcom_rpmh(E) cmd_db(E) qcom_ipc_logging(E) qcom_cpu_vendor_hooks(E) gh_virt_wdt(E) qcom_wdt_core(E) qcom_scm(E) minidump(E) smem(E) qcom_hwspinlock(E) gh_rm_drv(E) gh_dbl(E) gh_msgq(E) gh_arm_drv(E)
-[   26.737898] CPU: 1 PID: 8527 Comm: ghostlock Tainted: G S      W  OE     5.15.189-android13-8-00016-g51bba4309aac-ab14546557 #1
+[   26.737898] CPU: 1 PID: 8527 Comm: lsprivilege Tainted: G S      W  OE     5.15.189-android13-8-00016-g51bba4309aac-ab14546557 #1
 [   26.737909] Hardware name: Sony Corporation. PDX-234 J(Kalama QRD) (DT)
 [   26.737916] pstate: 624000c5 (nZCv daIF +PAN -UAO +TCO -DIT -SSBS BTYPE=--)
 [   26.737925] pc : rt_mutex_adjust_prio_chain+0xe88/0x14c0
@@ -2655,7 +2655,7 @@
 [   26.738669] qti_ocp_notifier(E) spss_utils(E) usbmon(E) sps_drv(E) qcom_spss(E) qcom_spmi_temp_alarm(E) qcom_sysmon(E) phy_qcom_emu(E) qseecom_proxy(E) hvc_gunyah(E) qcom_ramdump(E) altmode_glink(E) qti_battery_debug(E) qcom_iommu_debug(E) phy_msm_ssusb_qmp(E) reboot_mode(E) sg(E) pinctrl_somc_pmic(E) rq_stats(E) gpucc_kalama(E) glink_probe(E) qcom_glink_spss(E) memlat(E) pwm_qti_lpg(E) soc_sleep_stats(E) pci_msm_drv(E) bam_dma(E) qcom_cpuss_sleep_stats(E) phy_qcom_ufs_qmp_v4_khaje(E) pmic_glink(E) pdr_interface(E) debugcc_kalama(E) qmi_helpers(E) rproc_qcom_common(E) qcom_smd(E) qcom_glink_smem(E) qcom_glink(E) msm_show_resume_irq(E) msm_sysstats(E) zram(E) wakeup_irq_debug(E) zsmalloc(E) nvme(E) nvme_core(E) bcl_pmic5(E) c1dcvs_scmi(E) c1dcvs_vendor(E) qcom_rimps(E) sdhci_msm(E) arm_smmu(E) ufs_qcom(E) ufshcd_crypto_qti(E) msm_qmp(E) qcom_aoss(E) stub_regulator(E) socinfo(E) rtc_pm8xxx(E) qrtr(E) qcom_reboot_reason(E) spmi_pmic_arb(E) qcom_spmi_pmic(E) regmap_spmi(E)
 [   26.738769] qti_regmap_debugfs(E) pmu_scmi(E) pmu_vendor(E) qcom_pmu_lib(E) qcom_llcc_pmu(E) qcom_iommu_util(E) qcom_logbuf_vh(E) debug_symbol(E) qcom_dload_mode(E) pinctrl_somc(E) phy_qcom_ufs_qrbtc_sdm845(E) phy_qcom_ufs_qmp_v4_kalama(E) phy_qcom_ufs(E) nvmem_qcom_spmi_sdam(E) ns(E) qnoc_kalama(E) qnoc_qos(E) pinctrl_kalama(E) pinctrl_msm(E) memory_dump_v2(E) mem_buf(E) qcom_dma_heaps(E) msm_dma_iommu_mapping(E) mem_buf_msgq(E) mem_buf_dev(E) mem_hooks(E) llcc_qcom(E) iommu_logger(E) gunyah(E) mdt_loader(E) secure_buffer(E) gh_ctrl(E) videocc_kalama(E) tcsrcc_kalama(E) dispcc_kalama(E) dcc_v2(E) crypto_qti_common(E) crypto_qti_hwkm(E) hwkm(E) tmecom_intf(E) cqhci(E) clk_dummy(E) cpu_hotplug(E) thermal_pause(E) sched_walt(E) qcom_cpufreq_hw(E) bwmon(E) qcom_dcvs(E) dcvs_fp(E) rpmh_regulator(E) qcom_tsens(E) thermal_minidump(E) qcom_pdc(E) qcom_ipcc(E) camcc_kalama(E) icc_rpmh(E) icc_debug(E) icc_bcm_voter(E) gcc_kalama(E) clk_qcom(E) gdsc_regulator(E)
 [   26.738865] debug_regulator(E) proxy_consumer(E) clk_rpmh(E) qcom_rpmh(E) cmd_db(E) qcom_ipc_logging(E) qcom_cpu_vendor_hooks(E) gh_virt_wdt(E) qcom_wdt_core(E) qcom_scm(E) minidump(E) smem(E) qcom_hwspinlock(E) gh_rm_drv(E) gh_dbl(E) gh_msgq(E) gh_arm_drv(E)
-[   26.738895] CPU: 1 PID: 8527 Comm: ghostlock Tainted: G S      W  OE     5.15.189-android13-8-00016-g51bba4309aac-ab14546557 #1
+[   26.738895] CPU: 1 PID: 8527 Comm: lsprivilege Tainted: G S      W  OE     5.15.189-android13-8-00016-g51bba4309aac-ab14546557 #1
 [   26.738902] Hardware name: Sony Corporation. PDX-234 J(Kalama QRD) (DT)
 [   26.738906] pstate: 62400005 (nZCv daif +PAN -UAO +TCO -DIT -SSBS BTYPE=--)
 [   26.738912] pc : rt_mutex_adjust_prio_chain+0x13fc/0x14c0
@@ -2699,9 +2699,9 @@
 [   28.008730] healthd: battery l=100 v=4374 t=32.0 h=2 st=2 c=17944 fc=4434000 cc=17 chg=u
 [   28.424539] audit: audit_lost=751 audit_rate_limit=5 audit_backlog_limit=128
 [   28.424548] audit: rate limit exceeded
-[   28.671011] (virq:irq_count)- GICv3:IPI(1):121385 GICv3:IPI(6):45193 GICv3:arch_timer(11):37596 GICv3:ufshcd(35):36326 GICv3:IPI(2):22868 GICv3:ipcc_0(37):8794 ipcc:glink-native-adsp(385):6696 GICv3:msm_drm(243):2624 GICv3:apps_rsc-drv-2(20):2468 ipcc:glink-native-modem(402):2373 
-[   28.671072] (cpu:irq_count)- 0:53447 1:14226 2:14073 3:38780 4:38723 5:39897 6:37062 7:61728 
-[   28.671091] (ipi:irq_count)- 0:121391 1:22868 2:0 3:0 4:0 5:45199 6:0 
+[   28.671011] (virq:irq_count)- GICv3:IPI(1):121385 GICv3:IPI(6):45193 GICv3:arch_timer(11):37596 GICv3:ufshcd(35):36326 GICv3:IPI(2):22868 GICv3:ipcc_0(37):8794 ipcc:glink-native-adsp(385):6696 GICv3:msm_drm(243):2624 GICv3:apps_rsc-drv-2(20):2468 ipcc:glink-native-modem(402):2373
+[   28.671072] (cpu:irq_count)- 0:53447 1:14226 2:14073 3:38780 4:38723 5:39897 6:37062 7:61728
+[   28.671091] (ipi:irq_count)- 0:121391 1:22868 2:0 3:0 4:0 5:45199 6:0
 [   28.758209] cnss-daemon: Invalid mac address
 [   28.758256] cnss-daemon: failed to update gateway
 [   28.903168] [kworke][0x27e589da][05:14:13.244883] wlan: [158:E:WMA] wma_process_rmf_frame: Rx unprotected unicast mgmt frame
@@ -2753,9 +2753,9 @@
 [   38.038237] cnss: Suspending PCI link
 [   38.038684] cnss: Use PCIe DRV suspend
 [   38.052213] cnss: Runtime suspend status: 0
-[   38.138840] (virq:irq_count)- GICv3:IPI(1):135010 GICv3:arch_timer(11):119057 GICv3:IPI(6):47647 GICv3:ufshcd(35):36530 GICv3:IPI(2):23799 GICv3:ipcc_0(37):8839 ipcc:glink-native-adsp(385):6740 GICv3:msm_drm(243):3440 GICv3:apps_rsc-drv-2(20):3303 ipcc:glink-native-modem(402):2376 
-[   38.138945] (cpu:irq_count)- 0:133404 1:22770 2:21841 3:41920 4:39650 5:40514 6:37870 7:61876 
-[   38.138983] (ipi:irq_count)- 0:135010 1:23799 2:0 3:0 4:0 5:47647 6:0 
+[   38.138840] (virq:irq_count)- GICv3:IPI(1):135010 GICv3:arch_timer(11):119057 GICv3:IPI(6):47647 GICv3:ufshcd(35):36530 GICv3:IPI(2):23799 GICv3:ipcc_0(37):8839 ipcc:glink-native-adsp(385):6740 GICv3:msm_drm(243):3440 GICv3:apps_rsc-drv-2(20):3303 ipcc:glink-native-modem(402):2376
+[   38.138945] (cpu:irq_count)- 0:133404 1:22770 2:21841 3:41920 4:39650 5:40514 6:37870 7:61876
+[   38.138983] (ipi:irq_count)- 0:135010 1:23799 2:0 3:0 4:0 5:47647 6:0
 [   38.494644] [irq][0x32df898c][05:14:22.836347] wlan: [0:I:HIF] hif_wake_interrupt_handler: wake interrupt received on irq 347
 [   38.494881] cnss: Runtime resume start
 [   38.494974] cnss: Resuming PCI link

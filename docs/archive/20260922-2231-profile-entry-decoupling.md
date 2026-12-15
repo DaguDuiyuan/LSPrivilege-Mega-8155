@@ -2,7 +2,7 @@
 
 # Profile 输入入口解耦（native 参数输入环节）
 
-> **现状注（2026-09，已实现）**：本计划的目标已落地，但入口命名与文中草案不同——生产入口为 **`--ghostlock-app-call`（stdin 读 GLK1）**，另加 **`--load-prebuilt-profile <bin>`** 与无参数 legacy（`offsets.json`），旧 `--profile` 已移除；legacy→Profile 转换落在 `legacy_support::legacy_profile_converter`。详见 [native-entrypoint-plan.md](native-entrypoint-plan.md)。下文 `--profile-bin` / `--profile-json` 为当时的设计草案。
+> **现状注（2026-09，已实现）**：本计划的目标已落地，但入口命名与文中草案不同——生产入口为 **`--lsprivilege-app-call`（stdin 读 GLK1）**，另加 **`--load-prebuilt-profile <bin>`** 与无参数 legacy（`offsets.json`），旧 `--profile` 已移除；legacy→Profile 转换落在 `legacy_support::legacy_profile_converter`。详见 [native-entrypoint-plan.md](native-entrypoint-plan.md)。下文 `--profile-bin` / `--profile-json` 为当时的设计草案。
 
 > 对象：native 进程的参数输入环节。目标是把「传统命令行 / 旧版 JSON 配置」入口与
 > 「新版 ProfileConfigController byteArray」入口分离，去掉运行期 magic 嗅探的隐式分流。
@@ -65,7 +65,7 @@ flowchart TB
         A5{"direct 还是 Shizuku?"}
         A6["writeBytes(filesDir/active-profile.bin)"]
         A7["AIDL in byte[] profileBlob"]
-        A8["GhostlockUserService<br/>/data/local/tmp/ghostlock-app/active-profile.bin"]
+        A8["LSPrivilegeUserService<br/>/data/local/tmp/lsprivilege-app/active-profile.bin"]
         A9["ProcessBuilder --profile-bin <path>"]
         A1 --> A2 --> A3 --> A4 --> A5
         A5 -->|direct| A6 --> A9
@@ -86,7 +86,7 @@ flowchart TB
         M2["ops::select_offsets(path, format)"]
         M3{"format == Binary ?"}
         L1["load_resolved_binary_profile()<br/>只接受 GLK1"]
-        L2["ghostlock::binary_profile::parse()<br/>parse 时拒绝 kRouteAuto"]
+        L2["lsprivilege::binary_profile::parse()<br/>parse 时拒绝 kRouteAuto"]
         L3["load_resolved_json_profile()"]
         L4["parse_resolved_profile_json()<br/>legacy: namespaced / flat / fallback_to"]
         L5["require_explicit_route()"]
@@ -368,14 +368,14 @@ classDiagram
 风险：只要 `toBinary()` 字节不变，native 入口解耦与本类引入对攻击关键路径零影响；反向解析
 仅用于 UI/调试，不进入执行路径。
 
-### 7.7 native 侧镜像：`ghostlock::Profile`
+### 7.7 native 侧镜像：`lsprivilege::Profile`
 
 Kotlin 与 native 使用**同名镜像**类型 `Profile`，字段一一对应、顺序一致。native 侧合并现有
 两类：transport `kernel_offsets`（POD）与语义 view `TargetProfile`。所有攻击决策只读
 `Profile`；`kernel_offsets` 退居 codec 的字节载体。
 
 ```cpp
-namespace ghostlock {
+namespace lsprivilege {
 
 enum class RouteKind : uint8_t {
     TcpZerocopy = 1,
@@ -412,7 +412,7 @@ struct Profile {
 Profile decode_profile(std::string_view document);
 int encode_profile(const Profile &profile, char *buffer, size_t capacity);
 
-}  // namespace ghostlock
+}  // namespace lsprivilege
 ```
 
 约束：`Profile` 的内存布局不参与 ABI，但内部字段组与 `kernel_offsets` 兼容布局必须一致，
@@ -425,7 +425,7 @@ int encode_profile(const Profile &profile, char *buffer, size_t capacity);
 旧版 JSON 入口不再直接产出供攻击使用的 `kernel_offsets`，而是先转换为 `Profile`：
 
 ```text
-legacy offsets.json / resolved JSON --legacy_json::to_profile()--> ghostlock::Profile
+legacy offsets.json / resolved JSON --legacy_json::to_profile()--> lsprivilege::Profile
 ```
 
 - 复用现有 `parse_resolved_profile_json()` 的解码逻辑，仅把输出类型改为 `Profile`。
@@ -460,7 +460,7 @@ legacy offsets.json / resolved JSON --legacy_json::to_profile()--> ghostlock::Pr
   测试；不改 native，`toBinary()` 输出不变。
 - **P2** controller 接入：`nativeDocument()` = `Profile.toBinary()`，`ProfileConfig` 改为
   `Profile` 的投影；字节快照锁定。
-- **P3** native 镜像：`ghostlock::Profile` + GLK1 codec；攻击决策迁移到 `Profile`；
+- **P3** native 镜像：`lsprivilege::Profile` + GLK1 codec；攻击决策迁移到 `Profile`；
   `--profile-bin` / `--profile-json` 入口分离 + legacy→Profile 适配。→ 需真机门禁。
 - **P4** schema 单一来源与 field count 校验。
 - 每阶段独立提交、Gradle/`make native-host-tests` 验证、提交后暂停；P3 需 Direct + Shizuku

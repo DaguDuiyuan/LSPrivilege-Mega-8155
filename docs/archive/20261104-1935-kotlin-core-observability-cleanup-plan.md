@@ -72,7 +72,7 @@
 
 ### 1.1 `app/core` 不是 Gradle module
 
-- `settings.gradle.kts` 只 `include(":app")`；`app/src/main/kotlin/com/ghostlock/app/core/**` 是 **一个 package 集合**，不是独立 Gradle module。
+- `settings.gradle.kts` 只 `include(":app")`；`app/src/main/kotlin/org/lsposed/lsprivilege/core/**` 是 **一个 package 集合**，不是独立 Gradle module。
 - 当前共有 47 个 Kotlin 文件、4,279 行。
 - `core` 当前混合了 7 种职责：Flow 编排、FlowHost 反射/wire codec、finish 模型与持久化、payload 脚本、victim 协议与 JNI adapter、未接线 access 抽象、未接线 native handle 抽象。
 - 因而“把 core 当纯 domain module”不是当前事实，也不是本计划目标；本计划先把 package owner 变成可机械检查的真实边界。
@@ -177,7 +177,7 @@ flowchart LR
 
 ### 3.2 `FlowHostEnv` 是有界 ABI 例外，不迁 package
 
-`FlowHostEnv` 已进入每个 `@FlowEntry` 的 JVM reflection descriptor。把它从 `com.ghostlock.app.core.flow` 搬到 `backend/host` 会改变参数 descriptor，即使 Kotlin 字段完全相同也不是“只改 owner”。因此本计划选择：
+`FlowHostEnv` 已进入每个 `@FlowEntry` 的 JVM reflection descriptor。把它从 `org.lsposed.lsprivilege.core.flow` 搬到 `backend/host` 会改变参数 descriptor，即使 Kotlin 字段完全相同也不是“只改 owner”。因此本计划选择：
 
 1. `FlowEntry`、`FlowHostEnv`、validator/registry/spec 全部保留原 FQCN；
 2. `FlowHostEnv.context: Context?` 作为该单文件的显式 Android 例外保留，实际对象、nullable 语义与 `flow-host:context-required` reason 不变；
@@ -190,7 +190,7 @@ exact descriptor、移动集与结构化事件接入点见[归档附件 A §A2](
 
 ### 4.1 public 数据结构
 
-目标 package：`com.ghostlock.app.observability.contract`。
+目标 package：`org.lsposed.lsprivilege.observability.contract`。
 
 ```kotlin
 enum class LogLevel(
@@ -261,7 +261,7 @@ fun interface LogEmitter {
 - 删除 `domain.settings.TerminalLogLevel`；`OperationalPreferences.logLevel` 直接使用 pure contract 的 `LogLevel`。现有持久化 authority 实际是 enum `.name`，继续读写 `Verbose/Debug/Info/Warn/Error`；`token` 只用于格式/展示，不改 storage literal、不新增 key。
 - `RunSessionState.terminalItems` 改为 `List<RunTerminalItem>`，其中只有两种：`Notice(message)` 与 `Event(LogEvent)`。`Notice` 没有 level/origin/sequence，不是第二日志 DTO；只用于保留 fresh selection 的两条固定 greeting。
 - `RunCoordinator` 只接受 `LogEvent`，不再把全部行覆盖成 Kotlin/Info。
-- `initialRunTerminalItems()` 保留 literal `ghostlock terminal` / `waiting for execution` 两个 `Notice`，renderer继续按现有 Info 视觉显示，但它们不写file/logcat、不占host sequence；其它生命周期由 typed `BackendRunUiState` 表达。host run 的 sequence 只有host dispatcher一个编号authority。
+- `initialRunTerminalItems()` 保留 literal `lsprivilege terminal` / `waiting for execution` 两个 `Notice`，renderer继续按现有 Info 视觉显示，但它们不写file/logcat、不占host sequence；其它生命周期由 typed `BackendRunUiState` 表达。host run 的 sequence 只有host dispatcher一个编号authority。
 - `BackendRunSessionAdapter.renderedTerminalLines` 使用唯一 formatter，不保留 enum mapping。
 - 当前 run 同时限制 512 个 `Event` items 与 256 KiB formatted event bytes；两个固定 Notice 不计入配额。超限淘汰最旧 event；旧 generation event 不进入新 run，terminal state 不伪造成 `LogEvent`。
 
@@ -311,15 +311,15 @@ sequenceDiagram
 
 ### 5.2.1 process role composition
 
-manifest 的 `GhostLockApp` 会同时在主进程与 `:flowhost` 执行，故 composition 必须先判定 process role，再构造任何 repository/logger：
+manifest 的 `LSPrivilegeApp` 会同时在主进程与 `:flowhost` 执行，故 composition 必须先判定 process role，再构造任何 repository/logger：
 
 | 进程 | 唯一 composition | 明确创建 | 明确禁止创建 |
 |---|---|---|---|
 | package 主进程 | main-only `AppContainer` | `ProcessLogFile`、`NativeLogBridge.attach`、`ProcessLogController`、finish/backend/settings repository、UI ViewModel factory | `FlowHostProcessContainer` |
 | `:flowhost` | `FlowHostProcessContainer` | `FlowHostService` 所需的最小 registry/codec；通过合法 observability configure/prepare且接管transferred fd后，按run创建dispatcher并对该fd调用既有`NativeLogBridge.attach` | `AppContainer`、finish/settings/backend UI repository、process root fd、startup attach |
-| Shizuku UserService | UserService run scope | 每个 service/run 的 registry snapshot、run dispatcher、transferred fd | `GhostLockApp`/`AppContainer`、主进程 repository、process root fd |
+| Shizuku UserService | UserService run scope | 每个 service/run 的 registry snapshot、run dispatcher、transferred fd | `LSPrivilegeApp`/`AppContainer`、主进程 repository、process root fd |
 
-- `GhostLockApp.onCreate()` 的顺序冻结为：`Application.getProcessName()`判role → main role调用`AppContainer.create()`；`:flowhost`只创建`FlowHostProcessContainer`，不在Application startup打开文件或attach。role未知时fail-closed，reason=`process-role:unknown`。
+- `LSPrivilegeApp.onCreate()` 的顺序冻结为：`Application.getProcessName()`判role → main role调用`AppContainer.create()`；`:flowhost`只创建`FlowHostProcessContainer`，不在Application startup打开文件或attach。role未知时fail-closed，reason=`process-role:unknown`。
 - main 的 `AppContainer.create()` 内部顺序冻结为：startup rotation/free-space检查 → 打开 root fd → 调用`NativeLogBridge.attach(fd)`并暂存返回事实 → 创建`ProcessLogController` → 由process emitter发出该attach事实 → 创建其余repository/use case。attach前不写业务日志。`container` accessor只在main role可取；错误进程访问具名失败`process-role:main-required`，不懒建第二份容器。
 - `:flowhost` run顺序冻结为：合法configure → prepare接管transferred fd → `NativeLogBridge.attach(transferredFd)` → 创建run sinks/dispatcher → 执行业务。只迁caller时机与fd来源，不改`NativeLogBridge`的DSO名单、JNI分支、dup/close ABI；没有合法fd则保持既有“native attach不可用、Flow继续”的日志降级语义。
 - `:flowhost`在run dispatcher发布前不持有nullable/no-op emitter，也不产生日志事实；configure/prepare前置拒绝只通过稳定返回码表达。dispatcher发布后`FlowHostService`才可emit，terminal seal后再emit一律late-drop。这样不需要bootstrap logger或第二process dispatcher。
@@ -335,7 +335,7 @@ manifest 的 `GhostLockApp` 会同时在主进程与 `:flowhost` 执行，故 co
 ### 5.3 process file 与 fd owner
 
 - `LogFile` singleton 收敛为由 main-only `AppContainer` 持有的 `ProcessLogFile` 实例；路径从 application `Context` 构造，删除写死 application id。`:flowhost`/Shizuku 不打开第二个 root file。
-- 文件固定为`files/ghostlock-run.log`与最多一个`files/ghostlock-run.previous.log`。只在main process startup、尚无fd/worker/native borrower时依次执行：先取可用空间；足够后才检查current；current `>64 MiB`时先删除旧previous、再用同目录`Os.rename`原子改名并创建新current。当前run绝不truncate/rename。previous删除或rename任一步失败时保留现有证据并禁用本次file sink，不继续无界append。
+- 文件固定为`files/lsprivilege-run.log`与最多一个`files/lsprivilege-run.previous.log`。只在main process startup、尚无fd/worker/native borrower时依次执行：先取可用空间；足够后才检查current；current `>64 MiB`时先删除旧previous、再用同目录`Os.rename`原子改名并创建新current。当前run绝不truncate/rename。previous删除或rename任一步失败时保留现有证据并禁用本次file sink，不继续无界append。
 - 可用空间authority为`Os.statvfs(filesDir.path)`的overflow-safe `f_bavail * f_frsize`；调用失败或`<16 MiB`时禁用本次file sink并保留logcat/callback，**不删除/rename任何证据腾空间**。64 MiB rotation threshold与16 MiB startup floor都是代码常量并有边界测试，不从profile/env读取。
 - launcher 只 duplicate/transfer per-run fd；App host/Shizuku host 成为该 duplicate 的 owner，并在 terminal/destroy/onDestroy 关闭。
 - native 已取得的 duplicate 仍由对应 DSO 按既有 close owner 释放；Kotlin refactor 不偷关、不改变 attach/close ABI。
@@ -389,12 +389,12 @@ oneway void onTerminal(int code) = 2;
 
 ### 6.2 Shizuku
 
-`IGhostlockCallback` **保持 interface-level `oneway`**；既有 1..4 的 id/异步语义不动，在末尾追加同样 oneway 的 `onFlowEvent(...)=5`。Flow 分支只发新方法：
+`ILSPrivilegeCallback` **保持 interface-level `oneway`**；既有 1..4 的 id/异步语义不动，在末尾追加同样 oneway 的 `onFlowEvent(...)=5`。Flow 分支只发新方法：
 
 - `onLog(String)`：只允许 legacy `prepare/start/readLog` 分支；不得再承载 `prepareFlow/startFlow`。
 - `onFlowEvent(...)`：只允许通用 Flow 分支，只由 callback sink worker调用；不提供同步 ack。
 - `onStatus/onDropped/onComplete` 的 legacy 语义不动；Flow callback sink的`terminal()`只形成本地FIFO/close barrier，不调用legacy `onComplete`，Flow终态继续由`getFlowState/verifyFlow`取得。
-- `IGhostlockUserService` id 1..20 与 16777114 不重排、不复用；仅追加同步 `configureFlowObservability(...)=21`，使用与 App host 相同的 7/8/9/10 code/reason/state matrix，在 `prepareFlow` 前恰一次。
+- `ILSPrivilegeUserService` id 1..20 与 16777114 不重排、不复用；仅追加同步 `configureFlowObservability(...)=21`，使用与 App host 相同的 7/8/9/10 code/reason/state matrix，在 `prepareFlow` 前恰一次。
 - 每次 run 新 UserService instance 的既有策略保证 client/server 同版本；未知 schema/非法枚举仍在 app client fail-closed。
 
 完整历史 transaction ledger、同步/异步型态、threshold authority、null/stale Binder 语义见[归档附件 A §A4](20261104-1935-kotlin-core-observability-cleanup-annex-a.md#a4-aidl-transaction-ledger)。
@@ -443,7 +443,7 @@ oneway void onTerminal(int code) = 2;
 | 当前内容 | 目标 |
 |---|---|
 | `core.finish.PayloadKind/PayloadSlot/FinishState` + `domain.finish.FinishPayload*` 重复模型 | 合并为附件 A §A5.1 的 `FinishPayloadKind/FinishPayloadSlot/FinishDefinition`；backend/UI/data 共用 pure model |
-| `FinishConfig` mutable object + SharedPreferences codec | `AppContainer` 唯一持有的 `data.finish.SharedPreferencesFinishRepository`；同一 `ghostlock.finish/state` 与 v1→v2 decoder，不新增 key |
+| `FinishConfig` mutable object + SharedPreferences codec | `AppContainer` 唯一持有的 `data.finish.SharedPreferencesFinishRepository`；同一 `lsprivilege.finish/state` 与 v1→v2 decoder，不新增 key |
 | root manager catalog | pure `domain.finish.RootManagerCatalog`；Android 安装探测放 `data.finish.AndroidRootManagerProbe` |
 | `FinishScriptStore` | `data.finish.FinishScriptFileStore` 实例，路径/写/删 owner 明确 |
 | `FinishState.toRootScript` + `PayloadRequests` | `core.finish.FinishScriptRenderer`；payload helper private/internal，不另成 package |
@@ -503,10 +503,10 @@ repository 在 main process composition 中只构造一次；constructor 在单�
 
 ### KC2
 
-- `app/src/main/kotlin/com/ghostlock/app/domain/finish/**`
-- `app/src/main/kotlin/com/ghostlock/app/data/finish/**`
-- `app/src/main/kotlin/com/ghostlock/app/core/finish/**`
-- 删除 `app/src/main/kotlin/com/ghostlock/app/core/payload/**`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/**`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/data/finish/**`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/core/finish/**`
+- 删除 `app/src/main/kotlin/org/lsposed/lsprivilege/core/payload/**`
 - 只改直接调用的 43284/cve43499 request/finish adapter 与相应 tests。
 - exact current/target文件、mutation owner与脚本资源见附件 A §A5/§A7.1。
 - KC2 是不可拆的 finish authority 垂直迁移：domain model、唯一 repository、Android store/probe、renderer与所有直接caller必须同批切换；若拆开会留下旧 `FinishConfig` 与新 repository 两个 authority或compat mapper。
@@ -526,7 +526,7 @@ repository 在 main process composition 中只构造一次；constructor 在单�
 
 ### KC5
 
-- exact vertical slice为附件 A §A2.3/§A4/§A7.1：新增 `observability/{contract,runtime}` 与 `data/observability`，统一 settings/RunSession/renderer，修改 `AppContainer`/`GhostLockApp`/旧 log runtime，两个 callback AIDL、两个 service AIDL尾部配置方法、App/Shizuku launcher/client/host、全部 Flow entry/producers、`RunCoordinator` receiver、`Cve43499RunLog`、`SequentialFlow`，并删除 `FlowProgress.kt`。
+- exact vertical slice为附件 A §A2.3/§A4/§A7.1：新增 `observability/{contract,runtime}` 与 `data/observability`，统一 settings/RunSession/renderer，修改 `AppContainer`/`LSPrivilegeApp`/旧 log runtime，两个 callback AIDL、两个 service AIDL尾部配置方法、App/Shizuku launcher/client/host、全部 Flow entry/producers、`RunCoordinator` receiver、`Cve43499RunLog`、`SequentialFlow`，并删除 `FlowProgress.kt`。
 - 这是一个不可拆的 raw→structured 迁移：不得在中间批保留 String bridge、双写、compat callback或第二 registry。
 - 不改 native logger、CMake manifest、attack参数、critical section、prepare/start/state/verify/cancel/destroy与既有 id。
 - 同批更新 Flow state/sequence/wire表；先有G-43499-real与G-43284-real各自改前证据，后跑AVD App/`:flowhost`/Shizuku + 两backend各自冷机改后门。
@@ -570,7 +570,7 @@ repository 在 main process composition 中只构造一次；constructor 在单�
 ### 11.4 KC5 wire
 
 - AIDL compile + App callback fake + Shizuku callback fake 覆盖 §6.3。
-- generated Proxy/Stub 检查 callback ids App=1/2、Shizuku=1..5，且两组共七个callback method全部设置`FLAG_ONEWAY`；检查`IFlowHost`既有1..11/16777114、`IGhostlockUserService`既有1..20/16777114完全不变，新增同步配置仅为12/21。
+- generated Proxy/Stub 检查 callback ids App=1/2、Shizuku=1..5，且两组共七个callback method全部设置`FLAG_ONEWAY`；检查`IFlowHost`既有1..11/16777114、`ILSPrivilegeUserService`既有1..20/16777114完全不变，新增同步配置仅为12/21。
 - `configureObservability`/`configureFlowObservability` 覆盖合法0、schema7、level8、state9、not-configured10、重复、prepare后调用、prepare失败后的冻结、callback rebind、host process/UserService重建与下一 run 重新读取 threshold。
 - `onLog(String)` 在 Flow 分支 caller=0；`onFlowEvent` 不被 legacy backend-host 分支调用。
 - callback FIFO、queue full/drop、terminal drain、RemoteException、null/stale parcel、sequence duplicate/倒退、512/513 B全部有确定性 fake；1500ms fake blocking sink必须得到`TimedOut(pendingSinkIds)`且资源仍owned，worker acknowledgement后才转CLOSED。

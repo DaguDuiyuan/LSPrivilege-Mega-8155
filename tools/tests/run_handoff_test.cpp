@@ -16,11 +16,11 @@
 #include <unistd.h>
 
 namespace {
-    const std::string HEADER = "#!/system/bin/sh\n# GHOSTLOCK_HANDOFF_V1\n";
+    const std::string HEADER = "#!/system/bin/sh\n# LSPRIVILEGE_HANDOFF_V1\n";
 
     /** @return A unique test-owned directory with the production relative layout. */
     std::filesystem::path create_home() {
-        std::string pattern = (std::filesystem::temp_directory_path() / "ghostlock-handoff-XXXXXX").string();
+        std::string pattern = (std::filesystem::temp_directory_path() / "lsprivilege-handoff-XXXXXX").string();
         std::array<char, 256U> buffer{};
         assert(pattern.size() + 1U <= buffer.size());
         pattern.copy(buffer.data(), pattern.size());
@@ -43,7 +43,7 @@ namespace {
 
     /** Execute with one home and capture the child stdout/stderr routed through the borrowed logger fd. */
     std::pair<std::int32_t, std::string> execute(const std::filesystem::path &home) {
-        assert(setenv("GHOSTLOCK_HOME", home.c_str(), 1) == 0);
+        assert(setenv("LSPRIVILEGE_HOME", home.c_str(), 1) == 0);
         std::array<int, 2U> pipe_fds{-1, -1};
         assert(pipe(pipe_fds.data()) == 0);
         assert(gl_log_attach_fd(pipe_fds[1], 0, GL_LOG_INFO) >= 0);
@@ -62,17 +62,17 @@ namespace {
 
     /** Verify fixed location, type, no-follow, and exact magic failures. */
     void test_locator_and_magic() {
-        assert(unsetenv("GHOSTLOCK_HOME") == 0);
+        assert(unsetenv("LSPRIVILEGE_HOME") == 0);
         assert(run_handoff() == GL_HANDOFF_HOME_MISSING);
-        assert(setenv("GHOSTLOCK_HOME", "relative", 1) == 0);
+        assert(setenv("LSPRIVILEGE_HOME", "relative", 1) == 0);
         assert(run_handoff() == GL_HANDOFF_HOME_INVALID);
 
-        const std::filesystem::path absent = std::filesystem::temp_directory_path() / "ghostlock-absent-home";
-        assert(setenv("GHOSTLOCK_HOME", absent.c_str(), 1) == 0);
+        const std::filesystem::path absent = std::filesystem::temp_directory_path() / "lsprivilege-absent-home";
+        assert(setenv("LSPRIVILEGE_HOME", absent.c_str(), 1) == 0);
         assert(run_handoff() == GL_HANDOFF_OPEN_HOME);
 
         const std::filesystem::path home = create_home();
-        assert(setenv("GHOSTLOCK_HOME", home.c_str(), 1) == 0);
+        assert(setenv("LSPRIVILEGE_HOME", home.c_str(), 1) == 0);
         assert(run_handoff() == GL_HANDOFF_OPEN_SCRIPT);
         write_script(home, "#!/system/bin/sh\n# wrong\nexit 0\n");
         assert(run_handoff() == GL_HANDOFF_SCRIPT_MAGIC);
@@ -85,7 +85,7 @@ namespace {
         const std::filesystem::path link = linked_home.parent_path() / (linked_home.filename().string() + "-link");
         std::filesystem::create_directory_symlink(linked_home, link);
         assert(std::filesystem::is_symlink(link));
-        assert(setenv("GHOSTLOCK_HOME", link.c_str(), 1) == 0);
+        assert(setenv("LSPRIVILEGE_HOME", link.c_str(), 1) == 0);
         assert(run_handoff() == GL_HANDOFF_OPEN_HOME);
         assert(std::filesystem::remove(link));
         std::filesystem::remove_all(linked_home);

@@ -33,9 +33,9 @@ patch_hook
 ## 2. 全局清零
 
 ```text
-ghostlock43499 b/B = 0
-ghostlock43284 b/B = 0
-ghostlock_jni   b/B = 0
+lsprivilege43499 b/B = 0
+lsprivilege43284 b/B = 0
+lsprivilege_jni   b/B = 0
 ```
 
 2026-10-22 43499 接入 `common/gl_log` 后新增 4 个 DSO-local `d`
@@ -68,10 +68,10 @@ S7b exploit              1/1 PASS
 
 ## 5. JNI 基础（不实现新 JNI）
 
-- 三个 SHARED：`ghostlock43499` / `ghostlock43284` / `ghostlock_jni`。
+- 三个 SHARED：`lsprivilege43499` / `lsprivilege43284` / `lsprivilege_jni`。
 - C API：handle create/run/destroy；`GlkLogSink`；`GlkFdSink`。
 - 现有 JNI 导出：
-  `Java_com_ghostlock_app_nativebridge_NativeExploitBridge_create/run/destroy*`
+  `Java_com_lsprivilege_app_nativebridge_NativeExploitBridge_create/run/destroy*`
   各 3 个。
 - Kotlin 桥存在；`:app:compileDebugKotlin` 仍被项目既有缺失类阻断。
 

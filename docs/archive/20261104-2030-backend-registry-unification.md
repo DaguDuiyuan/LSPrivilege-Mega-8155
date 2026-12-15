@@ -75,7 +75,7 @@ object Backends {
 
 - 单 writer：同一 coding-agent 完成 B1–B3（接口/对象/UI 同批切，内部顺序：接口+默认卡+注册表→迁移 object→UI 单路径→删 BackendId/旧分支），B4 测试同批，B5 设备由 Lead。
 - 工期：B1–B4 约 1.5–2 人日（agent 工时）；B5 设备 UI 走查 + 回归 0.5 人日。
-- 备份：改动/删除前复制到 `/tmp/ghostlock-backend-registry-backup-<UTC>/` + `MANIFEST.sha256`；回退清单 = 修改文件列表 + 删除的 `BackendId.kt`。
+- 备份：改动/删除前复制到 `/tmp/lsprivilege-backend-registry-backup-<UTC>/` + `MANIFEST.sha256`；回退清单 = 修改文件列表 + 删除的 `BackendId.kt`。
 - 双端 UI（Material/Miuix）同批改，无 feature flag 双轨。
 
 ## 5 风险/开放
@@ -92,5 +92,5 @@ object Backends {
 - 迁移：43499Glued→ProfileCard、CVE43284→原卡、Lua→CustomLuaConfig、43284Glued/原版43499/probe→默认卡；`BackendId.kt` 删除（2 处 id override 移除）；`BackendPage` 双端单路径 `ConfigCard`；`BackendSessionStore` legacy CVE 前缀抽纯函数并写回 canonical key。
 - 门禁：全量 JVM **434/0/0/0**；debug/androidTest/release 构建 PASS；`git diff --check`；`BackendId`/`customConfig` 在 app/src 为 0。
 - 设备（A301SO）：debug 菜单 6 项（43499-Glued/43284Glued/2 个禁用原版/自定义/调试探针），逐项卡渲染正确、禁用项不可选、probe 默认卡可见；**release 菜单 5 项无调试探针**；`DebugProbeHostSmokeTest` OK(2)、`FlowHostProcessSmokeTest` OK(4) 回归 PASS。
-- 备份：`/tmp/ghostlock-backend-registry-backup-20261102T224155Z`（MANIFEST `73905d50…`）。
+- 备份：`/tmp/lsprivilege-backend-registry-backup-20261102T224155Z`（MANIFEST `73905d50…`）。
 - UNVERIFIED：release 下运行 probe（不可选已由菜单验证）；SessionStore 旧 prefs 真机迁移；动态 Lua spec 新卡设备走查。

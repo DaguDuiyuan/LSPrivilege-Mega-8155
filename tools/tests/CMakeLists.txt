@@ -10,7 +10,7 @@ cmake_minimum_required(VERSION 3.22)
 # Preconditions: configured by nativeTestContractsHost on a POSIX desktop host.
 # Phase: D7.3+D7.4-N current-tree native verification.
 
-project(ghostlock_native_contract_host_tests LANGUAGES C CXX)
+project(lsprivilege_native_contract_host_tests LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)

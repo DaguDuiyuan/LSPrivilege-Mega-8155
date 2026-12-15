@@ -42,7 +42,7 @@
 > 2. **`ghost disarm` / `fast repair` 预建+激活均已落地** ✓（第 79/103/105 轮，读数与归档同形 ✓）；
 >    第 119/120 轮**更正**：requeue 前的 settle **本就存在**（`config.settle_us`）⇒ 我第 109/111 轮加的 `pre_requeue_settle_us` 是**重复件** ✗ ⇒ 已撤回 ✓。
 > 3. **顺序与宿主已逐条对齐退役** ✓（第 122/124 轮）：`waiter_waiting` 改为 park **之后**置位 ✓；`requeue()` 从 `execute()`（main 线程）**移入 `waiter_main`**（park 之后、`trigger()` 之前）⇒ **park 与 requeue 同线程** ✓；⇒ 结果**仍未翻动** ✗（`comm=15`、`uid=2000`）⇒ 该候选已排除 ✓。
-> 4. **域假设已否证** ✓（第 114 轮）：`run-as com.ghostlock.app`（`u:r:runas_app:s0`）在归档那次的路径形态（`/data/user/0/com.ghostlock.app/files`）跑同一夹具 ⇒ 读数与 shell 域**逐字相同** ✗。
+> 4. **域假设已否证** ✓（第 114 轮）：`run-as org.lsposed.lsprivilege`（`u:r:runas_app:s0`）在归档那次的路径形态（`/data/user/0/org.lsposed.lsprivilege/files`）跑同一夹具 ⇒ 读数与 shell 域**逐字相同** ✗。
 >
 > **⇒ 剩余候选仅一条**：**内核侧对该目标的语义校验**（`_ref`/大小/`pi_blocked_on` 指向）✗ —— 无内核源码可查 ⇒ 只能由读数反推 ✓。
 > **⇒ 建议下一步**：以 `comm after len=` 为即时判据做小步试错 ✓（每次只改一处、跑真机、看它是否变 0/8，而不是再看 `uid`）。

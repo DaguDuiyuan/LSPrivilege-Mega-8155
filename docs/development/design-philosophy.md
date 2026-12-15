@@ -1,4 +1,4 @@
-# GhostLock 设计哲学（Design Philosophy）
+# LSPrivilege 设计哲学（Design Philosophy）
 
 <a id="e-review-rule-003"></a>
 

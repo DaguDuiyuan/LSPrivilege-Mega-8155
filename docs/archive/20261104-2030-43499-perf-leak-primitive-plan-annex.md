@@ -151,6 +151,6 @@ Native 不新增目标/容量/协议数值宏；`PERF_EVENT_IOC_*`/`SYS_perf_eve
 - Native：`app/src/main/cpp/gl43499/core/perf.h`(NEW)、`core/perf.c`(NEW)、`core/api.h`、`jni43499.c`。
 - Kotlin：`jni/Native43499Jni.kt`、`backend/cve43499/perf/{Cve43499PerfNative,Cve43499PerfSampleParser,Cve43499PerfTargetSource}.kt`(NEW)、`flow/{Cve43499WriteChain,Flow43499Impl}.kt`、`data/cve43499/A301SoDebugConfig.kt`、`ui/screen/module/backends/FinishHandoffAdapter.kt`。
 - 资产：`app/src/debug/assets/profile/43499/debug-a301so.conf`（+`perf` 段）。
-- 测试：新增 `app/src/test/kotlin/com/ghostlock/app/backend/cve43499/perf/{Cve43499PerfSampleParserTest,Cve43499PerfTargetSourceTest}.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/cve43499/PerfMechanismProbeTest.kt`；改 `Cve43499WriteChainFlowTest.kt`、`A301SoDebugConfigTest.kt`。
+- 测试：新增 `app/src/test/kotlin/org/lsposed/lsprivilege/backend/cve43499/perf/{Cve43499PerfSampleParserTest,Cve43499PerfTargetSourceTest}.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/cve43499/PerfMechanismProbeTest.kt`；改 `Cve43499WriteChainFlowTest.kt`、`A301SoDebugConfigTest.kt`。
 - 工具：`tools/scan_native_literals.py`（allowlist+签名，机械改动）、`tools/abi_layout_probe.c`（+4 sizeof）。
 - **其余文件冻结**（C1）；本批（设计批）零实现写入。

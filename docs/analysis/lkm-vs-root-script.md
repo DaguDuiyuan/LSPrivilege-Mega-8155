@@ -1,13 +1,13 @@
-# 职能对比：我们的 `ghostlock.ko` vs 43499 的 root script
+# 职能对比：我们的 `lsprivilege.ko` vs 43499 的 root script
 
 > 目的：在把自建 LKM 接入 43284 链（LKM-3）之前，明确两者各自负责什么、是否重叠、
 > 以及 43284 路径该复用哪些既有逻辑。
 
 ## 1. 两者是什么
 
-| | **43499 root script** | **我们的 `ghostlock.ko`** |
+| | **43499 root script** | **我们的 `lsprivilege.ko`** |
 |---|---|---|
-| 位置 | [terminal/root_script.cpp](core/src/terminal/root_script.cpp)（12KB 脚本，写到 `root_script_path`） | [tools/lkm/ghostlock/ghostlock.c](tools/lkm/ghostlock/ghostlock.c) |
+| 位置 | [terminal/root_script.cpp](core/src/terminal/root_script.cpp)（12KB 脚本，写到 `root_script_path`） | [tools/lkm/lsprivilege/lsprivilege.c](tools/lkm/lsprivilege/lsprivilege.c) |
 | 执行者 | root child 交接后由 shell 执行（W2 已成功，uid 0） | 内核 `insmod` 加载（43284 链在 init/vendor_modprobe 域调用） |
 | 上下文 | **userspace，root**（su/ksu 域） | **kernel context**（`module_init`） |
 | 生效时长 | 进程存活期；改的是 /data、/sysfs、SELinux 策略加载 | 数毫秒；改的是内核内存（`selinux_state`），随后自卸载 |
@@ -42,7 +42,7 @@
 1. **不要照搬 43499 脚本**：它的 `load_policy` 修复逻辑是为 W1 的脏写定制的；在 43284 路径上我们
    已经把 SELinux 置 permissive，再去 `load_policy` 反而可能把 enforcing 策略状态搅乱。
 2. **要移植的是「ksud 发现 + KMI 解析」**：这在 43499 脚本里已写好（多管理器官网包 + 回退路径 + `uname -r` 解析），
-   可以抽出一个**精简脚本**（例如 `/data/local/tmp/.ghostlock_lkm_cmd.sh`）作为 LKM 的 `cmd`：
+   可以抽出一个**精简脚本**（例如 `/data/local/tmp/.lsprivilege_lkm_cmd.sh`）作为 LKM 的 `cmd`：
    - 发现 ksud → 解析 KMI → `ksud late-load --kmi <KMI>` → 写 marker（`/dev/dfm0` 风格）；
    - 不包含 policy 修复、不动 `/data/adb/modules`（安全模式留作显式选项）。
 3. **LKM 参数**：`permissive=1`（43284 必需）、`cmd=<精简脚本路径>`（无空格，避免 insmod 参数被拆）、

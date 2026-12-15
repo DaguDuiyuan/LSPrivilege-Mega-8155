@@ -14,7 +14,7 @@
 
 ## 2. 权限：uid 2000 已实证可行
 
-`app/src/main/kotlin/com/ghostlock/app/shizuku/GhostlockUserService.kt:73` 要求 `Process.myUid() == Process.SHELL_UID`（Shizuku UserService 跑在 **uid 2000**），
+`app/src/main/kotlin/org/lsposed/lsprivilege/shizuku/LSPrivilegeUserService.kt:73` 要求 `Process.myUid() == Process.SHELL_UID`（Shizuku UserService 跑在 **uid 2000**），
 而 6f7ded87 的真机 PASS 正是由该服务创建 SA（`AndroidIpsecSessionFactory`）后驱动原生完成的。
 ⇒ `IpSecService` 对 **shell uid** 的校验通过；原生进程（`adb shell` 或 Shizuku 下）以自身 uid 直接调用同样成立。
 

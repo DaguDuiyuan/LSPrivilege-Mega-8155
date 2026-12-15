@@ -12,7 +12,7 @@ P1a 只新增类型/句柄，不改 15 个核心函数签名，不改旧 main：
 |---|---|
 | `app/src/main/cpp/gl43499/glk_session.h` | Target/Config/Env/Runtime/Result/Session/WriteRequest/LogSink |
 | `app/src/main/cpp/gl43499/glk_session.c` | `g_exploit_session`、target init/valid、create/destroy |
-| `app/src/main/cpp/CMakeLists.txt` | `glk_session.c` 加入 `ghostlock43499` target |
+| `app/src/main/cpp/CMakeLists.txt` | `glk_session.c` 加入 `lsprivilege43499` target |
 
 - `Glk43499Target` 带 `self` 与 `release[192]`；`offsets.uname_r` 重指到 `release`，禁止按值复制。
 - `g_exploit_session` 放在 `.data.glk_session`（链接后落在 `.data`），避免新增 BSS 改变既有全局布局。
@@ -43,8 +43,8 @@ P1a 只新增类型/句柄，不改 15 个核心函数签名，不改旧 main：
 
 ```sh
 python3 tools/cmp_disasm.py --reviewed --partial \
-  build/native/baseline-20261021/libghostlock43499.so \
-  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43499.so
+  build/native/baseline-20261021/liblsprivilege43499.so \
+  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43499.so
 # RESULT: PASS, rc=0
 ```
 

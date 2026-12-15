@@ -6,16 +6,16 @@
 
 | 判据 | 结果 |
 | --- | --- |
-| 落盘块数 | `phase 3 ok, 769 blocks written and verified at 0x0`（12304 B 的 `ghostlock.ko` 全部） |
+| 落盘块数 | `phase 3 ok, 769 blocks written and verified at 0x0`（12304 B 的 `lsprivilege.ko` 全部） |
 | 逐块回读 | 每块 write 后 read 比对通过（769/769） |
-| 独立校验（载体页缓存） | `sha256(ghostlock-carrier)` 4fe7b59a… → ad423012…；头 16 B = `7f454c46020101000000000000000000`（模块 ELF 头） |
+| 独立校验（载体页缓存） | `sha256(lsprivilege-carrier)` 4fe7b59a… → ad423012…；头 16 B = `7f454c46020101000000000000000000`（模块 ELF 头） |
 | **未达成** | 模块未被加载：`phase 4 timeout after 5000 ms`（patch #1 / hook / trigger 链未移植） |
 
 ## 现场（可复现）
 
 1. 临时启动器（Kotlin，App 内 TempLaunchActivity；锁屏下 am start 即可）：IpsecManager 建 SA → 写出 88 B 会话帧 → 帧留在 App 外部目录供 adb 取用，SA 在 Activity 存活期间保持安装。
    - `GLK-TEMP: SA ok spi=0x7afd1028 encap=37966 sender=38410 icv=16`
-2. `adb shell cp /sdcard/Android/data/com.ghostlock.app/files/ghostlock-sa.frame /data/local/tmp/ghostlock-sa.frame`
+2. `adb shell cp /sdcard/Android/data/org.lsposed.lsprivilege/files/lsprivilege-sa.frame /data/local/tmp/lsprivilege-sa.frame`
 3. `adb shell /data/local/tmp/pagecache_load_lkm`（相 1 凭据 → 相 2 模块先验 → 相 3 写 + 回读 → 收）
 
 ## 本批由真机测出并修掉的两个真实缺陷
@@ -39,7 +39,7 @@
 | --- | --- |
 | patch #1 | `phase 3a ok, helper image (1440 bytes, 90 blocks) written to /apex/com.android.runtime/bin/crash_dump64@0` |
 | vendor 载体 | `phase 3 ok, 769 blocks written and verified at 0x0 of /vendor/lib64/libbinderdebug.so` |
-| 独立核验（经桥直读 vendor 页） | `@16` = `0100b700010000000000000000000000`、`@4096` = `3f2303d5a88884d28824a5f2c887d4f2`，与 `ghostlock.ko` 同偏移逐字节一致 |
+| 独立核验（经桥直读 vendor 页） | `@16` = `0100b700010000000000000000000000`、`@4096` = `3f2303d5a88884d28824a5f2c887d4f2`，与 `lsprivilege.ko` 同偏移逐字节一致 |
 | **未达成** | 模块未被加载：`phase 4 timeout after 5000 ms`（hook 链未移植） |
 
 ### 本轮测出并修掉的问题
@@ -65,7 +65,7 @@
 | **root 判据三连** | su -c id → uid=0 context=u:r:ksu:s0；su -c getenforce → Enforcing；grep -c kernelsu /proc/modules → 1 |
 | **ls / 以 root 打印** | su -c ls / → acct apex bin bootstrap-apex bugreports cache config d … |
 
-链路（本轮）：临时启动器建 SA → 写会话帧 → 工具经**新 kernel access**：patch #1（helper→crash_dump64）→ 模块 769 块写入 vendor 载体（桥）→ sentry hook（站点字 + 480 B 载荷，含被替换字与回跳分支）→ double-fork 触发 → LKM 加载 → permissive → UMH 跑 ksud late-load → KernelSU 进内核 → 恢复 Enforcing → 标记 /dev/dfm0 与 /data/local/tmp/.ghostlock_lkm_ok。
+链路（本轮）：临时启动器建 SA → 写会话帧 → 工具经**新 kernel access**：patch #1（helper→crash_dump64）→ 模块 769 块写入 vendor 载体（桥）→ sentry hook（站点字 + 480 B 载荷，含被替换字与回跳分支）→ double-fork 触发 → LKM 加载 → permissive → UMH 跑 ksud late-load → KernelSU 进内核 → 恢复 Enforcing → 标记 /dev/dfm0 与 /data/local/tmp/.lsprivilege_lkm_ok。
 
 ### 本轮测出并修掉的问题
 

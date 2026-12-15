@@ -26,6 +26,6 @@
 ```
 · 设备：`adb shell ... > /tmp/<name>.txt 2>&1` ✓ ⇒ 先 `cat`／`wc -l` 全量 ✓ ⇒ 再 grep ✓
 · 门禁：`make ... > /tmp/<name>.log 2>&1` ✓ ⇒ 先看全量（含尾部与失败计数 ✓）⇒ 再 grep `error:` ✓
-· 设备内日志文件：`ghostlock.log` ✓ ⇒ 先 `cat`（或 `wc -l` ＋ 全文）⇒ 再 `grep -c` 计数 ✓
+· 设备内日志文件：`lsprivilege.log` ✓ ⇒ 先 `cat`（或 `wc -l` ＋ 全文）⇒ 再 `grep -c` 计数 ✓
 · 归档：全量日志**保留路径**并在归档里写明 ✓（⇒ 便于复核 ✓）
 ```

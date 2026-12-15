@@ -79,14 +79,14 @@ class DevelopmentInstallTest(unittest.TestCase):
         with patch.object(INSTALL.urllib.request, 'urlopen', return_value=io.BytesIO(b'{}')) as request:
             self.assertEqual(INSTALL.get('https://example.invalid/metadata'), b'{}')
             self.assertEqual(request.call_args.args[0].get_header('User-agent'),
-                             'ghostlock-development-installer/1')
+                             'lsprivilege-development-installer/1')
 
     def test_existing_archive_directory_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             target = home / 'jdk-test'
             target.mkdir()
-            marker = target / '.ghostlock-archive-sha256'
+            marker = target / '.lsprivilege-archive-sha256'
             marker.write_text('verified')
             with patch.object(INSTALL, 'checked_download'), \
                  patch.object(INSTALL.subprocess, 'check_output', return_value='jdk-test/bin/java\n'), \

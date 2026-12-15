@@ -2,11 +2,11 @@
 
 # Native 函数标准化说明
 
-> **现状注（2026-09）**：`main()` 不再解析 `--profile`；入口为 无参数 / `--ghostlock-app-call`（stdin GLK1）/ `--load-prebuilt-profile <bin>`，`run_setup_stage(decoded)` 只收已解码 profile。详见 [native-entrypoint-plan.md](native-entrypoint-plan.md)。
+> **现状注（2026-09）**：`main()` 不再解析 `--profile`；入口为 无参数 / `--lsprivilege-app-call`（stdin GLK1）/ `--load-prebuilt-profile <bin>`，`run_setup_stage(decoded)` 只收已解码 profile。详见 [native-entrypoint-plan.md](native-entrypoint-plan.md)。
 
 每个条目依次记录“用途”、“状态/输入输出”和“调用/清理”。系统调用只在影响资源所有权或控制流时列出。
 
-> 2026-09-18 刷新：主线已按 `main` 薄适配 + `ghostlock::ops/race/stages/victim/route/support/memory` 分层组织
+> 2026-09-18 刷新：主线已按 `main` 薄适配 + `lsprivilege::ops/race/stages/victim/route/support/memory` 分层组织
 > （CPP12 批次 A/B + CPP13 类化）。符号所有权以 `native-global-state.md`、`native-cpp-current-uml.md`
 > 与 `native-cpp-migration-plan.md` 为准。
 
@@ -15,9 +15,9 @@
 | 函数 | 用途 | 状态/输入输出 | 调用与清理 |
 |---|---|---|---|
 | `main()` | 解析 `--profile`，取进程级 `g_exploit_session` 调 `run_exploit()` | argc/argv → exit code | 无资源 |
-| `run_exploit()` | 阶段编排：setup → phase-1 probe → W1 → W2/W3 chain → handoff | session + profile → exit code | 委派 `ghostlock::stages::*`；phase-1 probe 走 `resident_route().start()/stop()` |
+| `run_exploit()` | 阶段编排：setup → phase-1 probe → W1 → W2/W3 chain → handoff | session + profile → exit code | 委派 `lsprivilege::stages::*`；phase-1 probe 走 `resident_route().start()/stop()` |
 
-## `exploit_ops.cpp`（`ghostlock::ops`）
+## `exploit_ops.cpp`（`lsprivilege::ops`）
 
 ### 配置、环境与地址
 
@@ -40,7 +40,7 @@
 | `check_selinux_off()` / `enforce_readable()` | SELinux 状态读取 | 无 → bool | `UniqueFd` 局部关闭 |
 | `process_has_seccomp()` | 解析当前进程 Seccomp 状态 | `/proc/self/status` → bool | `FILE*` 关闭 |
 
-## `routes/route_threads.cpp`（`ghostlock::race`）
+## `routes/route_threads.cpp`（`lsprivilege::race`）
 
 | 函数 | 用途 | 状态/输入输出 | 调用与清理 |
 |---|---|---|---|
@@ -51,7 +51,7 @@
 | `PiRace::run()` | 等就绪 → `CMP_REQUEUE_PI` → 等 `route_done`，合并计数器 | `RouteStatus` | 无资源 |
 | `run_main_route_threads()` | 创建、同步、触发并 join 三线程 | `WriteRequest*` → bool | `PthreadOwner` 拥有线程 |
 
-## `session/exploit_stages.cpp`（`ghostlock::stages`）
+## `session/exploit_stages.cpp`（`lsprivilege::stages`）
 
 | 函数 | 用途 | 状态/输入输出 | 调用与清理 |
 |---|---|---|---|
@@ -64,7 +64,7 @@
 | `run_w2_w3_chain()` | W2/W3 重试链 | session/chain → StageResult | — |
 | `run_handoff_stage()` | settle、root shell 交接、KernelSU 探针、resident stop | session/chain → StageResult | handoff 后 `release_child()` |
 
-## `session/victim_process.cpp`（`ghostlock::victim`）
+## `session/victim_process.cpp`（`lsprivilege::victim`）
 
 | 函数 | 用途 | 状态/输入输出 | 调用与清理 |
 |---|---|---|---|
@@ -73,7 +73,7 @@
 | `spawn_victim()` | spawn + 读回 task 地址 | `VictimContext*` → PID | 关 task read 端 |
 | `verify_selinux_stage()` / `verify_w2_stage()` / `verify_seccomp_probe_stage()` / `verify_leaf_dir_stage()` | 各 stage 验证回调 | context → bool | 经 pipe 命令 victim |
 
-## `session/victim_context.hpp` / `.cpp`（`ghostlock::VictimContext`）
+## `session/victim_context.hpp` / `.cpp`（`lsprivilege::VictimContext`）
 
 | 成员 | 用途 |
 |---|---|
@@ -89,7 +89,7 @@
 | `write()` | 发布 target/value，等 worker 重喷，再 adjust 触发 PI walk |
 | `stop()` | disarm（`stop_requested` + 等 consumer idle）→ destroy（join、close）→ session 释放 Heap |
 | `multicast_waiter_worker()` / `multicast_owner_worker()`（static） | resident waiter（stamp/re-spray）与 owner（PI 链） |
-| `multicast_waiter_stamp()`（static） | 经 `ghostlock::encode_multicast_waiter` 生成 waiter words + erase words/family |
+| `multicast_waiter_stamp()`（static） | 经 `lsprivilege::encode_multicast_waiter` 生成 waiter words + erase words/family |
 | `resident_route()` | 进程级实例访问器（`route_operations.cpp` wrapper 转发） |
 
 ## `routes/route_operations.cpp`（路线实现与 wrapper）
@@ -115,7 +115,7 @@
 ## 主要工程结论
 
 - `main` 只做解析与编排；stage 状态经 `VictimChain`/`ExploitSession` 显式传递，victim pid 归 `VictimContext`。
-- PI 竞争（`ghostlock::race`）与三路线分离：resident Multicast 用类生命周期，one-shot 保持专用小栈帧与 VLA；
+- PI 竞争（`lsprivilege::race`）与三路线分离：resident Multicast 用类生命周期，one-shot 保持专用小栈帧与 VLA；
   payload 编码对两条 Multicast 路径同源。
 - `prepare_kernel_page()`/`prepare_skb_payload()` 仍是最强堆耦合；会话状态统一经 `g_exploit_session`
   成员访问（三个引用别名已在 CPP17 收归，见全局矩阵）。

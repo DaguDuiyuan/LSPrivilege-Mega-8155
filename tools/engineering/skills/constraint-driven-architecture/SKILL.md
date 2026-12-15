@@ -5,7 +5,7 @@ description: Design, evolve, or explicitly review software architecture from pro
 
 # Constraint-Driven Architecture
 
-## GhostLock integration
+## LSPrivilege integration
 
 Upstream: Liparakis/ConstraintDrivenArchitecture at `04d2e998f19b08be6ba7f697315f3a16ecdf2708`; runtime-only installation, with this local routing addition.
 
@@ -15,7 +15,7 @@ Use the [session checklist](../../../../AGENTS.md#agents-session-plan) for open 
 
 For scoped exploration, answer the named architectural unknown rather than expanding it into a full design delivery. The upstream Mandatory gates are applicable reasoning checks, not additional approval or product gates; retain checks that affect the current decision. Apply the output menu to the requested scope and reuse settled sections instead of producing a new complete report on every invocation.
 
-For formal design handoff use [author self-check](../ghostlock-author-self-check/SKILL.md). CDA REVIEW and its internal review lenses are analysis modes, not independent reviewer identities: they never replace the non-author [design-critic](../ghostlock-design-critic/SKILL.md) required by [AGENTS §7](../../../../AGENTS.md#agents-review). Optional internal delegation does not make that triggered review optional. Architectural reasoning does not prove device behavior; retain original validation and device gates.
+For formal design handoff use [author self-check](../lsprivilege-author-self-check/SKILL.md). CDA REVIEW and its internal review lenses are analysis modes, not independent reviewer identities: they never replace the non-author [design-critic](../lsprivilege-design-critic/SKILL.md) required by [AGENTS §7](../../../../AGENTS.md#agents-review). Optional internal delegation does not make that triggered review optional. Architectural reasoning does not prove device behavior; retain original validation and device gates.
 
 
 Turn a product idea or material system change into the simplest defensible architecture that satisfies its security,

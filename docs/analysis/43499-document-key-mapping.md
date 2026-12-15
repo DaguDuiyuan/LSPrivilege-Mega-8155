@@ -39,7 +39,7 @@
 | RP | `2933b838` | `core/src/profile/run_plan.cpp`（C1 明确不搬，仅作契约对照） |
 | PD | `2933b838` | `core/src/profile/plan_delivery.{hpp,cpp}`（C1 不搬） |
 | SC | `2933b838` | `core/src/contract/step_catalog.hpp` |
-| KNP | `d2778a1a`（2.0.5） | `profile-core/src/main/kotlin/com/ghostlock/app/data/NativeProfile.kt` |
+| KNP | `d2778a1a`（2.0.5） | `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/NativeProfile.kt` |
 | KAD | `d2778a1a` | `.../data/profile/NativeProfileGlkv3Adapter.kt` |
 | KRS | `d2778a1a` | `.../data/profile/ProfileResolver.kt` |
 | KMR | `d2778a1a` | `.../data/profile/ProfileMerger.kt` |
@@ -72,15 +72,15 @@
 | MCAST | `app/src/main/cpp/43499glued/route/multicast_waiter_route.cpp` |
 | UTIL | `app/src/main/cpp/43499glued/support/util.cpp` |
 | MAIN | `app/src/main/cpp/43499glued/main.cpp` |
-| NPT | `app/src/main/kotlin/com/ghostlock/app/data/NativeProfile.kt` |
-| PROF | `app/src/main/kotlin/com/ghostlock/app/data/Profile.kt` |
-| PRT | `app/src/main/kotlin/com/ghostlock/app/data/profile/ProfileResolver.kt` |
-| PMT | `app/src/main/kotlin/com/ghostlock/app/data/profile/ProfileMerger.kt` |
-| PEX | `app/src/main/kotlin/com/ghostlock/app/data/profile/ProfileExporter.kt` |
-| CODEC | `app/src/main/kotlin/com/ghostlock/app/backend/cve43499glued/Glued43499ProfileCodec.kt` |
-| PARAMS | `app/src/main/kotlin/com/ghostlock/app/backend/cve43499glued/Glued43499ExecParams.kt` |
-| FLOW | `app/src/main/kotlin/com/ghostlock/app/backend/cve43499glued/Flow43499GluedEntry.kt` |
-| CAT | `app/src/main/kotlin/com/ghostlock/app/data/BuiltinProfileCatalog.kt` |
+| NPT | `app/src/main/kotlin/org/lsposed/lsprivilege/data/NativeProfile.kt` |
+| PROF | `app/src/main/kotlin/org/lsposed/lsprivilege/data/Profile.kt` |
+| PRT | `app/src/main/kotlin/org/lsposed/lsprivilege/data/profile/ProfileResolver.kt` |
+| PMT | `app/src/main/kotlin/org/lsposed/lsprivilege/data/profile/ProfileMerger.kt` |
+| PEX | `app/src/main/kotlin/org/lsposed/lsprivilege/data/profile/ProfileExporter.kt` |
+| CODEC | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499glued/Glued43499ProfileCodec.kt` |
+| PARAMS | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499glued/Glued43499ExecParams.kt` |
+| FLOW | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499glued/Flow43499GluedEntry.kt` |
+| CAT | `app/src/main/kotlin/org/lsposed/lsprivilege/data/BuiltinProfileCatalog.kt` |
 | ASSET | `app/src/main/assets/kernel_profiles/<release>.conf` |
 
 ### 1.3 复现命令（可核验）
@@ -95,8 +95,8 @@ git show 2933b838^:core/src/profile/document_pairs.cpp | nl -ba | sed -n '7,46p'
 nl -ba app/src/main/cpp/43499glued/profile/binary.cpp | sed -n '61,212p'
 nl -ba app/src/main/cpp/43499glued/profile/model.h | sed -n '18,147p'
 # 当前 Kotlin 解析/合并
-nl -ba app/src/main/kotlin/com/ghostlock/app/data/profile/ProfileResolver.kt | sed -n '12,152p'
-nl -ba app/src/main/kotlin/com/ghostlock/app/data/profile/ProfileMerger.kt | sed -n '23,118p'
+nl -ba app/src/main/kotlin/org/lsposed/lsprivilege/data/profile/ProfileResolver.kt | sed -n '12,152p'
+nl -ba app/src/main/kotlin/org/lsposed/lsprivilege/data/profile/ProfileMerger.kt | sed -n '23,118p'
 # fixtures 解码（本文件用一次性 python msgpack 解码，未写入仓库）
 git show d2778a1a^:profile-core/src/test/resources/device-document-fixture.hex
 ```
@@ -422,7 +422,7 @@ git show d2778a1a^:profile-core/src/test/resources/device-document-fixture.hex
 
 - GLK1 **只能承载 u64**（BINH:4-19；BIN:315 读 8 字节）。没有 str/bin/array/map，也没有 payload 段。`NativeProfileDocument.toBinary()` 只写 `section.key→u64`（NPT:38-72）。
 - 当前生产参数只有 `profile.conf`（HOCON 源文本）、`profile.bin`（GLK1）、`profile.release`（PARAMS:18-24；CODEC:100；FLOW:50-60）。`profile.bin` 走 stdin（`FLOW` 注释：`stdin=profile.bin`；MAIN:74-78 的 `read_glk1_stdin`）。
-- 当前没有 plan/script/module 的文档载体：payload 由宿主 `lib43499-Glued.so` 自身提供；KernelSU 由 `handoff_probe` 夜载（FE:68-78；`GHOSTLOCK_KSUD` 环境变量；RC:82-90）。`FlowEntry.payload`（`core/flow/FlowEntry.kt:27,46`）是通用 flow 字段，**43499 入口未使用**（FLOW:50 起只解码三键）。
+- 当前没有 plan/script/module 的文档载体：payload 由宿主 `lib43499-Glued.so` 自身提供；KernelSU 由 `handoff_probe` 夜载（FE:68-78；`LSPRIVILEGE_KSUD` 环境变量；RC:82-90）。`FlowEntry.payload`（`core/flow/FlowEntry.kt:27,46`）是通用 flow 字段，**43499 入口未使用**（FLOW:50 起只解码三键）。
 - 当前 `HandoffPayload`（Kotlin）与 `payload_keys`（native）在参考树中存在，但**本仓库工作树没有对应实现**（`grep -r payload_keys app/src/main` 无命中；`NativeProfile.kt` 无 payload 字段）。
 
 ### 4.3 对照
@@ -472,7 +472,7 @@ C1 计划搬 `payload_keys.{hpp,cpp}`（计划 §3），但**没有可绑定的�
 6. `profile.conf`/`profile.bin`/`profile.release` 三参（PARAMS:18-24）。
 7. GLK1 magic/version=2/header 长度/组件 id（BINH:6-19,29-37）。
 8. `safe_mode` 的“恒 0 + 无调用 patch”实现（NPT:245,435）。
-9. 当前 profile 资产是**平铺 schema**（`route {}`/`fallback {}`/`kernel_phys_load`/`kernelsnitch`），不含上游 `ghostlock{}`/`available`/`backend.*` 包装（ASSET(5.15.189...conf):1-69）。
+9. 当前 profile 资产是**平铺 schema**（`route {}`/`fallback {}`/`kernel_phys_load`/`kernelsnitch`），不含上游 `lsprivilege{}`/`available`/`backend.*` 包装（ASSET(5.15.189...conf):1-69）。
 
 ### 5.3 语义不同（逐条）
 
@@ -550,7 +550,7 @@ C1 计划搬 `payload_keys.{hpp,cpp}`（计划 §3），但**没有可绑定的�
 | # | 主题 | 当前 | 上游（`d2778a1a^`） | 证据 |
 |---|---|---|---|---|
 | K1 | 运行时是否 merger | **否**：CODEC 直接 parse→convert→validate→from→toBinary | 控制器/Exporter 都走 `resolveMerged`（KMR:40-70） | CODEC:80-101；PEX:65；PMT:23 |
-| K2 | `schema_version` | 硬编码 **1** | `GHOSTLOCK_PROFILE_SCHEMA_VERSION = 3` | PMT:42；`ProfileSchemaVersion.kt:11-20`；KMR:63 |
+| K2 | `schema_version` | 硬编码 **1** | `LSPRIVILEGE_PROFILE_SCHEMA_VERSION = 3` | PMT:42；`ProfileSchemaVersion.kt:11-20`；KMR:63 |
 | K3 | tuning preset 复用 | `put("execution", tuningExecution)` **共享实例**，`deepMergeValues` 会原地改写 preset | `tuningExecution.copyValue()`（修复跨 profile 污染） | PMT:33；KMR:54 |
 | K4 | route 合并 | `mergeSource` 同时处理 `route` 与 `fallback.route` 分支（PMT:98-112） | 只处理 `route`（R6a 删除 fallback 分支） | PMT:98-112；KMR:119-126；KRS:74-75 |
 | K5 | 默认 execution 来源 | 运行时无；Export 有 tuning + route preset | 两处都有（tuningExecution + routePresets） | CODEC；PEX:65-73；KMR:54-67 |
@@ -594,7 +594,7 @@ C1 计划搬 `payload_keys.{hpp,cpp}`（计划 §3），但**没有可绑定的�
 | `Glkv3Golden.SELECTION_HEX`（GOLD） | 3920 hex 字符；解码后 8 root + 15 section + 80 entry | C1 的字节输入（与 FIX-TSV 同一文档） | 与 FIX-TSV 逐项相等；`schema=3`；`safe_mode=true`；`kernel_minor=15`；`backend.cve_2026_43499` 段含 `experimental/queue/route` |
 | `Glkv3Golden.NO_SELECTION_HEX` | 3766 hex 字符；8 root + 14 section（无 backend 段） | “未声明 selection 不增加字节”的零增量 pin | 与 SELECTION_HEX 的差 = backend 段 3 键；C1 binder 对两者输出相同字段 |
 | `device-document-fixture.hex`（FIX-DEV） | 解码：**7 root + 14 section + 76 entry**；无 `kernel_minor`、无 `abi.kernel`、无 `abi.payload`；有 `backend.cve_2026_43499`(queue,route) + 7 个 mcast 键 + `offset` 仅 3 个 slide 键 | **真实设备文档**（A301SO 5.15.189）| root release=`5.15.189-android13-8-00016-g51bba4309aac-ab14546557`、route=`multicast_waiter`、safe_mode=false；逐键比对；显式断言“缺 abi.kernel/abi.payload 时的策略” |
-| `payload-document-fixture.hex`（FIX-PAY） | 7 root + 12 section；含 `backend.cve_2026_43499.payload.root_child_script` 4 键；无 `abi.kernel`、无 route section | payload family + 摘要 | native `real_document_test.cpp` 固定：doc SHA-256=`d8d7fb57…`、payload SHA-256=`527ed4ff…`、kind=`script`、name=`root_child_script`、size=23、bin=`echo ghostlock-fixture\n`；`root_child_module` → Missing |
+| `payload-document-fixture.hex`（FIX-PAY） | 7 root + 12 section；含 `backend.cve_2026_43499.payload.root_child_script` 4 键；无 `abi.kernel`、无 route section | payload family + 摘要 | native `real_document_test.cpp` 固定：doc SHA-256=`d8d7fb57…`、payload SHA-256=`527ed4ff…`、kind=`script`、name=`root_child_script`、size=23、bin=`echo lsprivilege-fixture\n`；`root_child_module` → Missing |
 | `core/src/tests/payload-manifest.pin.tsv` | payload key/kind 名单 | payload_keys 一致性 | 4 keys/3 kinds 与 PK:23,28 逐项相等 |
 
 补充事实：**没有任何上游 fixture 覆盖 `abi.payload`**（3 份 hex + TSV 都没有该段）。因此 H2 的 5 个键必须用**合成文档**测，不能声称“fixture 已验证”。

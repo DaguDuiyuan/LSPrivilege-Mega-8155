@@ -106,20 +106,20 @@ pub struct TrainLayout {
 
 ### 多播常量的公开证据
 
-- 公开变体 `GhostLockAdapt`（POCO air / Redmi 13C 5G，`5.15.180-android13` GKI）独立复现了
+- 公开变体 `LSPrivilegeAdapt`（POCO air / Redmi 13C 5G，`5.15.180-android13` GKI）独立复现了
   IPv4 `MCAST_BLOCK_SOURCE` stamp：
   - `WAITER_OFF = 0x60 = 96`，`copy size = 0x108 = 264`，与本项目一致；
   - `rt_mutex_waiter` 紧凑布局 `task@0x30`、`lock@0x38`，与 BTF 推导一致；
   - 文档明确 `WAITER_OFF` 随调用栈深度变化、须每次 PROBE（`MCAST_PROBE_INDEX` / `MCAST_STAMP_OFF`）。
 - 未找到任何公开案例使用本项目 C 组的 `fake_lock_offset=0x1200` / `fake_task_offset=0x3200` /
   `lock_slots_*`；公开 full-root 走 `PR_SET_MM_MAP` 栈回收或 `rb_erase` forge，机制不同。
-- 参考：`github.com/AnonymousUser369/GhostLockAdapt`（`exploit-finale/docs/WRITE-PRIMITIVES.md`、
+- 参考：GitHub 用户 AnonymousUser369 的适配研究（`exploit-finale/docs/WRITE-PRIMITIVES.md`、
   `Target/manual_offsets_5-15-180.md`）；上游 `nebusec.ai/buglist/CVE-2026-43499/` 用的是
   `PR_SET_MM_MAP` auxv 回收，而非多播。
 
 ### 前人的偏移提取方法（含无 BTF 的 5.x）
 
-调研了本漏洞被引用的上游与本仓库 `gitchw/ghostlock-cve-2026-43499` 里的参考实现，结论是
+调研了本漏洞被引用的上游与本仓库 `gitchw/lsprivilege-cve-2026-43499` 里的参考实现，结论是
 **“有 BTF 用 BTF，没 BTF 用符号表 + 厂商源码 + 反汇编核对”**：
 
 - **有 BTF（6.6/6.12 OnePlus 参考）**：`tools/extract_target.py` 从 kallsyms 取 28 个全局符号，
@@ -133,7 +133,7 @@ pub struct TrainLayout {
      `deadline@0x48`，**没有 `wake_state`/`ww_ctx`**（用 `LEGACY_RT_MUTEX_WAITER=1` 选择）。
   4. `kernel_phys_load` 不由 `boot.img`/DT 决定，需在已 root 的同型号机器读 `/proc/iomem`
      的 “Kernel code”；`PSELECT_WORD_SHIFT` 由 `pselect6` 反汇编 + 栈布局推导。
-- **无 BTF 5.10 实例二 —— OPPO Find N2 `5.10.236-android12-9`**（`oppo-ghostlock`）：符号偏移
+- **无 BTF 5.10 实例二 —— OPPO Find N2 `5.10.236-android12-9`**（`oppo-lsprivilege`）：符号偏移
   用 `vmlinux-to-elf nm`，结构/函数偏移用 **IDA** 逐个核对（注释里带 IDA 地址证据），同样没有 BTF；
   `WAITER_LOCAL_OFF=0x50`，`wake_state`/`ww_ctx` 标为“无此字段”。
 - 未找到覆盖 5.10 的 OnePlus 参考；现有 OnePlus 参考全是 6.1/6.6/6.12。就现有证据看，**vendor 5.10

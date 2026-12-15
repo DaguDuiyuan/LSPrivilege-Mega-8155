@@ -164,9 +164,9 @@ Kotlin 检查 /proc/version、/proc/config.gz 与 android.system.Os 是否提供
 - 编译独立 AArch64 探针 `payload_probe`，在 root shell 中 mmap 执行 DFRoot 468B payload。
 - `uid=0, tid!=1`：payload return → `rc=42`，验证返回路径。
 - 补丁 0xC8 的 `b.ne return`（bypass tid 检查）后：
-  - `ghostlock: selinux_state set permissive`；
+  - `lsprivilege: selinux_state set permissive`；
   - module 成功加载（`no symbol version for module_layout` 后继续）；
-  - 创建 dummy run.sh 后：`ghostlock: umh exec returned 0`，脚本写出 `UMH_OK`。
+  - 创建 dummy run.sh 后：`lsprivilege: umh exec returned 0`，脚本写出 `UMH_OK`。
 - 结论：payload、clone/setcon、insmod、模块、UMH 全链路在 root shell 域成立；失败点只剩 init tid=1 触发/域。
 
 ## 16. DFRoot payload 返回路径单进程验证（2026-10-19）

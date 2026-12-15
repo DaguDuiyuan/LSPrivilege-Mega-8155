@@ -19,7 +19,7 @@ GOOGLE = 'https://dl.google.com/android/repository/'
 
 
 def get(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "ghostlock-development-installer/1"}), timeout=120) as response:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "lsprivilege-development-installer/1"}), timeout=120) as response:
         return response.read()
 
 
@@ -48,7 +48,7 @@ def requirements(root=ROOT, profile="full"):
 def checked_download(url, checksum, destination, algorithm='sha256'):
     # Stream large JDK/Node archives rather than retaining them in memory.
     digest = hashlib.new(algorithm)
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "ghostlock-development-installer/1"}), timeout=120) as response, destination.open('wb') as out:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "lsprivilege-development-installer/1"}), timeout=120) as response, destination.open('wb') as out:
         while True:
             block = response.read(1024 * 1024)
             if not block:
@@ -71,7 +71,7 @@ def archive(url, checksum, home):
         if not top or top in {'.', '..'}:
             raise ValueError('Unexpected archive layout: ' + url)
         directory = home / top
-        marker = directory / '.ghostlock-archive-sha256'
+        marker = directory / '.lsprivilege-archive-sha256'
         if marker.is_file() and marker.read_text() == checksum:
             return directory
         if directory.exists():
@@ -79,7 +79,7 @@ def archive(url, checksum, home):
         stage = Path(tmp) / 'unpacked'
         stage.mkdir()
         subprocess.run(['tar', '-xf', str(package), '-C', str(stage)], check=True)
-        (stage / top / '.ghostlock-archive-sha256').write_text(checksum)
+        (stage / top / '.lsprivilege-archive-sha256').write_text(checksum)
         (stage / top).rename(directory)
         return directory
 
@@ -132,7 +132,7 @@ def install(args):
     if args.plan:
         print(json.dumps({'host': host, 'arch': arch, 'profile': args.profile, 'requirements': req}, indent=2))
         return
-    home = Path.home() / '.local/share/ghostlock-development'
+    home = Path.home() / '.local/share/lsprivilege-development'
     sdk = sdk_location(ROOT, home / 'android-sdk') if args.profile != 'planning' else None
     if sdk and ((sdk / 'cmdline-tools/latest/bin/sdkmanager.bat').exists() or str(sdk).startswith('/mnt/')):
         raise ValueError('Use a Linux SDK, not a Windows SDK or /mnt drive, in WSL')
@@ -159,7 +159,7 @@ def install(args):
             # Use the versioned archive directory; no global Java alternatives/default changes.
             cache = home / (package['name'] + '.location')
             directory = Path(cache.read_text()) if cache.is_file() else None
-            marker = directory / '.ghostlock-archive-sha256' if directory else None
+            marker = directory / '.lsprivilege-archive-sha256' if directory else None
             if marker is None or not marker.is_file() or marker.read_text() != package['checksum']:
                 directory = archive(package['link'], package['checksum'], home)
                 cache.write_text(str(directory))

@@ -1,4 +1,4 @@
-# GhostLock UI · AI 生成指南
+# LSPrivilege UI · AI 生成指南
 
 <a id="e-doc-ui-001"></a>
 
@@ -6,7 +6,7 @@
 
 - 日期：2026-10-21
 - 状态：AI 生成 UI 的默认规范
-- 快照：HEAD `d2778a1a`；范围 `shared/src/androidMain/kotlin/com/ghostlock/app/ui/component/**`、`ui/kit/**` 与四个根页面
+- 快照：HEAD `d2778a1a`；范围 `shared/src/androidMain/kotlin/org/lsposed/lsprivilege/ui/component/**`、`ui/kit/**` 与四个根页面
 - 原则：**共享状态 + 双套件实现 + 语义 facade**。禁止复制业务状态、禁止只写一套；`LocalUiKit` 只能作为由 `LocalUiMode` 派生的 component/plugin skin，不能成为第二 selector。
 
 ---
@@ -357,7 +357,7 @@ fun FooMiuix(state: FooUiState, actions: FooActions, bottomInnerPadding: Dp) {
 
 - `RunCoordinator 2.kt`：重复冲突文件，删除。
 - `HomeMaterial` / `SulogMaterial` 私有 `WarningCard`：抽公共 facade。
-- `GhostlockKit/UiKit/AndroidUiKitStore`：未接线；AI 不使用，后续决定正式接线或删除。
+- `LSPrivilegeKit/UiKit/AndroidUiKitStore`：未接线；AI 不使用，后续决定正式接线或删除。
 - `material/SendLogBottomSheet` / `miuix/SendLogDialog`：Settings 专用，不提升通用。
 - `FloatingBottomBar`：Miuix 内部可选，不做 Material 对等。
 
@@ -387,4 +387,4 @@ LocalUiMode
 不硬编码颜色/字符串/间距
 ```
 
-未验证：未跑 Compose Preview/视觉回归/无障碍/字体缩放/真机；`GhostlockKit` 的未来接线计划未确认。
+未验证：未跑 Compose Preview/视觉回归/无障碍/字体缩放/真机；`LSPrivilegeKit` 的未来接线计划未确认。

@@ -104,7 +104,7 @@
   执行；
 - 内核侧依据：tracepoint 迭代器在 `funcs == NULL` 时跳过全部探针
   （`for (func = tp->funcs; func && func->func; func++)`），因此清空是安全的全局中和；
-- 参考套件 `zhubaohe123/ghostlock-kit` 在同内核线上的实测参数与流程（multicast 几何、
+- 参考套件 `zhubaohe123/lsprivilege-kit` 在同内核线上的实测参数与流程（multicast 几何、
   重复投毒 128/16/20000、CPU 4/5、iomem 缓存、锁屏低噪声窗口）；
 - 布局不按内核版本查表，而由**镜像自身 BTF** 推导（guide §5/§6 的要求）。
 
@@ -135,9 +135,9 @@
 | 项 | 命令 | 结果 |
 |---|---|---|
 | 主机测试 | `make -C core native-host-tests` | **25/25 PASS**；`tcp_zerocopy_route_test` 因 AArch64 `yield` 汇编在 x86 主机上不可构建，`deff0b1b` 基线上同样失败，非本 PR 引入 |
-| NDK 构建 | `make -C core ghostlock`（ONDK r30.1） | 0 告警（二进制 md5 `02f2be01`） |
+| NDK 构建 | `make -C core lsprivilege`（ONDK r30.1） | 0 告警（二进制 md5 `02f2be01`） |
 | lint | `make -C core lint-tidy` | rc=0，用户代码 0 findings |
-| 反汇编核对 | `tools/cmp_disasm.py <baseline> build/native/ghostlock` | 见下 |
+| 反汇编核对 | `tools/cmp_disasm.py <baseline> build/native/lsprivilege` | 见下 |
 | Rust | `cargo test --release`（extract_rs） | 34/34；`--format conf` 对本机 boot.img 复核输出 `vr_sys_exit_tp=37532032`、`tracepoint_funcs=64` |
 | Kotlin | `./gradlew :profile-core:test :app:testDebugUnitTest` | 全绿：**80 app 测试 + 17 profile-core**（含新增 vr.ko 往返夹具、multicast 调参键向量，及上节两处修复的回归） |
 | 真机门禁 | 冷启动、锁屏、multicast、`main=4 consumer=5` | **PASS**：2026-09-30（旧二进制）、2026-10-02 两次 —— 其中一次为**评审修正后的二进制**（`ANC-02`，首次尝试即通过）；归档 `docs/analysis/device-gates/ANC-0{1,2}-*.md` |
@@ -206,7 +206,7 @@ rebase 掉它另开 PR。
 - 门禁环境注记：运行机当前未安装 KernelSU 管理器，handoff 的 ksud 取自参考套件
   `files/ksud`（`ksud 3.3.0 (uapi: 2)`，与官方管理器 32601 同版），与套件 README 的手动步骤同一
   路径；不涉及本 PR 的代码路径。另：本机 `/data/local/tmp` 开机即清空，验证时文件在 boot 后重新
-  推送；`.ghostlock_iomem` 用本机实测存档播种（native 在无缓存时按内置几何继续，行为等价于
+  推送；`.lsprivilege_iomem` 用本机实测存档播种（native 在无缓存时按内置几何继续，行为等价于
   更宽的界，缓存只会收窄它）。
 
 ## 明确保留

@@ -1,6 +1,6 @@
 # A2-1 真机门禁：环境探测迁移到 platform::runtime（multicast_waiter，direct）— PASS
 
-对应提交 `3e60c55`（Phase A2-1）。候选二进制 `build/native/ghostlock`
+对应提交 `3e60c55`（Phase A2-1）。候选二进制 `build/native/lsprivilege`
 SHA-256 `96284cbbcf2f11846af538760382f180821e5df7231f92cd57883bf88f05c538` — **与 Phase A 整体门禁
 `A3-01` 完全相同**，即本批纯源码组织迁移在二进制层面零差异（行为中性的直接证据）。
 设备端 profile `p0.bin` SHA-256 `dac9e63132b40e7fcca362bddc1bb5e26c124df772d8e26b6e03b566a0997b72`（未修改）。
@@ -9,7 +9,7 @@ SHA-256 `96284cbbcf2f11846af538760382f180821e5df7231f92cd57883bf88f05c538` — *
 
 - A301SO；`5.15.189-android13-8-00016-g51bba4309aac-ab14546557`；`ro.build.version.incremental`
   `067002A003017800602211349`；冷启动 `boot_ms=32177`；KernelSU 未加载、Enforcing、uid 2000。
-- 入口：`GHOSTLOCK_HOME=/data/local/tmp /data/local/tmp/ghostlock-a2 --load-prebuilt-profile
+- 入口：`LSPRIVILEGE_HOME=/data/local/tmp /data/local/tmp/lsprivilege-a2 --load-prebuilt-profile
   /data/local/tmp/p0.bin`；route = multicast_waiter；CPU 对 0/1。
 
 ## 结果

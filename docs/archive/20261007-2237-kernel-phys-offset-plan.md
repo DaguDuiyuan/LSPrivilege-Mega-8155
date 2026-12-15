@@ -14,7 +14,7 @@
 
 - 分支 `main`，基线 `2d9d801`（含 `02369c1` profile 完整字段；extractor 十进制）。
 - 触发设备：MTK6893（moto edge 40, `lyriq`），`6.6.127-android15-8-gb947b5758b2a-ab15580855-4k`。
-- 真机日志（`ghostlock-direct-*.log`）：
+- 真机日志（`lsprivilege-direct-*.log`）：
   - `soc: mtk; kernel_phys_load=0x40080000`（phys 已正确加载）
   - `[-] W1: SELinux: target 0x0000000000000000 is outside the direct map, not attempting`
   - `[-] Write 1 failed`，`native exited code=1`
@@ -101,7 +101,7 @@ profile(kernel_phys_offset) ─> phys_offset  (缺省回退 P0_PHYS_OFFSET)
 | native host | `make -C core native-host-tests` | 新增 `address_space` 用例：profile 提供 offset → 正确 direct；缺省 → 0x80000000 路径不变 |
 | 编解码一致 | `./gradlew :profile-core:test` / `:app:testDebugUnitTest` | 字段双侧一致；round-trip 含 `kernel_phys_offset` |
 | extractor | `(cd tools/extract_rs && cargo test)` | conf 含 `kernel_phys_offset`（默认 null） |
-| 反汇编 | `python3 tools/cmp_disasm.py <baseline> build/native/ghostlock` | 8 攻击函数 IDENTICAL 或已复核注解差异 |
+| 反汇编 | `python3 tools/cmp_disasm.py <baseline> build/native/lsprivilege` | 8 攻击函数 IDENTICAL 或已复核注解差异 |
 | 真机门禁 | 冷机、固定 CPU 对、单 route | W1 不再出现 `target 0x0`；route 命中；归档 `PROFILE-*` |
 
 ## 明确保留
@@ -112,7 +112,7 @@ profile(kernel_phys_offset) ─> phys_offset  (缺省回退 P0_PHYS_OFFSET)
 
 ## 反汇编核对记录（cmp_disasm）
 
-- 基线：`git stash` 回退本次改动后 `buildGhostlockNative` 产出的二进制；候选：含改动构建。
+- 基线：`git stash` 回退本次改动后 `buildLSPrivilegeNative` 产出的二进制；候选：含改动构建。
 - 结果（8 攻击函数）：
   - `owner_thread` / `consumer_thread` / `run_main_route_threads` / `do_kernel5_fake_lock_route` / `do_one_write`：IDENTICAL (strict)。
   - `multicast_owner_worker` / `multicast_waiter_worker`：两边都不存在（未实例化）。

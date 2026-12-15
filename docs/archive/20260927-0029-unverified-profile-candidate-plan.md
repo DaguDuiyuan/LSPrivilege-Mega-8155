@@ -65,7 +65,7 @@
 | `tools/extract_rs/src/report.rs` | 将 route 几何硬拒绝改为候选 partial geometry；对未验证 multicast 仅序列化 BTF-derived task/lock；保留 verified 输出；输出 unverified 标记 | 候选仍是合法 HOCON，而非靠错误退出丢失可导入信息 |
 | `tools/extract_rs/src/main.rs` | 允许 route 几何缺失；无 suggestion 时允许省略 route；`--format conf` 下把 `require_fields` 的缺失降级为警告；在 stderr 报告 candidate 状态和缺失 route 信息 | CLI 退出成功表示候选文档已生成，不表示 profile 已验证 |
 | `tools/extract_rs/src/{report,main}.rs` 测试 | 覆盖 unknown release 的 partial/empty route、无几何、无 route、显式 route、禁止常量回退、verified golden 保持 | 锁定候选边界与原验证输出 |
-| `app/src/test/kotlin/com/ghostlock/app/data/UserProfileStoreTest.kt` / `ControllerOverrideTest.kt` | 覆盖候选 HOCON 可导入、可选择、缺字段可见且仍阻止运行 | 验证 Rust 输出可通过 App 的真实导入/验证路径 |
+| `app/src/test/kotlin/org/lsposed/lsprivilege/data/UserProfileStoreTest.kt` / `ControllerOverrideTest.kt` | 覆盖候选 HOCON 可导入、可选择、缺字段可见且仍阻止运行 | 验证 Rust 输出可通过 App 的真实导入/验证路径 |
 | `README.md` / `README_ZH.md` | 描述 verified conf 与 unverified candidate conf 差异、显式导入语义 | CLI 契约双语一致 |
 | `docs/kernel_profiles/README.md` / `_ZH.md`、`PROFILE_SCHEMA.md` / `_ZH.md` | 说明 candidate 可导入不等于完整/受支持；缺失字段需要人工核验，字段验证与设备验证分开 | 使用者能区分“导入成功”和“支持声明” |
 | `docs/analysis/extractor-fallback-guard-plan.md` | 删除（用户取消并回滚其 fail-closed 决策） | 避免两份设计互相矛盾 |

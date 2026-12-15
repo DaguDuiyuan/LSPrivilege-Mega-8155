@@ -5,8 +5,8 @@
  * @note 本文件只聚合单一权威声明，不提供第二套类型或兼容旧 Flow 的入口。
  * @note victim、Finish、ksud、profile、route、retry 与 fallback 均不属于本契约。
  */
-#ifndef GHOSTLOCK_GL43499_CORE_API_H
-#define GHOSTLOCK_GL43499_CORE_API_H
+#ifndef LSPRIVILEGE_GL43499_CORE_API_H
+#define LSPRIVILEGE_GL43499_CORE_API_H
 
 #include "abi.h"
 #include "result.h"
@@ -15,4 +15,4 @@
 #include "primitive.h"
 #include "actor.h"
 
-#endif /* GHOSTLOCK_GL43499_CORE_API_H */
+#endif /* LSPRIVILEGE_GL43499_CORE_API_H */

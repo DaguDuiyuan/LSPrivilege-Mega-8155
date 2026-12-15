@@ -2,7 +2,7 @@
 
 # 会话恢复与阶段执行规则
 
-> **现状注（2026-09，入口/配置已重构）**：native 入口现为 **无参数**（legacy `<GHOSTLOCK_HOME>/offsets.json`）/ **`--ghostlock-app-call`**（stdin 读 GLK1）/ **`--load-prebuilt-profile <bin>`**，可选 **`--dump-kernel-log <dir>`**；配置以 **GLK1 v3 profile 为唯一权威**，环境变量只保留 legacy 转换与路径类，旧的 `--profile` 已移除。详见 [native-entrypoint-plan.md](native-entrypoint-plan.md)、[environment-convergence-plan.md](environment-convergence-plan.md)。下文出现的 `--profile` / 旧环境变量均为迁移过程的历史记录。
+> **现状注（2026-09，入口/配置已重构）**：native 入口现为 **无参数**（legacy `<LSPRIVILEGE_HOME>/offsets.json`）/ **`--lsprivilege-app-call`**（stdin 读 GLK1）/ **`--load-prebuilt-profile <bin>`**，可选 **`--dump-kernel-log <dir>`**；配置以 **GLK1 v3 profile 为唯一权威**，环境变量只保留 legacy 转换与路径类，旧的 `--profile` 已移除。详见 [native-entrypoint-plan.md](native-entrypoint-plan.md)、[environment-convergence-plan.md](environment-convergence-plan.md)。下文出现的 `--profile` / 旧环境变量均为迁移过程的历史记录。
 
 > 本节是跨会话继续工作的强制入口。恢复工作时先读本节，再查看“实施阶段”和“待回补 TODO 登记表”。
 
@@ -302,7 +302,7 @@ flowchart TD
 - [x] 覆盖 `main.c`、`fops.c`、`util.c`、offset JSON、KernelSnitch 和 futex hash 边界。
 - [x] 确定保持不变的纯 hash/parser/buffer helper 不添加无意义重构注释。
 - [x] 本阶段不改变控制流、ABI、数据布局或攻击时序。
-- [x] CLion/Native 编译检查通过（`buildGhostlockNative`；完整 `assembleDebug` 另被本机缺少 Rust Android target 阻塞）。
+- [x] CLion/Native 编译检查通过（`buildLSPrivilegeNative`；完整 `assembleDebug` 另被本机缺少 Rust Android target 阻塞）。
 - [x] 提交 `docs(native): annotate decoupling targets`。
 - [x] 提交后暂停。
 - [x] 用户真机兼容性确认（提交 `1959270`）。
@@ -421,7 +421,7 @@ S03 的 `execution` 固定分组如下，实施时不得重新决定字段归属
 - [x] 用户真机兼容性确认（竞态允许不同 CPU 组合存在随机性；至少一次完整执行至 `KernelSU ready`）。
 - [x] 真机确认后导出完整日志，完成分析并保存 S05 门禁证据。
 - [x] 首次真机失败日志已保存并分析：0/1 核心下 KernelSnitch 与路线均报告成功，但 W1 验证失败；优先以 S04 成功使用的 3/4 核心冷机复测。
-- [x] Debug 构建为 Direct/Shizuku 每次攻击在 `Download/GhostLock/` 创建独立时间戳日志并逐行落盘；Release 行为不变。
+- [x] Debug 构建为 Direct/Shizuku 每次攻击在 `Download/LSPrivilege/` 创建独立时间戳日志并逐行落盘；Release 行为不变。
 
 ### [x] S06：地址状态与 profile view
 
@@ -496,7 +496,7 @@ S03 的 `execution` 固定分组如下，实施时不得重新决定字段归属
 - [x] U01-C：JSON/schema、索引唯一性和同族 ABI 检查、完整 Gradle `assembleDebug` 构建通过；提交并暂停兼容门禁。
 - [x] U01-C：用户确认本步骤无需已有设备兼容复测；Y700/REDMI K80 对应设备门禁继续等待外部协作者，不扩大已验证范围。
 - [x] 第二批上游复核（`9ee07a8..42b2f37`，9 提交）：见 [upstream-catch-up-20260913.md](upstream-catch-up-20260913.md) 第二批章节。
-- [x] U01-H：移植 `396e52d` 的 direct-map 末端测量——`g_direct_map_end`、`.ghostlock_iomem` 缓存、`in_direct_map()` 越界拒绝与 KernelSnitch slice/`identity_diff` 收窄；默认常量下零行为变化。
+- [x] U01-H：移植 `396e52d` 的 direct-map 末端测量——`g_direct_map_end`、`.lsprivilege_iomem` 缓存、`in_direct_map()` 越界拒绝与 KernelSnitch slice/`identity_diff` 收窄；默认常量下零行为变化。
 - [x] U01-D：`SLIDE_INIT_TASK`/`SLIDE_ROOT_TASK_GROUP` alias 改动（multicast payload 的 `waiter_task`/`task_group`/`pi_top_task` 改为 direct-map alias，与 TCP route 一致，上游 9e75003）：实施 `27924cb`，构建 `a5a0ba07…` 与 `66f0a8a3…` 攻击函数形状一致；**改变已验证 payload 字节**。
 - [x] U01-D 门禁：**PASS**（与 CPP16 合并证据 `CPP16-U01D-20260918-multicast-pass`，APK 324/native `18fe119c…`，6/6 route、`KernelSU ready`、无 pstore panic）；用户于 2026-09-18 豁免第二次冷机，`18fe119c…` 登记为新基线，无需回退 `27924cb`。
 - [x] U01-E：SOC_GOOGLE/Tensor 支持：`TARGET_SOC_GOOGLE`（google/tensor/gs*/zuma* 属性检测）、与 MTK 共享的 DRAM-base `kernel_phys_load` 回退、`google/tensor`/`tensor` 名称；主机固定向量（`offsets_json_test`）覆盖 Tensor 回退，构建与 `66f0a8a3…` 对比 7/8 strict + `do_one_write` 1 处注解差异。
@@ -505,7 +505,7 @@ S03 的 `execution` 固定分组如下，实施时不得重新决定字段归属
 - [x] S11 回补：TCP 上限继续采用 profile；可恢复失败及清理状态采用 `RouteStatus`，未移植硬编码 128 次。
 - [x] S12 回补：compact pselect 多 delay/retry 在路线内实现（`e13ed9dd`：4 次 attempt、页/fd_set 重建、consumer 轮次递增）；in-flight fd 所有权与 child pipe window 已完成（CPP11）；真机证据待 Select 设备。
 - [x] S14 回补：W3 probe 失败退休 child（`88390be7`，冷机门禁 `U01-S14-20260918-multicast-pass`；probe 失败分支在生产配置下不可达，历史门禁日志同为 0 次，语义由代码审查与 upstream 对齐保证）。
-- [x] S14 回补：逐次 KSU 日志路径（Kotlin 生成 `ghostlock-ksu-<millis>.log` 并经 `GHOSTLOCK_KSU_LOG` 传入；root script 与 `handoff_probe_run` 共用该路径，固定名仅作 CLI 回退）——`e1153fd3`，功能验证 `U01-S14-KSU-LOG-20260918-multicast-pass`（设备实测 per-run 文件生成、旧标记未被读取），用户于 2026-09-18 豁免冷机复跑。
+- [x] S14 回补：逐次 KSU 日志路径（Kotlin 生成 `lsprivilege-ksu-<millis>.log` 并经 `LSPRIVILEGE_KSU_LOG` 传入；root script 与 `handoff_probe_run` 共用该路径，固定名仅作 CLI 回退）——`e1153fd3`，功能验证 `U01-S14-KSU-LOG-20260918-multicast-pass`（设备实测 per-run 文件生成、旧标记未被读取），用户于 2026-09-18 豁免冷机复跑。
 - [ ] UI 后续回补：6.1 TCP/pselect 开关、日志来源标签及 sparse override 的 `compact_waiter` 继承。
 - [x] U01-Z：逐项复核 `50d2b72`..`bddfea4` 的攻击相关行为均已移植（U01-A..H）；`remote/main` ancestry 以 `-s ours` 合并（`aad638a`），上游 Kotlin OTA extractor 与 CI 工作流为本分支不带入的独立特性（不触攻击路径），已记录。
 - [x] U01-Z：全量主机测试与 Gradle Debug 构建通过（APK 323）；U01-D 的 payload 字节改动登记为**待真机门禁**（设备窗口恢复后跑，失败即回退），其余改动不触攻击关键函数形状。
@@ -618,7 +618,7 @@ S03 的 `execution` 固定分组如下，实施时不得重新决定字段归属
 - [x] 竞态关键窗口内禁止引入堆分配、锁、虚函数或运行期多态；多态仅用函数指针表或静态分发。证据：路由分发为静态 controller，无虚函数；`PiRace` 热路径保持 seq_cst 原子与 pthread。
 - [x] 保持 Kotlin 启动协议、offset JSON schema、环境变量、关键日志关键字与退出码兼容。证据：Release 构建与启动协议门禁（`CPP14-release-20260917-multicast-pass`），profile schema 全程未改。
 - [x] 每个 fd、线程、mapping、child、buffer 有唯一 RAII 所有者；替换已验证的敏感释放顺序前，必须逐项证明行为等价。证据：CPP03/CPP07/CPP09/CPP12 的所有权迁移均以逐字节或逐指令对比放行；不能证明的（`g_heap_context` 别名、PI-TIMEOUT、路由拆分）已回退并登记。
-- [x] 新类型位于 `namespace ghostlock`，类型名沿用现有 CamelCase、函数/字段沿用 snake_case，且不含内核版本号。证据：CPP12 批次 B（`91fb8a1`）与 CPP14 命名空间收尾。
+- [x] 新类型位于 `namespace lsprivilege`，类型名沿用现有 CamelCase、函数/字段沿用 snake_case，且不含内核版本号。证据：CPP12 批次 B（`91fb8a1`）与 CPP14 命名空间收尾。
 - [x] 每阶段独立提交后立即暂停；真机门禁与日志证据流程同第 9 节。例外：用户于 2026-09-14 明确允许连续批次推进；每个真机门禁仍独立归档（见 `native-cpp-migration-plan.md`）。
 - [x] 每次 Gradle/APK 构建前先执行 `./gradlew clean`（或等价删除 `../../app/build`），再运行目标任务；该步骤见 `native-cpp-migration-plan.md` 第 1 节，用于规避重复缓存副本（`CPP-BUILD-02` 已由生成任务级清理加固）。
 
@@ -633,7 +633,7 @@ S03 的 `execution` 固定分组如下，实施时不得重新决定字段归属
 
 #### [x] M01：ExploitSession 成为唯一根 owner
 
-- [x] 将 `g_heap_context`、`g_pi_race_context`、`g_target_profile`、`g_resolved_addresses`、`g_runtime_config` 收拢为 `ghostlock::g_exploit_session` 成员，`ExploitSession` 成为唯一进程级 owner。结果：`g_pi_race_context`（`9dba566`）与 `g_runtime_config`（CPP12 `SESSION-01`）引用别名已删除；`g_target_profile`/`g_resolved_addresses`/`g_heap_context` 保留为编译期引用 façade（唯一 owner 仍是 session；`g_heap_context` 别名删除已验证改变攻击关键函数 `waiter_thread`/`do_pselect_fake_lock_route`，理由见 `native-global-state.md`）。
+- [x] 将 `g_heap_context`、`g_pi_race_context`、`g_target_profile`、`g_resolved_addresses`、`g_runtime_config` 收拢为 `lsprivilege::g_exploit_session` 成员，`ExploitSession` 成为唯一进程级 owner。结果：`g_pi_race_context`（`9dba566`）与 `g_runtime_config`（CPP12 `SESSION-01`）引用别名已删除；`g_target_profile`/`g_resolved_addresses`/`g_heap_context` 保留为编译期引用 façade（唯一 owner 仍是 session；`g_heap_context` 别名删除已验证改变攻击关键函数 `waiter_thread`/`do_pselect_fake_lock_route`，理由见 `native-global-state.md`）。
 - [x] 删除 `common.h` 的宏别名：`page_base`/`fake_*`/`memfd_leak`、`CORE`/`CONSUMER_CORE`、`mm_struct_sz()` 已删除（CPP12/`CPP12h`/`CPP12j`），调用点经 session/heap context 与 `target_profile_*` 访问器显式访问；`SLIDE_*` 已实施（`27924cb`），改变已验证 payload 字节，门禁见 `U01-D 门禁`。
 - [x] `run_exploit()` 与阶段控制器改为显式 `ExploitSession &` 参数；回补 `SESSION-01`、`SESSION-02`（`da2ab17`/`faac9ce`，native `395c5faf…`；门禁 `CPP12p`/`CPP12q`）。
 - [x] `PayloadPage` 的 current/prebuilt/quarantine 移动与 state 转换保持现有语义，不改变回收时机（CPP07/CPP09）。
@@ -642,7 +642,7 @@ S03 的 `execution` 固定分组如下，实施时不得重新决定字段归属
 #### [x] M02：资源所有权全面 RAII 化
 
 - [x] `main.cpp`、`check_selinux_off()`、`process_has_seccomp()`、`perf_find_task()` 的裸 fd → `BorrowedFd` / `UniqueFd`（CPP12 M02 fd 段，`CPP12f`；`main.cpp` 已无裸 fd/mmap）。
-- [x] `struct child_pipes` → `ghostlock::VictimContext`（六 `UniqueFd` 顺序不变，`ChildProcess` + pid 所有权；`CPP12g`/`CPP12w`，`4a6cb5f`）。
+- [x] `struct child_pipes` → `lsprivilege::VictimContext`（六 `UniqueFd` 顺序不变，`ChildProcess` + pid 所有权；`CPP12g`/`CPP12w`，`4a6cb5f`）。
 - [x] `spawn_child` / `spawn_victim` 的 `Result` 迁移经实验否决（实验构建 `fc4f9536` 触发 `do_one_write` 同数重排、`run_exploit` +8，无行为收益），保留 `pid_t`/errno 校验；不再追踪。
 - [x] `slab_drain()`、`clone_child`、`clone_leak_child` 的 fork/wait 由 RAII 子进程类型接管，临时 pid 数组不再手工 `calloc`/`free`（`std::array<ChildProcess,64>`，`CPP12f`；`leak_child` + `mark_reaped()`，`CPP12o`）。
 - [x] fork 边界后的 fd 继承/关闭顺序逐 fd 证明等价；根 shell 链路的 `FD_CLOEXEC` 扫描保持原顺序（CPP12g/CPP12m 重建与门禁版逐字节一致）。
@@ -657,14 +657,14 @@ S03 的 `execution` 固定分组如下，实施时不得重新决定字段归属
 
 #### [x] M04：命名空间与头文件边界
 
-- [x] 将核心类型/函数移入 `namespace ghostlock`；删除 `#ifdef __cplusplus extern T &g_x;` 兼容技巧（CPP12 批次 B `91fb8a1`，`CPP12v`；CPP14 C façade 删除 `8884be4`/`54120b6`）。
+- [x] 将核心类型/函数移入 `namespace lsprivilege`；删除 `#ifdef __cplusplus extern T &g_x;` 兼容技巧（CPP12 批次 B `91fb8a1`，`CPP12v`；CPP14 C façade 删除 `8884be4`/`54120b6`）。
 - [x] `common.h` 拆分为 profile / runtime / heap / race / route / victim 窄接口（见 9.14），不再导出可变攻击状态。结果：宏别名已删；仅剩 `g_target_profile`/`g_resolved_addresses`（及 `heap_context.hpp` 的 `g_heap_context`）编译期引用别名，逐项理由见 `native-global-state.md`。
 - [x] 用“查找使用位置”确认每个旧符号为零引用后再删除（CPP06/CPP12/CPP14 的零调用入口审计）。
 - [x] 门禁：全量主机测试 + Multicast 真机（`CPP13b` 两次冷机，native `66f0a8a3…`）。
 
 #### [x] M05：VLA 与手写缓冲收敛
 
-- [x] `multicast_waiter_stamp()` 的 VLA → 固定上界 `std::array<unsigned char, N>` + `std::span`，以运行时断言校验 `layout.buffer_size`。结果：resident stamp 已改由 `ghostlock::encode_multicast_waiter` 纯编码生成（CPP13 步骤 C，`6cb2640`，8/8 攻击函数 strict 一致）；one-shot 保持专用小栈帧与 VLA——步骤 B 的分组提取实测 `do_kernel5_fake_lock_route` **155→158（+3 指令）**，未达等价契约，按本节规则保留原实现（登记于 CPP13）。
+- [x] `multicast_waiter_stamp()` 的 VLA → 固定上界 `std::array<unsigned char, N>` + `std::span`，以运行时断言校验 `layout.buffer_size`。结果：resident stamp 已改由 `lsprivilege::encode_multicast_waiter` 纯编码生成（CPP13 步骤 C，`6cb2640`，8/8 攻击函数 strict 一致）；one-shot 保持专用小栈帧与 VLA——步骤 B 的分组提取实测 `do_kernel5_fake_lock_route` **155→158（+3 指令）**，未达等价契约，按本节规则保留原实现（登记于 CPP13）。
 - [x] 其余攻击关键 VLA 仅在能证明栈布局等价时替换；不能证明的保留原实现并登记 M05 回补 TODO（one-shot VLA 的否决记录即等价性证明，未强推替换）。
 - [x] 门禁：stamp 生成结果与旧实现逐字节对比（步骤 C 后 8/8 strict）+ Multicast 真机（`CPP13a`/`CPP13b`，两次冷机）。
 
@@ -681,7 +681,7 @@ S03 的 `execution` 固定分组如下，实施时不得重新决定字段归属
 - [x] `common.h` 不再导出任何可变攻击状态或宏别名。结果：宏别名已删；仅剩 3 个编译期引用别名 façade（唯一 owner 是 `g_exploit_session`，删除已验证改变攻击函数，理由见 `native-global-state.md`）。
 - [x] `main.cpp` 无裸 `open` / `pipe` / `mmap` / `fork` 所有权泄漏；每个资源在类型中有唯一 owner。结果：`main.cpp` 已无裸 fd/mmap；victim/handoff 的 fork 分支按约束保持最小 C 风格并由 `VictimContext`/`ChildProcess`/`VictimProcess` 持有资源。
 - [x] 无未登记 VLA；保留项均有等价性证明（one-shot Multicast VLA 保留并附 +3 指令否决记录；其余固定缓冲已收敛）。
-- [x] 所有线程入口只经 `void *` 取 `ghostlock::` context，不读进程全局（CPP09 `PthreadOwner` + CPP13 路线 context）。
+- [x] 所有线程入口只经 `void *` 取 `lsprivilege::` context，不读进程全局（CPP09 `PthreadOwner` + CPP13 路线 context）。
 - [x] `TargetProfile` / `RouteOutcome` 等 ABI 断言继续通过（`target_constants_test`/`route_status_test`/`offsets_json_test` 全绿）。
 - [ ] 三条路线与 TCP→Select clean 回退门禁通过，关键日志关键字与退出码不变。Multicast 已通过（`CPP13b` 两次冷机）；TCP/Select 与 clean 回退真机证据待外部设备。
 
@@ -689,10 +689,10 @@ S03 的 `execution` 固定分组如下，实施时不得重新决定字段归属
 
 第一轮关闭后重新审计 native 的发现，执行映射到 `native-cpp-migration-plan.md`：
 
-- **CPP15 命名空间引用规范化（完成）**：顶层 `ghostlock` 在各 `.cpp` 中 `using namespace ghostlock;` 后省略；下层命名空间必须显式书写；头文件禁止 namespace using。生产/头文件 197 处 + 测试约 121 处替换，native 产物与 `a5a0ba07…` **逐字节一致**。
+- **CPP15 命名空间引用规范化（完成）**：顶层 `lsprivilege` 在各 `.cpp` 中 `using namespace lsprivilege;` 后省略；下层命名空间必须显式书写；头文件禁止 namespace using。生产/头文件 197 处 + 测试约 121 处替换，native 产物与 `a5a0ba07…` **逐字节一致**。
 - **CPP16 零指令语言清理（门禁闭环）**：`NULL`→`nullptr` 86 处、C 风格指针 cast、非 ABI `enum class`（`RouteKind`/`PayloadPageState`/`SocFamily`/`ScalarWidth`）。全函数 shape 对比 0 个业务函数差异（唯一差异为 compiler-rt `__emutls_get_address` TLS 槽偏移），触发 LTO 布局重排（构建 `18fe119c…`，APK 324 内 native 一致）；与 `U01-D` 合并的第一次冷机 PASS（`CPP16-U01D-20260918-multicast-pass`），用户豁免第二次冷机。`getline` RAII 试验使 `run_setup_stage` +5 指令，已回退。
 - **CPP17 攻击关键布局项（闭环）**：`RouteController` 布尔化与 `getline` RAII 经实验否决、resident VLA 保留；三个引用别名 façade（`g_heap_context`/`g_target_profile`/`g_resolved_addresses`）已收归，真机门禁一次冷机同型 panic 后连续两次 PASS（用户豁免第二次冷机），native `55863311…` 为新基线。
-- **保留区**：`kernelsnitch.h` 的 calloc/volatile/C cast 内核共享区（含其 `IDENTITY_START/END`/`PAGE_SIZE` 局部宏）。~~`target.h`/`profile_macros.h` 的编译期宏~~（2026-09-22：`target.h` 的 88 个宏已函数化为 `ghostlock::kernel` 的 `inline constexpr`，`bef7c1c`；`profile_macros.h` 仅保留 `VR_*` 反 root 回退宏）。
+- **保留区**：`kernelsnitch.h` 的 calloc/volatile/C cast 内核共享区（含其 `IDENTITY_START/END`/`PAGE_SIZE` 局部宏）。~~`target.h`/`profile_macros.h` 的编译期宏~~（2026-09-22：`target.h` 的 88 个宏已函数化为 `lsprivilege::kernel` 的 `inline constexpr`，`bef7c1c`；`profile_macros.h` 仅保留 `VR_*` 反 root 回退宏）。
 
 ## 附录 A：按文件迁移细节
 

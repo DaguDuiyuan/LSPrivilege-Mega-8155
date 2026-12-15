@@ -1,4 +1,4 @@
-# GhostLock 反 vr.ko 模块 - PR 提交材料
+# LSPrivilege 反 vr.ko 模块 - PR 提交材料
 
 ## 📋 PR 概述
 
@@ -48,7 +48,7 @@ cc_funcs = read64(commit_creds_tp + tracepoint_funcs_off);
 for each entry in funcs[]:
     func_addr = read64(cc_funcs + i * tracepoint_func_stride + 0);
     if func_addr == 0: break;
-    
+
     // 筛选出落在模块区域的探针（非内核镜像）
     if !image_contains_address(func_addr):
         module_probes.push_back({func_addr, data});
@@ -56,7 +56,7 @@ for each entry in funcs[]:
 // 3. 通过 delta 匹配找到对应的 sys_exit 探针
 for each probe in module_probes:
     expect_sys_exit_probe = probe.func - VR_COMMIT_TO_SYSEXIT_DELTA;
-    
+
     // 在 sys_exit funcs[] 中查找匹配的槽位
     sys_exit_funcs = read64(sys_exit_tp + tracepoint_funcs_off);
     for j in 0..255:
@@ -193,8 +193,8 @@ make -C core native-host-tests
 ### 真机验证
 
 ```sh
-# 1. 运行 GhostLock
-adb shell /data/local/tmp/ghostlock --load-prebuilt-profile /data/local/tmp/profile.bin
+# 1. 运行 LSPrivilege
+adb shell /data/local/tmp/lsprivilege --load-prebuilt-profile /data/local/tmp/profile.bin
 
 # 2. 观察日志
 adb logcat | grep -E "vr neutralize|cfi"
@@ -211,7 +211,7 @@ adb shell cat /proc/kallsyms | grep tracepoint
 ### cmp_disasm 形状验证
 
 ```sh
-python3 tools/cmp_disasm.py baseline/build/native/ghostlock build/native/ghostlock
+python3 tools/cmp_disasm.py baseline/build/native/lsprivilege build/native/lsprivilege
 
 # 预期：8 个攻击路径函数形状与基线一致，新增 vr1 阶段
 ```
@@ -374,6 +374,6 @@ chmod +x PR_CHECKLIST.sh
 
 ---
 
-**作者**: GhostLock Team  
-**日期**: 2026-10-02  
+**作者**: LSPrivilege Team
+**日期**: 2026-10-02
 **状态**: 待确认（暂不发布）

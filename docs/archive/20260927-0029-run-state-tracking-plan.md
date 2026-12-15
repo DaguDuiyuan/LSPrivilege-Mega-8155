@@ -5,13 +5,13 @@
 ## 现状与基线
 
 - 分支 `very-not-stable-dev`；代码基线 `f424f15` + 当前工作树。
-- 现有“上次 W3 失败提示”机制（`AndroidGhostlockRepository`）在真实失败路径上无效：W3 之前的
+- 现有“上次 W3 失败提示”机制（`AndroidLSPrivilegeRepository`）在真实失败路径上无效：W3 之前的
   PI route 失败通常 kernel panic，进程来不及返回，Kotlin 的 `recordLastRun` 不会执行。机制细节：
-  `.ghostlock_last_run` + `.ghostlock_native.log` 含 `"W3 seccomp clear failed"`。
+  `.lsprivilege_last_run` + `.lsprivilege_native.log` 含 `"W3 seccomp clear failed"`。
 - 现有 Native↔Kotlin 通道：
-  - Kotlin `ProcessBuilder(listOf(binary, "--ghostlock-app-call"))` + `stdin=profileBlob`，
+  - Kotlin `ProcessBuilder(listOf(binary, "--lsprivilege-app-call"))` + `stdin=profileBlob`，
     `runProcess` 里 `process.outputStream.use { it.write(stdin) }` **写完即关闭**；stdout/stderr
-    合并后按行读取当日志（`AndroidGhostlockRepository.kt:893`）。
+    合并后按行读取当日志（`AndroidLSPrivilegeRepository.kt:893`）。
   - Native `profile_entry::read_glk1_stdin()` 用 `read_all(STDIN_FILENO)` **一直读到 EOF** 才解析
     （`src/core/profile/entry.cpp:20,52`）。GLK1 v3 header 16 字节**没有总长度字段**
     （`profile/binary.cpp:238`），所以 native 依赖 EOF 判断边界。
@@ -76,7 +76,7 @@
 
 ### D4：Kotlin 状态文件与提示
 
-- 文件：`filesDir/.ghostlock_run_state.json`（HoconSupport 可直接解析）：
+- 文件：`filesDir/.lsprivilege_run_state.json`（HoconSupport 可直接解析）：
 
 ```json
 { "schema_version": 1, "run_id": 1758800000, "updated_at": 1758800003,
@@ -84,7 +84,7 @@
 ```
 
 - 攻击启动时 Kotlin 先写一次 `reset`（全 `not_start`，新 `run_id`），随后按 ACK 事件更新。
-- `AndroidGhostlockRepository` 新增 `suspend fun lastRunStuckAtW3(): Boolean`：读该文件，
+- `AndroidLSPrivilegeRepository` 新增 `suspend fun lastRunStuckAtW3(): Boolean`：读该文件，
   `steps` 中值 `in_progress` 且键以 `w3` 开头 → true；缺失/解析失败/其它 → false。
 - 删除旧机制：`lastRunW3SeccompHint`、`recordLastRun`、`LastRunFileName`、`W3SeccompFailureMarker`
   及两条运行路径的 `.also{recordLastRun}`。
@@ -95,13 +95,13 @@
 
 | 文件 | 改动 |
 |---|---|
-| `src/core/main.cpp` | 解析 `--enable-status-record`，与 `--ghostlock-app-call` 组合；启用时走帧读 |
+| `src/core/main.cpp` | 解析 `--enable-status-record`，与 `--lsprivilege-app-call` 组合；启用时走帧读 |
 | `src/core/profile/entry.{hpp,cpp}` | 新增 `read_glk1_frame_stdin()`（4 字节长度前缀） |
 | `src/core/support/run_state.{hpp,cpp}`（新增） | `enable()`、`enter(step)`、`complete(step)`：emit 事件 + 等 ACK |
 | `src/core/session/backend/cve_2026_43499_backend.cpp` | 在 8 个步骤边界调用 `run_state::enter/complete` |
-| `app/.../data/AndroidGhostlockRepository.kt` | `--enable-status-record`；stdin 帧化+保持打开；reader 识别事件→写文件+ACK；删除旧机制；新增 `lastRunStuckAtW3()` |
-| `app/.../domain/repository/GhostlockRepository.kt` | 方法替换 |
-| `app/.../ui/GhostlockViewModel.kt` | `maybeSuggestShizukuForW3` 改调新方法 |
+| `app/.../data/AndroidLSPrivilegeRepository.kt` | `--enable-status-record`；stdin 帧化+保持打开；reader 识别事件→写文件+ACK；删除旧机制；新增 `lastRunStuckAtW3()` |
+| `app/.../domain/repository/LSPrivilegeRepository.kt` | 方法替换 |
+| `app/.../ui/LSPrivilegeViewModel.kt` | `maybeSuggestShizukuForW3` 改调新方法 |
 | `app/.../res/values*/strings.xml` | 文案更新 |
 | Kotlin / Native 单测 | 状态解析、帧读写、run_state 事件序列 |
 
@@ -126,15 +126,15 @@ sequenceDiagram
 ## 兼容性与回滚
 
 - 未启用 `--enable-status-record` 时，stdin 仍是 `write+close` / `read_all` 到 EOF，行为不变。
-- 旧 `.ghostlock_last_run` / 日志字符串逻辑删除。
+- 旧 `.lsprivilege_last_run` / 日志字符串逻辑删除。
 - 回滚：恢复 Kotlin/Native 代码与文档。
 
 ## 门禁与验证
 
 | 场景 | 检查 | 预期 |
 |---|---|---|
-| NDK 构建 / host 测试 | `make -C src ghostlock`；`make -C src native-host-tests` | 零警告通过 |
-| 攻击形状 | `python3 tools/cmp_disasm.py <baseline> build/native/ghostlock` | 8 个 TARGETS 期望 IDENTICAL(strict) |
+| NDK 构建 / host 测试 | `make -C src lsprivilege`；`make -C src native-host-tests` | 零警告通过 |
+| 攻击形状 | `python3 tools/cmp_disasm.py <baseline> build/native/lsprivilege` | 8 个 TARGETS 期望 IDENTICAL(strict) |
 | lint | `make -C src lint-tidy` | 0 findings |
 | 协议单测 | host 测试：帧读、`run_state` 事件序列、ACK 超时路径 | 通过 |
 | Kotlin 单测 | `./gradlew :app:testDebugUnitTest`：`w3* in_progress`→提示；`completed`→不提示；旧机制已删 | 通过 |
@@ -154,7 +154,7 @@ sequenceDiagram
 3. **ACK 超时**：Native 端超时后发 `\x1eGLK_STATUS_DISABLED`、停止本次记录并警告
    `rerun without --enable-status-record`；Kotlin 收到 `DISABLED` 即清理状态文件并提示用户关闭该选项
    重跑。超时不阻塞攻击。
-4. **Shizuku 也记录**：`GhostlockUserService` 同样启用；其 stdout 重定向到文件，tailer 识别事件后经
+4. **Shizuku 也记录**：`LSPrivilegeUserService` 同样启用；其 stdout 重定向到文件，tailer 识别事件后经
    binder 把 `onStatus(step,status)` 转发给 App 进程，由 App 写 `filesDir` 状态文件并回 ACK。
 
 补充事实（影响实现）：两条路径的 native stdout 均 `redirectOutput(nativeLog)` 到文件，Kotlin 用 tailer
@@ -169,16 +169,16 @@ sequenceDiagram
   - 新增 `src/core/support/run_state.{hpp,cpp}`（`configure/enabled/enter/complete`；marker 行 + 有界等 ACK；
     ACK 超时发 `GLK_STATUS_DISABLED` 并停用）。
   - `src/core/profile/entry.{h,cpp}`：新增 `read_glk1_frame_stdin()`（4 字节大端长度前缀，不读到 EOF）。
-  - `src/core/main.cpp`：解析 `--enable-status-record`（需配合 `--ghostlock-app-call`），启用时走帧读。
+  - `src/core/main.cpp`：解析 `--enable-status-record`（需配合 `--lsprivilege-app-call`），启用时走帧读。
   - `src/core/session/backend/cve_2026_43499_backend.cpp`：`w1a/w1b/w1c`、`w2a/w2b`、`w3a/w3b/w3c`
     步骤边界插入 `run_state::enter/complete`。
   - `src/Makefile`：加入 `core/support/run_state.cpp`。
 - [x] Implement（Kotlin）：stdin 帧化 + 保持打开、tailer 识别事件写
-  `.ghostlock_run_state.json` 并回 ACK、删除旧 `last_run`/日志标记机制、`lastRunStuckStep()`、
+  `.lsprivilege_run_state.json` 并回 ACK、删除旧 `last_run`/日志标记机制、`lastRunStuckStep()`、
   提示分级（`w3*` 自动启用 Shizuku，其它用 `NOTICE` 仅提示）、Shizuku 路径经新同步 AIDL
-  `IGhostlockStatusCallback` 转发 `onStatus`。
+  `ILSPrivilegeStatusCallback` 转发 `onStatus`。
 - [x] Verify（Native）：
-  - NDK 构建 `make -C src ghostlock` 成功、零警告；
+  - NDK 构建 `make -C src lsprivilege` 成功、零警告；
   - `cmp_disasm`：**RESULT: PASS**（`multicast_owner_worker`/`multicast_waiter_worker` strict IDENTICAL，
     其余 6 个为 `LAYOUT-SHIFT` 注解地址位移，指令数/形状一致）；
   - `make -C src native-host-tests` 全部通过；

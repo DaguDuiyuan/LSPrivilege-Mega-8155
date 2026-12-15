@@ -1,6 +1,6 @@
 # 上游 DirtyFrag（ankitrawatgit）patch / 触发 / 回滚处理对照
 
-> 范围：只读分析上游处理方式，并与本项目 GhostLock 的 CVE-2026-43284 分阶段入口对照。
+> 范围：只读分析上游处理方式，并与本项目 LSPrivilege 的 CVE-2026-43284 分阶段入口对照。
 > 本文只描述事实与差异，不修改任何源码，不构成对真机行为的保证。
 >
 > **状态更新（2026-10-05）**：本仓库**已删除** vendored 的 `DirtyFrag-Android-Root-Jailbreak@de2ab7b ` 目录（理由：不参与构建；

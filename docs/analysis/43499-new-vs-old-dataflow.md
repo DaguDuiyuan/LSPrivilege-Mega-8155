@@ -1,6 +1,6 @@
 # 新旧实现数据流图（Mermaid）· 43499
 
-> 旧 = `ghostlock-app-ref/src/core/{main,util,fops}.c`（纯 C，`641aaf6` = mcast 首次成功）；
+> 旧 = `lsprivilege-app-ref/src/core/{main,util,fops}.c`（纯 C，`641aaf6` = mcast 首次成功）；
 > 新 = 本树 `core/src/**`（C++23）。
 
 ## 一、旧实现（纯 C）

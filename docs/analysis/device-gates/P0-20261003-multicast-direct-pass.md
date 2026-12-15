@@ -1,7 +1,7 @@
 # P0-01 真机门禁：Phase 0 CoreSession 通用化（multicast_waiter，direct）— PASS
 
 对应提交 `e987ed9`（`B0` checkpoint）+ Phase 0 未提交改动（CoreSession 通用化；提交后补 hash）。
-候选二进制 `build/native/ghostlock` SHA-256
+候选二进制 `build/native/lsprivilege` SHA-256
 `af4519d40ac2f7501818b99aaa24158231b25c51b98e701c6e7a9fb279ef0699`。
 设备端 profile `p0.bin` = 仓库导出 `5.15.189-android13-8-00016-g51bba4309aac-ab14546557.bin`，
 SHA-256 `dac9e63132b40e7fcca362bddc1bb5e26c124df772d8e26b6e03b566a0997b72`，MD5
@@ -12,7 +12,7 @@ SHA-256 `dac9e63132b40e7fcca362bddc1bb5e26c124df772d8e26b6e03b566a0997b72`，MD5
 - 型号 A301SO（Sony Xperia，adb `A301SO`）；`uname -r` =
   `5.15.189-android13-8-00016-g51bba4309aac-ab14546557`；`ro.build.version.incremental` =
   `067002A003017800602211349`。
-- 入口：CLI，`GHOSTLOCK_HOME=/data/local/tmp /data/local/tmp/ghostlock-p0 --load-prebuilt-profile
+- 入口：CLI，`LSPRIVILEGE_HOME=/data/local/tmp /data/local/tmp/lsprivilege-p0 --load-prebuilt-profile
   /data/local/tmp/p0.bin`；route = multicast_waiter（来自 profile）；CPU 对 0/1（profile 默认）。
 - 冷启动：`adb reboot` → `sys.boot_completed=1` 后运行，`boot_ms=68832`（≈69s 低噪声窗口）；
   KernelSU 未加载（`/data/modules` 无 kernelsu、无 `su`）；SELinux Enforcing；锁屏未解锁。
@@ -48,7 +48,7 @@ PASS（完整输出见 `.native.log`）。关键行：
 ## 日志
 
 - 本地：`docs/analysis/device-gates/P0-20261003-multicast-direct-pass.native.log`（全程 stdout/stderr）。
-- 设备：`/data/local/tmp/.ghostlock_ksu.log`、`/data/local/tmp/.ghostlock_root.sh`。
+- 设备：`/data/local/tmp/.lsprivilege_ksu.log`、`/data/local/tmp/.lsprivilege_root.sh`。
 
 ## 变更说明
 

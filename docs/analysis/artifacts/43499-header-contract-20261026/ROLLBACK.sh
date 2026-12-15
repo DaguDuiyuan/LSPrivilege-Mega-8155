@@ -2,7 +2,7 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-ROOT=${1:-/Users/nickji/Documents/Program/Analysis/ghostlock-app}
+ROOT=${1:-/Users/nickji/Documents/Program/Analysis/lsprivilege-app}
 
 patch -d "$ROOT" -R -p1 < "$SCRIPT_DIR/DIFF_FILE"
 

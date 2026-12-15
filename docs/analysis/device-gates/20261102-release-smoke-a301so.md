@@ -8,12 +8,12 @@
 
 ```text
 adb install -r -t <release.apk>                     → Success
-adb shell am force-stop com.ghostlock.app
-adb shell am start -n com.ghostlock.app/.ui.MainActivity
-  → Starting: Intent { cmp=com.ghostlock.app/.ui.MainActivity }
-logcat: ActivityTaskManager: Displayed com.ghostlock.app/.ui.MainActivity for user 0: +1s127ms
-adb shell pidof com.ghostlock.app                   → 4002（进程存活）
-crash scan（FATAL EXCEPTION/AndroidRuntime Process: com.ghostlock）→ 无
+adb shell am force-stop org.lsposed.lsprivilege
+adb shell am start -n org.lsposed.lsprivilege/.ui.MainActivity
+  → Starting: Intent { cmp=org.lsposed.lsprivilege/.ui.MainActivity }
+logcat: ActivityTaskManager: Displayed org.lsposed.lsprivilege/.ui.MainActivity for user 0: +1s127ms
+adb shell pidof org.lsposed.lsprivilege                   → 4002（进程存活）
+crash scan（FATAL EXCEPTION/AndroidRuntime Process: org.lsposed.lsprivilege）→ 无
 # 恢复
 adb install -r -t <debug.apk> ; adb install -r -t <androidTest.apk> → Success
 ```

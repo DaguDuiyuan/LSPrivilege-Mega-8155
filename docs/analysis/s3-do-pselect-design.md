@@ -116,8 +116,8 @@ finish
 ```text
 build 0 warnings
 python3 tools/important_flatten.py \
-  build/native/baseline-20261021/libghostlock43499.so \
-  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43499.so \
+  build/native/baseline-20261021/liblsprivilege43499.so \
+  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43499.so \
   --parent do_pselect_fake_lock_route \
   --helper pselect_route_setup --helper pselect_route_wait \
   --helper pselect_route_finish --helper pselect_route_setup_cleanup \

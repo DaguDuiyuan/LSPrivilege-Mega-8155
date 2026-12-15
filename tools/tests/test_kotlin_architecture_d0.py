@@ -38,10 +38,10 @@ class ArchitectureInputTests(unittest.TestCase):
                     self.assertIn(rule.upper().replace("-", "_") + "=0", output.getvalue())
 
     def test_architecture_still_rejects_real_source_violation_without_manifests(self):
-        source = self.repo / "shared/src/androidMain/kotlin/com/ghostlock/app/core/Probe.kt"
+        source = self.repo / "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/core/Probe.kt"
         source.parent.mkdir(parents=True)
         source.write_text(
-            "package com.ghostlock.app.core\nimport android.content.Context\n",
+            "package org.lsposed.lsprivilege.core\nimport android.content.Context\n",
             encoding="utf-8",
         )
         for fixtures in (None, self.fixtures):
@@ -49,7 +49,7 @@ class ArchitectureInputTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "architecture violations") as error:
                     d0.verify_inventory(self.repo, fixtures, "architecture")
                 self.assertIn(
-                    "core-outer-dependency|app/src/main/kotlin/com/ghostlock/app/core/Probe.kt:2|",
+                    "core-outer-dependency|app/src/main/kotlin/org/lsposed/lsprivilege/core/Probe.kt:2|",
                     str(error.exception),
                 )
 
@@ -63,7 +63,7 @@ class ArchitectureInputTests(unittest.TestCase):
                     args.handler(args)
 
     def test_log_channel_capacity_checks_semantics_not_argument_spelling(self):
-        source = self.repo / "shared/src/androidMain/kotlin/com/ghostlock/app/core/log/KotlinLogConnector.kt"
+        source = self.repo / "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/core/log/KotlinLogConnector.kt"
         source.parent.mkdir(parents=True)
         cases = [
             ("Channel<String>(Channel.UNLIMITED)", False),
@@ -76,7 +76,7 @@ class ArchitectureInputTests(unittest.TestCase):
         for expression, bounded in cases:
             with self.subTest(expression=expression):
                 source.write_text(
-                    "package com.ghostlock.app.core.log\n"
+                    "package org.lsposed.lsprivilege.core.log\n"
                     "import kotlinx.coroutines.channels.Channel\n"
                     f"private val input = {expression}\n",
                     encoding="utf-8",
@@ -88,9 +88,9 @@ class ArchitectureInputTests(unittest.TestCase):
                 self.assertEqual(1 if bounded else 0, len(violations), violations)
 
     def test_execution_owner_boundary_rejects_hub_job_or_missing_transport_close(self):
-        hub = self.repo / "shared/src/androidMain/kotlin/com/ghostlock/app/core/log/LogHub.kt"
-        coordinator = self.repo / "shared/src/androidMain/kotlin/com/ghostlock/app/core/run/RunSessionCoordinator.kt"
-        adapter = self.repo / "androidApp/src/main/kotlin/com/ghostlock/app/data/runhost/client/AndroidRunHostDispatchAdapter.kt"
+        hub = self.repo / "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/core/log/LogHub.kt"
+        coordinator = self.repo / "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/core/run/RunSessionCoordinator.kt"
+        adapter = self.repo / "androidApp/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AndroidRunHostDispatchAdapter.kt"
         for path in (hub, coordinator, adapter):
             path.parent.mkdir(parents=True, exist_ok=True)
         hub.write_text("class LogHub { private var activeJob: Job? = null }", encoding="utf-8")
@@ -130,21 +130,21 @@ class ArchitectureInputTests(unittest.TestCase):
 
     def test_bxp3_catalog_projection_allowlist_is_exact_and_handles_first_import(self):
         coordinator = self.repo / (
-            "shared/src/androidMain/kotlin/com/ghostlock/app/composition/plugin/"
+            "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/composition/plugin/"
             "PluginCatalogCoordinator.kt"
         )
         coordinator.parent.mkdir(parents=True)
         coordinator.write_text(
-            "package com.ghostlock.app.composition.plugin\n\n"
-            "import com.ghostlock.app.composition.backend.BackendCatalogProjection\n"
-            "import com.ghostlock.app.composition.backend.BackendCatalogView\n",
+            "package org.lsposed.lsprivilege.composition.plugin\n\n"
+            "import org.lsposed.lsprivilege.composition.backend.BackendCatalogProjection\n"
+            "import org.lsposed.lsprivilege.composition.backend.BackendCatalogView\n",
             encoding="utf-8",
         )
-        probe = self.repo / "shared/src/androidMain/kotlin/com/ghostlock/app/data/Probe.kt"
+        probe = self.repo / "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/Probe.kt"
         probe.parent.mkdir(parents=True)
         probe.write_text(
-            "package com.ghostlock.app.data\n\n"
-            "import com.ghostlock.app.composition.backend.BackendCatalogView\n",
+            "package org.lsposed.lsprivilege.data\n\n"
+            "import org.lsposed.lsprivilege.composition.backend.BackendCatalogView\n",
             encoding="utf-8",
         )
 
@@ -157,11 +157,11 @@ class ArchitectureInputTests(unittest.TestCase):
 
     def test_bxp3_plugin_loader_is_the_only_reflection_exception(self):
         loader = self.repo / (
-            "shared/src/androidMain/kotlin/com/ghostlock/app/data/runhost/plugin/RunHostPluginLoader.kt"
+            "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/RunHostPluginLoader.kt"
         )
         loader.parent.mkdir(parents=True)
         loader.write_text(
-            "package com.ghostlock.app.data.runhost.plugin\n"
+            "package org.lsposed.lsprivilege.data.runhost.plugin\n"
             "import java.lang.reflect.Modifier\n"
             "private fun load(name: String, parent: ClassLoader) = "
             "Class.forName(name, false, parent)\n",
@@ -169,7 +169,7 @@ class ArchitectureInputTests(unittest.TestCase):
         )
         probe = loader.parent / "ReflectionProbe.kt"
         probe.write_text(
-            "package com.ghostlock.app.data.runhost.plugin\n"
+            "package org.lsposed.lsprivilege.data.runhost.plugin\n"
             "private fun load(name: String) = Class.forName(name)\n",
             encoding="utf-8",
         )
@@ -191,15 +191,15 @@ class ArchitectureInputTests(unittest.TestCase):
         plugin_source = self.repo / "bundled-plugins/probe/src/main/kotlin/Probe.kt"
         plugin_source.parent.mkdir(parents=True)
         plugin_source.write_text(
-            "package probe\nimport com.ghostlock.app.AppContainer\n",
+            "package probe\nimport org.lsposed.lsprivilege.AppContainer\n",
             encoding="utf-8",
         )
         retired = self.repo / (
-            "shared/src/androidMain/kotlin/com/ghostlock/app/composition/backend/BackendRegistry.kt"
+            "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/composition/backend/BackendRegistry.kt"
         )
         retired.parent.mkdir(parents=True)
         retired.write_text(
-            "package com.ghostlock.app.composition.backend\nobject BackendRegistry\n",
+            "package org.lsposed.lsprivilege.composition.backend\nobject BackendRegistry\n",
             encoding="utf-8",
         )
 
@@ -216,16 +216,16 @@ class ArchitectureInputTests(unittest.TestCase):
         manifest.parent.mkdir(parents=True)
         manifest.write_text("<manifest />\n", encoding="utf-8")
         present = {
-            "shared/src/androidMain/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifier.kt":
-                "package com.ghostlock.app.data.plugin\nclass AndroidPluginArchiveVerifier\n",
-            "androidApp/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt":
-                "package com.ghostlock.app.runhost.appuid\nclass AppUidRunHostService\n",
-            "androidApp/src/main/kotlin/com/ghostlock/app/data/runhost/client/AppRunHostClient.kt":
-                "package com.ghostlock.app.data.runhost.client\nclass AppRunHostClient\n",
-            "androidApp/src/main/kotlin/com/ghostlock/app/data/runhost/client/ShizukuRunHostClient.kt":
-                "package com.ghostlock.app.data.runhost.client\nclass ShizukuRunHostClient\n",
-            "androidApp/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt":
-                "package com.ghostlock.app.composition.backend\nclass BackendCatalogProjectionTest\n",
+            "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifier.kt":
+                "package org.lsposed.lsprivilege.data.plugin\nclass AndroidPluginArchiveVerifier\n",
+            "androidApp/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt":
+                "package org.lsposed.lsprivilege.runhost.appuid\nclass AppUidRunHostService\n",
+            "androidApp/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AppRunHostClient.kt":
+                "package org.lsposed.lsprivilege.data.runhost.client\nclass AppRunHostClient\n",
+            "androidApp/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/ShizukuRunHostClient.kt":
+                "package org.lsposed.lsprivilege.data.runhost.client\nclass ShizukuRunHostClient\n",
+            "androidApp/src/test/kotlin/org/lsposed/lsprivilege/composition/backend/BackendCatalogProjectionTest.kt":
+                "package org.lsposed.lsprivilege.composition.backend\nclass BackendCatalogProjectionTest\n",
         }
         for relative, content in present.items():
             path = self.repo / relative
@@ -236,53 +236,53 @@ class ArchitectureInputTests(unittest.TestCase):
         self.assertEqual(
             ("added-approved", d0.BXP3_B1_BATCH),
             (
-                rows["app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifier.kt"]["action"],
-                rows["app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifier.kt"]["batch"],
+                rows["app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifier.kt"]["action"],
+                rows["app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifier.kt"]["batch"],
             ),
         )
         self.assertEqual(
             ("modify-in-place", d0.H6_LOGGING_RPC_BATCH),
             (
-                rows["app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt"]["action"],
-                rows["app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt"]["batch"],
+                rows["app/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt"]["action"],
+                rows["app/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt"]["batch"],
             ),
         )
         for relative in (
-            "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AppRunHostClient.kt",
-            "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/ShizukuRunHostClient.kt",
+            "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AppRunHostClient.kt",
+            "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/ShizukuRunHostClient.kt",
         ):
             with self.subTest(path=relative):
                 self.assertEqual("modify-in-place", rows[relative]["action"])
                 self.assertEqual(d0.H6_LOGGING_RPC_BATCH, rows[relative]["batch"])
         self.assertNotIn(
-            "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/ShizukuRunHostClient.kt",
+            "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/ShizukuRunHostClient.kt",
             d0.BXP3_B1_MODIFY_TARGETS - d0.H6_LOGGING_RPC_MODIFY_TARGETS,
         )
         self.assertEqual(
             ("move-target-1to1", d0.BXP3_B1_BATCH),
             (
-                rows["app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt"]["action"],
-                rows["app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt"]["batch"],
+                rows["app/src/test/kotlin/org/lsposed/lsprivilege/composition/backend/BackendCatalogProjectionTest.kt"]["action"],
+                rows["app/src/test/kotlin/org/lsposed/lsprivilege/composition/backend/BackendCatalogProjectionTest.kt"]["batch"],
             ),
         )
         self.assertEqual(
             ("delete", "ABSENT", d0.BXP3_B1_BATCH),
             (
-                rows["app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendDefinition.kt"]["action"],
-                rows["app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendDefinition.kt"]["source_state"],
-                rows["app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendDefinition.kt"]["batch"],
+                rows["app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendDefinition.kt"]["action"],
+                rows["app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendDefinition.kt"]["source_state"],
+                rows["app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendDefinition.kt"]["batch"],
             ),
         )
 
     def test_file_actions_collect_shared_android_device_test_via_resolved_path(self):
-        logical_path = "app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt"
-        physical_path = self.repo / "shared/src/androidDeviceTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt"
+        logical_path = "app/src/androidTest/kotlin/org/lsposed/lsprivilege/architecture/UiBaselineFixtures.kt"
+        physical_path = self.repo / "shared/src/androidDeviceTest/kotlin/org/lsposed/lsprivilege/architecture/UiBaselineFixtures.kt"
         manifest = self.repo / "androidApp/src/main/AndroidManifest.xml"
         physical_path.parent.mkdir(parents=True)
         manifest.parent.mkdir(parents=True)
         manifest.write_text("<manifest />\n", encoding="utf-8")
         physical_path.write_text(
-            "package com.ghostlock.app.architecture\ninternal object UiBaselineFixtures\n",
+            "package org.lsposed.lsprivilege.architecture\ninternal object UiBaselineFixtures\n",
             encoding="utf-8",
         )
 
@@ -298,8 +298,8 @@ class ArchitectureInputTests(unittest.TestCase):
                 "app/src/main/AndroidManifest.xml",
             ),
             (
-                "androidApp/src/main/aidl/com/ghostlock/app/run/RunHostRequest.aidl",
-                "app/src/main/aidl/com/ghostlock/app/run/RunHostRequest.aidl",
+                "androidApp/src/main/aidl/org/lsposed/lsprivilege/run/RunHostRequest.aidl",
+                "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostRequest.aidl",
             ),
             (
                 "androidApp/src/main/res/values-zh-rCN/strings.xml",
@@ -322,7 +322,7 @@ class ArchitectureInputTests(unittest.TestCase):
                 )
 
     def test_superseded_log_completion_rejects_legacy_but_allows_krpc_server(self):
-        source = self.repo / "shared/src/androidMain/kotlin/com/ghostlock/app/data/runhost/RunHostSession.kt"
+        source = self.repo / "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostSession.kt"
         source.parent.mkdir(parents=True)
         cases = (
             (
@@ -353,16 +353,16 @@ class ArchitectureInputTests(unittest.TestCase):
         manifest = self.repo / "androidApp/src/main/AndroidManifest.xml"
         manifest.parent.mkdir(parents=True)
         manifest.write_text("<manifest />\n", encoding="utf-8")
-        keep = self.repo / "shared/src/androidMain/kotlin/com/ghostlock/app/domain/payload/PayloadDefinition.kt"
+        keep = self.repo / "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/domain/payload/PayloadDefinition.kt"
         keep.parent.mkdir(parents=True)
         keep.write_text(
-            "package com.ghostlock.app.domain.payload\n"
+            "package org.lsposed.lsprivilege.domain.payload\n"
             "// KernelSU safe-mode late-load\n",
             encoding="utf-8",
         )
-        residue = self.repo / "androidApp/src/main/kotlin/com/ghostlock/app/Probe.kt"
+        residue = self.repo / "androidApp/src/main/kotlin/org/lsposed/lsprivilege/Probe.kt"
         residue.parent.mkdir(parents=True)
-        residue.write_text("package com.ghostlock.app\n// KernelSU residue\n", encoding="utf-8")
+        residue.write_text("package org.lsposed.lsprivilege\n// KernelSU residue\n", encoding="utf-8")
 
         rows = d0.ksu_remove_rows(self.repo)
         actions = {(row["path"], row["action"]) for row in rows}

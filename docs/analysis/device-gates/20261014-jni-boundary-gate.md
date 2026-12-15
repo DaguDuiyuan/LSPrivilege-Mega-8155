@@ -9,34 +9,34 @@
 | Android | 15；ABI arm64-v8a |
 | SELinux | Enforcing |
 | KernelSU | /data/adb/ksu 存在（adb shell 无 su；未加载/不可达） |
-| 包 | com.ghostlock.app（debug，v1.3(914)-arm64-v8a） |
+| 包 | org.lsposed.lsprivilege（debug，v1.3(914)-arm64-v8a） |
 
 ## 命令（可复现）
 
 ```sh
-./gradlew :prepareGhostlockJniLibs :app:assembleDebug
-adb install -r build/app/outputs/apk/debug/GhostLock-v1.3\(914\)-arm64-v8a-debug.apk
-adb logcat -c && adb shell am start -n com.ghostlock.app/.tempui.TempUiActivity
-adb logcat -d -s GhostlockGate:I
+./gradlew :prepareLSPrivilegeJniLibs :app:assembleDebug
+adb install -r build/app/outputs/apk/debug/LSPrivilege-v1.3\(914\)-arm64-v8a-debug.apk
+adb logcat -c && adb shell am start -n org.lsposed.lsprivilege/.tempui.TempUiActivity
+adb logcat -d -s LSPrivilegeGate:I
 ```
 
 ## 判据（真机原始日志，逐字）
 
 ```text
-10-14 20:02:12.986 I GhostlockGate: gate: begin (boundary only; no exploit step is attempted)
-10-14 20:02:12.989 I GhostlockGate: gate: cve_2026_43499 open ok handle=positive
-10-14 20:02:12.989 I GhostlockGate: gate: cve_2026_43499 phase=INITIALIZING cleanup=CLEAN
-10-14 20:02:12.992 I GhostlockGate: gate: cve_2026_43499 snapshot -> op=snapshot status=ok | phase=0 backend=43499 flags=0x801 width=8
-10-14 20:02:12.993 I GhostlockGate: gate: cve_2026_43499 write_word -> op=write_word status=unsupported refusal=op-not-wired:write_word
-10-14 20:02:12.994 I GhostlockGate: gate: cve_2026_43499 initialize -> op=initialize status=call-failed refusal=bad-parameters
-10-14 20:02:12.994 I GhostlockGate: gate: cve_2026_43499 closed
-10-14 20:02:12.994 I GhostlockGate: gate: cve_2026_43284 open ok handle=positive
-10-14 20:02:12.994 I GhostlockGate: gate: cve_2026_43284 phase=INITIALIZING cleanup=CLEAN
-10-14 20:02:12.995 I GhostlockGate: gate: cve_2026_43284 snapshot -> op=snapshot status=ok | phase=0 backend=43284 flags=0x1004 width=16
-10-14 20:02:12.996 I GhostlockGate: gate: cve_2026_43284 write_block -> op=write_block status=unsupported refusal=op-not-wired:write_block
-10-14 20:02:12.996 I GhostlockGate: gate: cve_2026_43284 initialize -> op=initialize status=call-failed refusal=bad-parameters
-10-14 20:02:12.996 I GhostlockGate: gate: cve_2026_43284 closed
-10-14 20:02:12.996 I GhostlockGate: gate: end
+10-14 20:02:12.986 I LSPrivilegeGate: gate: begin (boundary only; no exploit step is attempted)
+10-14 20:02:12.989 I LSPrivilegeGate: gate: cve_2026_43499 open ok handle=positive
+10-14 20:02:12.989 I LSPrivilegeGate: gate: cve_2026_43499 phase=INITIALIZING cleanup=CLEAN
+10-14 20:02:12.992 I LSPrivilegeGate: gate: cve_2026_43499 snapshot -> op=snapshot status=ok | phase=0 backend=43499 flags=0x801 width=8
+10-14 20:02:12.993 I LSPrivilegeGate: gate: cve_2026_43499 write_word -> op=write_word status=unsupported refusal=op-not-wired:write_word
+10-14 20:02:12.994 I LSPrivilegeGate: gate: cve_2026_43499 initialize -> op=initialize status=call-failed refusal=bad-parameters
+10-14 20:02:12.994 I LSPrivilegeGate: gate: cve_2026_43499 closed
+10-14 20:02:12.994 I LSPrivilegeGate: gate: cve_2026_43284 open ok handle=positive
+10-14 20:02:12.994 I LSPrivilegeGate: gate: cve_2026_43284 phase=INITIALIZING cleanup=CLEAN
+10-14 20:02:12.995 I LSPrivilegeGate: gate: cve_2026_43284 snapshot -> op=snapshot status=ok | phase=0 backend=43284 flags=0x1004 width=16
+10-14 20:02:12.996 I LSPrivilegeGate: gate: cve_2026_43284 write_block -> op=write_block status=unsupported refusal=op-not-wired:write_block
+10-14 20:02:12.996 I LSPrivilegeGate: gate: cve_2026_43284 initialize -> op=initialize status=call-failed refusal=bad-parameters
+10-14 20:02:12.996 I LSPrivilegeGate: gate: cve_2026_43284 closed
+10-14 20:02:12.996 I LSPrivilegeGate: gate: end
 ```
 
 ## 这几行各自证明了什么
@@ -60,7 +60,7 @@ adb logcat -d -s GhostlockGate:I
 
 ## 第二次门禁：43284 的数据 op（J4b 的第一片）· 2026-10-14 20:13
 
-同一条命令链（assembleDebug → adb install -r → am start → logcat -s GhostlockGate:I）。
+同一条命令链（assembleDebug → adb install -r → am start → logcat -s LSPrivilegeGate:I）。
 这一批把 43284 的两个**不需要设备**的 landing 接上：`EmbeddedImage`（本构建自带的两张图）与
 `HookWords`（sentry 计划的两个词与两个偏移）。其余 landing（门/splice/ESP/双 fork/终态等待）仍为 null ⇒
 仍旧 `op-not-wired`。
@@ -78,9 +78,9 @@ adb logcat -d -s GhostlockGate:I
 | site / landing | 733356 / 1041960 | plan.hook_file_offset / plan.payload_file_offset | ✓ |
 
 ```text
-10-14 20:13:41.603 I GhostlockGate: gate: image splice_helper op=embedded_image status=ok size=1440 sha256=4b4649cde20dcfb7a159300742d07da6658ade38034f8dcdb4ff4000ba2ea53c
-10-14 20:13:41.605 I GhostlockGate: gate: image landing_payload op=embedded_image status=ok size=480 sha256=4bf82b9d55f3b3b04c03afe9e555bcd5e7322f4cef36d68824e09622cfcf388d
-10-14 20:13:41.607 I GhostlockGate: gate: hook_words op=hook_words status=ok branch=0x14012d83 displaced=0xf9400028 site=733356 landing=1041960 payload=480
+10-14 20:13:41.603 I LSPrivilegeGate: gate: image splice_helper op=embedded_image status=ok size=1440 sha256=4b4649cde20dcfb7a159300742d07da6658ade38034f8dcdb4ff4000ba2ea53c
+10-14 20:13:41.605 I LSPrivilegeGate: gate: image landing_payload op=embedded_image status=ok size=480 sha256=4bf82b9d55f3b3b04c03afe9e555bcd5e7322f4cef36d68824e09622cfcf388d
+10-14 20:13:41.607 I LSPrivilegeGate: gate: hook_words op=hook_words status=ok branch=0x14012d83 displaced=0xf9400028 site=733356 landing=1041960 payload=480
 ```
 
 ### 这一片证明了什么 / 不证明什么
@@ -103,10 +103,10 @@ native 侧去掉了 spdlog（用户裁定），改成 support/log.hpp 里的 pri
 GhostLog（级别 + logcat + 定长环 + 错误带栈）。门禁本身没有变，只是它的行现在经由这两套日志：
 
 ```text
-10-14 20:21:56.194 I GhostlockGate: gate: image splice_helper op=embedded_image status=ok size=1440 sha256=4b4649cd…a53c
-10-14 20:21:56.199 I GhostlockGate: gate: hook_words op=hook_words status=ok branch=0x14012d83 displaced=0xf9400028 site=733356 landing=1041960 payload=480
-10-14 20:21:56.176 I GhostlockUi: tempui: 临时界面已启动
+10-14 20:21:56.194 I LSPrivilegeGate: gate: image splice_helper op=embedded_image status=ok size=1440 sha256=4b4649cd…a53c
+10-14 20:21:56.199 I LSPrivilegeGate: gate: hook_words op=hook_words status=ok branch=0x14012d83 displaced=0xf9400028 site=733356 landing=1041960 payload=480
+10-14 20:21:56.176 I LSPrivilegeUi: tempui: 临时界面已启动
 ```
 
 三行一起证明：native 的新日志不改变任何判据值；Kotlin 的日志按**调用方标签**落到 logcat（门禁查
-GhostlockGate、界面查 GhostlockUi 各取各的），且 logcat 里不再出现 `I/<tag>: I/<tag>:` 这种双重前缀。
+LSPrivilegeGate、界面查 LSPrivilegeUi 各取各的），且 logcat 里不再出现 `I/<tag>: I/<tag>:` 这种双重前缀。

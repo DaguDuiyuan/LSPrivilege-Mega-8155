@@ -7,7 +7,7 @@
 | 场景 | 证据 |
 |---|---|
 | **显式快速路径** | `glkctl seq`：`ping rc=0 → read rc=0 → write rc=0 → unload rc=0`；dmesg `resident window closed (calls=3 reason=explicit)` |
-| **崩溃路径（核心）** | 持 fd 的进程 `kill -9` → **2 秒内** `/dev/glk` 消失、`ghostlock=0`、dmesg `reason=fd-close`（远早于 60s watchdog） |
+| **崩溃路径（核心）** | 持 fd 的进程 `kill -9` → **2 秒内** `/dev/glk` 消失、`lsprivilege=0`、dmesg `reason=fd-close`（远早于 60s watchdog） |
 | **泄漏兜底** | 无人打开/关闭时 dmesg `reason=watchdog`，模块自行卸载（仅病态情形） |
 | 版本不匹配 | `ping abi=2 → rc=-71 (-EPROTO)`，fail-closed |
 | 地址越界 | `-EFAULT`（地址合法性独立于「已授权」） |
@@ -17,11 +17,11 @@
 ```
 EXIT=0
 lkm_window opened=1 closed=1 calls=0 abi_version=1 unload_ok=1
-ghostlock=0                 # 模块已卸载
+lsprivilege=0                 # 模块已卸载
 /dev/glk 不存在             # 设备节点随窗口消失
 kernelsu=1                  # 攻击目标达成
 Enforcing                   # SELinux 已恢复
-dmesg: ghostlock: resident window closed (calls=1 reason=explicit)
+dmesg: lsprivilege: resident window closed (calls=1 reason=explicit)
 ```
 
 AVB：`ok=12 fail=0 skip=0 err=0 sig_ok=5` → **`AVB_VERIFY=OK`**。
@@ -57,10 +57,10 @@ insmod(resident=1) → misc_register(预 UMH) → UMH 脚本(chmod/chcon) → pe
 
 ```sh
 # 清场（必须：否则同名 insmod 失败）
-su -c "/data/local/tmp/glkctl unload; sleep 1; rmmod ghostlock; sleep 1; \
-  rm -f /dev/df /dev/dfm0 /dev/dfm1 /data/local/tmp/.ghostlock_lkm_ok /data/local/tmp/.ghostlock_lkm_fail"
-su -c 'chmod 755 /data/local/tmp/.ghostlock_lkm_cmd.sh'
+su -c "/data/local/tmp/glkctl unload; sleep 1; rmmod lsprivilege; sleep 1; \
+  rm -f /dev/df /dev/dfm0 /dev/dfm1 /data/local/tmp/.lsprivilege_lkm_ok /data/local/tmp/.lsprivilege_lkm_fail"
+su -c 'chmod 755 /data/local/tmp/.lsprivilege_lkm_cmd.sh'
 # 建 SA + encap socket（见 43284-production-adb-harness.md §5），然后：
-adb shell 'cd /data/local/tmp && GHOSTLOCK_HOME=/data/local/tmp TMPDIR=/data/local/tmp \
-  ./glk --ghostlock-app-call --enable-status-record < /data/local/tmp/appcall43284.bin'
+adb shell 'cd /data/local/tmp && LSPRIVILEGE_HOME=/data/local/tmp TMPDIR=/data/local/tmp \
+  ./glk --lsprivilege-app-call --enable-status-record < /data/local/tmp/appcall43284.bin'
 ```

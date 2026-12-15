@@ -26,7 +26,7 @@ typed: ipsec spi closed
 2. Kotlin：openUdpEncapsulationSocket(port)             → encap 端口（下一步实测）
 3. Kotlin：建传输模式 SA（AES-CBC + HMAC，密钥我们自定）
 4. Kotlin：按**冻结的 84 字节格式**拼帧（version/kind/spi/encap_port/sender_port/icv_len/aes_key/hmac_key/trailer）
-5. 交 native（写 /data/local/tmp/ghostlock-sa.frame，由既有 read_session_secret_frame 读 ✓）
+5. 交 native（写 /data/local/tmp/lsprivilege-sa.frame，由既有 read_session_secret_frame 读 ✓）
 6. 重跑 patch#1 —— 判据：crash_dump64 的 offset 16 窗口与 embeddedImage(0) 一致
 ```
 

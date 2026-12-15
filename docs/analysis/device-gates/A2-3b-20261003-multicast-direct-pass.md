@@ -7,7 +7,7 @@
 
 - A301SO；`5.15.189-android13-8-00016-g51bba4309aac-ab14546557`；冷启动 `boot_ms=34366`；
   KernelSU 未加载、Enforcing、uid 2000。route = multicast_waiter；CPU 对 0/1。
-- 入口：`GHOSTLOCK_HOME=/data/local/tmp /data/local/tmp/ghostlock-a3b --load-prebuilt-profile
+- 入口：`LSPRIVILEGE_HOME=/data/local/tmp /data/local/tmp/lsprivilege-a3b --load-prebuilt-profile
   /data/local/tmp/p0.bin`。
 
 ## 结果

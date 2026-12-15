@@ -156,5 +156,5 @@ docs/plan/43284-reset-batch.md 记录取代与批次；MASTER-PLAN/ROADMAP 加�
 | JNI | 符号/参数/错误 stage |
 | Kotlin | fake access、Helper/Module/Hook 中途失败、取消、cleanup 幂等 |
 | 防火墙 | 纯库不含 jni.h/kernel_access/boundary |
-| marker | /data/local/tmp/.gl_、DfrootExperiment、旧 ghostlock_lkm_*、/dev/df 探针为 0 |
+| marker | /data/local/tmp/.gl_、DfrootExperiment、旧 lsprivilege_lkm_*、/dev/df 探针为 0 |
 | 43499 | 编译 + 单测回归 |

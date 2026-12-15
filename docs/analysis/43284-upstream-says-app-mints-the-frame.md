@@ -22,7 +22,7 @@
 ## 因此 43284 的下一步（在 app 自己 uid 内）
 
 1. Kotlin：`allocateSecurityParameterIndex` + `openUdpEncapsulationSocket` + 建 SA（两把密钥我们自定 ✓）→ 按冻结格式拼 84 字节帧；
-2. 把帧交给 native（或写 `/data/local/tmp/ghostlock-sa.frame` 由既有 `read_session_secret_frame` 读 ✓）；
+2. 把帧交给 native（或写 `/data/local/tmp/lsprivilege-sa.frame` 由既有 `read_session_secret_frame` 读 ✓）；
 3. 重跑 patch#1：判据 `crash_dump64` 的 offset 16 窗口与 `embeddedImage(0)` 一致；
 4. 之后 carrier 写测试 → hook → trigger → wait（终态对齐 B5-9h）。
 

@@ -2,7 +2,7 @@
 
 # CPP14 Release 门禁：Multicast（Release APK 复跑）— PASS
 
-- 构建：`GhostLock-v1.1(256)-arm64-v8a-release.apk`；native `625d5300f7312a44de802a3f48ab3757ce6d626c192c2109ed27c7280d654252`（与 `CPP12m`/`CPP12n` Debug 门禁版逐字节相同）
+- 构建：`LSPrivilege-v1.1(256)-arm64-v8a-release.apk`；native `625d5300f7312a44de802a3f48ab3757ce6d626c192c2109ed27c7280d654252`（与 `CPP12m`/`CPP12n` Debug 门禁版逐字节相同）
 - 入口：Direct（untrusted_app uid=10510）；`enforce=unreadable`；CPU main=0 consumer=1
 - 设备：A301SO / 5.15.189-android13-8-00016-g51bba4309aac-ab14546557
 - 日志：`CPP14-release-20260917-multicast-pass.native.log`（211 行；release APK 不可 `run-as`，复装同签名 debug APK 后从私有目录导出）

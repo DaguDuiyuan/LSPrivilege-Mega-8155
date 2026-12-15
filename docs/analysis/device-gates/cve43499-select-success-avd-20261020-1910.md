@@ -1,8 +1,8 @@
 # CVE-2026-43499 select_stack route — AVD success
 
 - Time: 2026-10-20 19:10 America/Toronto
-- Device: GhostLock_6_6 (Pixel_5 AVD) - Android 15, kernel 6.6.30
-- Test: com.ghostlock.app.NativeSelectStackInstrumentedTest
+- Device: LSPrivilege_6_6 (Pixel_5 AVD) - Android 15, kernel 6.6.30
+- Test: org.lsposed.lsprivilege.NativeSelectStackInstrumentedTest
 - Result: PASS; `statusStep=0`, `successes=1`
 
 ## What fixed it

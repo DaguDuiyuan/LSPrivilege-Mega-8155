@@ -1,6 +1,6 @@
 # 由真实consumer触发的插件后继需求
 
-> **用户强制裁定（2026-12-02 America/Toronto）**：取代下文仍称候选 backend、profile、native fixture 与门禁继续保留在 App 目录的当前时态表述。用户明确要求以只读备份 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（基线 `23247e414d3b811ea9668ff366396a235a5f43d4`）为参考，直接从 App 删除本次列明的残留，并跳过独立审查和构建/测试。代价已知：当前产品或门禁可能无法构建/运行。删除不表示插件迁移完成、backend 已支持/可选择或历史验证仍有效；后续由 `gl-aww` 按用户授权从备份/上游重建并恢复适用门禁。历史基线和门禁结论不改写。
+> **用户强制裁定（2026-12-02 America/Toronto）**：取代下文仍称候选 backend、profile、native fixture 与门禁继续保留在 App 目录的当前时态表述。用户明确要求以删除前基线 commit `23247e414d3b811ea9668ff366396a235a5f43d4` 为参考，直接从 App 删除本次列明的残留，并跳过独立审查和构建/测试。代价已知：当前产品或门禁可能无法构建/运行。删除不表示插件迁移完成、backend 已支持/可选择或历史验证仍有效；后续由 `gl-aww` 按用户授权从备份/上游重建并恢复适用门禁。历史基线和门禁结论不改写。
 
 > **用户后续确认（2026-12-02 America/Toronto）**：旧Rust离线 extractor `tools/extract_rs/**` 及配套 `tools/verify_kernels.py` 与仅用于已删除 App native/profile 源码的Python分析脚本整体删除；不把probe、profile manifest或其它 extractor fixtures 迁到新位置。先前“probe fixtures迁到 extractor tests”的执行安排被此确认取代。没有替代 extractor / parser；本次删除不实现插件 profile/provider，也不代表plugin migration完成。后续仍由 `gl-aww` 在新的明确授权下从备份/上游重建。
 
@@ -121,7 +121,7 @@
 
 #### 4.1 package/component
 
-format major保持`1`，新增minor `1`。Host同时接受现有format `1.0`与本批`1.1`；旧Host会按既有规则拒绝1.1，不能误载。`pluginContentSha256`仍使用`GhostLockPluginContent/1`和normalized manifest，仍不绑定ZIP entry顺序、timestamp、压缩方式或comment。
+format major保持`1`，新增minor `1`。Host同时接受现有format `1.0`与本批`1.1`；旧Host会按既有规则拒绝1.1，不能误载。`pluginContentSha256`仍使用`LSPrivilegePluginContent/1`和normalized manifest，仍不绑定ZIP entry顺序、timestamp、压缩方式或comment。
 
 format 1.1仍只有一个`components[]`元素，并按`kind`使用互斥字段：
 
@@ -137,7 +137,7 @@ Diagnose把manifest升级为1.1、`minHostApiMinor=1`，并声明：
 ```json
 {
   "slotId": "kernel-profile",
-  "schemaId": "com.ghostlock.kernel-profile",
+  "schemaId": "org.lsposed.lsprivilege.kernel-profile",
   "schemaMajor": 1,
   "minSchemaMinor": 0,
   "required": false
@@ -148,12 +148,12 @@ profile provider固定identity如下：
 
 | 字段 | 值 |
 |---|---|
-| publisher/package | `com.ghostlock.firstparty` / `com.ghostlock.kernel-profiles` |
+| publisher/package | `org.lsposed.lsprivilege.firstparty` / `org.lsposed.lsprivilege.kernel-profiles` |
 | component | `PROVIDER` / `kernel-profiles` |
 | variant | `universal` |
 | platform/API floor | `minAndroidSdk=0`、`hostApiMajor=1`、`minHostApiMinor=1`；data-only package不伪造Android code requirement |
 | code/native | 无 |
-| document schema | `com.ghostlock.kernel-profile` `1.x` |
+| document schema | `org.lsposed.lsprivilege.kernel-profile` `1.x` |
 | document id | profile解析后的exact `release`，同时是Host匹配键 |
 | document path | `documents/<release>.json`；release必须满足独立的kernel-release安全文件名语法 |
 
@@ -169,7 +169,7 @@ profile provider固定identity如下：
 {
   "formatMajor": 1,
   "formatMinor": 0,
-  "schemaId": "com.ghostlock.kernel-profile",
+  "schemaId": "org.lsposed.lsprivilege.kernel-profile",
   "schemaMajor": 1,
   "schemaMinor": 0,
   "documentId": "6.6.118-android15-8-...-4k",
@@ -243,13 +243,13 @@ bootstrap还必须关闭现有写入协议留下的两个真实崩溃窗口；�
 6. “恢复内置版本”复用同一个窄reset operation：只要store当前已提交record是固定profile identity、`USER_IMPORT_UNVERIFIED`且`removable=true`，无论published process state是READY还是FAILED、该record对本process是active还是next-start pending，都只从下一启动catalog移除它并保留object；其余record必须完整验证后才能commit。重启后builtin seeder重新加入APK record，再GC。它不绕过version比较把旧bytes热写回当前generation，也不改变当前one-shot READY/FAILED state。
 7. APK未来携带更高version builtin时按同一version规则正常升级；较低builtin不覆盖user import。用户仍可显式reset。
 8. imported archive没有publisher签名保证，UI必须显示“用户导入、发布者未验证”；manifest里的`publisherId`只是namespace声明。不得把逐文件hash或content root描述为作者认证。
-9. 若下一次bootstrap因**该固定identity的user-imported provider object**丢失/损坏而进入`FAILED`，Path shell仍可达，但run和新import关闭。上述reset strict-decode/normalize catalog metadata而不打开待移除目标object，确认恰有一条`com.ghostlock.firstparty/com.ghostlock.kernel-profiles` + `USER_IMPORT_UNVERIFIED` + `removable=true` record，只移除该record，重新验证所有剩余object后AtomicFile commit。catalog本身无法strict decode、目标不唯一/不是user import或任一剩余object失败时不做任何写入；不暴露通用unverified snapshot编辑接口。成功后当前process仍保持`FAILED`并要求重启，下一次seeder才恢复builtin并GC；不自动fallback、不删object。
+9. 若下一次bootstrap因**该固定identity的user-imported provider object**丢失/损坏而进入`FAILED`，Path shell仍可达，但run和新import关闭。上述reset strict-decode/normalize catalog metadata而不打开待移除目标object，确认恰有一条`org.lsposed.lsprivilege.firstparty/org.lsposed.lsprivilege.kernel-profiles` + `USER_IMPORT_UNVERIFIED` + `removable=true` record，只移除该record，重新验证所有剩余object后AtomicFile commit。catalog本身无法strict decode、目标不唯一/不是user import或任一剩余object失败时不做任何写入；不暴露通用unverified snapshot编辑接口。成功后当前process仍保持`FAILED`并要求重启，下一次seeder才恢复builtin并GC；不自动fallback、不删object。
 
 `gl-dt8`边界据此收窄为：只有未来要求**不重启即发布新READY generation**、通用code-bearing import或后台update时，才设计object pin/lease、活动view替换及更强trust。当前restart-gated data-only import不是live update，不需要提前实现这些机制。
 
 ### 6. requirement解析、cutoff、wire与shared API 1.1
 
-`BackendCatalogProjection`先从同一normalized snapshot建立Document export index，再投影backend。当前只实现一个resolver policy：对`schemaId=com.ghostlock.kernel-profile`的requirement，用启动时捕获的`Os.uname().release`精确匹配`documentId`；不按前缀、kernel major、catalog顺序或template fallback。
+`BackendCatalogProjection`先从同一normalized snapshot建立Document export index，再投影backend。当前只实现一个resolver policy：对`schemaId=org.lsposed.lsprivilege.kernel-profile`的requirement，用启动时捕获的`Os.uname().release`精确匹配`documentId`；不按前缀、kernel major、catalog顺序或template fallback。
 
 - 0个匹配：optional slot缺席；required slot使backend `NOT_READY`。
 - 1个匹配：要求export `schemaMajor`相等且`schemaMinor >= minSchemaMinor`，然后生成`ResolvedDocumentRef(provider PluginObjectRef, componentId, path, slot/schema/document identity, files[].sha256)`；higher minor由声明该minimum的backend负责向后兼容，Host不解释body。
@@ -329,44 +329,44 @@ production source ledger如下；测试文件和文档也列入，不以相邻�
 |---|---|---|
 | MODIFY | `settings.gradle.kts` | 只新增`:plugin:packages:kernel-profiles`叶module。 |
 | MODIFY | `app/build.gradle.kts` | builtin asset generator接受两个package artifacts并生成多record index；package/APK boundary覆盖data-only archive。 |
-| MODIFY | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/PluginApi.java` | minor `0→1`。 |
-| MODIFY | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/DiagnosticRunContext.java` | 新增按slot查只读Document；不加全局枚举。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/PluginDocumentInput.java` | metadata＋新stream合同。 |
-| MODIFY | `plugin/core/src/commonMain/kotlin/com/ghostlock/plugin/core/PluginIdentity.kt` | document/slot/schema grammar与typed identity。 |
-| MODIFY | `plugin/core/src/commonMain/kotlin/com/ghostlock/plugin/core/PluginPackageManifest.kt` | 1.0兼容＋1.1 kind-specific component/requirements/exports；data-only shape。 |
-| MODIFY | `plugin/core/src/commonMain/kotlin/com/ghostlock/plugin/core/PluginMetadataCodec.kt` | version dispatch与Document strict codec入口。 |
-| MODIFY | `plugin/core/src/commonMain/kotlin/com/ghostlock/plugin/core/PluginCatalogSnapshot.kt` | schema 1.1 typed provenance、remove/reset与多kind record。 |
-| MODIFY | `plugin/core/src/commonMain/kotlin/com/ghostlock/plugin/core/BuiltinPluginIndex.kt` | 非空多record，取消exactly-one限制。 |
-| ADD | `plugin/core/src/commonMain/kotlin/com/ghostlock/plugin/core/PluginDocument.kt` | envelope/requirement/export纯模型与normalization。 |
+| MODIFY | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/PluginApi.java` | minor `0→1`。 |
+| MODIFY | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/DiagnosticRunContext.java` | 新增按slot查只读Document；不加全局枚举。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/PluginDocumentInput.java` | metadata＋新stream合同。 |
+| MODIFY | `plugin/core/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginIdentity.kt` | document/slot/schema grammar与typed identity。 |
+| MODIFY | `plugin/core/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginPackageManifest.kt` | 1.0兼容＋1.1 kind-specific component/requirements/exports；data-only shape。 |
+| MODIFY | `plugin/core/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginMetadataCodec.kt` | version dispatch与Document strict codec入口。 |
+| MODIFY | `plugin/core/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginCatalogSnapshot.kt` | schema 1.1 typed provenance、remove/reset与多kind record。 |
+| MODIFY | `plugin/core/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/BuiltinPluginIndex.kt` | 非空多record，取消exactly-one限制。 |
+| ADD | `plugin/core/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginDocument.kt` | envelope/requirement/export纯模型与normalization。 |
 | MODIFY | `plugin/packages/diagnose/build.gradle.kts`; `plugin/packages/diagnose/src/main/plugin/manifest-source.json` | format/API 1.1与optional requirement；producer仍只产Diagnose code/native。 |
-| MODIFY | `plugin/packages/diagnose/src/main/kotlin/com/ghostlock/plugin/diagnose/DiagnoseRun.kt` | 可选Document实际读取/digest诊断。 |
-| ADD | `plugin/packages/kernel-profiles/build.gradle.kts`; `plugin/packages/kernel-profiles/src/test/kotlin/com/ghostlock/plugin/profiles/KernelProfilePackageSourceTest.kt` | 独立HOCON→Document→data-only package producer及source coverage。 |
+| MODIFY | `plugin/packages/diagnose/src/main/kotlin/org/lsposed/lsprivilege/plugin/diagnose/DiagnoseRun.kt` | 可选Document实际读取/digest诊断。 |
+| ADD | `plugin/packages/kernel-profiles/build.gradle.kts`; `plugin/packages/kernel-profiles/src/test/kotlin/org/lsposed/lsprivilege/plugin/profiles/KernelProfilePackageSourceTest.kt` | 独立HOCON→Document→data-only package producer及source coverage。 |
 | SUPERSEDED: DELETE | `app/src/main/assets/kernel_profiles/**` | 用户2026-12-02改判为从App删除；不迁入新owner。未来恢复须由 `gl-aww` 基于备份/上游重建并重新确认。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/data/LegacyProfileConverter.kt`; `app/src/main/kotlin/com/ghostlock/app/data/ValueModel.kt`; `app/src/test/resources/profile-legacy/**` | 删除无caller runtime迁移残留与其旧fixture。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifier.kt` | 支持data-only archive并验证Document envelope/export；verifier scratch采用固定owned name；无任意format quota。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidPluginCatalogStore.kt` | import时从verified manifest推导content root；保留object-before-catalog与显式无GC路径；增加bootstrap exact staging/scratch cleanup和只能移除固定identity user-imported profile record并验证其余object的窄recovery operation。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/plugin/BuiltinPluginSeeder.kt` | 先调用store transient cleanup，再reconcile两条builtin records并只从BACKEND找default key。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/plugin/PluginObjectSource.kt` | whole backend archive source保持；Document另由具名source处理。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/data/plugin/PluginDocumentSource.kt` | reopen/reverify exact provider object并流式发布一个Document source lease；只清理自己exact prefix的pre-unlink残留。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidDataProviderPackageAdapter.kt` | ContentResolver import、exact admission、next-start commit/reset及有界FAILED recovery；无live publication。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/composition/plugin/PluginCatalogCoordinator.kt` | 同一mutex串行bootstrap/import/reset；bootstrap在任何snapshot读取前串行两类transient cleanup；import仅READY，窄reset可在READY或FAILED但只认store里的精确user-import record；published READY/FAILED都仍one-shot。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjection.kt` | 同revision Document export index、requirement匹配与binding/availability。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/domain/plugin/DataProviderPackagePort.kt`; `app/src/main/kotlin/com/ghostlock/app/domain/plugin/DataProviderPackageUseCases.kt` | storage-neutral import/reset结果与用例。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/core/run/RunInputCutoff.kt`; `app/src/main/kotlin/com/ghostlock/app/core/run/RunSessionCoordinator.kt` | 同步捕获exact Document refs；不异步重解。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/domain/run/FrozenRunInput.kt` | `ProfileSnapshot`→Document snapshots/list，artifact kind原位改名。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/core/flow/BackendFlowInput.kt`; `app/src/main/kotlin/com/ghostlock/app/core/flow/Flow.kt` | profile字段改为immutable Document slot map；Flow owner不变。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostRequest.kt`; `app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostController.kt` | document结构/requirement/fingerprint与candidate input；删除单profile假设。 |
-| MODIFY | `app/src/main/aidl/com/ghostlock/app/run/RunHostRequest.aidl`; `app/src/main/aidl/com/ghostlock/app/run/RunInputArtifactParcel.aidl` | request改Document bindings，kind 1语义改DOCUMENT。 |
-| ADD | `app/src/main/aidl/com/ghostlock/app/run/RunDocumentBindingParcel.aidl` | slot/schema/document→artifact引用；不重复FD。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunInputFreezer.kt`; `app/src/main/kotlin/com/ghostlock/app/data/run/AndroidFrozenRunInputLease.kt` | 删除fake file；打开0..n exact Documents并纳入单lease。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapter.kt` | wire kind 1从`PROFILE`原位改为`DOCUMENT`；其它root artifact staging语义不变。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostRequestWireCodec.kt`; `app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpoint.kt` | typed binding编解码与既有PFD逆序owner规则。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/runhost/host/AndroidRunHostPreparationAdapter.kt`; `app/src/main/kotlin/com/ghostlock/app/data/runhost/host/ProductRunPreparer.kt` | 发布Document slot map；product不再凭全局字段强制profile。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/runhost/plugin/RunHostPluginLoader.kt`; `app/src/main/kotlin/com/ghostlock/app/data/runhost/plugin/PluginBackendFlow.kt` | load前requirements核对；shared API Document adapter。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/AppContainer.kt`; `app/src/main/kotlin/com/ghostlock/app/AppViewModelFactory.kt` | 注入同一catalog/import/document source与use cases。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/PathViewModel.kt`; `app/src/main/kotlin/com/ghostlock/app/ui/screen/module/BackendPageUiState.kt`; `app/src/main/kotlin/com/ghostlock/app/ui/screen/module/BackendPage.kt` | provider状态、OpenDocument import/reset与两skin渲染。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/data/LegacyProfileConverter.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/data/ValueModel.kt`; `app/src/test/resources/profile-legacy/**` | 删除无caller runtime迁移残留与其旧fixture。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifier.kt` | 支持data-only archive并验证Document envelope/export；verifier scratch采用固定owned name；无任意format quota。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginCatalogStore.kt` | import时从verified manifest推导content root；保留object-before-catalog与显式无GC路径；增加bootstrap exact staging/scratch cleanup和只能移除固定identity user-imported profile record并验证其余object的窄recovery operation。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/BuiltinPluginSeeder.kt` | 先调用store transient cleanup，再reconcile两条builtin records并只从BACKEND找default key。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/PluginObjectSource.kt` | whole backend archive source保持；Document另由具名source处理。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/PluginDocumentSource.kt` | reopen/reverify exact provider object并流式发布一个Document source lease；只清理自己exact prefix的pre-unlink残留。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidDataProviderPackageAdapter.kt` | ContentResolver import、exact admission、next-start commit/reset及有界FAILED recovery；无live publication。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/composition/plugin/PluginCatalogCoordinator.kt` | 同一mutex串行bootstrap/import/reset；bootstrap在任何snapshot读取前串行两类transient cleanup；import仅READY，窄reset可在READY或FAILED但只认store里的精确user-import record；published READY/FAILED都仍one-shot。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendCatalogProjection.kt` | 同revision Document export index、requirement匹配与binding/availability。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/domain/plugin/DataProviderPackagePort.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/domain/plugin/DataProviderPackageUseCases.kt` | storage-neutral import/reset结果与用例。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunInputCutoff.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunSessionCoordinator.kt` | 同步捕获exact Document refs；不异步重解。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/FrozenRunInput.kt` | `ProfileSnapshot`→Document snapshots/list，artifact kind原位改名。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/BackendFlowInput.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/Flow.kt` | profile字段改为immutable Document slot map；Flow owner不变。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostRequest.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostController.kt` | document结构/requirement/fingerprint与candidate input；删除单profile假设。 |
+| MODIFY | `app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostRequest.aidl`; `app/src/main/aidl/org/lsposed/lsprivilege/run/RunInputArtifactParcel.aidl` | request改Document bindings，kind 1语义改DOCUMENT。 |
+| ADD | `app/src/main/aidl/org/lsposed/lsprivilege/run/RunDocumentBindingParcel.aidl` | slot/schema/document→artifact引用；不重复FD。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunInputFreezer.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLease.kt` | 删除fake file；打开0..n exact Documents并纳入单lease。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapter.kt` | wire kind 1从`PROFILE`原位改为`DOCUMENT`；其它root artifact staging语义不变。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostRequestWireCodec.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpoint.kt` | typed binding编解码与既有PFD逆序owner规则。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/host/AndroidRunHostPreparationAdapter.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/host/ProductRunPreparer.kt` | 发布Document slot map；product不再凭全局字段强制profile。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/RunHostPluginLoader.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginBackendFlow.kt` | load前requirements核对；shared API Document adapter。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/AppContainer.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/AppViewModelFactory.kt` | 注入同一catalog/import/document source与use cases。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/PathViewModel.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/BackendPageUiState.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/BackendPage.kt` | provider状态、OpenDocument import/reset与两skin渲染。 |
 | MODIFY | `app/src/main/res/values/strings.xml`; `app/src/main/res/values-zh-rCN/strings.xml` | 当前Android provider状态/警告/restart文案。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/backend/README.md`; `README.md`; `README_ZH.md` | 只在实现后描述第二builtin package、Document链和restart-gated import。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/README.md`; `README.md`; `README_ZH.md` | 只在实现后描述第二builtin package、Document链和restart-gated import。 |
 | MODIFY | `app/src/test/resources/architecture/kotlin-file-actions-v1.tsv`; `app/src/test/resources/architecture/component-api-v1.tsv`; `app/src/test/resources/architecture/ui-surface-v1.tsv` | 为上述exact生产文件更新单一architecture fixture；不保留旧profile owner例外。 |
 | MODIFY | `app/src/test/resources/architecture/ksu-exec-keep-v1.tsv`; `tools/kotlin_architecture_d0.py` | 把旧App asset硬编码改为provider source/build owner与“App散装profile为0”的新不变量；不保留第二份profile清单。 |
 | MODIFY | `docs/development/full-process-uml.md` | 仅在production落地同批更新当前状态；设计阶段不提前改。 |
@@ -375,10 +375,10 @@ production source ledger如下；测试文件和文档也列入，不以相邻�
 
 测试scope不用目录通配；本批已知的exact test files是：
 
-- API/core/package：`plugin/api/src/test/java/com/ghostlock/plugin/api/v1/PluginApiSurfaceTest.java`、`plugin/core/src/commonTest/kotlin/com/ghostlock/plugin/core/PluginMetadataCodecTest.kt`、`plugin/core/src/commonTest/kotlin/com/ghostlock/plugin/core/PluginCatalogSnapshotTest.kt`、新建`plugin/core/src/commonTest/kotlin/com/ghostlock/plugin/core/PluginDocumentCodecTest.kt`、`plugin/packages/diagnose/src/test/kotlin/com/ghostlock/plugin/diagnose/DiagnoseRunTest.kt`及上表已列的`plugin/packages/kernel-profiles/src/test/kotlin/com/ghostlock/plugin/profiles/KernelProfilePackageSourceTest.kt`。
-- App catalog/cutoff：`app/src/test/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifierTest.kt`、`app/src/test/kotlin/com/ghostlock/app/data/plugin/AndroidPluginCatalogStoreTest.kt`、`app/src/test/kotlin/com/ghostlock/app/data/plugin/BuiltinPluginSeederTest.kt`、`app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt`、`app/src/test/kotlin/com/ghostlock/app/data/run/AndroidRunInputFreezerTest.kt`、`app/src/test/kotlin/com/ghostlock/app/data/run/AndroidFrozenRunInputLeaseTest.kt`；新建`app/src/test/kotlin/com/ghostlock/app/data/plugin/DataProviderPackageAdapterTest.kt`和`app/src/test/kotlin/com/ghostlock/app/data/plugin/PluginDocumentSourceTest.kt`。store/source unit必须覆盖new canonical entry、由当前`File.createTempFile`实际形成的legacy direct-child entry、两遍验证后删除、unknown/symlink/special拒绝、shared run-input非Document名称保持和cleanup failure不发布READY。
-- App flow/wire/RunHost：`app/src/test/kotlin/com/ghostlock/app/core/flow/BackendFlowInputResultReaderTest.kt`、`app/src/test/kotlin/com/ghostlock/app/core/flow/SequentialFlowTest.kt`、`app/src/test/kotlin/com/ghostlock/app/core/runhost/ProductRootScriptPlanMapperTest.kt`、`app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostRequestValidationTest.kt`、`app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/RunHostRequestWireCodecTest.kt`、`app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/RunHostSharedWireTest.kt`、`app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpointTest.kt`、`app/src/test/kotlin/com/ghostlock/app/data/runhost/host/AndroidRunHostPreparationAdapterTest.kt`、`app/src/test/kotlin/com/ghostlock/app/data/runhost/host/ProductRunPreparerTest.kt`、`app/src/test/kotlin/com/ghostlock/app/data/runhost/plugin/PluginBackendFlowTest.kt`、`app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostControllerTest.kt`。
-- UI/device：`app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/PathViewModelTest.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/data/plugin/BuiltinPluginBootstrapTest.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidFrozenRunInputLeaseDeviceTest.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapterTest.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostTestFixtures.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/PluginRunHostProcessLifecycleTest.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/AppRunHostSmokeTest.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/ShizukuRunHostSmokeTest.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineCaptureTest.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt`；新建`app/src/androidTest/kotlin/com/ghostlock/app/data/plugin/DataProviderPackageIntegrationTest.kt`和`app/src/androidTest/kotlin/com/ghostlock/app/data/plugin/PluginTransientCleanupProcessDeathTest.kt`。
+- API/core/package：`plugin/api/src/test/java/org/lsposed/lsprivilege/plugin/api/v1/PluginApiSurfaceTest.java`、`plugin/core/src/commonTest/kotlin/org/lsposed/lsprivilege/plugin/core/PluginMetadataCodecTest.kt`、`plugin/core/src/commonTest/kotlin/org/lsposed/lsprivilege/plugin/core/PluginCatalogSnapshotTest.kt`、新建`plugin/core/src/commonTest/kotlin/org/lsposed/lsprivilege/plugin/core/PluginDocumentCodecTest.kt`、`plugin/packages/diagnose/src/test/kotlin/org/lsposed/lsprivilege/plugin/diagnose/DiagnoseRunTest.kt`及上表已列的`plugin/packages/kernel-profiles/src/test/kotlin/org/lsposed/lsprivilege/plugin/profiles/KernelProfilePackageSourceTest.kt`。
+- App catalog/cutoff：`app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifierTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginCatalogStoreTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/BuiltinPluginSeederTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/composition/backend/BackendCatalogProjectionTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunInputFreezerTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLeaseTest.kt`；新建`app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/DataProviderPackageAdapterTest.kt`和`app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/PluginDocumentSourceTest.kt`。store/source unit必须覆盖new canonical entry、由当前`File.createTempFile`实际形成的legacy direct-child entry、两遍验证后删除、unknown/symlink/special拒绝、shared run-input非Document名称保持和cleanup failure不发布READY。
+- App flow/wire/RunHost：`app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/BackendFlowInputResultReaderTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/SequentialFlowTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/ProductRootScriptPlanMapperTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostRequestValidationTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostRequestWireCodecTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostSharedWireTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpointTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/AndroidRunHostPreparationAdapterTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/ProductRunPreparerTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginBackendFlowTest.kt`、`app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostControllerTest.kt`。
+- UI/device：`app/src/test/kotlin/org/lsposed/lsprivilege/ui/viewmodel/PathViewModelTest.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/plugin/BuiltinPluginBootstrapTest.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLeaseDeviceTest.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapterTest.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostTestFixtures.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/PluginRunHostProcessLifecycleTest.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/AppRunHostSmokeTest.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/ShizukuRunHostSmokeTest.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/architecture/UiBaselineCaptureTest.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/architecture/UiBaselineFixtures.kt`；新建`app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/plugin/DataProviderPackageIntegrationTest.kt`和`app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/plugin/PluginTransientCleanupProcessDeathTest.kt`。
 
 实现时这些旧测试按行为修改，不机械保留`profile` fixture。PDP-A只把当批真正修改/新增的exact path写入现有architecture ledger；若实现diff揭示另一个直接consumer，按原scope规则增补并说明，不以本清单对目录扩权。
 
@@ -415,7 +415,7 @@ production source ledger如下；测试文件和文档也列入，不以相邻�
 | architecture | `python3 tools/kotlin_architecture_d0.py verify --repo "$PWD" --fixtures app/src/test/resources/architecture --section all` | App main assets/profile runtime parser/fake fixture为0；provider source/build owner唯一；App无Typesafe runtime；catalog仍唯一；UNCLASSIFIED=0 |
 | Android/APK build | `./gradlew nativeBuildAndroid :app:assembleDebugAndroidTest --console=plain` | APK index恰有Diagnose+profile provider；provider source HOCON不作为App asset散装出现；普通APK DEX/native边界保持；AIDL仅新增Document binding并删除profile field；debug/release App和debug test APK均构建 |
 | AVD bootstrap/import | 6.6 arm64 AVD fresh install；构造exact AVD release的provider vN/vN+1与invalid archive；在受控fixture中使next-start imported object丢失/损坏 | fresh两包同catalog；无match Diagnose可跑；显式import不重装APK、restart前旧generation、restart后exact new Document；invalid不改变active；损坏后FAILED shell可显式reset、本process仍FAILED、再重启后builtin恢复 |
-| AVD App/Shizuku run | 安装上述debug/test APK；`adb -s <approved-avd-serial> shell am instrument -w -e class <exact-class-or-class#method> com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner`分别执行`BuiltinPluginBootstrapTest`、`DataProviderPackageIntegrationTest`、`AndroidFrozenRunInputLeaseDeviceTest`、`PluginRunHostProcessLifecycleTest`、`AppRunHostSmokeTest`和`ShizukuRunHostSmokeTest`；integration test先后提交两个不同semantic root（A含本机exact release，B不含），每次真实结束App process后，同一个root/state依次供App和Shizuku smoke消费 | 每条非触发用例instrumentation exit=0且无skip；A中plugin实际读到manifest digest，B中optional slot缺席且不造artifact；两域同一state，Diagnose原native/handoff结果保持，main不加载plugin code/native；Shizuku上游阻断时相关用例和本批关闭保持NOT_RUN/open |
+| AVD App/Shizuku run | 安装上述debug/test APK；`adb -s <approved-avd-serial> shell am instrument -w -e class <exact-class-or-class#method> org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner`分别执行`BuiltinPluginBootstrapTest`、`DataProviderPackageIntegrationTest`、`AndroidFrozenRunInputLeaseDeviceTest`、`PluginRunHostProcessLifecycleTest`、`AppRunHostSmokeTest`和`ShizukuRunHostSmokeTest`；integration test先后提交两个不同semantic root（A含本机exact release，B不含），每次真实结束App process后，同一个root/state依次供App和Shizuku smoke消费 | 每条非触发用例instrumentation exit=0且无skip；A中plugin实际读到manifest digest，B中optional slot缺席且不造artifact；两域同一state，Diagnose原native/handoff结果保持，main不加载plugin code/native；Shizuku上游阻断时相关用例和本批关闭保持NOT_RUN/open |
 | bootstrap process death | 在同一approved AVD上，对`PluginTransientCleanupProcessDeathTest`依次执行`killDuringImportStaging`→`verifyImportCleanupAfterRestart`、`killBeforeDocumentUnlink`→`verifyDocumentCleanupAfterRestart`；前一trigger在exact `<uuid>.scratch/`内用当前`File.createTempFile("glplugin-verify-", ".entry", …)`真实生成legacy entry后再杀进程；每个method都用上述exact `adb -s … am instrument -w -e class <class#method> …`命令单独启动 | 两个kill命令必须观察目标PID实际死亡和instrumentation连接中断，**不得计PASS**；随后fresh process的verify method必须exit=0，走真实`PluginCatalogCoordinator.initialize()`并确认清除stage、legacy scratch entry及Document exact owned transient，catalog引用、referenced immutable object及其hash保持，READY可发布；unknown/shared input保持。普通B1 lifecycle仍证明descriptor/stream/workspace关闭和旧RunHost PID physical absence；Shizuku client-death上游阻断不由本门伪闭合 |
 | physical ARM64 | 同一具名真机与同一APK，建立两个不同provider content roots/catalog states：A导出该机exact `uname -r`，B明确不导出；root A分别供App/Shizuku运行后再切到root B并分别运行，记录每态的root、catalog revision/provenance、PID/maps/typed result | 证明真实设备matching Document handoff、no-match optional absence和plugin-owned native；不能用同一root同时声称matching/no-match。Shizuku不可用则相应行与本批设备关闭保持NOT_RUN/open |
 
@@ -424,25 +424,25 @@ AVD双域不是一句“跑instrumentation”：获批设备serial代入后使�
 ```sh
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
 ANDROID_SERIAL=<approved-avd-serial> ./gradlew :app:installDebug :app:installDebugAndroidTest --console=plain
-adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.data.plugin.BuiltinPluginBootstrapTest' com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
-adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.data.plugin.DataProviderPackageIntegrationTest#installMatchingProviderForNextStart' com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
-adb -s <approved-avd-serial> shell am force-stop com.ghostlock.app
-adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.data.runhost.AppRunHostSmokeTest#diagnoseCompletesThroughAppRunHost' com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
-adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.data.runhost.ShizukuRunHostSmokeTest#diagnoseCompletesThroughShizukuRunHost' com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
-adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.data.run.AndroidFrozenRunInputLeaseDeviceTest,com.ghostlock.app.data.runhost.PluginRunHostProcessLifecycleTest' com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
-adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.data.plugin.DataProviderPackageIntegrationTest#installNonMatchingProviderForNextStart' com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
-adb -s <approved-avd-serial> shell am force-stop com.ghostlock.app
-adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.data.runhost.AppRunHostSmokeTest#diagnoseCompletesThroughAppRunHost' com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
-adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.data.runhost.ShizukuRunHostSmokeTest#diagnoseCompletesThroughShizukuRunHost' com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <approved-avd-serial> shell am instrument -w -e class 'org.lsposed.lsprivilege.data.plugin.BuiltinPluginBootstrapTest' org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <approved-avd-serial> shell am instrument -w -e class 'org.lsposed.lsprivilege.data.plugin.DataProviderPackageIntegrationTest#installMatchingProviderForNextStart' org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <approved-avd-serial> shell am force-stop org.lsposed.lsprivilege
+adb -s <approved-avd-serial> shell am instrument -w -e class 'org.lsposed.lsprivilege.data.runhost.AppRunHostSmokeTest#diagnoseCompletesThroughAppRunHost' org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <approved-avd-serial> shell am instrument -w -e class 'org.lsposed.lsprivilege.data.runhost.ShizukuRunHostSmokeTest#diagnoseCompletesThroughShizukuRunHost' org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <approved-avd-serial> shell am instrument -w -e class 'org.lsposed.lsprivilege.data.run.AndroidFrozenRunInputLeaseDeviceTest,org.lsposed.lsprivilege.data.runhost.PluginRunHostProcessLifecycleTest' org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <approved-avd-serial> shell am instrument -w -e class 'org.lsposed.lsprivilege.data.plugin.DataProviderPackageIntegrationTest#installNonMatchingProviderForNextStart' org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <approved-avd-serial> shell am force-stop org.lsposed.lsprivilege
+adb -s <approved-avd-serial> shell am instrument -w -e class 'org.lsposed.lsprivilege.data.runhost.AppRunHostSmokeTest#diagnoseCompletesThroughAppRunHost' org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <approved-avd-serial> shell am instrument -w -e class 'org.lsposed.lsprivilege.data.runhost.ShizukuRunHostSmokeTest#diagnoseCompletesThroughShizukuRunHost' org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 崩溃窗口使用独立test-owned root且不复用上述active catalog。触发命令的断连是预期观察而非测试成功；只有紧随其后的fresh-process verifier显示`OK (1 test)`、exit 0且断言真实coordinator达到READY，才关闭对应case：
 
 ```sh
-adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.data.plugin.PluginTransientCleanupProcessDeathTest#killDuringImportStaging' com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
-adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.data.plugin.PluginTransientCleanupProcessDeathTest#verifyImportCleanupAfterRestart' com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
-adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.data.plugin.PluginTransientCleanupProcessDeathTest#killBeforeDocumentUnlink' com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
-adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.data.plugin.PluginTransientCleanupProcessDeathTest#verifyDocumentCleanupAfterRestart' com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <approved-avd-serial> shell am instrument -w -e class 'org.lsposed.lsprivilege.data.plugin.PluginTransientCleanupProcessDeathTest#killDuringImportStaging' org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <approved-avd-serial> shell am instrument -w -e class 'org.lsposed.lsprivilege.data.plugin.PluginTransientCleanupProcessDeathTest#verifyImportCleanupAfterRestart' org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <approved-avd-serial> shell am instrument -w -e class 'org.lsposed.lsprivilege.data.plugin.PluginTransientCleanupProcessDeathTest#killBeforeDocumentUnlink' org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <approved-avd-serial> shell am instrument -w -e class 'org.lsposed.lsprivilege.data.plugin.PluginTransientCleanupProcessDeathTest#verifyDocumentCleanupAfterRestart' org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 所有artifact证据记录APK SHA-256、两个`pluginContentSha256`、Document path/files SHA-256、catalog revision/provenance与PID；不记录或要求整包`.glplugin.zip` SHA-256。data-only profile存在、解析或匹配本身都不证明攻击backend支持该设备。
@@ -502,18 +502,18 @@ adb -s <approved-avd-serial> shell am instrument -w -e class 'com.ghostlock.app.
 
 ### Kernel Symbol Extractor 计划迁移指针
 
-> 2026-11-18 用户裁定：通用 extractor 改为独立 **Kernel Symbol Extractor** 库，发布到 Maven，再由 GhostLock 固定版本引用。原同仓 module 方案被取代。
+> 2026-11-18 用户裁定：通用 extractor 改为独立 **Kernel Symbol Extractor** 库，发布到 Maven，再由 LSPrivilege 固定版本引用。原同仓 module 方案被取代。
 
 计划正文的唯一权威已移动到：
 
 - 当前本地权威：`/Users/nickji/Documents/Program/Project/KernelSymbolExtractor/docs/plan/kernel-symbol-extractor-plan.md`
 - 计划中的 repository 路径（尚未 commit／push，当前不能当作已发布入口）：`https://github.com/NickJi2019/KernelSymbolExtractor/blob/main/docs/plan/kernel-symbol-extractor-plan.md`
 
-GhostLock 本仓只保留 Maven consumer、backend/provider request、profile projector 与产品门禁责任；不得从本文件恢复 extractor 源码 module、Capstone CMake include、Git submodule/composite build、checked-in AAR/JAR 或旧 Rust fallback。独立库计划的设计批准、实现、发布与 GhostLock product cutover 仍分别经过各自 gate；本迁移不把任何 `NOT_RUN` 改成 `PASS`。
+LSPrivilege 本仓只保留 Maven consumer、backend/provider request、profile projector 与产品门禁责任；不得从本文件恢复 extractor 源码 module、Capstone CMake include、Git submodule/composite build、checked-in AAR/JAR 或旧 Rust fallback。独立库计划的设计批准、实现、发布与 LSPrivilege product cutover 仍分别经过各自 gate；本迁移不把任何 `NOT_RUN` 改成 `PASS`。
 
-若GhostLock后续持久化library返回的report/expectation objects，真实性与完整性属于GhostLock自有格式合同：必须先验证自有authenticated envelope／record，再重建Java objects，再调用library semantic verifier，最后进入projector。library verifier不证明caller persistence authenticity，也不能发现对整个dynamic ledger的coherent rewrite。
+若LSPrivilege后续持久化library返回的report/expectation objects，真实性与完整性属于LSPrivilege自有格式合同：必须先验证自有authenticated envelope／record，再重建Java objects，再调用library semantic verifier，最后进入projector。library verifier不证明caller persistence authenticity，也不能发现对整个dynamic ledger的coherent rewrite。
 
-独立库 K1 已交付 Java 对象合同和内部 Kotlin/JVM 引擎。2026-11-19 首发范围收敛到 `:api/:engine/:android`，桌面 facade 延后。当前构建、签名演练和隔离样例的证据，以及此前四坐标的历史结果，均由独立库权威计划维护。GhostLock 的 Maven consumer 仍按本仓独立批次批准。
+独立库 K1 已交付 Java 对象合同和内部 Kotlin/JVM 引擎。2026-11-19 首发范围收敛到 `:api/:engine/:android`，桌面 facade 延后。当前构建、签名演练和隔离样例的证据，以及此前四坐标的历史结果，均由独立库权威计划维护。LSPrivilege 的 Maven consumer 仍按本仓独立批次批准。
 
 
 <a id="acceptance-gl-r8h"></a>

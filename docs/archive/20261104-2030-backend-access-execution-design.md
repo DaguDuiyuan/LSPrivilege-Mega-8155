@@ -166,7 +166,7 @@ backend.cve43499.ktstep.discovery Cve43499DiscoverProcessor/Facts/Adapter
 backend.cve43499.ktstep.route  LandingRoute/MulticastLanding43499Port/stubs
 backend.cve43499.ktstep.victim
 jni.cve43499                 JNI facade
-glgeneral discovery          libghostlock_general.so + jni.glgeneral
+glgeneral discovery          liblsprivilege_general.so + jni.glgeneral
 ~~~
 
 43284:
@@ -177,7 +177,7 @@ backend.cve43284.native       JniAccessSession, JniPageCacheOps, PageCacheInit43
 backend.cve43284.pagecache    PageCacheEngine(no runner), StageFactory->nodes, elf/lkm/stage/write, Cve43284RunFactory(context,config)
 backend.lkm.access           LkmSession(AccessSession; KernelMemoryAccess), constructor lkmPath/fd, backendId="lkm"; LkmSessionFactory opens it; close owns fd once
 jni.cve43284                  unchanged ABI
-ghostlock43284               external artifact, not owned by 43499
+lsprivilege43284               external artifact, not owned by 43499
 ~~~
 
 ## 8. UI boundary
@@ -200,7 +200,7 @@ UI imports only core.engine (ExecutionEngine/ExecutionState/ExecutionEngineFacto
 - 43499 parity: order/retry/Refused/Frozen/skip/precondition/empty-ready.
 - 43284 parity: stage order/partial/freeze/cleanup/restore/cancel.
 - Unified: cancellation identity, cleanup once, close reverse once, one-shot, factory mismatch.
-- Native/APK gates unchanged for glgeneral/libgl43499/ghostlock43284.
+- Native/APK gates unchanged for glgeneral/libgl43499/lsprivilege43284.
 
 ## 11. Non-goals
 

@@ -5,7 +5,7 @@ license: MIT
 metadata:
   author: openspec
   upstream-version: "2.1.1"
-  project-adaptation: "ghostlock-beads"
+  project-adaptation: "lsprivilege-beads"
 ---
 
 # 归档已完成变更

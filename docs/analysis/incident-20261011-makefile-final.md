@@ -3,7 +3,7 @@
 ## 一、事故恢复：**构建目标全部恢复**
 
 ```
-make -C core android   → ANDROID_RC=0，0 error/warning，产出 build/native/ghostlock (1443320 B) ✓
+make -C core android   → ANDROID_RC=0，0 error/warning，产出 build/native/lsprivilege (1443320 B) ✓
 make -C core -j1 check → 107 PASS（唯一红见下）
 ./gradlew markdownlint → 0
 ```

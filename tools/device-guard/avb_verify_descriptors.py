@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GhostLock AVB descriptor verifier (integrity, no signing key required).
+"""LSPrivilege AVB descriptor verifier (integrity, no signing key required).
 
 For every AVB descriptor contained in the given vbmeta images this helper
 recomputes the *stored digest* from the retained partition image and compares

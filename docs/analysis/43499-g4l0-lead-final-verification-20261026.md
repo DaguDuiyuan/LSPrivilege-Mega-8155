@@ -43,7 +43,7 @@
 | # | command | literal result | exit |
 |---|---|---|---|
 | 1 | `git diff --check` | 空输出 | 0 |
-| 2 | `./gradlew nativeTestHost nativeBuildAndroid :app:testDebugUnitTest --console=plain` | `Task 'nativeTestHost' not found in root project 'GhostLock' and its subprojects.` · BUILD FAILED in 426ms | 1 |
+| 2 | `./gradlew nativeTestHost nativeBuildAndroid :app:testDebugUnitTest --console=plain` | `Task 'nativeTestHost' not found in root project 'LSPrivilege' and its subprojects.` · BUILD FAILED in 426ms | 1 |
 | 3 | `./gradlew :app:compileDebugKotlin :app:externalNativeBuildDebug :app:assembleRelease --no-daemon` | BUILD SUCCESSFUL in 50s；65 actionable tasks: 20 executed, 45 up-to-date；warning: 0 行 | 0 |
 | 4 | `./gradlew :app:testDebugUnitTest --console=plain` | 51 tests completed, 5 failed；BUILD FAILED in 6s | 1 |
 | 5 | `./gradlew :app:externalNativeBuildDebug --console=plain` | BUILD SUCCESSFUL in 713ms | 0 |
@@ -59,10 +59,10 @@
 - **ABI v3 布局**：HEAD 头文件 vs 当前头文件，clang 实测 20 个 struct `sizeof` + 全部字段 `offsetof` 输出 `diff` 完全一致；4 个改名字段 offset 与 HEAD 同位置。`GLK43499_ABI_VERSION=3`，枚举数值未变。PASS。
 - **头文件自包含**：7 头 × C11 + C++23，`-Wall -Wextra -Wconversion -Wsign-conversion -Werror -fsyntax-only` ⇒ 14/14 exit 0，零告警。PASS。
 - **C 源严格语法**：NDK clang `aarch64-linux-android31`，`-Wconversion -Wsign-conversion -Werror -fsyntax-only`：`jni43499.c`、`api_unavailable.c` 均 exit 0、stderr 0 字节。PASS。
-- **符号**：`libghostlock43499.so` 动态导出恰 9 个 `Java_com_ghostlock_app_jni_Native43499Jni_*`，与 Kotlin 9 个 `external fun` 集合完全一致；旧 Flow/session/route/registry 符号=0；`.data/.bss` 可写 OBJECT 符号=0（仅 relro/fini_array/dynamic/got.plt 链接器段）。PASS。
+- **符号**：`liblsprivilege43499.so` 动态导出恰 9 个 `Java_com_lsprivilege_app_jni_Native43499Jni_*`，与 Kotlin 9 个 `external fun` 集合完全一致；旧 Flow/session/route/registry 符号=0；`.data/.bss` 可写 OBJECT 符号=0（仅 relro/fini_array/dynamic/got.plt 链接器段）。PASS。
 - **JNI↔Kotlin 字段对拍**：JNI 写 42 字段、读 41 字段，全部存在于 Kotlin DTO；无旧 `generation` 等字段残留。PASS。
 - **九入口行为**：`api_unavailable.c` 9 个唯一强定义，LLB 合法 ABI+非零 token ⇒ `UNSUPPORTED`/handle=0/effect=NONE；ABI 无效 ⇒ `BAD_ABI`（不越界写）；token=0 ⇒ `INVALID_ARGUMENT+NOT_APPLIED`（未接受）。本批不创建 fd/pid/thread/map/非零 token。PASS。
-- **产物身份**：APK `build/app/outputs/apk/release/GhostLock-v1.3(1338)-arm64-v8a-release.apk` sha256=`4b02dce2…`，172 entries、3 个 arm64 DSO；APK 内 `libghostlock43499.so` sha256=`9da04e2a…` = `stripped_native_libs/release` 输出；未剥离中间物 `3486e6b4…`；debug DSO `3276401e…`。PASS。
+- **产物身份**：APK `build/app/outputs/apk/release/LSPrivilege-v1.3(1338)-arm64-v8a-release.apk` sha256=`4b02dce2…`，172 entries、3 个 arm64 DSO；APK 内 `liblsprivilege43499.so` sha256=`9da04e2a…` = `stripped_native_libs/release` 输出；未剥离中间物 `3486e6b4…`；debug DSO `3276401e…`。PASS。
 - **临时物**：批次代码/文档内 TODO/FIXME/旧码注释块/临时探针/旁路=0；`using` 新增=0。
 - **link map**：仓库/Gradle 未生成 link map ⇒ plan §6 该项不可核验，记录为 plan 缺口（并入 B2）。
 

@@ -10,8 +10,8 @@
 | 项 | 值 | 证据 |
 |---|---|---|
 | 修订 / 分支 | `08b08cd3` · dev-nocpp（工作树有用户既有改动 + 未跟踪的 procedures/、profile/） | `git log -1`；`git status --short` |
-| 链的四个入口 | ① JNI 薄原语（35 导出）② Kotlin 装配线 `Assembled43284` ③ 封装步骤 `steps::run_pagecache_step`（5 个名字）④ 工作示例工具 + Lua | `core/src/boundary/jni/native_43284.cpp` 导出名清单；`app/src/main/kotlin/com/ghostlock/app/jni/cve43284/Assembled43284.kt:30-33`；`core/src/backend/cve_2026_43284/steps/pagecache_steps.hpp:26-39`；`core/src/tools/pagecache_load_lkm.cpp:15-30`；`procedures/pagecache_load_lkm.lua:6-7` |
-| 真机链路当前由谁驱动 | **探针** `TypedBackendProbe.runOnce → probe43284 → probeAssembled43284`（屏幕上/设备门禁按钮），不是生产入口 | `app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt`（接线）→ `TypedBackendProbe.kt:94-231`、`:582-1042` |
+| 链的四个入口 | ① JNI 薄原语（35 导出）② Kotlin 装配线 `Assembled43284` ③ 封装步骤 `steps::run_pagecache_step`（5 个名字）④ 工作示例工具 + Lua | `core/src/boundary/jni/native_43284.cpp` 导出名清单；`app/src/main/kotlin/org/lsposed/lsprivilege/jni/cve43284/Assembled43284.kt:30-33`；`core/src/backend/cve_2026_43284/steps/pagecache_steps.hpp:26-39`；`core/src/tools/pagecache_load_lkm.cpp:15-30`；`procedures/pagecache_load_lkm.lua:6-7` |
+| 真机链路当前由谁驱动 | **探针** `TypedBackendProbe.runOnce → probe43284 → probeAssembled43284`（屏幕上/设备门禁按钮），不是生产入口 | `app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt`（接线）→ `TypedBackendProbe.kt:94-231`、`:582-1042` |
 | 生产入口状态 | profile 键已存在（`execution.write.block_bytes / trigger.delay_ms / wait.budget_ms / wait.poll_ms`），但**执行路径不读它们**：探针用 Kotlin 常量 | `profile/profile-schema.json:127-146`；`TypedBackendProbe.kt:985-999` |
 | 工作示例工具的阶段 | `credentials → module → patch1 → hook → write → trigger → wait`（7 phase，内部顺序 = patch1 → write → hook → trigger → wait） | `core/src/tools/pagecache_load_lkm.cpp:15-30`、`:465/:474/:527/:589/:633` |
 
@@ -21,18 +21,18 @@
 
 | # | 动作（谁写的） | 写什么/目标 | 证据 |
 |---|---|---|---|
-| 0 | `deployUmhPayload` | 把 `assets/payload/root_cmd.sh` 拷到 `/data/local/tmp/.ghostlock_lkm_cmd.sh` 并 chmod +x（模块自带命令的落点） | `TypedBackendProbe.kt:104`、`:556-569` |
-| 1 | Kotlin 直连 IpSecManager | ① 申请 SPI 并读回；② 开 4500 封装套接字；③ 自造 SA 帧写 `/data/local/tmp/ghostlock-sa.frame`；④ 正式建 SA（开 encap → 取真实 sender 端口 → 申请 SPI → `CRYPT_AES_CBC`+`AUTH_HMAC_SHA256(128)` → `setIpv4Encapsulation` → `buildTransportModeTransform(loopback)`）→ 再落一次帧 | `:113-126`、`:133-145`、`:147-174`、`:176-226`（`:138` 4500；`:187-190` sender 端口；`:209` ICV 128 bit） |
+| 0 | `deployUmhPayload` | 把 `assets/payload/root_cmd.sh` 拷到 `/data/local/tmp/.lsprivilege_lkm_cmd.sh` 并 chmod +x（模块自带命令的落点） | `TypedBackendProbe.kt:104`、`:556-569` |
+| 1 | Kotlin 直连 IpSecManager | ① 申请 SPI 并读回；② 开 4500 封装套接字；③ 自造 SA 帧写 `/data/local/tmp/lsprivilege-sa.frame`；④ 正式建 SA（开 encap → 取真实 sender 端口 → 申请 SPI → `CRYPT_AES_CBC`+`AUTH_HMAC_SHA256(128)` → `setIpv4Encapsulation` → `buildTransportModeTransform(loopback)`）→ 再落一次帧 | `:113-126`、`:133-145`、`:147-174`、`:176-226`（`:138` 4500；`:187-190` sender 端口；`:209` ICV 128 bit） |
 | 2 | `probe43499` | 43499 库最小序列（与 43284 链无关） | `:228`、`:233-276` |
 | 3 | 43284 原语探针 | create → initialize → snapshot → embeddedImage(0) → hookPlan("splice") → moduleCheck(假镜像) → waitTerminal(40 ms) → resolveTarget(开发载体) → readBlock → **patch1-via-kotlin**（helper 1440 B/90 块经 writeBlock 逐块写 + 回读）→ writeBlock(0x33@0) → resolveTarget(坏路径) → **trigger(150 ms)** → shutdown/destroy | `:285-457`（`:380-422` patch1-via-kotlin；`:451` trigger 150） |
 | 4 | `probeAssembled43284` A：session | 开门（`doorPath`）→ 读一块（只读自证） | `:592-602` |
 | 5 | 装配线 A：`stepwise`（doorPath） | `openTargetStepwise → openEspSocket → buildSurface → buildLanding → writeHelperThroughLanding（经 landing 直写 helper，**无校验**）→ readLandingFirstBlock → buildAccess → initializeAccessAndRemember(载体参数) → writeImage(helper,0,16,**budget 200 ms**) → destroyAccessNow`；其间 `bringUp=skipped-path-b`（Access::initialize 会 self bring-up） | `:604-680`（`:611-618` 花样读写 0x1000；`:626` skip；`:628` helper-through-landing；`:678` writeImage） |
 | 6 | 装配线 B：`patcher`（**patch #1 = crash_dump64**） | `openTargetStepwise(/apex/com.android.runtime/bin/crash_dump64) → reuseSocketFrom(stepwise) → buildSurface → buildLanding → buildAccess → initializeAccessAndRemember → writeImage(helper,0,16)`；随后 **Kotlin 直读 crash_dump64 前 48 B 与经链读回对比**、打印 nextSequence/xfrm_stat/encap 状态/直发 UDP 探针 | `:689-801`（`:732-745` old-page 对照） |
 | 7 | 装配线 C：**hook（libc++）** | `openTargetStepwise(/system/lib64/libc++.so) → reuseSocketFrom → adoptSequence(stepwise.nextSequence())` → surface/landing/access → `initializeAccessAndRemember(saInit(patcher.nextSequence()))` → 只读取样（0xFE600 及邻域，**花样写已拆除**，`wrote=-99`）→ hookPlan → 站点改写（`rewriteSiteBranch(0,…)` 自算路**已停用**，`-1`）→ "站点 image 提前写"（`imWrote=-77` 已拆除）→ `adoptSequence` 第二次 → `writeHook(16)` → 载荷填槽 + `writeImage(payload, plan[3]=0xFE628, 16)` → **站点块**（`siteOff=plan[2]`，整块读改写，词取 `plan[0]`）→ 回读断言 `verified`（`/data/local/tmp/.gl_restore` 存在时改走原厂 16 B 恢复，目标 733344=0xB30A0） | `:803-1030`（`:813`/`:897` adopt；`:825`/`:885` 停用哨兵；`:909` 填槽；`:911` 载荷；`:915-963` 站点块 + restore + verify） |
-| 8 | 装配线 D：**module → vendor 载体** | 读 `/data/local/tmp/ghostlock.ko` → 门 `/vendor/lib64/libbinderdebug.so`（打不开 ⇒ 桥）→ 重复 A 的 socket/surface/landing/access → `initializeAccessAndRemember(saInit(patcher.nextSequence()))` → `writeImage(module,0,16)` | `:968-987` |
+| 8 | 装配线 D：**module → vendor 载体** | 读 `/data/local/tmp/lsprivilege.ko` → 门 `/vendor/lib64/libbinderdebug.so`（打不开 ⇒ 桥）→ 重复 A 的 socket/surface/landing/access → `initializeAccessAndRemember(saInit(patcher.nextSequence()))` → `writeImage(module,0,16)` | `:968-987` |
 | 9 | **trigger** | `delay = accessTriggerDelayMs(500) > 0 ? 500 : 2000`；`hook.trigger(delay)` → native `steps::trigger_orphan`（double-fork） | `:988-991`；`core/src/backend/cve_2026_43284/steps/pagecache_steps.cpp:152-175` |
 | 10 | **wait** | `budget 15000 / poll 100`；success `/dev/dfm0`、failure `/dev/df1`、inflight `/dev/df`、`moduleMarker=/sys/module/dirtyfrag`、`moduleName=kernelsu` | `:992-1001` |
-| 11 | 收尾 | ksud 状态只读（sysfs 模块 / umh 脚本 / lkm ok+fail / ksud 三路径 / 四条 marker / `ghostlock-ksu.log` 尾 3 行）→ patch1/stepwise 各自 `destroyAccessNow/tearDown` → destroy 句柄 → session.close | `:1002-1041` |
+| 11 | 收尾 | ksud 状态只读（sysfs 模块 / umh 脚本 / lkm ok+fail / ksud 三路径 / 四条 marker / `lsprivilege-ksu.log` 尾 3 行）→ patch1/stepwise 各自 `destroyAccessNow/tearDown` → destroy 句柄 → session.close | `:1002-1041` |
 
 **顺序事实（与退役链对照）**：探针把 **hook 放在 carrier（module）之前**（`:803` ①hook 段、`:969` ②module）；退役链与当前 **step/工具**侧都是 `patch1 → carrier 写+校验 → hook → trigger → wait`（`6f7ded87:src/core/backend/cve_2026_43284/steps/chain.hpp:107-121`；`core/src/tools/pagecache_load_lkm.cpp:527/589/633`；`docs/analysis/retired-chain-inventory.md:33`）。
 **native `steps::write_hook` 的内部顺序也与参考相反**：它先写站点块、后写载荷（`pagecache_steps.cpp:121-150`），参考是**先 shellcode/载荷块、后 trampoline/站点块**（`6f7ded87:src/core/backend/cve_2026_43284/steps/hook_patch.cpp:176-190`）；探针走的是"载荷→站点"（`:911` 先于 `:915`），与参考一致，但**绕过了 `write_hook`**。
@@ -61,10 +61,10 @@
 | **文件→vaddr 换算 0x4000** | `jumpSelf = payloadFile + 0x4000 + 0x1D4`；`jumpTo = hookFile + 0x4000 + 4`；B imm26=`(to-from)>>2` | `Assembled43284.kt:224-233` |
 | 分支词 | `0x14000000 \| imm26`（站点用 plan[0]；自算路已停用） | `TypedBackendProbe.kt:838-857`、`Assembled43284.kt:141-163` |
 | 恢复（手动） | marker `/data/local/tmp/.gl_restore`；恢复块目标 `733344 (0xB30A0)`；16 B 原厂值 `bf2303d5 c0035fd6 5f2403d5 280040f9` | `TypedBackendProbe.kt:938-950` |
-| 探针门目标 | 优先 `/data/local/tmp/ghostlock-carrier`（可读可写且 ≥4096 B），否则 app tmp 下自建 16×0x5A 文件 | `:348-355` |
+| 探针门目标 | 优先 `/data/local/tmp/lsprivilege-carrier`（可读可写且 ≥4096 B），否则 app tmp 下自建 16×0x5A 文件 | `:348-355` |
 | 读取样偏移 | `0xFE600 / 0xFE5F0 / 0xFE610 / 0xFE5F8 / 0xFE608 / 0xFE5E0 / 0xFE620 / 0xFE5C0 / 0xFE640 / 0xFE680 / 0xFE700` | `:827-833` |
-| 探针 wait 夹具 | budget 40 / poll 10；marker `ghostlock-ok/failed/running`；module `ghostlock`；模块名 `/data/local/tmp/ghostlock-wait-probe` | `:327-340` |
-| SA 帧 | payload 84 B（+4 B 长度前缀），version 1、kind 1、icv 16、trailer `0x34383238` | `app/src/main/kotlin/com/ghostlock/app/jni/cve43284/SaFrame.kt:31-36` |
+| 探针 wait 夹具 | budget 40 / poll 10；marker `lsprivilege-ok/failed/running`；module `lsprivilege`；模块名 `/data/local/tmp/lsprivilege-wait-probe` | `:327-340` |
+| SA 帧 | payload 84 B（+4 B 长度前缀），version 1、kind 1、icv 16、trailer `0x34383238` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/cve43284/SaFrame.kt:31-36` |
 
 ### 2.2 native 常量
 
@@ -89,14 +89,14 @@
 
 | 用途 | 路径 | 证据 |
 |---|---|---|
-| 帧 | `/data/local/tmp/ghostlock-sa.frame` | `TypedBackendProbe.kt:162`、`:219-222` |
-| UMH 收尾脚本 | `/data/local/tmp/.ghostlock_lkm_cmd.sh` | `:558` |
-| 模块 | `/data/local/tmp/ghostlock.ko` | `:971` |
+| 帧 | `/data/local/tmp/lsprivilege-sa.frame` | `TypedBackendProbe.kt:162`、`:219-222` |
+| UMH 收尾脚本 | `/data/local/tmp/.lsprivilege_lkm_cmd.sh` | `:558` |
+| 模块 | `/data/local/tmp/lsprivilege.ko` | `:971` |
 | 载体 | `/vendor/lib64/libbinderdebug.so` | `:909`、`:973` |
-| Access 线 marker | `/data/local/tmp/ghostlock-…`（success/failure/inflight/module）（默认 markerDir=`/data/local/tmp`） | `Assembled43284.kt:569`、`:587-590` |
+| Access 线 marker | `/data/local/tmp/lsprivilege-…`（success/failure/inflight/module）（默认 markerDir=`/data/local/tmp`） | `Assembled43284.kt:569`、`:587-590` |
 | 探针 wait marker | `/dev/dfm0` / `/dev/df1` / `/dev/df` / `/sys/module/dirtyfrag` / 模块名 `kernelsu` | `TypedBackendProbe.kt:995-999` |
 | 手动恢复 marker | `/data/local/tmp/.gl_restore` | `:942` |
-| ksud 只读源 | `/sys/module/kernelsu`、`/data/adb/ksu*`、`/data/local/tmp/.ghostlock_lkm_{ok,fail}`、`/data/local/tmp/ghostlock-ksu.log` | `:1005-1021` |
+| ksud 只读源 | `/sys/module/kernelsu`、`/data/adb/ksu*`、`/data/local/tmp/.lsprivilege_lkm_{ok,fail}`、`/data/local/tmp/lsprivilege-ksu.log` | `:1005-1021` |
 
 ## 3) 写管线（单位 / 对齐 / 校验 / restore / ESP 组帧与 ICV / 序号）
 
@@ -118,7 +118,7 @@
 
 **wait 判据**：`wait_for_module` 顺序＝① 失败 marker 存在 ⇒ `step-wait-failure-marker`；② 成功 marker ⇒ 成功；③ `/sys/module/<module_name>`（或 module_dir）曾出现、现在消失 ⇒ `step-wait-module-gone`；④ 预算用尽 ⇒ `step-wait-timeout`（`pagecache_steps.cpp:177-208`）。native 映射：`step-wait-timeout ⇒ InFlight`，其余非空 ⇒ `Failure`（`api_43284_device.cpp:196-203`）。探针参数：`budget 15000 / poll 100`，marker `/dev/dfm0 \| df1 \| df`，模块名 `kernelsu`（`TypedBackendProbe.kt:992-1000`）；退役侧是 `poll 10 / budget 5000`、`/dev/dfm1 \| dfm0 \| df` + `/sys/module/dirtyfrag`（`6f7ded87:real_ops.hpp:56-63`、`real_ops.cpp:391-432`；`stage_runner.cpp:860`）。
 
-**标记文件怎么读**：native 只做**存在性判定**（`stat`），**不读内容**（`api_43284_device.cpp:134-137`、`:187-195`）；内容读取只在 Kotlin 侧：`ghostlock-ksu.log` 取尾 3 行、`/proc/net/xfrm_stat` 整行、`crash_dump64` 前 48 B（`TypedBackendProbe.kt:1016-1021`、`:755-760`、`:732-737`）。
+**标记文件怎么读**：native 只做**存在性判定**（`stat`），**不读内容**（`api_43284_device.cpp:134-137`、`:187-195`）；内容读取只在 Kotlin 侧：`lsprivilege-ksu.log` 取尾 3 行、`/proc/net/xfrm_stat` 整行、`crash_dump64` 前 48 B（`TypedBackendProbe.kt:1016-1021`、`:755-760`、`:732-737`）。
 **注**：探针传的 `moduleMarker=/sys/module/dirtyfrag` 在 native 侧**没有被接进 `WaitRequest.module_dir`**（`api_43284_device.cpp:187-195` 只映射 success/failure/in_flight/module_name）⇒ "present→gone" 这条规则实际只由 `/sys/module/kernelsu` 触发；退役链的 dirtyfrag 语义在设备链路上丢了。
 
 ## 5) 与成功历史相比缺什么（missing 清单）

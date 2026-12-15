@@ -1,18 +1,18 @@
 # 2026-11-02 G12 设备门禁：43284 生产 entry 超时 → runtime-leaked + keepalive + A11 不 kill 载荷
 
-- 目的：用 slow fixture（`lib43284Glued.so` 替换为 shell 脚本 `fixture=ghostlock-exec-sleep-v1`，sleep 6）在**生产 43284 entry + 真实 AndroidIpSecRuntime** 上触发 `exec.timeout_ms=2000`，验证 B4b 设计的 A11 资源保全路径（此前只验证 host 侧 evidence 机制，未走 43284 entry）。
+- 目的：用 slow fixture（`lib43284Glued.so` 替换为 shell 脚本 `fixture=lsprivilege-exec-sleep-v1`，sleep 6）在**生产 43284 entry + 真实 AndroidIpSecRuntime** 上触发 `exec.timeout_ms=2000`，验证 B4b 设计的 A11 资源保全路径（此前只验证 host 侧 evidence 机制，未走 43284 entry）。
 - 设备：A301SO（`QV770MFGJ1`）Android 15 / `5.15.189` / `Enforcing` / `RUNNING_UNLOCKED`。
 - 产物：debug APK `b0eba4ab4ad9a735a0a6229ef8de04ce5fbf3d3090cd49acf83343356960a744`；androidTest APK `043c35662651492b188f7f217452026226580b6fbeb7665a44d006100eef38bd`；slow fixture APK `0319635c86ee0abda2cfba691037ceb1f0cde5f7002109edc29aa2590d6cb93a`；normal no-op fixture APK `10e9c3df9c625234a652f901f2eaec1e21a456ff7ddc5a03ddf737d814656137`。
 
 ## 产物构建（slow fixture）
 
-- 在 production APK 副本中：43499 仍为 no-op fixture ELF；43284 替换为 3 行 shell 脚本（`echo fixture=ghostlock-exec-sleep-v1 ...; sleep 6`），zipalign -p -f 4 + debug 证书重签；安装 Success。
+- 在 production APK 副本中：43499 仍为 no-op fixture ELF；43284 替换为 3 行 shell 脚本（`echo fixture=lsprivilege-exec-sleep-v1 ...; sleep 6`），zipalign -p -f 4 + debug 证书重签；安装 Success。
 - 该 APK 只用于 G12 测试；normal fixture/production APK 下测试按 marker `assumeTrue` skip。
 
 ## 命令与结果
 
 ```text
-pm clear com.ghostlock.app ; install slow fixture APK + androidTest APK → Success
+pm clear org.lsposed.lsprivilege ; install slow fixture APK + androidTest APK → Success
 am instrument -w -e class …Flow43284TimeoutKeepaliveTest …            → OK (1 test)  Time 5.860  EXIT=0
 am instrument -w -e class …FlowHostProcessSmokeTest …                  → OK (4 tests) Time 7.513  EXIT=0
 ps -A | grep -E "flowhost|lib43284Glued"                               → 无（exit 1）

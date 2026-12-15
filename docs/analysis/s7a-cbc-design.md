@@ -86,8 +86,8 @@ connect/open/pipe 失败都由 cleanup 关闭，cleanup 幂等。
 ```text
 build 0 warnings
 python3 tools/important_flatten.py \
-  build/native/baseline-20261021/libghostlock43284.so \
-  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43284.so \
+  build/native/baseline-20261021/liblsprivilege43284.so \
+  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43284.so \
   --parent patch_file_cbc \
   --helper cbc_setup --helper cbc_block --helper cbc_cleanup
 # cbc_io_init 无 important 指令，不纳入展开。

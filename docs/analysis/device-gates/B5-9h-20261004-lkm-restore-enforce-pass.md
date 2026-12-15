@@ -5,12 +5,12 @@
 ## 设备与前置
 
 - A301SO，KernelSU 已加载（`su` 可用），前置状态 `getenforce` = **Enforcing**。
-- 模块：`tools/lkm/ghostlock/out/ghostlock-android13-5.15.ko`（12304 B，sha256 `d557fe11…`）。
+- 模块：`tools/lkm/lsprivilege/out/lsprivilege-android13-5.15.ko`（12304 B，sha256 `d557fe11…`）。
 
 ## 测试
 
 ```
-insmod /data/local/tmp/ghostlock.ko permissive=1 cmd=/data/local/tmp/glk_enforce.sh
+insmod /data/local/tmp/lsprivilege.ko permissive=1 cmd=/data/local/tmp/glk_enforce.sh
 ```
 
 脚本内容：`echo during=$(getenforce) > /data/local/tmp/glk_enforce.txt`
@@ -19,9 +19,9 @@ insmod /data/local/tmp/ghostlock.ko permissive=1 cmd=/data/local/tmp/glk_enforce
 
 ```
 during=Permissive
-[300.249999] ghostlock: selinux_state set permissive
-[300.295974] ghostlock: umh exec returned 0 for cmd=/data/local/tmp/glk_enforce.sh
-[300.295979] ghostlock: selinux_state restored to enforcing
+[300.249999] lsprivilege: selinux_state set permissive
+[300.295974] lsprivilege: umh exec returned 0 for cmd=/data/local/tmp/glk_enforce.sh
+[300.295979] lsprivilege: selinux_state restored to enforcing
 ```
 
 - 模块退出后 `getenforce` = **Enforcing**（已恢复）。

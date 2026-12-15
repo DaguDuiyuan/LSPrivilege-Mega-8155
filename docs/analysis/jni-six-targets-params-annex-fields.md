@@ -59,7 +59,7 @@ C 侧保留：六个核心函数 · futex/sched_setattr/pin_to_core/close 原语
 
 ```
 已确证的前提
-  dev-nocpp 上 JNIEXPORT / external fun / Java_com_ghostlock / JNI_OnLoad 均 0 文件（唯一 loadLibrary 命中是归档文档）
+  dev-nocpp 上 JNIEXPORT / external fun / Java_com_lsprivilege / JNI_OnLoad 均 0 文件（唯一 loadLibrary 命中是归档文档）
   => 现在 Kotlin 与 native 之间不是 JNI 边界。
 
   旧边界是什么（两处证据）
@@ -67,8 +67,8 @@ C 侧保留：六个核心函数 · futex/sched_setattr/pin_to_core/close 原语
       而用户裁定 ③ = 载荷＝stdin / base64
     run_pipeline_temp.{hpp,cpp} 头部自称 TEMPORARY FILE，登记于
       device-gates/20261009-1621-temp-entry-steps.md:3："临时入口驱动（pipeline/run_pipeline_temp.{hpp,cpp}），
-      经 --ghostlock-app-call 启动"
-  => 现边界是进程边界：Kotlin 拼 wire(bytes) -> exec native 进程 --ghostlock-app-call
+      经 --lsprivilege-app-call 启动"
+  => 现边界是进程边界：Kotlin 拼 wire(bytes) -> exec native 进程 --lsprivilege-app-call
      -> stdin 传 wire -> stdout 读日志/退出码；载荷字节走 base64。
 
 新边界（本实验要做成的样子）
@@ -77,7 +77,7 @@ C 侧保留：六个核心函数 · futex/sched_setattr/pin_to_core/close 原语
   Kotlin 调 nativeSessionDestroy(handle)（按 AGENTS §5 顺序停访问 -> 解除关联 -> 回收）
 
 退役项（换边界后不再需要）
-  stdin/base64 承载  ·  --ghostlock-app-call 旗标  ·  run_pipeline_temp 的"临时入口"角色
+  stdin/base64 承载  ·  --lsprivilege-app-call 旗标  ·  run_pipeline_temp 的"临时入口"角色
   ·  那份"临时入口步骤"的登记条件（device + SA 材料）随之失效，需在清理归档里注明
 
 保留项
@@ -115,7 +115,7 @@ C 侧保留：六个核心函数 · futex/sched_setattr/pin_to_core/close 原语
 ## 附录 D：第一批施工单（待落码）
 
 ```
-1  新建 core/src/jni/，具名命名空间（例如 ghostlock::jni::race），目的：让符号出现在符号表里
+1  新建 core/src/jni/，具名命名空间（例如 lsprivilege::jni::race），目的：让符号出现在符号表里
 2  搬四段（改名 + 移出具名空间，实现逐字不动）
      handshake_waiter_main (:166) -> waiter_thread
      owner_main            (:270) -> owner_thread

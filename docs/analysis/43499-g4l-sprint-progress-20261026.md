@@ -21,9 +21,9 @@
 
 ## 最终状态（Lead 独立复核，2026-10-26；G4L-5/6 更新）
 
-- **六批代码全部完成**：G4L-1..G4L-4T 实现位于 `app/src/main/cpp/gl43499/core/`，共 11 个新 C11 文件 + 4212 行；`CMakeLists.txt` 的 `ghostlock43499` = jni43499.c + placement.c + page.c + actor.c + carrier_multicast.c + carrier_pselect.c + carrier_tcp.c；`api_unavailable.c` 已删除（九入口全部真实实现，每符号单一强定义）。
+- **六批代码全部完成**：G4L-1..G4L-4T 实现位于 `app/src/main/cpp/gl43499/core/`，共 11 个新 C11 文件 + 4212 行；`CMakeLists.txt` 的 `lsprivilege43499` = jni43499.c + placement.c + page.c + actor.c + carrier_multicast.c + carrier_pselect.c + carrier_tcp.c；`api_unavailable.c` 已删除（九入口全部真实实现，每符号单一强定义）。
 - **Lead 独立编译**：`./gradlew :app:externalNativeBuildDebug --console=plain` → BUILD SUCCESSFUL in 308ms，4 tasks executed，EXIT=0。
-- **Lead 独立符号核验**：`libghostlock43499.so`（234728 B，sha256 `550baeba19832f1b08842525eb6cddc3edbcc1ba8370335cb80103f873143c57`）：9 个 JNI 导出；9 个 core 入口各恰好 1 个定义（hidden `t`）；`.data/.bss` 可写全局 0；旧 Flow/session/route/registry 符号 0。
+- **Lead 独立符号核验**：`liblsprivilege43499.so`（234728 B，sha256 `550baeba19832f1b08842525eb6cddc3edbcc1ba8370335cb80103f873143c57`）：9 个 JNI 导出；9 个 core 入口各恰好 1 个定义（hidden `t`）；`.data/.bss` 可写全局 0；旧 Flow/session/route/registry 符号 0。
 - **零改动**：公共 C11 头 7 个、`jni43499.c`、Kotlin/profile、`legacy*/`、`glgeneral`、43284、UI。
 - **Kotlin 侧（G4L-5/6）**：11 个新文件、1974 行，零改既有文件；Lead 独立编译 `./gradlew :app:compileDebugKotlin :app:externalNativeBuildDebug --console=plain` → BUILD SUCCESSFUL in 699ms，EXIT=0；`backend/**` 零 `import ui`；token 全 private、无 Cleaner；`Flow43499Impl` 仍 not-wired（生产入口不存在）。
 - **未验证**：真机冷机门禁（无设备）、失败注入、fd/线程/child 归零、PI 反汇编、Gradle 全门禁、G4L-0 FAIL 三项、5 个先存红测试、Kotlin DTO 实值对拍、G4L-5 wrapper 矩阵、G4L-6 真机验收（uid=0/脚本 SHA/ksud/marker/SELinux/资源终结）、R8/assembleRelease——全部转 task-9 补验批。
@@ -46,7 +46,7 @@ G4L-0 FAIL 三项（B1/B2/B3）、5 个先存红测试与 plan §6 命令修正�
 | F-A（task-12） | 1 PI 动态分派 / 2 Page 所有权 / 6 Carrier 成功判据 | 完成 | 函数指针 grep=0；dirty 前真实收养 Page；`carrier_outcome` + `observed_write&&calls>0&&successes>0` |
 | F-B（task-13）+ F-B+（task-17） | 3 PSELECT fd / 5 清理记账 / 7 TCP 溢出 | 完成 | 目标 fd 全集备份/恢复、double-close=0；清理 clean 出参+`page_release_checked` 接入 closeActor；`__builtin_add_overflow` 审计 |
 | F-C（task-14） | 4 JNI 原子回执 | 完成 | `callStatus` 最后写；NOT_ACCEPTED/INCOMPLETE 哨兵；Kotlin 三态 fail-stop |
-| F-D（task-15） | 8 Finish 执行链/marker/ksud / 9 victim-Actor 绑定 | 完成 | `FinishExecution` + `GHOSTLOCK_RUN_ID` marker 绑定 + ksud 命令证据；`RunBindingEvidence`（pid/starttime/uid+三地址） |
+| F-D（task-15） | 8 Finish 执行链/marker/ksud / 9 victim-Actor 绑定 | 完成 | `FinishExecution` + `LSPRIVILEGE_RUN_ID` marker 绑定 + ksud 命令证据；`RunBindingEvidence`（pid/starttime/uid+三地址） |
 | F-E（task-16，Lead） | 10 文档一致性 | 完成 | 结构修复记录 + 完成记录快照声明 + 批准表状态更新 |
 
 - Lead 独立编译：`./gradlew :app:externalNativeBuildDebug :app:compileDebugKotlin --console=plain` → BUILD SUCCESSFUL in 725ms，EXIT=0。

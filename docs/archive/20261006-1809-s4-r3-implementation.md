@@ -8,7 +8,7 @@
 ## 1. 目标布局（新 canonical）
 
 ```hocon
-ghostlock {
+lsprivilege {
   schema_version = 3
   release = "5.15.189-…"
   selection { backend = "cve_2026_43499"  steps = "w1_w3"  terminal = "root_child" }
@@ -34,7 +34,7 @@ ghostlock {
 
 ## 2. 兼容（唯一迁移点仍是 Kotlin）
 
-- 解析器**同时接受**：① 新的 `ghostlock{…}` 包裹布局；② **旧扁平布局**（含 `backend.steps`、`kernel_phys_*`、`fallback.to`、`kernelsnitch.*`）；
+- 解析器**同时接受**：① 新的 `lsprivilege{…}` 包裹布局；② **旧扁平布局**（含 `backend.steps`、`kernel_phys_*`、`fallback.to`、`kernelsnitch.*`）；
 - 归一化（alias 表）在**解析期**完成：旧键 → 新 owner-qualified 路径；未识别的旧键**报错带路径**（不静默丢弃）；
 - 用户导入的旧 profile 不改也能跑（`UserProfileStore`/`LegacyProfileConverter` 路径复用同一归一化）。
 

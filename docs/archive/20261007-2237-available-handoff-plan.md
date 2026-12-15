@@ -28,7 +28,7 @@
 **配置侧（profile 声明）缺 handoff** —— 这就是「不统一」之处：
 
 - `available.<backend>` 的对象形态当前只允许 `route` / `queue` / `experimental` / `priority`：
-  Kotlin 权威键集 `profile-core/src/main/kotlin/com/ghostlock/app/data/ProfileLayout.kt:68-69`；
+  Kotlin 权威键集 `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/ProfileLayout.kt:68-69`；
 - 声明经 `carryAvailableSelection`（`ProfileLayout.kt:309-318`）投影进 canonical owner，再由 `buildRuntime` 写运行期载体（`ProfileLayout.kt:894-899`），wire 由 `NativeProfileDocument.from()` + `NativeProfileGlkv3Adapter` 发射；
 - **App 的根 `terminal` 今天不是声明来的**：`NativeProfileGlkv3Adapter.kt:289` 取 `document.combination?.terminal?.token ?: DEFAULT_TERMINAL`（`DEFAULT_TERMINAL` 见 `:40-44`）⇒ profile 无从表达 handoff，第三级只能由组合 token 或默认值决定。
 

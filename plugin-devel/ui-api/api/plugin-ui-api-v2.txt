@@ -1,52 +1,52 @@
-# GhostLock plugin UI API v2 public JVM ABI
+# LSPrivilege plugin UI API v2 public JVM ABI
 
-TYPE com.ghostlock.plugin.ui.v2.ConsumerModalContentFactory interface public abstract
-  METHOD public abstract com.ghostlock.plugin.ui.v2.ConsumerModalContentSession create(com.ghostlock.plugin.ui.v2.ConsumerUiContext)
-  KOTLIN_FUNCTION create(context:com.ghostlock.plugin.ui.v2.ConsumerUiContext):com.ghostlock.plugin.ui.v2.ConsumerModalContentSession
+TYPE org.lsposed.lsprivilege.plugin.ui.v2.ConsumerModalContentFactory interface public abstract
+  METHOD public abstract org.lsposed.lsprivilege.plugin.ui.v2.ConsumerModalContentSession create(org.lsposed.lsprivilege.plugin.ui.v2.ConsumerUiContext)
+  KOTLIN_FUNCTION create(context:org.lsposed.lsprivilege.plugin.ui.v2.ConsumerUiContext):org.lsposed.lsprivilege.plugin.ui.v2.ConsumerModalContentSession
 
-TYPE com.ghostlock.plugin.ui.v2.ConsumerModalContentSession interface public abstract
+TYPE org.lsposed.lsprivilege.plugin.ui.v2.ConsumerModalContentSession interface public abstract
   IMPLEMENTS java.lang.AutoCloseable
   METHOD public abstract void Content(androidx.compose.runtime.Composer,int)
   METHOD public abstract void close()
   KOTLIN_FUNCTION Content():kotlin.Unit
   KOTLIN_FUNCTION close():kotlin.Unit
 
-TYPE com.ghostlock.plugin.ui.v2.ConsumerOptionsSession interface public abstract
+TYPE org.lsposed.lsprivilege.plugin.ui.v2.ConsumerOptionsSession interface public abstract
   IMPLEMENTS java.lang.AutoCloseable
   METHOD public abstract void Content(androidx.compose.runtime.Composer,int)
   METHOD public abstract void close()
-  METHOD public abstract com.ghostlock.plugin.api.v2.ConsumerOptions options()
+  METHOD public abstract org.lsposed.lsprivilege.plugin.api.v2.ConsumerOptions options()
   KOTLIN_FUNCTION Content():kotlin.Unit
   KOTLIN_FUNCTION close():kotlin.Unit
-  KOTLIN_FUNCTION options():com.ghostlock.plugin.api.v2.ConsumerOptions
+  KOTLIN_FUNCTION options():org.lsposed.lsprivilege.plugin.api.v2.ConsumerOptions
 
-TYPE com.ghostlock.plugin.ui.v2.ConsumerUiContext interface public abstract
-  IMPLEMENTS com.ghostlock.plugin.ui.v2.PluginUiContext
+TYPE org.lsposed.lsprivilege.plugin.ui.v2.ConsumerUiContext interface public abstract
+  IMPLEMENTS org.lsposed.lsprivilege.plugin.ui.v2.PluginUiContext
 
-TYPE com.ghostlock.plugin.ui.v2.ConsumerUiFactory interface public abstract
-  METHOD public abstract com.ghostlock.plugin.ui.v2.ConsumerOptionsSession create(com.ghostlock.plugin.ui.v2.ConsumerUiContext)
-  KOTLIN_FUNCTION create(context:com.ghostlock.plugin.ui.v2.ConsumerUiContext):com.ghostlock.plugin.ui.v2.ConsumerOptionsSession
+TYPE org.lsposed.lsprivilege.plugin.ui.v2.ConsumerUiFactory interface public abstract
+  METHOD public abstract org.lsposed.lsprivilege.plugin.ui.v2.ConsumerOptionsSession create(org.lsposed.lsprivilege.plugin.ui.v2.ConsumerUiContext)
+  KOTLIN_FUNCTION create(context:org.lsposed.lsprivilege.plugin.ui.v2.ConsumerUiContext):org.lsposed.lsprivilege.plugin.ui.v2.ConsumerOptionsSession
 
-TYPE com.ghostlock.plugin.ui.v2.InteractiveConfigurationSource interface public abstract
-  IMPLEMENTS com.ghostlock.plugin.api.v2.ConfigurationSource<T>
+TYPE org.lsposed.lsprivilege.plugin.ui.v2.InteractiveConfigurationSource interface public abstract
+  IMPLEMENTS org.lsposed.lsprivilege.plugin.api.v2.ConfigurationSource<T>
   METHOD public abstract void Content(androidx.compose.runtime.Composer,int)
   KOTLIN_FUNCTION Content():kotlin.Unit
 
-TYPE com.ghostlock.plugin.ui.v2.InteractiveConfigurationSourceFactory interface public abstract
-  IMPLEMENTS com.ghostlock.plugin.api.v2.ConfigurationSourceFactory<T>
-  METHOD public abstract com.ghostlock.plugin.ui.v2.InteractiveConfigurationSource<T> open(com.ghostlock.plugin.api.v2.SourceOpenInput,com.ghostlock.plugin.api.v2.SourceContext)
-  KOTLIN_FUNCTION open(input:com.ghostlock.plugin.api.v2.SourceOpenInput,context:com.ghostlock.plugin.api.v2.SourceContext):com.ghostlock.plugin.ui.v2.InteractiveConfigurationSource<T>
+TYPE org.lsposed.lsprivilege.plugin.ui.v2.InteractiveConfigurationSourceFactory interface public abstract
+  IMPLEMENTS org.lsposed.lsprivilege.plugin.api.v2.ConfigurationSourceFactory<T>
+  METHOD public abstract org.lsposed.lsprivilege.plugin.ui.v2.InteractiveConfigurationSource<T> open(org.lsposed.lsprivilege.plugin.api.v2.SourceOpenInput,org.lsposed.lsprivilege.plugin.api.v2.SourceContext)
+  KOTLIN_FUNCTION open(input:org.lsposed.lsprivilege.plugin.api.v2.SourceOpenInput,context:org.lsposed.lsprivilege.plugin.api.v2.SourceContext):org.lsposed.lsprivilege.plugin.ui.v2.InteractiveConfigurationSource<T>
 
-TYPE com.ghostlock.plugin.ui.v2.PluginNavigation interface public abstract
+TYPE org.lsposed.lsprivilege.plugin.ui.v2.PluginNavigation interface public abstract
   METHOD public abstract boolean back()
   METHOD public abstract void open(java.lang.String)
   KOTLIN_FUNCTION back():kotlin.Boolean
   KOTLIN_FUNCTION open(route:kotlin.String):kotlin.Unit
 
-TYPE com.ghostlock.plugin.ui.v2.PluginUiContext interface public abstract
-  METHOD public abstract com.ghostlock.plugin.api.v2.ExactExtensionRef getExtension()
-  METHOD public abstract com.ghostlock.plugin.ui.v2.PluginNavigation getNavigation()
-  METHOD public abstract com.ghostlock.plugin.api.v2.PluginContext getPlugin()
-  KOTLIN_PROPERTY extension:com.ghostlock.plugin.api.v2.ExactExtensionRef
-  KOTLIN_PROPERTY navigation:com.ghostlock.plugin.ui.v2.PluginNavigation
-  KOTLIN_PROPERTY plugin:com.ghostlock.plugin.api.v2.PluginContext
+TYPE org.lsposed.lsprivilege.plugin.ui.v2.PluginUiContext interface public abstract
+  METHOD public abstract org.lsposed.lsprivilege.plugin.api.v2.ExactExtensionRef getExtension()
+  METHOD public abstract org.lsposed.lsprivilege.plugin.ui.v2.PluginNavigation getNavigation()
+  METHOD public abstract org.lsposed.lsprivilege.plugin.api.v2.PluginContext getPlugin()
+  KOTLIN_PROPERTY extension:org.lsposed.lsprivilege.plugin.api.v2.ExactExtensionRef
+  KOTLIN_PROPERTY navigation:org.lsposed.lsprivilege.plugin.ui.v2.PluginNavigation
+  KOTLIN_PROPERTY plugin:org.lsposed.lsprivilege.plugin.api.v2.PluginContext

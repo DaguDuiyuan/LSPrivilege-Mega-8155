@@ -2,7 +2,7 @@
 
 # Native C → 现代 C++ 迁移与 RAII 重构计划
 
-> **现状注（2026-09，入口/配置已重构）**：native 入口现为 **无参数**（legacy `<GHOSTLOCK_HOME>/offsets.json`）/ **`--ghostlock-app-call`**（stdin 读 GLK1）/ **`--load-prebuilt-profile <bin>`**，可选 **`--dump-kernel-log <dir>`**；配置以 **GLK1 v3 profile 为唯一权威**，环境变量只保留 legacy 转换与路径类，旧的 `--profile` 已移除。详见 [native-entrypoint-plan.md](native-entrypoint-plan.md)、[environment-convergence-plan.md](environment-convergence-plan.md)。下文出现的 `--profile` / 旧环境变量均为迁移过程的历史记录。
+> **现状注（2026-09，入口/配置已重构）**：native 入口现为 **无参数**（legacy `<LSPRIVILEGE_HOME>/offsets.json`）/ **`--lsprivilege-app-call`**（stdin 读 GLK1）/ **`--load-prebuilt-profile <bin>`**，可选 **`--dump-kernel-log <dir>`**；配置以 **GLK1 v3 profile 为唯一权威**，环境变量只保留 legacy 转换与路径类，旧的 `--profile` 已移除。详见 [native-entrypoint-plan.md](native-entrypoint-plan.md)、[environment-convergence-plan.md](environment-convergence-plan.md)。下文出现的 `--profile` / 旧环境变量均为迁移过程的历史记录。
 
 > 状态（2026-09-18 关闭）：CPP00–CPP14 全部完成。最终 Multicast 门禁为 `CPP13b`（native `66f0a8a3…`，两次冷机 PASS；同构建 `CPP12y` 的间歇 panic 归入 `KERNEL-PANIC-01`——同构建同日 PASS→panic→PASS，结论为环境/时序，与布局/代码无因果）。CPP10（`TcpZerocopyRoute`）与 CPP11（`SelectStackRoute` + `FdSet`）的代码与主机测试完成，设备门禁仍待外部 TCP/Select 协作者；CPP12 的 `SESSION-01..04`、M02 fd/pipe 段、Heap owner、`KernelSuHandoff`、`VictimContext` pid 所有权与 stage 分层全部通过 Multicast 门禁（`CPP12f`–`CPP12w`）；CPP13 完成 resident 类化与 resident/one-shot 共享编码（`CPP13a`/`CPP13b`）；CPP14 完成 C façade 删除、引用别名收拢、严格警告与 clang-tidy 门禁、Debug/Release 构建与文档同步（`CPP14-release-20260917-multicast-pass`；native 与 Debug 门禁版逐字节相同）。`route_operations.cpp` 按路线拆分（`4c9c46f`）因首次门禁遇同型 W1 panic（`CPP12x`，与 `CPP12s` 调用栈一致）已回退（`6c74486`），代码留历史待环境手段后重试。剩余外部项：CPP10/CPP11 设备门禁、`SELECT-01`（compact Select 外层重试）、CPP14 的 TCP/Select 回归。`U01-D`（`27924cb`）payload alias 已随第二轮门禁闭环（`CPP16-U01D-20260918-multicast-pass`）。基线为 S15 `0c47a9f`，Multicast 最终 C 基线证据为 `7e51ad7`。第二轮（CPP15+）：CPP15 命名空间规范化已完成且产物逐字节一致（`a5a0ba07…`）；CPP16 代码完成（构建 `18fe119c…`，全业务函数 shape 一致，触发 LTO 布局重排）；`U01-D`+CPP16 联合门禁闭环（第一次冷机 PASS，用户豁免第二次；`CPP16-U01D-20260918-multicast-pass`，APK 324、6/6 route、`KernelSU ready`），CPP17 闭环（`RouteController` 布尔化与 `getline` RAII 否决、resident VLA 保留、三个引用别名收归并真机门禁，用户豁免第二次冷机），native `55863311…` 为最新基线。
 >
@@ -184,7 +184,7 @@ struct RouteOutcome final {
 - [x] CLion CMake project 切换为 `C CXX`，设置 GNU C11/C++20，并使用与 Makefile 相同的生产源文件清单。
 - [x] 添加不参与攻击控制流的 C++ link probe；host C 测试已覆盖 C façade、`std::string`/`std::vector`、RAII errno 恢复和异常边界。
 - [x] `llvm-readelf` 确认 PIE/DYN，仅依赖 `libm/libdl/libc`；使用静态 libc++，APK 无 `libc++_shared.so` 依赖。Native 大小由 96,928 增至 431,344 字节（+334,416 B）。
-- [x] 既有 profile/payload/Heap/KernelSnitch bounds/RouteController 主机测试、CPP link probe、`buildGhostlockNative` 和 `assembleDebug` 全部通过；APK 内 Native SHA-256 与构建产物一致。
+- [x] 既有 profile/payload/Heap/KernelSnitch bounds/RouteController 主机测试、CPP link probe、`buildLSPrivilegeNative` 和 `assembleDebug` 全部通过；APK 内 Native SHA-256 与构建产物一致。
 - [x] 创建 CPP00 独立提交并暂停。
 - [x] `versionCode=178` 真机完成完整 Multicast 门禁；六次路线均 `OK clean=1/1`，W1/W2/W3、root、seccomp 与 KernelSU 交接通过，日志和核心 UML 已更新。
 
@@ -195,7 +195,7 @@ struct RouteOutcome final {
 - [x] kernel symbol、task/cred/waiter layout offset 及 SoC 物理加载默认值明确留在 profile/C compatibility 层，未伪装成新的 C++ runtime authority。
 - [x] 引入零开销、standard-layout、trivially-copyable 的 `KernelAddress<Domain>` 及溢出受检 `checked_add()`；攻击日志和 C 控制流未改变。
 - [x] `target_constants_test.cpp` 为 `target.h` 全部地址、symbol、layout、payload 及派生 image 宏建立 `static_assert` 固定向量，并测试正常/溢出地址运算。
-- [x] target constants、CPP link probe、既有五组主机回归、`buildGhostlockNative` 和全新 `assembleDebug` 构建通过。
+- [x] target constants、CPP link probe、既有五组主机回归、`buildLSPrivilegeNative` 和全新 `assembleDebug` 构建通过。
 - [x] 创建 CPP01 独立提交并暂停。
 - [x] 真机执行完整 Multicast 门禁；与 CPP04–CPP06 合并归档为 `CPP04-06-20260917-multicast-pass`，地址数据流图沿用当前 UML。
 
@@ -233,7 +233,7 @@ struct RouteOutcome final {
 
 ### [x] CPP05：Payload Builder 纯函数化
 
-- [x] `WriteRequest`、`PayloadWriteLayout` 改为不可变标准布局 value（`ghostlock::` 强类型 + `static_assert`）；`WriteMode` 改为 `enum class`；C 调用点全部迁移，C façade 退入 `#else` 分支。
+- [x] `WriteRequest`、`PayloadWriteLayout` 改为不可变标准布局 value（`lsprivilege::` 强类型 + `static_assert`）；`WriteMode` 改为 `enum class`；C 调用点全部迁移，C façade 退入 `#else` 分支。
 - [x] builder 接收 `std::span<std::byte>` 并返回显式编码结果，不写全局 page 状态。
 - [x] 用 `kCompactWaiterBytes` 与 `std::array` 表达固定 payload 片段；`util.cpp` 与 `route_operations.cpp` 改用 span 编码入口，Multicast 几何越界时以 step=59/`EOVERFLOW` 安全拒绝而非越界写入。
 - [x] 对 Multicast/TCP/Select 现有共享 payload 固定向量逐字节比较，并覆盖 compact 与 multicast destination 过小拒绝。
@@ -244,7 +244,7 @@ struct RouteOutcome final {
 ### [x] CPP06：FutexHash 与 KernelSnitch
 
 - [x] `FutexHashContext` 为无资源只读 value（单字段 + `static_assert`）；hash 函数接收显式 context。`futex_hash.h` 去除 Android-only 依赖并收敛 linkage（`static inline`），使 hash 结果可由主机固定向量锁定。
-- [x] `KernelSnitch` 的唯一 owner 由 `ghostlock::KernelSnitchOwner` 表达：持有 mmap 上下文并释放全部用户态映射；`util.cpp` 的 init/find/scan/result/destroy 均经 owner，fork leak child 仅借用 `get()`，C 入口保持不变。
+- [x] `KernelSnitch` 的唯一 owner 由 `lsprivilege::KernelSnitchOwner` 表达：持有 mmap 上下文并释放全部用户态映射；`util.cpp` 的 init/find/scan/result/destroy 均经 owner，fork leak child 仅借用 `get()`，C 入口保持不变。
 - [x] 生命周期保留显式阶段检查（find → has → scan → result → reset），`destroy` 与 `result` 仍然分离；`reset()` 幂等且可在任意早退路径安全执行。
 - [x] `COMPAT-01` 四个零调用 util 适配入口已删除，未创建 C++ 版兼容包装。
 - [x] 新增 `futex_hash_test`：4 组 table/key/mm 固定向量、power-of-two 掩码一致性、非法表大小与空 context 拒绝；修复 `kernelsnitch_strings` 缺失 `COLLISIONS_NOT_FOUND` 造成的标签错位与 `MM_NOT_FOUND` 越界读。
@@ -271,7 +271,7 @@ struct RouteOutcome final {
 - [x] 路径只在 syscall/exec 边界转换为稳定 `c_str()`；`g_home_dir`/`g_root_script_path` 宏直接暴露 `c_str()`，不存在保存临时字符串指针的调用点。
 - [x] Native 文件 owner：`write_root_script` 改用 `UniqueFd` 接管写入 fd，保留写入失败告警与 `chmod` 顺序；Kotlin 侧 `DebugAttackLog` 已有显式 open/close。
 - [x] 新增 host-safe `session/runtime_paths.h` 与 `runtime_paths_test` 固定向量（尾部斜杠、根路径、空串、255 字节截断、root script 拼接与上限），锁定路径行为。
-- [x] 主页新增用户可选 "Run via Shizuku" 开关（profile 未强制时显示，状态就绪才允许 Run；`requiresShizuku` 机型保持只读状态卡）；同时补上缺失的 `GhostlockUserService` manifest 声明与 release R8 keep，使 Direct/Shizuku 可独立选择。
+- [x] 主页新增用户可选 "Run via Shizuku" 开关（profile 未强制时显示，状态就绪才允许 Run；`requiresShizuku` 机型保持只读状态卡）；同时补上缺失的 `LSPrivilegeUserService` manifest 声明与 release R8 keep，使 Direct/Shizuku 可独立选择。
 - [ ] 回补 `SESSION-01`、`SESSION-03`：RuntimeConfig 经 ExploitSession 传递与 CPU 镜像归并需要 session 编排，已登记 CPP12。
 - [x] 上游第二批 catch-up 与 CPP08 修复合并为同一复测基线：移植 `396e52d`（`g_direct_map_end`、`/proc/iomem` 缓存、`in_direct_map()`、KernelSnitch slice/`identity_diff` 收窄），默认常量下零行为变化，详见 `upstream-catch-up-20260913.md`；该修复针对我们在 KernelSnitch 阶段观察到的间歇性内核崩溃。
 - [x] Direct 入口门禁通过（206）：handoff 诊断 `script open fd=3 errno=0`，root script 执行、`KernelSU ready`，6/6 route clean、无 prepare 重试，证据 `CPP08-20260917-direct-pass`。首轮 EFAULT 失败与修复见 `CPP08-20260917-direct-kernelsu-pending`。
@@ -320,10 +320,10 @@ struct RouteOutcome final {
 - [x] 回补 `SESSION-02`（`da2ab17`/`faac9ce`）：`run_exploit`/`retry_write_stage` 显式接收 `ExploitSession &`，`VictimContext` 管道与 parked handoff pid/pipe 归 session 拥有（`common.h` 过期声明一并删除）；native `395c5faf…`，8/8 攻击关键函数形状一致。门禁：`CPP12p` 第一次冷机 W1 PI-route 窗口 panic（spray 成功后，归入 `KERNEL-PANIC-01`），`CPP12q` 隔离复跑完整 PASS，用户豁免第二次冷机（`CPP12p`/`CPP12q` 归档）。
 - [x] 回补 `SELECT-01`：compact Select 在路线内重试（4 次 attempt），每次重建 payload page 与 fd_sets 并递增 consumer 轮次；delay ladder/attempts 暂留 Native（待 Select 设备验证后入 schema），profile 继续拥有 timeout。构建 `e13ed9dd`；8 个攻击函数 shape 不变；无真机验证（无 Select 设备）。
 - [x] M02 fd 段：`check_selinux_off`/`enforce_readable`/`perf_find_task` 的裸 fd → `UniqueFd`/`MappedRegion`（munmap→close 顺序不变，攻击关键函数逐指令一致）；`slab_drain` 的 pid 数组 → `std::array<ChildProcess,64>`（kill+reap 顺序不变、零堆分配）。Multicast 门禁通过 `CPP12f-20260917-multicast-pass`；`child_pipes` 6 fd → `UniqueFd` + `parked_cmd_w` 所有权转移，Multicast 门禁通过 `CPP12g-20260917-multicast-pass`（完整 victim 协议）。
-- [x] Heap owner 段（`CPP07-OWNER` 主体）：删除 `common.h` 的 `page_base`/`last_mm_struct`/`fake_*`/`memfd_leak` 别名，调用点显式访问 `g_heap_context`（SYSCHK 字符串化经 `SYSCHK_pr` 保持，重建 native 与 `7b60739a…` 逐字节一致，`4ba123a`）；`mm_ctx` 的 calloc/free 数组 → `ghostlock::MmContextSet`（owning vector，析构只释放内存）、`leak_memfd` → `UniqueFd`、`skb_buffer` → `unique_ptr`，`9a18262`。攻击关键函数指令形状一致；Multicast 门禁通过 `CPP12h-20260917-multicast-pass`（native `328a6415…`）。剩余：prepare 失败注入框架；`leak_child` 已收编为 `ghostlock::ChildProcess` + `mark_reaped()`（显式表达 spray 路径的 `waitpid` 回收，scope 退出不再二次 signal），Multicast 门禁通过 `CPP12o-20260918-multicast-pass`。
-- [x] `KernelSuHandoff` 探针结果结构化：`/proc/modules` 扫描、root 日志标记与 enforce 轮询收进 `ghostlock::handoff_probe_run`（显式 `HandoffPollPolicy`/`HandoffProbeResult`），日志文本、轮询次数/间隔与 ready/enforcing 语义不变；`handoff_probe_test` 锁定标记匹配与零策略短路；Multicast 门禁通过 `CPP12i-20260917-multicast-pass`（`eeb9d20`，native `a7e1ea23…`）。
+- [x] Heap owner 段（`CPP07-OWNER` 主体）：删除 `common.h` 的 `page_base`/`last_mm_struct`/`fake_*`/`memfd_leak` 别名，调用点显式访问 `g_heap_context`（SYSCHK 字符串化经 `SYSCHK_pr` 保持，重建 native 与 `7b60739a…` 逐字节一致，`4ba123a`）；`mm_ctx` 的 calloc/free 数组 → `lsprivilege::MmContextSet`（owning vector，析构只释放内存）、`leak_memfd` → `UniqueFd`、`skb_buffer` → `unique_ptr`，`9a18262`。攻击关键函数指令形状一致；Multicast 门禁通过 `CPP12h-20260917-multicast-pass`（native `328a6415…`）。剩余：prepare 失败注入框架；`leak_child` 已收编为 `lsprivilege::ChildProcess` + `mark_reaped()`（显式表达 spray 路径的 `waitpid` 回收，scope 退出不再二次 signal），Multicast 门禁通过 `CPP12o-20260918-multicast-pass`。
+- [x] `KernelSuHandoff` 探针结果结构化：`/proc/modules` 扫描、root 日志标记与 enforce 轮询收进 `lsprivilege::handoff_probe_run`（显式 `HandoffPollPolicy`/`HandoffProbeResult`），日志文本、轮询次数/间隔与 ready/enforcing 语义不变；`handoff_probe_test` 锁定标记匹配与零策略短路；Multicast 门禁通过 `CPP12i-20260917-multicast-pass`（`eeb9d20`，native `a7e1ea23…`）。
 - [x] 宏别名清理（M01 子项）：删除 `common.h` 的 `CORE` 与 `mm_struct_sz()`；调用点改用 `runtime_config_snapshot().main_cpu` 与 `target_profile_mm_struct_sz()` 访问器；KernelSnitch init 接收显式 pin CPU；删除两个零调用旧入口。Multicast 门禁通过 `CPP12j-20260917-multicast-pass`（`e9b8151`，native `cea1bedc…`，攻击关键函数严格一致、布局零位移）。
-- [x] VictimContext pipe 集合收编（小步重试）：`struct child_pipes` → `ghostlock::VictimContext`（header-only，六 `UniqueFd` 顺序不变），pid 所有权暂留 `run_exploit`；二进制 640/640 形状一致、8/8 攻击关键函数严格一致、仅 `run_exploit` 两处 `bl` 注解位移（`6ab92de`）。两次冷机门禁连续 PASS：`CPP12m`、`CPP12n`（native `625d5300…`）。
+- [x] VictimContext pipe 集合收编（小步重试）：`struct child_pipes` → `lsprivilege::VictimContext`（header-only，六 `UniqueFd` 顺序不变），pid 所有权暂留 `run_exploit`；二进制 640/640 形状一致、8/8 攻击关键函数严格一致、仅 `run_exploit` 两处 `bl` 注解位移（`6ab92de`）。两次冷机门禁连续 PASS：`CPP12m`、`CPP12n`（native `625d5300…`）。
 - [x] VictimContext pid 所有权（`set_child`/`mark_child_exited`/`release_child`/`retire_child`）：历史两次尝试（`c222151`/等效重试，native `b147df9f`）在 APK 242 上 2/2 W2 spray 窗口 panic（`CPP12k-20260917-multicast-kernel-panic`），已回退（`552c8b2`），隔离复跑 PASS（`CPP12l`）。在分层/namespace 基线上重做（`4a6cb5f`，`victim_context.cpp` + host test），形状对比 6/8 攻击函数严格一致、`waiter_thread`/`do_one_write` 仅 1 处地址注解差异（native `e065ca70…`）；第一次冷机 PASS（`CPP12w-20260918-multicast-pass`，6/6 route、`KernelSU ready`）。
 - [x] 验证每个早退点的析构顺序和日志：审计见 [`native-exit-path-audit.md`](native-exit-path-audit.md)；无新增所有权泄漏，dirty/quarantine 资源保持“进程退出回收”语义，失败不触发不安全 fallback。
 - [ ] 提交、暂停，三路线及可用回退组合分别真机门禁。
@@ -335,7 +335,7 @@ struct RouteOutcome final {
 - [x] C++ 语言迁移中 one-shot 保持专用小栈帧、VLA、payload builder、socket 和 drain/close 顺序；未在敏感栈上加入 STL owner。
 - [x] 步骤 D（收尾）：路线状态与 `disarm → destroy` 顺序已写入 `multicast_waiter_route.h` 契约注释，`native-cpp-current-uml.md` 命名已统一（`resident_context()`，并删除过期的 `g_pi_race_context` 别名描述），与门禁版 `625d5300…` 逐字节一致（2026-09-18）。
 - [x] 对可能影响栈布局的局部对象记录 `sizeof`/地址/汇编差异；禁止在敏感函数栈上放置大型 STL 对象。步骤 A 记录：`do_one_write` 224→186（resident 分支由 LTO 内联改为调用 wrapper；差异块后非 resident 攻击路径逐指令一致），其余 7/8 攻击函数 strict 或 1 处注解差异（vs `e065ca70…`）。
-- [x] resident 与 one-shot 共用纯编码逻辑，生命周期控制保持独立方法：步骤 C 把 resident stamp 改为经 `ghostlock::encode_multicast_waiter` 生成 waiter words（erase words/family 由 resident 补齐），构建 `66f0a8a3…` 与 `ea87d65f…` 对比 **8/8 攻击函数 strict 一致**；步骤 B 的 one-shot 分组提取实测 `do_kernel5_fake_lock_route` **155→158（+3）**，未达"逐指令等价"契约，已回退并记录。
+- [x] resident 与 one-shot 共用纯编码逻辑，生命周期控制保持独立方法：步骤 C 把 resident stamp 改为经 `lsprivilege::encode_multicast_waiter` 生成 waiter words（erase words/family 由 resident 补齐），构建 `66f0a8a3…` 与 `ea87d65f…` 对比 **8/8 攻击函数 strict 一致**；步骤 B 的 one-shot 分组提取实测 `do_kernel5_fake_lock_route` **155→158（+3）**，未达"逐指令等价"契约，已回退并记录。
 - [x] ghost disarm、consumer drain、success 读取、destroy 顺序与 S14/S15 成功日志一致：步骤 A 原样搬移 `multicast_waiter_disarm/destroy`（构建 strict 对比），`CPP13a` 真机日志保留 `mcast ghost disarm`/route status 顺序。
 - [x] 固定测试、ASan/UBSan 可运行子集、Release 汇编差异和完整 Gradle 构建通过：宿主固定测试全绿（含 `multicast_waiter_route_test` 不再链接 Android 单元）、Gradle Debug 构建通过、汇编差异以 strict 形状对比为准；ASan/UBSan 无宿主攻击路径可运行集（不适用）。
 - [x] 提交、暂停；多次冷机 Multicast 真机通过后勾选阶段：`CPP13a`（步骤 A，native `ea87d65f…`）与 `CPP13b`（A+C，native `66f0a8a3…`）各一次 PASS，阶段版本第二次冷机由用户豁免（2026-09-18）。
@@ -355,15 +355,15 @@ struct RouteOutcome final {
 
 ### [x] CPP15：命名空间引用规范化（零运行时）
 
-> 规则（用户 2026-09-18 指定）：顶层 `ghostlock` 允许在 `.cpp` 中 `using namespace ghostlock;` 后省略；下层命名空间（`memory`/`ops`/`route`/`race`/`support`/`stages`/`victim`/`target`/`runtime_time`/`runtime_paths`）必须显式书写。头文件禁止 `using namespace`；全局作用域头文件（`common.h`/`target.h`/`kernelsnitch/utils.h`）与全局 `using` 别名、宏体保留完整限定。
+> 规则（用户 2026-09-18 指定）：顶层 `lsprivilege` 允许在 `.cpp` 中 `using namespace lsprivilege;` 后省略；下层命名空间（`memory`/`ops`/`route`/`race`/`support`/`stages`/`victim`/`target`/`runtime_time`/`runtime_paths`）必须显式书写。头文件禁止 `using namespace`；全局作用域头文件（`common.h`/`target.h`/`kernelsnitch/utils.h`）与全局 `using` 别名、宏体保留完整限定。
 >
-> 后续修订（2026-09-22，命名空间收拢批次）：原 `ops`→`attack`，`stages`/`victim` 并入 `session::*`，`route` 拆 `tcp_zerocopy`/`select_stack`/`multicast_waiter`，`legacy_support`→`legacy`，PiRace 归 `race`；`common.h` 常量、time 辅助、`g_direct_map_end` 及 `target.h` 的 88 个宏均归入 `ghostlock::kernel`（`bef7c1c`），全局与命名空间内兼容别名已删除。
+> 后续修订（2026-09-22，命名空间收拢批次）：原 `ops`→`attack`，`stages`/`victim` 并入 `session::*`，`route` 拆 `tcp_zerocopy`/`select_stack`/`multicast_waiter`，`legacy_support`→`legacy`，PiRace 归 `race`；`common.h` 常量、time 辅助、`g_direct_map_end` 及 `target.h` 的 88 个宏均归入 `lsprivilege::kernel`（`bef7c1c`），全局与命名空间内兼容别名已删除。
 
-- [x] 生产 `.cpp`/头文件：命名空间内文件删冗余前缀；全局文件（`main.cpp`、`offsets_json.cpp`、`pi_race.cpp`、`multicast_waiter_route.cpp`、`route_operations.cpp`、`route_threads.cpp`、`select_stack_route.cpp`、`tcp_zerocopy_route.cpp`、`payload_builder.cpp`、`exploit_session.cpp`、`runtime_config.cpp`）加 `using namespace ghostlock;` 后同规则；共 197 处替换。
-- [x] 头文件：命名空间内的（`heap_context.h`、`address_space.h`、`exploit_ops.hpp`、`exploit_stages.hpp`、`victim_process.hpp`、`exploit_session.hpp` 等）删冗余前缀；全局 extern、`using X = ghostlock::Y;` 兼容别名、宏体不动。
-- [x] 特判：`main.cpp` 删除匿名 namespace 的 `using ghostlock::stages::StageResult;`，正文改 `stages::StageResult`；全局别名（`PiRaceContext`/`TcpZerocopyRouteContext`/`SelectStackRouteContext`/`RouteStatus` 等）保留。
-- [x] 测试文件统一 `using namespace ghostlock;`，删除具体 using（下层具体 using 展开为 `runtime_time::`/`runtime_paths::`/`target::` 前缀）；共约 121 处替换。
-- [x] 验证：`make native-host-tests` 全绿；`make ghostlock` 产物与基线 `a5a0ba07…` **逐字节一致**；`../../tools/cmp_disasm.py` PASS。
+- [x] 生产 `.cpp`/头文件：命名空间内文件删冗余前缀；全局文件（`main.cpp`、`offsets_json.cpp`、`pi_race.cpp`、`multicast_waiter_route.cpp`、`route_operations.cpp`、`route_threads.cpp`、`select_stack_route.cpp`、`tcp_zerocopy_route.cpp`、`payload_builder.cpp`、`exploit_session.cpp`、`runtime_config.cpp`）加 `using namespace lsprivilege;` 后同规则；共 197 处替换。
+- [x] 头文件：命名空间内的（`heap_context.h`、`address_space.h`、`exploit_ops.hpp`、`exploit_stages.hpp`、`victim_process.hpp`、`exploit_session.hpp` 等）删冗余前缀；全局 extern、`using X = lsprivilege::Y;` 兼容别名、宏体不动。
+- [x] 特判：`main.cpp` 删除匿名 namespace 的 `using lsprivilege::stages::StageResult;`，正文改 `stages::StageResult`；全局别名（`PiRaceContext`/`TcpZerocopyRouteContext`/`SelectStackRouteContext`/`RouteStatus` 等）保留。
+- [x] 测试文件统一 `using namespace lsprivilege;`，删除具体 using（下层具体 using 展开为 `runtime_time::`/`runtime_paths::`/`target::` 前缀）；共约 121 处替换。
+- [x] 验证：`make native-host-tests` 全绿；`make lsprivilege` 产物与基线 `a5a0ba07…` **逐字节一致**；`../../tools/cmp_disasm.py` PASS。
 
 ### [x] CPP16：零指令语言清理
 
@@ -393,7 +393,7 @@ struct RouteOutcome final {
 - [x] profile JSON 文件读取改用 `UniqueFd + std::string`，完整处理短读、`EINTR`、空文件和大小上限，不再手工 `malloc/free/close`。
 - [x] payload builder 增加 `std::span<std::byte>` 有界编码入口与不足长度拒绝测试；旧入口只作为稳定 façade 转发。
 - [x] 删除 CPP-COMPAT-01 的四个零调用 KernelSnitch util 包装。
-- [x] 全量 Native 交叉编译、11 组主机测试及 Debug APK 构建通过；APK 为 `GhostLock-v1.1(180)-arm64-v8a-debug.apk`（该快照）。
+- [x] 全量 Native 交叉编译、11 组主机测试及 Debug APK 构建通过；APK 为 `LSPrivilege-v1.1(180)-arm64-v8a-debug.apk`（该快照）。
 - [x] 最终 Multicast 真机门禁：`CPP13b`（native `66f0a8a3…`）两次冷机 PASS；同构建间歇 panic 归入 `KERNEL-PANIC-01`。
 - [ ] TCP/Select 设备门禁；目前无可用设备，只能保留为外部协作者验证项。
 - [x] 深层路线资源的类内 RAII 替换：dirty 状态以显式 quarantine/`release_to_process_lifetime` 表达，未机械改成作用域析构（CPP-DIRTY-01/CPP11/CPP12 审计）。

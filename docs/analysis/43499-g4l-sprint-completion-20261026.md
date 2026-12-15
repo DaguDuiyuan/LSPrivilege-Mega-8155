@@ -23,7 +23,7 @@
 | G4L-4T TCP zerocopy | `carrier_tcp.c`(429) | loopback pair、打洞 memfd+mmap、punch worker、`TCP_ZEROCOPY_RECEIVE` |
 
 修改/删除：
-- `app/src/main/cpp/CMakeLists.txt`：`ghostlock43499` = `jni43499.c` + `placement.c` + `page.c` + `actor.c` + `carrier_multicast.c` + `carrier_pselect.c` + `carrier_tcp.c`，加 `-D__ARM`。
+- `app/src/main/cpp/CMakeLists.txt`：`lsprivilege43499` = `jni43499.c` + `placement.c` + `page.c` + `actor.c` + `carrier_multicast.c` + `carrier_pselect.c` + `carrier_tcp.c`，加 `-D__ARM`。
 - `app/src/main/cpp/gl43499/core/api_unavailable.c`：**已删除**（九入口全部真实实现，每符号单一强定义；CMake 同步移除）。
 - 零改动：公共 C11 头 7 个、`jni43499.c`、Kotlin/profile、`legacy/legacy2/very_legacy`、`glgeneral`、43284、UI。
 
@@ -36,8 +36,8 @@ LITERAL_OUTPUT=BUILD SUCCESSFUL in 308ms; 4 actionable tasks: 4 executed
 EXIT_STATUS=0 RESULT=PASS
 ```
 
-- DSO：`build/app/intermediates/cmake/debug/obj/arm64-v8a/libghostlock43499.so`，234728 B，sha256 `550baeba19832f1b08842525eb6cddc3edbcc1ba8370335cb80103f873143c57`。
-- `nm -D`：9 个 `Java_com_ghostlock_app_jni_Native43499Jni_*` 导出（与 Kotlin 9 个 external 一一对应）。
+- DSO：`build/app/intermediates/cmake/debug/obj/arm64-v8a/liblsprivilege43499.so`，234728 B，sha256 `550baeba19832f1b08842525eb6cddc3edbcc1ba8370335cb80103f873143c57`。
+- `nm -D`：9 个 `Java_com_lsprivilege_app_jni_Native43499Jni_*` 导出（与 Kotlin 9 个 external 一一对应）。
 - 静态符号表：9 个 core 入口（`prepare/cancel/close_placement`、`land_page/close_page`、`prepare/execute/cancel/close_actor`）**各恰好 1 个定义**（hidden `t`），无第二强定义。
 - 可写全局：`.data/.bss` OBJECT=0；旧 Flow/session/route/registry 符号=0。
 - `git diff --check`=0；11 个新源码文件行尾空白=0；新码 TODO/FIXME/`using`/legacy include=0。

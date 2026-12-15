@@ -19,7 +19,7 @@
 2. ghost disarm、consumer drain、success 读取、destroy 的顺序必须与 S14/S15 成功日志一致（`mcast ghost disarm ret=-1 errno=110` 等关键字不变）。
 3. resident 与 one-shot 共用纯编码逻辑，但生命周期控制保持独立方法（`resident prepare/write` 与 `ghost disarm/destroy` 分离）。
 4. `RouteStatus`/`RouteOutcome` 与日志文本、step/errno 数值映射不变。
-5. 新增类型位于 `namespace ghostlock`，move-only，析构不得隐式关闭可能被内核引用的 fd。
+5. 新增类型位于 `namespace lsprivilege`，move-only，析构不得隐式关闭可能被内核引用的 fd。
 
 ## 3. 栈帧量化基线（native `625d5300…`，CPP12m/n 门禁版）
 

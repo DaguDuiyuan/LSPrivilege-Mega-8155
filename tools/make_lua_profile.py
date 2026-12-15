@@ -44,7 +44,7 @@ def main() -> int:
     step["code"] = encoded
     doc["lua_source"] = "procedures/43499_window.lua"
     # The logging seam reads these; the level and path live in the profile, never in code.
-    doc["log"] = {"level": "debug", "path": "/data/local/tmp/ghostlock.log"}
+    doc["log"] = {"level": "debug", "path": "/data/local/tmp/lsprivilege.log"}
     OUT.write_text(json.dumps(doc, indent=2, sort_keys=True) + chr(10))
     print("code  length (top)    =", len(doc["code"]))
     print("step.code length      =", len(step["code"]))

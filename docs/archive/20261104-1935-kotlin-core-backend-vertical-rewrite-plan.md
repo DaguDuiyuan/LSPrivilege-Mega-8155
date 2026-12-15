@@ -29,7 +29,7 @@ D7 的 BackendSpec source boundary 已经收口；A301SO gate 未完成只表示
 
 以下内容可以直接删除/替换，不建 adapter、fallback 或双轨：
 
-1. `IFlowHost` / `IFlowHostCallback` 与 `IGhostlockUserService` / `IGhostlockCallback` 的旧方法集、transaction id 和 raw String callback；
+1. `IFlowHost` / `IFlowHostCallback` 与 `ILSPrivilegeUserService` / `ILSPrivilegeCallback` 的旧方法集、transaction id 和 raw String callback；
 2. `FlowSymbol`/JVM reflection descriptor作为跨进程公开wire，以及反射式`FlowEntryRegistry`；`Flow`、`FlowRequest/Result`、`SequentialFlow`和step模型保留；
 3. `BackendRunDispatcher` 对旧 backend 的兼容分支；host改为由plugin直接创建`Flow`，不是删除Flow；
 4. 旧 `FlowProgress`、全局 `log`、重复的 run/UI severity DTO；
@@ -195,7 +195,7 @@ data class BackendParameterRequirements(
 
 - 所有传入`List`在构造时`toList()`冻结，返回时不暴露mutable collection；field/entry key必须匹配`[a-z][a-z0-9_.-]{0,63}`，reason必须匹配`[a-z0-9][a-z0-9._:-]{0,127}`。
 - configuration按`order`升序且field唯一；execution entry key唯一，targets非空且按enum ordinal排序；parameter field唯一。非法/重复/乱序在构造时以稳定literal fail-closed。
-- `ProfileFieldKey<T>`只由`app/src/main/assets/profile-v3/schema.json`生成；生成目标为`build/generated/source/profileV3/com/ghostlock/app/domain/profile/ProfileFieldKeysV3.kt`。`app/build.gradle.kts`中的typed `GenerateProfileV3SchemaTask`是唯一schema→Kotlin入口，unknown type/duplicate id/default不合类型时失败并输出`profile-v3-schema:<reason>:<field>`。
+- `ProfileFieldKey<T>`只由`app/src/main/assets/profile-v3/schema.json`生成；生成目标为`build/generated/source/profileV3/org/lsposed/lsprivilege/domain/profile/ProfileFieldKeysV3.kt`。`app/build.gradle.kts`中的typed `GenerateProfileV3SchemaTask`是唯一schema→Kotlin入口，unknown type/duplicate id/default不合类型时失败并输出`profile-v3-schema:<reason>:<field>`。
 - domain architecture guard禁止`android.*`、Compose、`backend.backends.*`、`Context`、`R`资源ID、函数/callback字段；label只用稳定`labelKey`，本地化在outer presentation adapter。
 
 ### 3.2 frozen input、plan、Flow合同
@@ -289,7 +289,7 @@ registry target是immutable builtins：release精确3项（`43499-Glued`,`43284G
 
 ### 4.1 删除旧双合同
 
-同一批删除旧四个AIDL接口的方法形状，新增`com.ghostlock.app.run.IRunHost`、`IRunHostCallback`与typed `RunHostReply`。App `:runhost`和Shizuku UserService都直接暴露`IRunHost.Stub`，不再套第二层service接口：
+同一批删除旧四个AIDL接口的方法形状，新增`org.lsposed.lsprivilege.run.IRunHost`、`IRunHostCallback`与typed `RunHostReply`。App `:runhost`和Shizuku UserService都直接暴露`IRunHost.Stub`，不再套第二层service接口：
 
 ```aidl
 interface IRunHost {
@@ -642,7 +642,7 @@ sealed interface ReceiptAbortResult {
 
 ### 5.5 原子迁移
 
-- 旧物理源固定为SharedPreferences文件`ghostlock.finish`/key=`state`。新物理事务文件固定为`ghostlock.postroot.v3`，keys=`payload.bytes`、`payload.generation`、`finish.bytes`、`finish.generation`、`migration.completed`；新repository分别只拥有自己的bytes+generation key，completed marker只由`data/migration/LegacyFinishPayloadMigration`拥有。
+- 旧物理源固定为SharedPreferences文件`lsprivilege.finish`/key=`state`。新物理事务文件固定为`lsprivilege.postroot.v3`，keys=`payload.bytes`、`payload.generation`、`finish.bytes`、`finish.generation`、`migration.completed`；新repository分别只拥有自己的bytes+generation key，completed marker只由`data/migration/LegacyFinishPayloadMigration`拥有。
 - 首次启动若`migration.completed`不存在，neutral migration读取旧blob、完整解析两个definition、生成各自canonical bytes，然后使用同一个`SharedPreferences.Editor`的一次`commit()`同时写四个值与`migration.completed=3`。commit返回false时不删除旧key并返回`postroot-migration:commit-failed`；成功后repository才发布两个snapshot。重复启动看到marker=3只校验两份bytes/generation，不再读旧blob。
 - repository读取时要求marker=3、两份bytes存在、各自schema=3且generation与对应key一致；任一不满足即`postroot-migration:incomplete`，不得以默认值补另一侧。迁移测试必须覆盖旧态、解析失败、commit失败、模拟仅有一份新值、重复启动和完整成功。
 
@@ -659,7 +659,7 @@ flowchart LR
   subgraph BEFORE[Before: duplicated and reflective]
     U0[UI concrete BackendSpec] --> D0[dispatcher branches]
     D0 --> A0[IFlowHost + reflection symbol]
-    D0 --> S0[IGhostlockUserService + backendId/Bundle]
+    D0 --> S0[ILSPrivilegeUserService + backendId/Bundle]
     A0 --> F0[FlowEntry registry]
     S0 --> H0[ShizukuBackendHost registry]
     F0 --> R0[raw progress/global log]
@@ -733,16 +733,16 @@ KBR0.3当时的实施边界是[`20261104-1935-kotlin-core-backend-vertical-rewri
 
 ### 7.1 必改根
 
-- `app/src/main/kotlin/com/ghostlock/app/backend/declarations/**`
-- `app/src/main/kotlin/com/ghostlock/app/backend/registry/**`
-- `app/src/main/kotlin/com/ghostlock/app/backend/backends/{cve43284,cve43284glued,cve43499,cve43499glued,lua,debugprobe}/**`
-- `app/src/main/kotlin/com/ghostlock/app/backend/{launcher,host,transport}/**`
-- `app/src/main/kotlin/com/ghostlock/app/shizuku/**`
-- `app/src/main/kotlin/com/ghostlock/app/{core,domain,data,ui}/**`中现有backend/run/payload/finish/victim/log直接caller
-- `app/src/main/kotlin/com/ghostlock/app/{domain,data}/profile/**`、`data/{AssetConfigLoader,HoconSupport,NativeProfile,Profile}.kt`及所有production profile caller
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/**`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/registry/**`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/{cve43284,cve43284glued,cve43499,cve43499glued,lua,debugprobe}/**`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/{launcher,host,transport}/**`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/shizuku/**`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/{core,domain,data,ui}/**`中现有backend/run/payload/finish/victim/log直接caller
+- `app/src/main/kotlin/org/lsposed/lsprivilege/{domain,data}/profile/**`、`data/{AssetConfigLoader,HoconSupport,NativeProfile,Profile}.kt`及所有production profile caller
 - `app/src/main/assets/{kernel_profiles,profile-v3}/**`与profile schema/generator/exporter tests
-- `app/src/main/aidl/com/ghostlock/app/{flow,shizuku,run}/**`
-- `app/src/main/AndroidManifest.xml`、`AppContainer.kt`、`GhostLockApp.kt`、`AppViewModelFactory.kt`
+- `app/src/main/aidl/org/lsposed/lsprivilege/{flow,shizuku,run}/**`
+- `app/src/main/AndroidManifest.xml`、`AppContainer.kt`、`LSPrivilegeApp.kt`、`AppViewModelFactory.kt`
 - `tools/kotlin_architecture_d0.py`与architecture manifest
 - `docs/development/full-process-uml.md`及§KBR3文档
 

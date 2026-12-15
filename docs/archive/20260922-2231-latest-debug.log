@@ -1,15 +1,15 @@
 > 恢复说明（2026-10-06）：原始路径 ��删除提交 ����；恢复来源 git show 064cd1e5a72bc721c835d7899caa31f4b4814ac9^:docs/analysis/latest-debug.log；内容为删除前原文，未改动。
 
 [*] cpu pair: main=3 consumer=4
-[*] runtime home=/data/local/tmp/ghostlock-app script=/data/local/tmp/ghostlock-app/.ghostlock_root.sh
+[*] runtime home=/data/local/tmp/lsprivilege-app script=/data/local/tmp/lsprivilege-app/.lsprivilege_root.sh
 [*] kernel: 5.15.189-android13-8-00016-g51bba4309aac-ab14546557
-[*] no external offsets match at /data/local/tmp/ghostlock-app/offsets.json
+[*] no external offsets match at /data/local/tmp/lsprivilege-app/offsets.json
 [+] offsets matched: 5.15.189-android13-8-00016-g51bba4309aac-ab14546557
 [*] soc: qcom/other; kernel_phys_load=0xa8000000
 [*] init_cred image=ffffffc082bfd588 alias=ffffff802abfd588
 [+] startup context pid=15285 uid=2000 euid=2000 gid=2000 egid=2000 attr=u:r:shell:s0 enforce=1
 [+] startup limits pid=15285 NoNewPrivs=0 Seccomp=0 Seccomp_filters=0
-[+] build config pid=15285 label=ghostlock_oplus slide=pselect main=pselect
+[+] build config pid=15285 label=lsprivilege_oplus slide=pselect main=pselect
 [+] p0 profile pid=15285 phys_offset=0000000080000000 kernel_phys_load=00000000a8000000 delta=0000000028000000 slide_logger=ffffff802ab01e28 bootid_data=ffffff802adc6819 init_task=ffffff802ac43400 root_tg=ffffff802ad58ac0 sysctl_bootid=ffffff802adc6819
 [*] p0 kernel_phys_load=00000000a8000000 delta=0000000028000000
 [*] main thread running on cpu=3

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ghostlock.dev/schema/plugin-api-v2-manifest.json",
-  "title": "Parsed GhostLock plugin.conf for API v2",
+  "$id": "https://lsprivilege.dev/schema/plugin-api-v2-manifest.json",
+  "title": "Parsed LSPrivilege plugin.conf for API v2",
   "description": "Validation shape for the object produced from HOCON plugin.conf. HOCON is the authoring format; this JSON Schema is not a second manifest.",
   "type": "object",
   "required": ["apiVersion", "plugin", "files"],

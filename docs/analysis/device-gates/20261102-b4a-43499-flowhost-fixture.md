@@ -6,22 +6,22 @@
 
 ## 产物身份（sha256）
 
-- 生产 debug APK（构建）：`build/app/outputs/apk/debug/GhostLock-v2.0.12(1342)-arm64-v8a-debug.apk` = `b51c757931547a8e18545861a27c638463cc959786f0608cbb090e5feb325dc3`
-- **fixture APK**（仅替换两个 Glued ELF 为 no-op fixture、保留 `resources.arsc` Stored、重签）= `/tmp/GhostLock-b4a-fixture.apk` = `a7305ab8dfa5eb05b149c122dda75d5f47f39a40989577a7fc50338998538ec3`
-  - 两个 ELF 均含 `fixture=ghostlock-exec-noop-v1` 标记；fixture 来源 `docs/exec-glue/transaction-safe-exec-fixture/MODIFIED_FILE/`
+- 生产 debug APK（构建）：`build/app/outputs/apk/debug/LSPrivilege-v2.0.12(1342)-arm64-v8a-debug.apk` = `b51c757931547a8e18545861a27c638463cc959786f0608cbb090e5feb325dc3`
+- **fixture APK**（仅替换两个 Glued ELF 为 no-op fixture、保留 `resources.arsc` Stored、重签）= `/tmp/LSPrivilege-b4a-fixture.apk` = `a7305ab8dfa5eb05b149c122dda75d5f47f39a40989577a7fc50338998538ec3`
+  - 两个 ELF 均含 `fixture=lsprivilege-exec-noop-v1` 标记；fixture 来源 `docs/exec-glue/transaction-safe-exec-fixture/MODIFIED_FILE/`
 - androidTest APK = `1986a5ece387736ad903bd27ebc72a808f80267e5c39ec5eaa92488f78264c40`
 - 门禁后已**恢复生产 APK**（重装 `b51c7579…` 成功，见下回归）
 
 ## 命令与结果
 
 ```text
-adb -s QV770MFGJ1 shell pm clear com.ghostlock.app            → Success（清 prefs，执行体默认 App）
-adb -s QV770MFGJ1 install -r -t /tmp/GhostLock-b4a-fixture.apk → Success
+adb -s QV770MFGJ1 shell pm clear org.lsposed.lsprivilege            → Success（清 prefs，执行体默认 App）
+adb -s QV770MFGJ1 install -r -t /tmp/LSPrivilege-b4a-fixture.apk → Success
 adb -s QV770MFGJ1 install -r -t <androidTest.apk>              → Success
 adb -s QV770MFGJ1 shell am instrument -w -e class \
-  com.ghostlock.app.backend.core.Flow43499GluedHostSmokeTest \
-  com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
-→ com.ghostlock.app.backend.core.Flow43499GluedHostSmokeTest:.
+  org.lsposed.lsprivilege.backend.core.Flow43499GluedHostSmokeTest \
+  org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
+→ org.lsposed.lsprivilege.backend.core.Flow43499GluedHostSmokeTest:.
   Time: 4.351
   OK (1 test)
   EXIT=0
@@ -35,7 +35,7 @@ adb -s QV770MFGJ1 shell am instrument -w -e class \
 | gate allowed（43499-Glued 仍 Ready） | PASS | 测试断言 `BackendRunGate.decide(...).allowed` |
 | dispatcher 走新通道并 Executed | PASS | 测试断言 `BackendRunDispatch.Executed` |
 | Flow 终态 `Finished.Ok` | PASS | 测试断言 |
-| 生产 entry 被执行：输出含 fixture 标记 | PASS | `firstOutput.any { it.contains("fixture=ghostlock-exec-noop-v1") }` |
+| 生产 entry 被执行：输出含 fixture 标记 | PASS | `firstOutput.any { it.contains("fixture=lsprivilege-exec-noop-v1") }` |
 | host 进程 ≠ app 进程 | PASS | `evidence.host_pid` 非空且 ≠ `Process.myPid()` |
 | `evidence.host_run_dir` 非空 | PASS | 测试断言（host 注入的 run dir 路径） |
 | 两次 run 使用不同 host 进程 | PASS | 两次 `evidence.host_pid` 不同 |

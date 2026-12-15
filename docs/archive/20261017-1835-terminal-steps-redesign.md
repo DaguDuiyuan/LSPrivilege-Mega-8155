@@ -31,7 +31,7 @@ W2 只把任务变成 uid 0、过滤器仍在 → 需要 W3 清 `TIF_SECCOMP`/`s
 ## 3. 目标接口
 
 ```cpp
-namespace ghostlock::terminal {
+namespace lsprivilege::terminal {
   struct TerminalInput { RootProgram root_program{}; };
   struct RootedChild     : TerminalInput { /* pid/fd/flags */ };
   struct UmhForwardInput : TerminalInput { /* 通道句柄 */ };
@@ -171,7 +171,7 @@ host 全绿 + NDK 零告警 + lint 0 + `cmp_disasm`（`do_one_write` 稳定；`r
 
 ## 13. T3d 设计（「一般执行 / Shizuku / UMH」三选 UI）
 
-目标：把 `GhostlockUI.kt` 的 `shizukuEnabled: Boolean` 开关替换为三选，并让它可以驱动 profile 的 `backend.steps`/terminal。
+目标：把 `LSPrivilegeUI.kt` 的 `shizukuEnabled: Boolean` 开关替换为三选，并让它可以驱动 profile 的 `backend.steps`/terminal。
 
 ### 语义
 
@@ -185,10 +185,10 @@ host 全绿 + NDK 零告警 + lint 0 + `cmp_disasm`（`do_one_write` 稳定；`r
 
 | 位置 | 文件 | 改动 |
 |---|---|---|
-| 模型 | `ui/GhostlockUI.kt` 状态 | `shizukuEnabled: Boolean` → `executionMode: ExecutionMode`（enum，UI 层） |
-| 动作 | `ui/GhostlockUI.kt` actions | `onShizukuChanged` → `onExecutionModeChanged(ExecutionMode)` |
-| 渲染 | `ui/GhostlockUI.kt` | 开关 → 三选控件；UMH 在 catalog 不可用时禁用并提示 |
-| ViewModel | `ui/GhostlockViewModel.kt` | 状态与启动路径按 mode 分派（Shizuku→`ShizukuExploitRunner`；一般→app 启动） |
+| 模型 | `ui/LSPrivilegeUI.kt` 状态 | `shizukuEnabled: Boolean` → `executionMode: ExecutionMode`（enum，UI 层） |
+| 动作 | `ui/LSPrivilegeUI.kt` actions | `onShizukuChanged` → `onExecutionModeChanged(ExecutionMode)` |
+| 渲染 | `ui/LSPrivilegeUI.kt` | 开关 → 三选控件；UMH 在 catalog 不可用时禁用并提示 |
+| ViewModel | `ui/LSPrivilegeViewModel.kt` | 状态与启动路径按 mode 分派（Shizuku→`ShizukuExploitRunner`；一般→app 启动） |
 | 资源 | `res/values/strings.xml` + `values-zh` | 三选标签/说明 |
 | profile | Kotlin profile 层 | 由 mode 决定 `backend.steps`（一般=w1_w3、Shizuku/UMH=w1_w2）与 terminal（UMH） |
 

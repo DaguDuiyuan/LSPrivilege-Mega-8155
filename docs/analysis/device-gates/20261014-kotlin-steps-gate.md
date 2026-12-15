@@ -6,16 +6,16 @@
 
 ```sh
 ./gradlew :app:assembleDebug
-adb install -r build/app/outputs/apk/debug/GhostLock-v1.3(917)-arm64-v8a-debug.apk
-adb logcat -c && adb shell am start -n com.ghostlock.app/.tempui.TempUiActivity
-adb logcat -d -s GhostlockPlan:I
+adb install -r build/app/outputs/apk/debug/LSPrivilege-v1.3(917)-arm64-v8a-debug.apk
+adb logcat -c && adb shell am start -n org.lsposed.lsprivilege/.tempui.TempUiActivity
+adb logcat -d -s LSPrivilegePlan:I
 ```
 
 ## 判据（真机原始日志，逐字）
 
 ```text
-10-14 20:24:54.502 I GhostlockPlan: plan: cve_2026_43499 step=w1 outcome=Refused reason=op-not-wired:write_word calls=write_word
-10-14 20:24:54.503 I GhostlockPlan: plan: cve_2026_43284 step=patch1 outcome=Refused reason=op-not-wired:resolve_target calls=resolve_target
+10-14 20:24:54.502 I LSPrivilegePlan: plan: cve_2026_43499 step=w1 outcome=Refused reason=op-not-wired:write_word calls=write_word
+10-14 20:24:54.503 I LSPrivilegePlan: plan: cve_2026_43284 step=patch1 outcome=Refused reason=op-not-wired:resolve_target calls=resolve_target
 ```
 
 ## 这两行各自证明了什么

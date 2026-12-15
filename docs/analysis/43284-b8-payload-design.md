@@ -7,7 +7,7 @@
 
 ## 1. 目标
 
-1. payload 脚本由 GhostLock 生成，不依赖 `su` 可执行文件。
+1. payload 脚本由 LSPrivilege 生成，不依赖 `su` 可执行文件。
 2. root manager 可选，默认最后加载；manager 不存在时，前面的 payload 仍然执行并记账。
 3. 不写 root status/marker/signal；完成信号走 app 白名单日志。
 4. 评估 defex 从 LKM 移到脚本的可行性。
@@ -144,7 +144,7 @@ if [ -x "$BIN" ]; then "$BIN" late-load ...; fi
 保留：
 
 ```text
-GhostLock LKM defex=1（按设备/厂商启用）
+LSPrivilege LKM defex=1（按设备/厂商启用）
 ```
 
 可选 B9：拆出独立 `defex.ko`，由 payload 在其它动作前 insmod；不作为默认路径。

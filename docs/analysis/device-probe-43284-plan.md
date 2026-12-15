@@ -19,7 +19,7 @@
 两条本仓硬约束决定了形态：**新实验必须从生产路径启动**、**禁止为试功能新增一排 CLI 旗标与旁路**。因此：
 
 1. 新增**一个**组合文件（`core/src/pipeline/probe_43284.cpp`），内容是**最小组合根**：造 `Access`（经工厂）→ `initialize`（参数里带 SA 材料与偏移）→ 一次 `write` → `shutdown`；
-2. 入口**不是**新旗标：由现有的 `--ghostlock-app-call` 文档通道驱动——文档里选 `backend.cve_2026_43284`，探针**只在**该选择下生效；未选它时一个字节都不多；
+2. 入口**不是**新旗标：由现有的 `--lsprivilege-app-call` 文档通道驱动——文档里选 `backend.cve_2026_43284`，探针**只在**该选择下生效；未选它时一个字节都不多；
 3. 探针的**唯一**输出是**具名诊断**（成功/失败 + 哪一步），不打印任何密钥材料。
 
 ## 3 SA 材料的注入（绝不落盘）
@@ -73,7 +73,7 @@ SA 材料（SPI/端口/密钥）**不在仓库**，这是刻意的。注入路�
 
 | # | 事实 | 位置 / 证据 |
 | --- | --- | --- |
-| 1 | 文档通道**存在**，探针不必新增旗标 | `core/src/main.cpp:36` include `profile/glkv3_document.hpp`；`:210` 处理 `--ghostlock-app-call` |
+| 1 | 文档通道**存在**，探针不必新增旗标 | `core/src/main.cpp:36` include `profile/glkv3_document.hpp`；`:210` 处理 `--lsprivilege-app-call` |
 | 2 | 四个具名状态**已存在** | `Status::NotInitialized` · `WriteOutcome::{NotOpen, NoOldBlock, NotSent}` |
 | 3 | 选择的**位置**在根侧 | `profile/glkv3_document.hpp:108` 注明 root text key |
 | 4 | 选择的**形状**是 `backend.<id>`（id 在段名里） | `main.cpp:95` 与 `:105` 的 `snprintf(..., backend.%s.execution.…, backend)` |

@@ -1,4 +1,4 @@
-# GhostLock-App
+# LSPrivilege
 
 > English: [README.md](README.md)
 
@@ -6,7 +6,7 @@
 
 - [开发环境](docs/development/development-environment.md) —— 按任务安装依赖、定位固定版本与官方安装入口，区分环境缺失和工作树接线问题。
 
-- [Kernel Profile 适配指南](docs/profile/README_ZH.md) —— 如何支持一款新内核。GhostLock 按精确 `uname -r` 匹配，未匹配的内核直接拒绝运行并在 App 顶部显示状态。应用私有资产位于 `androidApp/src/main/assets/`；内核 profile 已从当前树移除。
+- [Kernel Profile 适配指南](docs/profile/README_ZH.md) —— 如何支持一款新内核。LSPrivilege 按精确 `uname -r` 匹配，未匹配的内核直接拒绝运行并在 App 顶部显示状态。应用私有资产位于 `androidApp/src/main/assets/`；内核 profile 已从当前树移除。
 - [支持设备列表](docs/profile/SUPPORTED_DEVICES_ZH.md) —— 内置内核清单。
 - [公共执行默认值](docs/profile/defaults_ZH.md) —— 每个 `execution` 字段的默认值与取舍。
 - [Profile 结构文档](docs/profile/PROFILE_SCHEMA_ZH.md) —— profile 的完整结构、字段语义与数据流。
@@ -24,7 +24,7 @@
 ## 仓库模块
 
 - `androidApp/` 放 Android 应用入口、manifest、launcher 资源、AIDL 与 Android RunHost transport endpoint。
-- `shared/` 按 Kotlin source set 承载 KMP runtime、Android UI 与应用组装、plugin Host runtime 和 Log4j runtime；Kotlin 包名仍为 `com.ghostlock.app`。
+- `shared/` 按 Kotlin source set 承载 KMP runtime、Android UI 与应用组装、plugin Host runtime 和 Log4j runtime；Kotlin 包名仍为 `org.lsposed.lsprivilege`。
 - `plugin-devel/` 放 plugin API、KSP 工具、共享 UI API 与 package Gradle plugin build。
 - `bundled-plugins/` 放 APK 内置 production plugin。
 - `tools/tests/` 放共享测试 fixture 与 host 支撑代码。
@@ -43,7 +43,7 @@ App 进程与 Shizuku shell 使用同一套 typed RunHost request、event、snap
 
 Payload 与 Finish 是两份独立的 version-3 document。公共 renderer 只发布一份 root script；具体 backend 只负责到达自己的 root execution point、派发该 exact artifact，并回报 backend-private cleanup facts。R4 已删除 caller-zero 的旧 SessionPhase。自动日志导出仍是产品能力：Host 各组件使用具名 Log4j2 Logger，进入 App 配置的唯一 Context，并独立投影到 UI、应用私有文件、run 私有文件、可选 MediaStore 和 Android Logcat。run 私有文件与 MediaStore 消费同一组按 run 过滤的事件并采用相同编码规则，I/O 与故障彼此独立；手动分享和诊断只复制 run 私有文件已完成的稳定前缀。诊断报告、手动分享与自动导出都是日志输出，不决定 run 结果。
 
-当前 membership 刻意没有可选择的 production-root backend。唯一已安装的 package 是 APK 内置、仅 ARM64 的 `DIAGNOSE` 插件；它在两个 build type 中始终是 `DIAGNOSTIC_ONLY`。其 Kotlin entry、JNA class、`libjnidispatch.so` 与 `libghostlock_diagnose.so` 都归 package 所有，只在所选的一次性 RunHost 中加载；Host 只保留共享 API、verifier/loader 与通用 Flow adapter。CUSTOM、provider、外部导入、额外 ABI 和真实攻击 backend 均未实现。2026-12-02 经用户明确要求，43284-Glued、43499-Glued、98260 native source、旧 profile converter/assets 与 Rust extractor 已删除；plugin replacement 尚未实现。删除前基线：`/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（`23247e414d3b811ea9668ff366396a235a5f43d4`）。
+当前 membership 刻意没有可选择的 production-root backend。唯一已安装的 package 是 APK 内置、仅 ARM64 的 `DIAGNOSE` 插件；它在两个 build type 中始终是 `DIAGNOSTIC_ONLY`。其 Kotlin entry、JNA class、`libjnidispatch.so` 与 `liblsprivilege_diagnose.so` 都归 package 所有，只在所选的一次性 RunHost 中加载；Host 只保留共享 API、verifier/loader 与通用 Flow adapter。CUSTOM、provider、外部导入、额外 ABI 和真实攻击 backend 均未实现。2026-12-02 经用户明确要求，43284-Glued、43499-Glued、98260 native source、旧 profile converter/assets 与 Rust extractor 已删除；plugin replacement 尚未实现。删除前基线 commit：`23247e414d3b811ea9668ff366396a235a5f43d4`。
 
 ## 快速开始
 
@@ -59,7 +59,7 @@ Payload 与 Finish 是两份独立的 version-3 document。公共 renderer 只�
 
 ## Profile 工具状态
 
-2026-12-02 经用户明确要求，App 中旧 native backend、profile converter/assets 与 Rust 镜像/OTA 提取器已删除。当前没有实现替代的 profile 编写或提取流程；插件替代尚未完成。删除前基线可参考 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`，HEAD 为 `23247e414d3b811ea9668ff366396a235a5f43d4`。
+2026-12-02 经用户明确要求，App 中旧 native backend、profile converter/assets 与 Rust 镜像/OTA 提取器已删除。当前没有实现替代的 profile 编写或提取流程；插件替代尚未完成。删除前基线 commit 为 `23247e414d3b811ea9668ff366396a235a5f43d4`。
 
 ## 插件
 
@@ -72,7 +72,7 @@ APK 当前携带一份内置 Diagnose package 和 index。首次启动时，应�
 基于以下项目改写，继承 Apache License 2.0（见 [LICENSE](LICENSE)）：
 
 - [NebuSec/CyberMeowfia](https://github.com/NebuSec/CyberMeowfia)
-- [JoinChang/ghostlock-oneplus](https://github.com/JoinChang/ghostlock-oneplus)
+- [JoinChang 提供的 OnePlus 适配](https://github.com/JoinChang)
 - [x-spy/CVE-2026-43499-popsicle](https://github.com/x-spy/CVE-2026-43499-popsicle)
 
 ### CVE-2026-43284 参考来源

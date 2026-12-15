@@ -37,7 +37,7 @@
    以及 `uaddr2` 的地址 ⇒ 一次读数即可判定"是否同一个对象" ✓
    落点：multicast_route.hpp 的 park 处（已有一条 about-to 读数 ✓）与 requeue 处（`shared_.requeue_result = …`）
 ② 按用户指示做 **cmp_disasm**：
-   `python3 tools/cmp_disasm.py build/native/ghostlock-B0 build/native/ghostlock`（introduction.md:44 ✓）
+   `python3 tools/cmp_disasm.py build/native/lsprivilege-B0 build/native/lsprivilege`（introduction.md:44 ✓）
    ⇒ 需要先产出一个 **-B0 基线**（如"回退到本批改动前"的构建 ✓），再与本构建比对 ✓
 ```
 
@@ -48,5 +48,5 @@
 · `shared_.wait_word` 是**普通** `std::uint32_t`（⇒ 没有 `.load()` ✗ —— 我犯过 ✓）；
 · `cve49` 别名只在 `#ifdef __ANDROID__` 内可用（⇒ host 编译不可用 ✗ —— 我犯过 ✓）；
 · 三线门禁：`make -C core -j1 check`（109 PASS 起）／`make -C core -B android`（零告警）／`./gradlew markdownlint`；
-· 真机：`adb push build/native/ghostlock /data/local/tmp/` ＋ `./ghostlock < lua-steps.framed`（约 8 分钟/次）。
+· 真机：`adb push build/native/lsprivilege /data/local/tmp/` ＋ `./lsprivilege < lua-steps.framed`（约 8 分钟/次）。
 ```

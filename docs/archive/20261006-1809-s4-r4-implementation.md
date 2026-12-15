@@ -20,7 +20,7 @@
 - `src/core/tests/`：新增「string 绑定 / 超限拒绝 / 缺省与默认」用例；manifest 导出 `string` 行。
 
 **native：43284**
-- `backend/cve_2026_43284/schema.hpp`：三字段改 `wire = String`（默认：carrier 取设备首个存在候选；lkm 取 `$GHOSTLOCK_HOME/helper.ko`；defex 见现状）；新增握手参数字段与默认值；
+- `backend/cve_2026_43284/schema.hpp`：三字段改 `wire = String`（默认：carrier 取设备首个存在候选；lkm 取 `$LSPRIVILEGE_HOME/helper.ko`；defex 见现状）；新增握手参数字段与默认值；
 - `lkm/lkm_policy.{hpp,cpp}`：删除 token 解析，直接消费路径字符串（默认解析结果必须与现状等价）；
 - `lkm/lkm_image.cpp` / `backend_terminal.cpp`：消费 string 路径；硬编码 15000/poll 常量改为读文档（缺省走 schema 默认 + `default_used`）。
 

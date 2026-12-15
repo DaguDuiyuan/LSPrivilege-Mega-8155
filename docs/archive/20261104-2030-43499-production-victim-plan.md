@@ -26,7 +26,7 @@ The victim is a userspace process (a kernel task). C++ actor batch only performs
 
 ## 3. API and placement
 
-Final package: `com.ghostlock.app.backend.cve43499.ktstep.run`.
+Final package: `org.lsposed.lsprivilege.backend.cve43499.ktstep.run`.
 
 Explicit pre-package exception for this batch: `KtStepPlan`, `KtStepOutcome`, `NativePrepareResult`, `KernelFutexWords`, `NativeAttemptPort`, `VictimProbe`, `VictimSession`, `VictimStartResult`, `VictimProcess`, `ProcessVictim`, `ProcessVictimSession` keep their existing names and `engine.ktstep` package. Package moves are a separate batch.
 

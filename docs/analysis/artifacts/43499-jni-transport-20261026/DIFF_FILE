@@ -3,7 +3,7 @@
 @@ -1,182 +1,615 @@
  /**
   * @file jni43499.c
-- * @brief `com.ghostlock.app.jni.Native43499Jni` 的 JNI 边界（DSO `ghostlock43499`）。
+- * @brief `org.lsposed.lsprivilege.jni.Native43499Jni` 的 JNI 边界（DSO `lsprivilege43499`）。
 + * @brief Kotlin 具名 DTO 与 43499 C11 Placement/Page/Actor ABI 的无状态翻译层。
   *
 - * 本文件只做三件事：JNI 参数校验、把 Kotlin 的标量搬进 `core/api.h`、把结果原样
@@ -21,14 +21,14 @@
 + * @note 当前 core 是 fail-closed unavailable 实现；所有入口明确返回 UNSUPPORTED。
   */
  #include <jni.h>
- 
+
 +#include <errno.h>
  #include <stdint.h>
 +#include <stdlib.h>
 +#include <string.h>
- 
+
  #include "core/api.h"
- 
+
 +/** @brief 初始化由 JNI 拥有的顶层 ABI 结构。 */
 +#define GLK43499_INIT_ABI(value_, type_) \
 +    ((value_).abi = (struct glk43499_abi_header) GLK43499_ABI_HEADER_INIT(type_))
@@ -46,7 +46,7 @@
 + * @return 字段 ID；查找失败时保留 JVM 异常并返回 NULL。
   */
 -JNIEXPORT jint JNICALL
--Java_com_ghostlock_app_jni_Native43499Jni_create(JNIEnv *env, jclass clazz) {
+-Java_com_lsprivilege_app_jni_Native43499Jni_create(JNIEnv *env, jclass clazz) {
 -    (void) env;
 -    (void) clazz;
 -    return (jint) glk43499_api_create();
@@ -59,7 +59,7 @@
 +    (*env)->DeleteLocalRef(env, type);
 +    return field;
  }
- 
+
 -/**
 - * @brief 喷页 + 泄漏。
 - *
@@ -67,7 +67,7 @@
 - * @return `mm_struct`；0 表示失败。
 - */
 -JNIEXPORT jlong JNICALL
--Java_com_ghostlock_app_jni_Native43499Jni_discover(JNIEnv *env, jclass clazz,
+-Java_com_lsprivilege_app_jni_Native43499Jni_discover(JNIEnv *env, jclass clazz,
 -                                                   jlong target) {
 -    (void) env;
 -    (void) clazz;
@@ -82,7 +82,7 @@
 +    (*env)->DeleteLocalRef(env, type);
 +    return matches == JNI_TRUE;
  }
- 
+
 -/**
 - * @brief 用 `mm_struct` 落页。
 - *
@@ -91,7 +91,7 @@
 - * @return 页基址；0 表示拒绝或失败。
 - */
 -JNIEXPORT jlong JNICALL
--Java_com_ghostlock_app_jni_Native43499Jni_land(JNIEnv *env, jclass clazz,
+-Java_com_lsprivilege_app_jni_Native43499Jni_land(JNIEnv *env, jclass clazz,
 -                                               jlong mmStruct, jlong target) {
 -    (void) env;
 -    (void) clazz;
@@ -105,7 +105,7 @@
 +    *out = (uint64_t) (*env)->GetLongField(env, object, field);
 +    return (*env)->ExceptionCheck(env) == JNI_FALSE;
  }
- 
+
 -/**
 - * @brief 与 [land] 相同，但页载荷字节由 Kotlin 提供。
 - *
@@ -115,7 +115,7 @@
 - * @return 页基址；0 表示拒绝（长度不符 / 页被拒收 / 地址不匹配）。
 - */
 -JNIEXPORT jlong JNICALL
--Java_com_ghostlock_app_jni_Native43499Jni_landWithPayload(JNIEnv *env, jclass clazz,
+-Java_com_lsprivilege_app_jni_Native43499Jni_landWithPayload(JNIEnv *env, jclass clazz,
 -                                                         jlong mmStruct, jlong target,
 -                                                         jbyteArray skbPayload) {
 -    (void) clazz;
@@ -138,14 +138,14 @@
 +    *out = (uint32_t) (*env)->GetIntField(env, object, field);
 +    return (*env)->ExceptionCheck(env) == JNI_FALSE;
  }
- 
+
 -/**
 - * @brief select 物理入口（保留面占位）。
 - *
 - * @return `-ENOSYS`：该 route 无自有真机门禁，未证明前拒绝。
 - */
 -JNIEXPORT jint JNICALL
--Java_com_ghostlock_app_jni_Native43499Jni_executeSelect(JNIEnv *env, jclass clazz,
+-Java_com_lsprivilege_app_jni_Native43499Jni_executeSelect(JNIEnv *env, jclass clazz,
 -                                                        jlong target) {
 -    (void) env;
 -    (void) clazz;
@@ -158,14 +158,14 @@
 +    if (field == NULL) return NULL;
 +    return (jbyteArray) (*env)->GetObjectField(env, object, field);
  }
- 
+
 -/**
 - * @brief tcp 物理入口（保留面占位）。
 - *
 - * @return `-ENOSYS`：同上。
 - */
 -JNIEXPORT jint JNICALL
--Java_com_ghostlock_app_jni_Native43499Jni_executeTcp(JNIEnv *env, jclass clazz,
+-Java_com_lsprivilege_app_jni_Native43499Jni_executeTcp(JNIEnv *env, jclass clazz,
 -                                                     jlong target) {
 -    (void) env;
 -    (void) clazz;
@@ -179,7 +179,7 @@
 +    (*env)->SetIntField(env, object, field, (jint) value);
 +    return (*env)->ExceptionCheck(env) == JNI_FALSE;
  }
- 
+
 -/**
 - * @brief 执行已落页的 multicast 单发（PI 三线程 + 一次下毒）。
 - *
@@ -187,7 +187,7 @@
 - * @return 1 成功；0 失败（配合 [lastStep]/[lastErrno]）。
 - */
 -JNIEXPORT jint JNICALL
--Java_com_ghostlock_app_jni_Native43499Jni_executeMulticast(JNIEnv *env,
+-Java_com_lsprivilege_app_jni_Native43499Jni_executeMulticast(JNIEnv *env,
 -                                                           jclass clazz,
 -                                                           jlong target) {
 -    (void) env;
@@ -202,7 +202,7 @@
 +    (*env)->SetLongField(env, object, field, (jlong) value);
 +    return (*env)->ExceptionCheck(env) == JNI_FALSE;
  }
- 
+
 +/** @brief 写回 Kotlin Boolean 字段。 */
 +static int32_t glk43499_set_bool(JNIEnv *env, jobject object, const char *name,
 +                                uint32_t value) {
@@ -276,7 +276,7 @@
 + * @return 1 成功；0 表示空数组、分配失败或 JVM 异常。
   */
 -JNIEXPORT jint JNICALL
--Java_com_ghostlock_app_jni_Native43499Jni_runMulticast(JNIEnv *env, jclass clazz,
+-Java_com_lsprivilege_app_jni_Native43499Jni_runMulticast(JNIEnv *env, jclass clazz,
 -                                                       jlong target) {
 -    (void) env;
 -    (void) clazz;
@@ -310,10 +310,10 @@
 +    *out_size = (uint64_t) length;
 +    return GLK43499_COPY_OK;
  }
- 
+
 -/** @brief 页载荷要求的字节数（Kotlin 构造时用）。 */
 -JNIEXPORT jint JNICALL
--Java_com_ghostlock_app_jni_Native43499Jni_skbPayloadSize(JNIEnv *env, jclass clazz) {
+-Java_com_lsprivilege_app_jni_Native43499Jni_skbPayloadSize(JNIEnv *env, jclass clazz) {
 -    (void) env;
 -    (void) clazz;
 -    return (jint) glk43499_api_skb_payload_size();
@@ -324,10 +324,10 @@
 +    for (uint64_t index = 0; index < size; ++index) cursor[index] = 0;
 +    free(data);
  }
- 
+
 -/** @brief 最近一次 route step（0 = 无失败）。 */
 -JNIEXPORT jint JNICALL
--Java_com_ghostlock_app_jni_Native43499Jni_lastStep(JNIEnv *env, jclass clazz) {
+-Java_com_lsprivilege_app_jni_Native43499Jni_lastStep(JNIEnv *env, jclass clazz) {
 -    (void) env;
 -    (void) clazz;
 -    return (jint) glk43499_api_last_step();
@@ -353,10 +353,10 @@
 +           glk43499_get_int(env, source, "preObjectCount", &target->pre_object_count) &&
 +           glk43499_get_int(env, source, "postObjectCount", &target->post_object_count);
  }
- 
+
 -/** @brief 最近一次 errno（0 = 无失败）。 */
 -JNIEXPORT jint JNICALL
--Java_com_ghostlock_app_jni_Native43499Jni_lastErrno(JNIEnv *env, jclass clazz) {
+-Java_com_lsprivilege_app_jni_Native43499Jni_lastErrno(JNIEnv *env, jclass clazz) {
 -    (void) env;
 -    (void) clazz;
 -    return (jint) glk43499_api_last_errno();
@@ -376,10 +376,10 @@
 +           glk43499_get_long(env, source, "reclaimSendLimit", &target->reclaim_send_limit) &&
 +           glk43499_get_long(env, source, "timeoutNanos", &target->timeout_ns);
  }
- 
+
 -/** @brief 释放会话（幂等）。 */
 -JNIEXPORT void JNICALL
--Java_com_ghostlock_app_jni_Native43499Jni_close(JNIEnv *env, jclass clazz) {
+-Java_com_lsprivilege_app_jni_Native43499Jni_close(JNIEnv *env, jclass clazz) {
 -    (void) env;
 +/** @brief Kotlin ActorSetup 到 C11 POD 的逐字段翻译。 */
 +static int32_t glk43499_read_actor_setup(
@@ -438,13 +438,13 @@
 +    (*env)->DeleteLocalRef(env, frame);
 +
 +    if (glk43499_is_instance(env, source,
-+            "com/ghostlock/app/jni/Native43499MulticastSpec")) {
++            "org/lsposed/lsprivilege/jni/Native43499MulticastSpec")) {
 +        target->kind = GLK43499_PRIMITIVE_MULTICAST_SENDMSG;
 +    } else if (glk43499_is_instance(env, source,
-+                   "com/ghostlock/app/jni/Native43499PselectSpec")) {
++                   "org/lsposed/lsprivilege/jni/Native43499PselectSpec")) {
 +        target->kind = GLK43499_PRIMITIVE_PSELECT;
 +    } else if (glk43499_is_instance(env, source,
-+                   "com/ghostlock/app/jni/Native43499TcpZerocopySpec")) {
++                   "org/lsposed/lsprivilege/jni/Native43499TcpZerocopySpec")) {
 +        target->kind = GLK43499_PRIMITIVE_TCP_ZEROCOPY_RECEIVE;
 +    } else {
 +        return 0;
@@ -585,7 +585,7 @@
 +}
 +
 +JNIEXPORT jlong JNICALL
-+Java_com_ghostlock_app_jni_Native43499Jni_preparePlacement(
++Java_com_lsprivilege_app_jni_Native43499Jni_preparePlacement(
 +    JNIEnv *env, jclass clazz, jobject request_object, jobject result_object) {
      (void) clazz;
 -    glk43499_api_close();
@@ -621,21 +621,21 @@
 +}
 +
 +JNIEXPORT jint JNICALL
-+Java_com_ghostlock_app_jni_Native43499Jni_cancelPlacement(
++Java_com_lsprivilege_app_jni_Native43499Jni_cancelPlacement(
 +    JNIEnv *env, jclass clazz, jlong handle, jobject result_object) {
 +    (void) clazz;
 +    return glk43499_placement_close_call(env, handle, result_object, 0);
 +}
 +
 +JNIEXPORT jint JNICALL
-+Java_com_ghostlock_app_jni_Native43499Jni_closePlacement(
++Java_com_lsprivilege_app_jni_Native43499Jni_closePlacement(
 +    JNIEnv *env, jclass clazz, jlong handle, jobject result_object) {
 +    (void) clazz;
 +    return glk43499_placement_close_call(env, handle, result_object, 1);
 +}
 +
 +JNIEXPORT jlong JNICALL
-+Java_com_ghostlock_app_jni_Native43499Jni_landPage(
++Java_com_lsprivilege_app_jni_Native43499Jni_landPage(
 +    JNIEnv *env, jclass clazz, jlong placement, jobject request_object,
 +    jbyteArray final_bytes, jlong content_generation, jobject result_object) {
 +    (void) clazz;
@@ -670,7 +670,7 @@
 +}
 +
 +JNIEXPORT jint JNICALL
-+Java_com_ghostlock_app_jni_Native43499Jni_closePage(
++Java_com_lsprivilege_app_jni_Native43499Jni_closePage(
 +    JNIEnv *env, jclass clazz, jlong page, jobject result_object) {
 +    (void) clazz;
 +    struct glk43499_close_result result;
@@ -686,7 +686,7 @@
 +}
 +
 +JNIEXPORT jlong JNICALL
-+Java_com_ghostlock_app_jni_Native43499Jni_prepareActor(
++Java_com_lsprivilege_app_jni_Native43499Jni_prepareActor(
 +    JNIEnv *env, jclass clazz, jlong page, jobject setup_object,
 +    jobject primitive_object, jobject result_object) {
 +    (void) clazz;
@@ -715,7 +715,7 @@
 +}
 +
 +JNIEXPORT jint JNICALL
-+Java_com_ghostlock_app_jni_Native43499Jni_executeActor(
++Java_com_lsprivilege_app_jni_Native43499Jni_executeActor(
 +    JNIEnv *env, jclass clazz, jlong actor, jobject result_object) {
 +    (void) clazz;
 +    struct glk43499_actor_execute_result result;
@@ -748,23 +748,23 @@
 +}
 +
 +JNIEXPORT jint JNICALL
-+Java_com_ghostlock_app_jni_Native43499Jni_cancelActor(
++Java_com_lsprivilege_app_jni_Native43499Jni_cancelActor(
 +    JNIEnv *env, jclass clazz, jlong actor, jobject result_object) {
 +    (void) clazz;
 +    return glk43499_actor_close_call(env, actor, result_object, 0);
 +}
 +
 +JNIEXPORT jint JNICALL
-+Java_com_ghostlock_app_jni_Native43499Jni_closeActor(
++Java_com_lsprivilege_app_jni_Native43499Jni_closeActor(
 +    JNIEnv *env, jclass clazz, jlong actor, jobject result_object) {
 +    (void) clazz;
 +    return glk43499_actor_close_call(env, actor, result_object, 1);
 +}
---- a/app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt
-+++ b/app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt
+--- a/app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt
++++ b/app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt
 @@ -1,114 +1,232 @@
- package com.ghostlock.app.jni
- 
+ package org.lsposed.lsprivilege.jni
+
 +import androidx.annotation.Keep
 +
 +/** Placement 不可拆事务的显式物理参数；不包含 profile 或 route。 */
@@ -942,7 +942,7 @@
 +}
 +
  /**
-- * 43499 的 native 边界（`libghostlock43499.so`）。
+- * 43499 的 native 边界（`liblsprivilege43499.so`）。
 + * 43499 的无状态 JNI transport。
   *
 - * 只做标量搬运：策略、步骤顺序、重试与判定全部在 Kotlin（`Cve43499BackendPort`
@@ -972,9 +972,9 @@
 -    const val ALREADY_CREATED: Int = -17
 -
      init {
-         System.loadLibrary("ghostlock43499")
+         System.loadLibrary("lsprivilege43499")
      }
- 
+
 -    /**
 -     * 初始化单会话。
 -     *
@@ -986,7 +986,7 @@
 +        request: Native43499PlacementRequest,
 +        result: Native43499PlacementResult,
 +    ): Long
- 
+
 -    /**
 -     * 喷页 + 泄漏。
 -     *
@@ -996,7 +996,7 @@
 -    external fun discover(target: Long): Long
 +    /** 请求停止 Placement；不销毁 handle。 */
 +    external fun cancelPlacement(handle: Long, result: Native43499CloseResult): Int
- 
+
 -    /**
 -     * 用 `mm_struct` 落页。
 -     *
@@ -1007,7 +1007,7 @@
 -    external fun land(mmStruct: Long, target: Long): Long
 +    /** 关闭 Placement；成功后 handle stale。 */
 +    external fun closePlacement(handle: Long, result: Native43499CloseResult): Int
- 
+
 -    /**
 -     * 与 [land] 相同，但页载荷字节由 Kotlin 提供（P-2 之后 Kotlin 负责构造）。
 -     *
@@ -1026,7 +1026,7 @@
 +        contentGeneration: Long,
 +        result: Native43499LandingResult,
 +    ): Long
- 
+
 -    /**
 -     * 页载荷要求的字节数。
 -     *
@@ -1035,7 +1035,7 @@
 -    external fun skbPayloadSize(): Int
 +    /** 关闭未被 Actor 借用的 Page。 */
 +    external fun closePage(page: Long, result: Native43499CloseResult): Int
- 
+
 -    /**
 -     * select 物理入口（保留面占位）。
 -     *
@@ -1050,7 +1050,7 @@
 +        primitive: Native43499PrimitiveSpec,
 +        result: Native43499ActorPrepareResult,
 +    ): Long
- 
+
 -    /**
 -     * tcp 物理入口（保留面占位）。
 -     *
@@ -1060,7 +1060,7 @@
 -    external fun executeTcp(target: Long): Int
 +    /** 执行 prepare 时已经绑定的 Carrier；本入口没有 tag/spec 参数。 */
 +    external fun executeActor(actor: Long, result: Native43499ActorExecuteResult): Int
- 
+
 -    /**
 -     * 执行已落页的 multicast 单发。
 -     *
@@ -1070,7 +1070,7 @@
 -    external fun executeMulticast(target: Long): Int
 +    /** 请求停止新触发并排空 Actor；不销毁 handle。 */
 +    external fun cancelActor(actor: Long, result: Native43499CloseResult): Int
- 
+
 -    /**
 -     * 一次完整写（discover + land + multicast），仅用于对拍。
 -     *
@@ -1094,17 +1094,17 @@
 +++ b/app/src/main/cpp/CMakeLists.txt
 @@ -74,10 +74,11 @@
  )
- 
+
  # 43499: backend-specific payload.
 -# The legacy C tree is parked under gl43499/{legacy,very_legacy}; only the new
 -# JNI entry is compiled until the C11 split lands.
 +# The legacy C tree is parked under gl43499/{legacy,very_legacy}; this batch
 +# compiles the new JNI transport plus an explicit fail-closed unavailable core.
- add_library(ghostlock43499 SHARED
+ add_library(lsprivilege43499 SHARED
      gl43499/jni43499.c
 +    gl43499/core/api_unavailable.c
  )
- target_include_directories(ghostlock43499 PRIVATE
+ target_include_directories(lsprivilege43499 PRIVATE
      ${CMAKE_CURRENT_SOURCE_DIR}/gl43499
 --- a/docs/plan/43499-approval-status.md
 +++ b/docs/plan/43499-approval-status.md
@@ -1113,20 +1113,20 @@
  | victim/Finish | protocol child 用 Native handle；普通 victim 仍 ProcessBuilder；UI脚本由 rooted child 中性触发 | **已批准** | 用户 2026-10-23 指令“按照计划”；pid/hash/marker/SELinux 真机门禁 |
  | C11 Page/Actor header-only 契约 | Placement→Page 所有权转移；Actor prepare 时绑定物理 Primitive；execute 无 tag；不接 CMake/JNI | **已批准（仅头文件）** | 用户 2026-10-26 明确要求从零写 `.h`；实现与生产接线仍按独立批次门禁；见 [43499-c11-header-contract-plan.md](43499-c11-header-contract-plan.md) |
 +| JNI transport | 具名 Kotlin DTO ↔ 显式 JNI 字段翻译 ↔ C11 九入口；当前 core 用 fail-closed unavailable 实现 | **已批准（仅 transport）** | 用户 2026-10-26 明确要求“修改jni”；不批准物理原语实现；见 [43499-jni-transport-plan.md](43499-jni-transport-plan.md) |
- 
+
  批准方式：用户 2026-10-23 指令“按照计划”编写架构 Kotlin class；第1层历史薄层继续保留，第2层最小 transaction 生产启用。2026-10-23 六项同步生效；2026-10-26 header-only 项独立生效。
- 
+
 --- a/docs/development/full-process-uml.md
 +++ b/docs/development/full-process-uml.md
 @@ -720,7 +720,7 @@
- 
+
  ## 11. 43499 Placement / Page / Actor 契约（2026-10-26 header-only）
- 
+
 -> 头文件批见 [43499-c11-header-contract-plan](../plan/43499-c11-header-contract-plan.md)。当前仅生成 C11 声明，尚未接入 CMake/JNI；victim/Finish 不在本批。
 +> 头文件批见 [43499-c11-header-contract-plan](../plan/43499-c11-header-contract-plan.md)，JNI transport 见 [43499-jni-transport-plan](../plan/43499-jni-transport-plan.md)。当前 JNI 已接入九入口，但 core 仍是显式 `UNSUPPORTED` 的 unavailable 实现；victim/Finish 不在本批。
- 
+
  ### 11.1 IPO / dependency
- 
+
 @@ -730,7 +730,9 @@
    UI[UI/default Flow] --> K
    K --> C[general JNI discovery]

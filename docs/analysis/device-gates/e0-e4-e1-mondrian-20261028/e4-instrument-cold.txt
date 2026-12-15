@@ -1,5 +1,5 @@
 
-com.ghostlock.app.backend.cve43499.victim.JniVictimMechanismProbeTest:.
+org.lsposed.lsprivilege.backend.cve43499.victim.JniVictimMechanismProbeTest:.
 
 Time: 1.133
 

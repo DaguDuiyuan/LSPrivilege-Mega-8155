@@ -264,15 +264,15 @@ StageRunResult(outcomes, primary); primary is returned, not thrown. Cve43284Page
       # no StepCatalog: 43284 keeps Stage pipeline; BackendRun wraps PageCacheEngine
       # jni.cve43284 package/ABI stays unchanged; no 43284 JNI package move
 
-C++: support_43284_core (helper) stays; raw_esp/ghostlock43284 remain the external 43284 artifact, not owned by this plan; independent of gl43499native/glgeneral.
+C++: support_43284_core (helper) stays; raw_esp/lsprivilege43284 remain the external 43284 artifact, not owned by this plan; independent of gl43499native/glgeneral.
 
 ## 8. Migration phases
 
 1. Merge access session contracts; freeze capability interfaces; host tests.
-2. Move 43499 to backend.cve43499.* and 43284 to backend.cve43284.* (approved package plan). jni.cve43284 package/ABI unchanged; ghostlock43284 stays external.
+2. Move 43499 to backend.cve43499.* and 43284 to backend.cve43284.* (approved package plan). jni.cve43284 package/ABI unchanged; lsprivilege43284 stays external.
 3. Add Cve43499StepCatalog/StepEngine<I>; remove 43499 cases from core StepPlans/PlanCatalog/StepInputs. 43284 keeps Stage pipeline; add Cve43284PlanAlias resolving pagecache_write -> fixed Stage sequence.
 4. Add BackendRun + DelegatingExecutionEngine + fake 43499/43284 runs; UI allowlist includes core.engine; host tests.
-5. Move 43284 pagecache Kotlin to backend.cve43284 (if not phase 2); no 43284 native target/ABI change. AVD uses existing ghostlock43284.
+5. Move 43284 pagecache Kotlin to backend.cve43284 (if not phase 2); no 43284 native target/ABI change. AVD uses existing lsprivilege43284.
 6. Remove legacy KernelAccess from production native; keep only legacy target.
 
 ## 9. Tests/gates
@@ -281,6 +281,6 @@ C++: support_43284_core (helper) stays; raw_esp/ghostlock43284 remain the extern
 - Access: one session contract test; capability-null and generation tests; no close on capability.
 - BackendRun: 43499/43284 fake runs through ExecutionEngine (host-only), state/progress/cancel tests; UI imports core.engine + backend.common/core.model and existing cve43284.pagecache exceptions.
 - 43284 alias: profile token pagecache_write is the single entry; Cve43284PlanAlias resolves it to the actual StageFactory sequence Environment, Helper, Module, Hook, Trigger, Wait, Cleanup. Cve43284PageCacheRun uses StageFactory/StagePageCacheEngine directly; the alias validates the token only. Unknown token refuses. Test asserts alias stage order equals StageFactory/StagePageCacheEngine order.
-- Phase link state: phases 1-4 host-only; phase 5 AVD loads existing ghostlock43284; no new 43284 native target.
+- Phase link state: phases 1-4 host-only; phase 5 AVD loads existing lsprivilege43284; no new 43284 native target.
 - 43284 target: JNI load/nm; independent of 43499.
 - No virtual/inheritance added to step data; dependency scan enforces core.steps has no backend cases.

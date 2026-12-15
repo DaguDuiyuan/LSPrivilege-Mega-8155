@@ -1,5 +1,5 @@
-#ifndef GHOSTLOCK_GL_LOG_H
-#define GHOSTLOCK_GL_LOG_H
+#ifndef LSPRIVILEGE_GL_LOG_H
+#define LSPRIVILEGE_GL_LOG_H
 /**
  *  @file common/gl_log.h
  *  最小的日志系统（2026-10-18 用户裁定：**纯 C**）：printf 语义 + 三条去处。
@@ -28,7 +28,7 @@ extern "C" {
 #endif
 
 /** logcat 标签。 */
-#define GL_LOG_TAG "GhostLockNative"
+#define GL_LOG_TAG "LSPrivilegeNative"
 
 /** 级别：数值越大越粗；默认阈值 Info。 */
 typedef enum gl_log_level {
@@ -103,4 +103,4 @@ void gl_log_write(gl_log_level level, const char *file, int line, const char *fm
 #define warn(...) gl_log_write(GL_LOG_WARN, __FILE__, __LINE__, __VA_ARGS__)
 #define error(...) gl_log_write(GL_LOG_ERROR, __FILE__, __LINE__, __VA_ARGS__)
 
-#endif /* GHOSTLOCK_GL_LOG_H */
+#endif /* LSPRIVILEGE_GL_LOG_H */

@@ -17,14 +17,14 @@
 | 5 | Placement/Page 清理忽略失败→假 released | 清理助手全部带 `clean` 出参并逐项记账；仅全成功才 `owned_chain_released=1` 并抹身份；任一失败 ⇒ DIRTY/QUARANTINED retained、身份保留不 free；`closeActor` 接入 `page_release_checked`，Page 释放失败⇒retained | placement.c/.h、page.c/.h、actor.c |
 | 6 | Carrier 物理结果未参与成功判断 | 新增 `glk43499_carrier_outcome{operations,calls,successes,failed,observed_write}`；executeActor 仅 `observed_write && calls>0 && successes>0` 才 CLEAN_SUCCESS，否则 INTERNAL_ERROR/CLEAN_FAILURE | actor.c、carrier_internal.h、carrier_*.c |
 | 7 | TCP 地址边界加法溢出 | `glk43499_internal_add_u64`/`add_uintptr`（`__builtin_add_overflow`）；TCP mapping_base+offset、offset+page 与 pselect 尺寸乘加、placement 数量式全部审计 | carrier_tcp.c、core_internal.h、carrier_pselect.c、placement.c |
-| 8 | Finish 无执行链；ksud 仅文件存在；marker 未绑定本次运行 | NEW `FinishExecution`（uid==0 直跑 `/system/bin/sh`，否则 `su -c` seam；有界 kill、exit/输出摘要/marker 内容）；脚本注入 `GHOSTLOCK_RUN_ID`，marker 内容绑定 runId 并双通道校验；ksud 改为有界 `--version` 命令证据（exit==0+摘要），否则 `ksud-unproven` | ui/FinishExecution.kt、FinishScript.kt、FinishHandoffAdapter.kt、finish/FinishExecutionEvidence.kt、FinishAcceptance.kt |
+| 8 | Finish 无执行链；ksud 仅文件存在；marker 未绑定本次运行 | NEW `FinishExecution`（uid==0 直跑 `/system/bin/sh`，否则 `su -c` seam；有界 kill、exit/输出摘要/marker 内容）；脚本注入 `LSPRIVILEGE_RUN_ID`，marker 内容绑定 runId 并双通道校验；ksud 改为有界 `--version` 命令证据（exit==0+摘要），否则 `ksud-unproven` | ui/FinishExecution.kt、FinishScript.kt、FinishHandoffAdapter.kt、finish/FinishExecutionEvidence.kt、FinishAcceptance.kt |
 | 9 | victim PID/task 与 Actor 目标无可审计绑定 | victim 证据 `{pid, /proc/<pid>/stat starttime, uid}`；run 把 victim 身份与 PrimitiveSpec 三地址绑定为 `RunBindingEvidence`，execute 后复查 starttime 一致；验收校验绑定/uid/地址 | victim/*.kt、run/Cve43499Run.kt、finish/FinishExecutionEvidence.kt、FinishAcceptance.kt |
 | 10 | 计划/完成记录/实际文件范围矛盾 | 本记录 + 完成记录头部「冲刺快照」声明 + 批准表状态更新；文件清单以工作树与本记录为准 | docs（Lead） |
 
 ## 2. Lead 独立验证（结构修复后）
 
 - `./gradlew :app:externalNativeBuildDebug :app:compileDebugKotlin --console=plain` → **BUILD SUCCESSFUL in 725ms，12 tasks（5 executed），EXIT=0**。
-- 静态复核：`waiter_trigger|carrier_trigger_fn|bind_trigger`=0；`page_release_checked` 已接入 closeActor/page close；pselect 备份/恢复函数存在；`callStatus` 最后写函数存在；carrier outcome 成功判据存在；overflow helper 已用于 TCP；`FinishExecution`/`FinishExecutionEvidence`/`GHOSTLOCK_RUN_ID`/`RunBindingEvidence` 存在。
+- 静态复核：`waiter_trigger|carrier_trigger_fn|bind_trigger`=0；`page_release_checked` 已接入 closeActor/page close；pselect 备份/恢复函数存在；`callStatus` 最后写函数存在；carrier outcome 成功判据存在；overflow helper 已用于 TCP；`FinishExecution`/`FinishExecutionEvidence`/`LSPRIVILEGE_RUN_ID`/`RunBindingEvidence` 存在。
 - 范围：公共 C11 头 ABI 布局零改动；未接默认 Flow/UI；后端零 `import ui`；无新增可写全局；未改 docs（本轮修复期）；未 commit。
 
 ## 3. 已知残余 / 未验证（不得据此称 PASS）

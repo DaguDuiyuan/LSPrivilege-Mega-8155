@@ -8,7 +8,7 @@
 | 61 | dstep() | debug |  | `private fun dstep(line: String) {` |
 | 66 | wstep() | warn |  | `private fun wstep(line: String) {` |
 | 71 | estep() | error |  | `private fun estep(line: String) {` |
-| 226 | step() | info | 保留 Info（成功里程碑） | `fun step(line: String) = emit(com.ghostlock.app.log.LogLevel.Info, line)` |
+| 226 | step() | info | 保留 Info（成功里程碑） | `fun step(line: String) = emit(org.lsposed.lsprivilege.log.LogLevel.Info, line)` |
 | 239 | step() | info | 保留 Info（成功里程碑） | `deployUmhPayload(context) { line -> step(line) }` |
 | 251 | wstep() | warn |  | `wstep("typed: ipsec spi skipped no-ipsec-service")` |
 | 257 | step() | info | 保留 Info（成功里程碑） | `step("typed: ipsec spi allocated=0x" + Integer.toHexString(allocated.spi))` |
@@ -191,25 +191,25 @@
 
 | 文件:行 | 级别 | 调用 |
 |---|---|---|
-| app/src/main/kotlin/com/ghostlock/app/AppProcess.kt:22 | warn | `log.warn("app: 日志文件不可写（只走 logcat + 内存环）")` |
-| app/src/main/kotlin/com/ghostlock/app/AppProcess.kt:25 | info | `log.info(NativeLogBridge.attach(LogFile.fd) + " path=" + opened)` |
-| app/src/main/kotlin/com/ghostlock/app/log/log.kt:36 | info | `*  - `log.info("…")` / `log.debug` / `log.verbose` / `log.warn` / `log.error`；` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:93 | info | `lines.forEach { line -> log.info(line) }` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:103 | info | `lines.forEach { line -> log.info(line) }` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:109 | info | `log.info("tempui: run the declared plans")` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:124 | info | `log.info(line)` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:173 | info | `log.info("tempui: full 43284 attack start (streaming)")` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:179 | info | `log.info("tempui: full 43284 attack start")` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:182 | info | `log.info("tempui: full 43284 attack done lines=" + lines.size)` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:189 | info | `log.info("tempui: run the device gate")` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:224 | error | `log.error(report)` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:239 | error | `log.error(report)` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:262 | error | `log.error(report)` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:267 | info | `log.info(report)` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/TempUiActivity.kt:275 | info | `log.info("tempui: 临时界面已启动 fd=" + LogFile.fd + " path=" + (LogFile.path ?: "-"))` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/PlanRunner.kt:157 | debug | `val engine = StepEngine(JniOpsInvoker(session)) { entry -> log.debug(entry) }` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/PlanRunner.kt:183 | info | `log.info(text)` |
-| app/src/main/kotlin/com/ghostlock/app/tempui/DeviceGate.kt:32 | info | `log.info(line)` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/AppProcess.kt:22 | warn | `log.warn("app: 日志文件不可写（只走 logcat + 内存环）")` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/AppProcess.kt:25 | info | `log.info(NativeLogBridge.attach(LogFile.fd) + " path=" + opened)` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/log/log.kt:36 | info | `*  - `log.info("…")` / `log.debug` / `log.verbose` / `log.warn` / `log.error`；` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:93 | info | `lines.forEach { line -> log.info(line) }` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:103 | info | `lines.forEach { line -> log.info(line) }` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:109 | info | `log.info("tempui: run the declared plans")` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:124 | info | `log.info(line)` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:173 | info | `log.info("tempui: full 43284 attack start (streaming)")` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:179 | info | `log.info("tempui: full 43284 attack start")` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:182 | info | `log.info("tempui: full 43284 attack done lines=" + lines.size)` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:189 | info | `log.info("tempui: run the device gate")` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:224 | error | `log.error(report)` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:239 | error | `log.error(report)` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:262 | error | `log.error(report)` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:267 | info | `log.info(report)` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TempUiActivity.kt:275 | info | `log.info("tempui: 临时界面已启动 fd=" + LogFile.fd + " path=" + (LogFile.path ?: "-"))` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/PlanRunner.kt:157 | debug | `val engine = StepEngine(JniOpsInvoker(session)) { entry -> log.debug(entry) }` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/PlanRunner.kt:183 | info | `log.info(text)` |
+| app/src/main/kotlin/org/lsposed/lsprivilege/tempui/DeviceGate.kt:32 | info | `log.info(line)` |
 
 ## 3. native 侧调用点（按宏统计）
 
@@ -234,18 +234,18 @@
 
 | FinishScript.kt 行 | 内容 |
 |---|---|
-| 18 | `appendLine("log '[ghostlock] finish start'")` |
-| 21 | `appendLine("log '[ghostlock] start root manager: " + spec.name + "'")` |
-| 31 | `appendLine("if [ ! -x \"\$BIN\" ]; then log '[ghostlock] manager loader not found'; else")` |
-| 33 | `appendLine("  \"\$BIN\" " + spec.args.joinToString(" ") + " --kmi \"\$KMI\" >>\"\$LOG\" 2>&1 || log '[ghostlock] manager late-load failed'")` |
-| 37 | `appendLine("log '[ghostlock] load custom lkm'")` |
-| 38 | `appendLine("insmod \"" + stagedLkm + "\" " + lkmParams + " && log '[ghostlock] lkm loaded' || log '[ghostlock] lkm insmod failed'")` |
-| 51 | `appendLine("  log '[ghostlock] kernel access connected; wait for close'")` |
-| 53 | `appendLine("  log '[ghostlock] kernel access closed'")` |
-| 55 | `appendLine("  log '[ghostlock] kernel access timeout; continue'")` |
-| 61 | `appendLine("log '[ghostlock] run command'")` |
-| 65 | `appendLine("log '[ghostlock] run script: " + stagedScript + "'")` |
-| 66 | `appendLine("sh \"" + stagedScript + "\" || log '[ghostlock] script failed'")` |
-| 70 | `appendLine("log '[ghostlock] launch app: " + appPackage + "'")` |
-| 74 | `appendLine("log '[ghostlock] restore selinux enforcing'")` |
-| 79 | `appendLine("log '[ghostlock] finish done'")` |
+| 18 | `appendLine("log '[lsprivilege] finish start'")` |
+| 21 | `appendLine("log '[lsprivilege] start root manager: " + spec.name + "'")` |
+| 31 | `appendLine("if [ ! -x \"\$BIN\" ]; then log '[lsprivilege] manager loader not found'; else")` |
+| 33 | `appendLine("  \"\$BIN\" " + spec.args.joinToString(" ") + " --kmi \"\$KMI\" >>\"\$LOG\" 2>&1 || log '[lsprivilege] manager late-load failed'")` |
+| 37 | `appendLine("log '[lsprivilege] load custom lkm'")` |
+| 38 | `appendLine("insmod \"" + stagedLkm + "\" " + lkmParams + " && log '[lsprivilege] lkm loaded' || log '[lsprivilege] lkm insmod failed'")` |
+| 51 | `appendLine("  log '[lsprivilege] kernel access connected; wait for close'")` |
+| 53 | `appendLine("  log '[lsprivilege] kernel access closed'")` |
+| 55 | `appendLine("  log '[lsprivilege] kernel access timeout; continue'")` |
+| 61 | `appendLine("log '[lsprivilege] run command'")` |
+| 65 | `appendLine("log '[lsprivilege] run script: " + stagedScript + "'")` |
+| 66 | `appendLine("sh \"" + stagedScript + "\" || log '[lsprivilege] script failed'")` |
+| 70 | `appendLine("log '[lsprivilege] launch app: " + appPackage + "'")` |
+| 74 | `appendLine("log '[lsprivilege] restore selinux enforcing'")` |
+| 79 | `appendLine("log '[lsprivilege] finish done'")` |

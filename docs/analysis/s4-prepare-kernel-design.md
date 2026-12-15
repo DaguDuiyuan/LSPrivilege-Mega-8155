@@ -134,8 +134,8 @@ return result ? result : prepare_fail(s);
 ```text
 build 0 warnings
 python3 tools/important_flatten.py \
-  build/native/baseline-20261021/libghostlock43499.so \
-  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43499.so \
+  build/native/baseline-20261021/liblsprivilege43499.so \
+  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43499.so \
   --parent prepare_kernel_page \
   --helper prepare_reset --helper prepare_spray_contexts \
   --helper prepare_leak_children --helper prepare_wait_collisions \

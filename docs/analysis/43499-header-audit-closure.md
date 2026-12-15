@@ -113,11 +113,11 @@ cmp_disasm.py 的 TARGETS 每条都列了多个候选拼写，但这些拼写不
 
   Cve43499Primitives       新树 0 命中 · 旧树 0 命中（TARGETS:109-112 那一批）
   MulticastPolicy 类名     新树 0 命中（route/multicast_policy.hpp 里是别的类型名）
-  三条 policy 所在命名空间  ghostlock::backend::cve_2026_43499::route（multicast_policy.hpp:21）
+  三条 policy 所在命名空间  lsprivilege::backend::cve_2026_43499::route（multicast_policy.hpp:21）
 
   => 第 6 条（do_one_write）的有效候选只剩三条：
-       ghostlock::attack::do_one_write(...)   旧树
-       ghostlock::ops::do_one_write(...)      旧树
+       lsprivilege::attack::do_one_write(...)   旧树
+       lsprivilege::ops::do_one_write(...)      旧树
        do_one_write(...) 裸名                 新树 main.cpp 里已有
      其余二十来个是历史拼写，resolve 不会命中。
 

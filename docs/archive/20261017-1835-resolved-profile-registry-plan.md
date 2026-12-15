@@ -62,7 +62,7 @@ classDiagram
 | `pipeline::{Registry,BackendRegistration<B>,StepRegistration<S>,StepSetRegistration<...>,StepContext}` | class/模板 | 路径唯一 + 每组合有 target；deps 只引更低槽位；顺序 = `kStepSetAliases` |
 
 **无函数指针、无虚表**：注册项是类型，分派 `if constexpr` 展开（N6）。
-**层归属**：注册件落 `pipeline/`；`registry_check` 只收 `span<PathSpec>`；`session` 新件只 include `contract`/`profile` ⇒ R1 空账本保持（N5/B14）。**中性类型口径**：按**命名空间**判定——`contract::*` 与中性 `profile::*` 可用（`TargetProfile` 命名空间是 `ghostlock::profile`，`model.hpp:232`），backend 私有类型禁用。
+**层归属**：注册件落 `pipeline/`；`registry_check` 只收 `span<PathSpec>`；`session` 新件只 include `contract`/`profile` ⇒ R1 空账本保持（N5/B14）。**中性类型口径**：按**命名空间**判定——`contract::*` 与中性 `profile::*` 可用（`TargetProfile` 命名空间是 `lsprivilege::profile`，`model.hpp:232`），backend 私有类型禁用。
 
 ### 3.3 声明面、写回与会话帧
 
@@ -141,7 +141,7 @@ flowchart TD
 | `session/{resolved_profile.*（新）,runtime_config.*,core_session.cpp:4-6}`、`profile/runtime_struct_offsets.h`、`backend/cve_2026_43499_backend.cpp:82`、`race/threads.cpp:173-174`、`bootstrap.cpp:27-28` | 唯一读入口；删 `apply_profile` 与默认 CPU 对；CPU 消费点改经 `cpus()`；`target()` 改 `const` | F22/D-E/N9/R1–R3 |
 | `pipeline/registry.hpp`（新）、`contract/registry_check.hpp`（新）、`pipeline/{orchestrator,component_catalog,pipeline}.hpp`、`backend/*/schema.hpp` | 注册表投影 + 纯查重；选行替换手写 switch；`required` 落关键字段 + 导出 `PathSpec` | F24/A4/N12/D-G |
 | `profile-core/.../{ProfileLoader,ProfileTree,ResolvedProfile,Glkv3Writer,HoconWriter}.kt`（新）、同目录 `{ProfileLayout,NativeProfile,ProfileMerger,ProfileResolver,ProfileExporter,AvailablePriority}.kt`、**`app/.../BuiltinProfileCatalog.kt`**（**app 模块**；第二读路 `:71-100`） | 单模型 + 写回；删第二读路（`AvailablePriority.kt:77-86`、`ProfileResolver.kt:141-152`） | F21/K1/K3/K10/K11/P0-2 |
-| `app/{AdvancedUI.kt,AndroidProfileConfigController.kt:51-56,GhostlockModels.kt:128}`、`profile-core/.../ProfileResolver.kt:175-190`、`contract/step_plan.hpp`（`QueueElement`）、plugin 宿主 | 高级页改经新模型；must-have 收窄；插件宿主随冻结面保留 | K10 |
+| `app/{AdvancedUI.kt,AndroidProfileConfigController.kt:51-56,LSPrivilegeModels.kt:128}`、`profile-core/.../ProfileResolver.kt:175-190`、`contract/step_plan.hpp`（`QueueElement`）、plugin 宿主 | 高级页改经新模型；must-have 收窄；插件宿主随冻结面保留 | K10 |
 | 测试 | 改写 2 · 重冻 6 类 · 新增 5 类 · 行号同步 1 · 勿动 plugin golden · 清理 `ExporterAgreementTest.kt:32-42`。明细见评审记录 §7 | K11/K15/B12/G9 |
 
 ## 5. 兼容性与回滚

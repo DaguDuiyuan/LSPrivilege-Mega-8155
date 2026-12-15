@@ -1,6 +1,6 @@
 # B2 真机门禁：per-backend 状态构造/析构（RAII）（multicast_waiter）— PASS
 
-对应提交 `ec58b1a`（B2）。候选二进制 `build/native/ghostlock` sha256
+对应提交 `ec58b1a`（B2）。候选二进制 `build/native/lsprivilege` sha256
 `cbc8ffa3bb3ae7be5e86854c26dfbe63c13b8045a45ef435c50b765ad6fd99cf`；
 profile sha256 `8aa3200035b3768100cdf660be3b5a5a62b18936c4f653c35ee8a9243bb1b7af`。
 
@@ -8,7 +8,7 @@ profile sha256 `8aa3200035b3768100cdf660be3b5a5a62b18936c4f653c35ee8a9243bb1b7af
 
 - A301SO / `5.15.189-android13-8-00016-g51bba4309aac-ab14546557`；serial `QV770MFGJ1`；route = multicast_waiter。
 - 冷机：reboot → `sys.boot_completed=1`（38644 ms）→ sleep 8；post-boot 无 kernelsu、SELinux Enforcing。
-- 入口：`GHOSTLOCK_HOME=/data/local/tmp setsid timeout 60 /data/local/tmp/ghostlock-b2 --load-prebuilt-profile /data/local/tmp/p0.bin`（`setsid` + 设备端文件重定向避免 root child 占 pty）；`EXPLOIT_EXIT=0`。
+- 入口：`LSPRIVILEGE_HOME=/data/local/tmp setsid timeout 60 /data/local/tmp/lsprivilege-b2 --load-prebuilt-profile /data/local/tmp/p0.bin`（`setsid` + 设备端文件重定向避免 root child 占 pty）；`EXPLOIT_EXIT=0`。
 
 ## 结果
 

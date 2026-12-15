@@ -26,17 +26,17 @@
 
 - **现象**：`written=769 verified=769 crash=1 hook=1` 全部成功后，`run.wait` **超时**（`error=15 WaitTimeout`，放宽到 30s 仍如此）。
 - **根因**：判定用 `probe_exists(..., "/dev/dfm0")`（`stat`）；该节点由 LKM 的 UMH 脚本以 root `touch` 创建，在 **Enforcing** 下对 **shell 域** `getattr` 被拒（实测 `ls -l /dev/dfm0` → Permission denied），于是**永远探测不到**。
-- **修复**：新增 shell 域可读的镜像标记 `/data/local/tmp/.ghostlock_lkm_ok` / `.ghostlock_lkm_fail`（`real_ops.hpp` 常量 + `wait` 判定接受任一；`root_cmd.sh` 成功/失败路径各 `touch` 两者）。手动以 root 跑脚本验证标记确实生成。
+- **修复**：新增 shell 域可读的镜像标记 `/data/local/tmp/.lsprivilege_lkm_ok` / `.lsprivilege_lkm_fail`（`real_ops.hpp` 常量 + `wait` 判定接受任一；`root_cmd.sh` 成功/失败路径各 `touch` 两者）。手动以 root 跑脚本验证标记确实生成。
 
 ## 4. ✅ 已解决：trigger 其实拉起了 LKM；失败是试验台脚本丢 `+x`
 
-- **证据**：清理标记后跑生产路径，`/data/local/tmp/.ghostlock_lkm_ok` **未生成**，且 `root_cmd.sh` 的日志 `/data/local/tmp/.ghostlock_lkm.log` **mtime 未变** → **LKM 的 UMH 脚本根本没有运行**，即 trigger → init 命中 libc++ hook → `insmod` 这条链没有发生。
+- **证据**：清理标记后跑生产路径，`/data/local/tmp/.lsprivilege_lkm_ok` **未生成**，且 `root_cmd.sh` 的日志 `/data/local/tmp/.lsprivilege_lkm.log` **mtime 未变** → **LKM 的 UMH 脚本根本没有运行**，即 trigger → init 命中 libc++ hook → `insmod` 这条链没有发生。
 - **推论**：此前 staged 运行报的 `run.wait outcome=LkmLoaded` **很可能是陈旧标记误判**（设备上遗留的 `/dev/dfm0`，恰好在 LKM 把 SELinux 置 permissive 的窗口内被 `stat` 到）。因此**不能**据此认为 43284 终态已真机通过。
 - **已解决（2026-10-05）**：dmesg 给出完整链路——`KernelSU: hook_manager: unmark 9552 exec /vendor/bin/insmod`（hook 命中 → shellcode → insmod）、
 
-  `ghostlock: selinux_state set permissive`（LKM 加载）、`umh exec returned 32256`（= 退出码 **126**：脚本不可执行）、`selinux_state restored to enforcing`。
-  根因是**试验台 `adb push` 覆盖 `/data/local/tmp/.ghostlock_lkm_cmd.sh` 时丢掉 `+x` 位**；`chmod 755` 后 `umh exec returned 0`，
-  生产路径 **EXIT=0**、标记 `.ghostlock_lkm_ok` 正常生成。详见 `device-gates/43284-production-20261005-pass.md`。
+  `lsprivilege: selinux_state set permissive`（LKM 加载）、`umh exec returned 32256`（= 退出码 **126**：脚本不可执行）、`selinux_state restored to enforcing`。
+  根因是**试验台 `adb push` 覆盖 `/data/local/tmp/.lsprivilege_lkm_cmd.sh` 时丢掉 `+x` 位**；`chmod 755` 后 `umh exec returned 0`，
+  生产路径 **EXIT=0**、标记 `.lsprivilege_lkm_ok` 正常生成。详见 `device-gates/43284-production-20261005-pass.md`。
   （这也确认了此前 staged 的 `LkmLoaded` 确为陈旧标记误判——修复 ② 后两条路径判定一致。）
 
 ## 5. 复现命令
@@ -49,23 +49,23 @@ su -c "ip xfrm state add src 127.0.0.1 dst 127.0.0.1 proto esp spi 0x4a1f0011 mo
 su -c 'setsid /data/local/tmp/espencap 4500 </dev/null >/dev/null 2>&1 &'
 
 # 2) 推 native + helper.ko + 文档/帧
-adb push build/native/ghostlock /data/local/tmp/glk
-adb push tools/lkm/ghostlock/out/ghostlock-android13-5.15.ko /data/local/tmp/helper.ko
+adb push build/native/lsprivilege /data/local/tmp/glk
+adb push tools/lkm/lsprivilege/out/lsprivilege-android13-5.15.ko /data/local/tmp/helper.ko
 adb push /tmp/glk-43284/appcall.bin /data/local/tmp/appcall43284.bin
 
 # 3) 生产路径
-adb shell 'cd /data/local/tmp && GHOSTLOCK_HOME=/data/local/tmp TMPDIR=/data/local/tmp \
-  ./glk --ghostlock-app-call --enable-status-record < /data/local/tmp/appcall43284.bin'
+adb shell 'cd /data/local/tmp && LSPRIVILEGE_HOME=/data/local/tmp TMPDIR=/data/local/tmp \
+  ./glk --lsprivilege-app-call --enable-status-record < /data/local/tmp/appcall43284.bin'
 
 # 4) staged（对照，stdin 只用会话帧；⚠ 该入口已随 R2b 删除，仅存档）
-adb shell 'cd /data/local/tmp && GHOSTLOCK_HOME=/data/local/tmp \
+adb shell 'cd /data/local/tmp && LSPRIVILEGE_HOME=/data/local/tmp \
   ./glk --run-cve-2026-43284 /data/local/tmp/helper.ko /vendor/lib64/libbinderdebug.so --stage=full < /data/local/tmp/frame.bin'
 ```
 
-> **硬要求（2026-10-05 冷启实证；G1 谜团的根因）**：`--ghostlock-app-call` 的 **stdin 布局必须是 `[4B len][GLKv3 文档][会话帧]`**。用 `--enable-status-record` 时**缺会话帧**会在 **`core/src/main.cpp:106-108` 的第一个门**（`read.error != 0`）被拒，而**错误信息只显示 `cannot load profile`**——**极易误判为文档/版本问题**（本项目正是如此误判过一次）。
+> **硬要求（2026-10-05 冷启实证；G1 谜团的根因）**：`--lsprivilege-app-call` 的 **stdin 布局必须是 `[4B len][GLKv3 文档][会话帧]`**。用 `--enable-status-record` 时**缺会话帧**会在 **`core/src/main.cpp:106-108` 的第一个门**（`read.error != 0`）被拒，而**错误信息只显示 `cannot load profile`**——**极易误判为文档/版本问题**（本项目正是如此误判过一次）。
 >
 > - **正解载荷**：`[4B len][1883 B doc][88 B frame]` = **1975 B**（本试验台的 `appcall.bin`）；
 > - **对照证据**：**同一份** App 导出文档（1883 B）用 **`--load-prebuilt-profile`** 加载**成功**（`resolved profile loaded: 5.15.189-…`，exit 0）⇒ **文档本身可加载**，问题在载荷布局而非文档/版本；
-> - **基准样本缺口**：设备上 `/sdcard/Download/ghostlock-debug-log/` **不存在** ⇒ 目前**没有**「App 实际送出的字节」基准样本；**真实 App 路径仍需一次 App 运行**（真机门禁要求里对此已有登记）。
+> - **基准样本缺口**：设备上 `/sdcard/Download/lsprivilege-debug-log/` **不存在** ⇒ 目前**没有**「App 实际送出的字节」基准样本；**真实 App 路径仍需一次 App 运行**（真机门禁要求里对此已有登记）。
 
 **安全说明**：合成 SA / 手工帧仅用于**开发门禁**，不进入任何 profile 或生产路径；XFRM/socket 重启即清。

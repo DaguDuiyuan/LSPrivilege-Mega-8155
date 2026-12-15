@@ -122,7 +122,7 @@ repeat section_count:
 ```
 ./gradlew :app:testDebugUnitTest          # 全绿（含重冻 golden）
 make -C src native-host-tests             # 已绿（回归确认）
-ANDROID_NDK_HOME=<ndk> make -C src ghostlock   # 零告警
+ANDROID_NDK_HOME=<ndk> make -C src lsprivilege   # 零告警
 ```
 真机：内置 5.15 冷机单 route（multicast），确认 wire 往返不影响攻击；流程见 AGENTS。
 

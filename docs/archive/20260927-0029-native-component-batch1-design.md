@@ -28,7 +28,7 @@
      （`expand`/`parse`/`fillRouteExecution`/`nativeValue`/route 字段表），与 App 的实现相互独立，
      当前没有一致性测试锁定两者。
   6. `recommend_shizuku` 由 App 策略路径消费（`BuiltinProfileCatalog`、`UserProfileStore`、
-     `AndroidGhostlockRepository`、`GhostlockViewModel`），不参与 native 执行选择。
+     `AndroidLSPrivilegeRepository`、`LSPrivilegeViewModel`），不参与 native 执行选择。
   7. 主线 `offsets.json` 经 `LegacyProfileConverter`（幂等、内存内、不重写文件）转成当前
      `ValueMap` 布局；`ProfileMigrationEquivalenceTest` 已用 `remote-main-6x-offsets.json`（50 个
      6.x release）断言 legacy 导入与 builtin 解析结果一致。
@@ -104,7 +104,7 @@ flowchart LR
 execution 的合适表示，**不新建平行结构**。本批新增的是「分层容器 + 解析器 + 边界适配」：
 
 ```kotlin
-// app/src/main/kotlin/com/ghostlock/app/data/profile/（新包）
+// app/src/main/kotlin/org/lsposed/lsprivilege/data/profile/（新包）
 
 /** 设备核心：解析后的强类型，语义与现有 NativeProfile.kt data class 一致。 */
 internal data class CoreProfile(
@@ -211,7 +211,7 @@ internal data class ResolvedProfile(
 
 | 字段 | 归属 | 说明 |
 |---|---|---|
-| `recommend_shizuku` | AppPolicy | 保留在 `BuiltinProfileCatalog`/`UserProfileStore`/`AndroidGhostlockRepository`；本批仍写入 wire header 槽（等价性要求），但 typed Core 不承载其决策语义 |
+| `recommend_shizuku` | AppPolicy | 保留在 `BuiltinProfileCatalog`/`UserProfileStore`/`AndroidLSPrivilegeRepository`；本批仍写入 wire header 槽（等价性要求），但 typed Core 不承载其决策语义 |
 | schema/导入来源/编辑差异 | AppPolicy | 不传输 |
 
 正式实现前，本表扩成逐字段 schema（名称、wire 槽、类型、signedness、必需性、范围、默认来源、可否
@@ -225,9 +225,9 @@ override、Kotlin/native 对照测试），作为 `docs/kernel_profiles/PROFILE_
 |---|---|---|
 | `settings.gradle.kts` | `include(":profile-core")` | 引入无 Android 依赖的子模块 |
 | `profile-core/build.gradle.kts` | 新建纯 Kotlin JVM 模块（`kotlin("jvm")`），无 Android 依赖 | 承载解析/合并/序列化 |
-| `profile-core/src/main/kotlin/com/ghostlock/app/data/profile/CoreProfile.kt` | 新增 `CoreProfile`、`SparseExecutionValues`、`ExecutionPreset`、`ExecutionOverride`、`ResolvedProfile` | typed 分层容器 |
-| `profile-core/src/main/kotlin/com/ghostlock/app/data/profile/ProfileResolver.kt` | 新增：HOCON `ValueMap` → typed；按优先级合并；拒绝未知/缺失必需字段 | 单一解析权威 |
-| `profile-core/src/main/kotlin/com/ghostlock/app/data/profile/CoreProfileCodec.kt` | 新增：`ResolvedProfile` → 现有 `NativeProfileDocument`（复用现有字段表） | 保持 wire 字节等价 |
+| `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/profile/CoreProfile.kt` | 新增 `CoreProfile`、`SparseExecutionValues`、`ExecutionPreset`、`ExecutionOverride`、`ResolvedProfile` | typed 分层容器 |
+| `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/profile/ProfileResolver.kt` | 新增：HOCON `ValueMap` → typed；按优先级合并；拒绝未知/缺失必需字段 | 单一解析权威 |
+| `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/profile/CoreProfileCodec.kt` | 新增：`ResolvedProfile` → 现有 `NativeProfileDocument`（复用现有字段表） | 保持 wire 字节等价 |
 
 ### Kotlin（修改）
 
@@ -297,7 +297,7 @@ override、Kotlin/native 对照测试），作为 `docs/kernel_profiles/PROFILE_
   （`LegacyProfileConverter`），以及新增的 typed 容器、`ProfileResolver`、`CoreProfileCodec`。Android 侧
   （`AssetConfigLoader`、`UserProfileStore`、`AndroidProfileConfigController`、`BuiltinProfileCatalog`）
   留在 `:app`，只通过文本与 typed 模型交互。
-- 迁移方式：包名保持 `com.ghostlock.app.data` 以最小化改动（重命名另议）；先移动文件、更新依赖，行为不变。
+- 迁移方式：包名保持 `org.lsposed.lsprivilege.data` 以最小化改动（重命名另议）；先移动文件、更新依赖，行为不变。
 - 备注：`:app` 的构建脚本需把 `:profile-core` 加入 `android` source 可解析范围；根 exporter 任务不再自行
   解析 HOCON，而是依赖子模块。
 

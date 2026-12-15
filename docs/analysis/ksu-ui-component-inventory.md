@@ -1,8 +1,8 @@
-> **状态（2026-10-18）：KernelSU 框架已清空，本清单仅作历史记录；GhostLock 的界面见 `ui/gl/` 与 `ui/kit/`。**
+> **状态（2026-10-18）：KernelSU 框架已清空，本清单仅作历史记录；LSPrivilege 的界面见 `ui/gl/` 与 `ui/kit/`。**
 
 # KernelSU 移植 UI 控件清单（分析记录）
 
-> 2026-10-18。目的：在清空 KernelSU 框架、换成 GhostLock 自己的控件之前，记录**上游控件怎么用**：
+> 2026-10-18。目的：在清空 KernelSU 框架、换成 LSPrivilege 自己的控件之前，记录**上游控件怎么用**：
 > 每个组件文件包了哪些 miuix / Material3 原语、暴露了什么语义、被多少处界面引用。
 
 ## 1. 组件清单（69 个文件）
@@ -138,28 +138,28 @@
 - `screen/templateeditor/TemplateEditorUiState.kt`
 - `screen/templateeditor/TemplateEditorUtils.kt`
 
-## 3. 值得抄的用法（GhostLock 控件按这些来）
+## 3. 值得抄的用法（LSPrivilege 控件按这些来）
 
 1. **语义先行**：上游把“设置项”拆成 `SegmentedSwitchItem` / `SegmentedDropdownItem` /
    `SegmentedRadioItem` / `SegmentedTextField`（见 `component/material/SegmentedList.kt`），
    内部才落到 M3 的 `ListItem` + `Switch` / `DropdownMenu` / `RadioButton`。
-   GhostLock 只需要 `SwitchItem` / `DropdownItem` / `RadioItem` / `TextFieldItem` 这一层语义。
+   LSPrivilege 只需要 `SwitchItem` / `DropdownItem` / `RadioItem` / `TextFieldItem` 这一层语义。
 2. **状态卡**：`HomeMaterial` 用 `TonalCard`（`component/material/TonalCard.kt`）承载
-   “Working/Failed” 大状态 + 详情行；对应 GhostLock 的 `Hero(title, subtitle, active)`。
+   “Working/Failed” 大状态 + 详情行；对应 LSPrivilege 的 `Hero(title, subtitle, active)`。
 3. **双套件**：每个屏幕都有 `*Material.kt` 与 `*Miuix.kt` 两份实现，共享同一个 `ViewModel`；
-   壳层用 `LocalUiMode` 分派（`UiMode.kt`）。GhostLock 用 `LocalUiKit` 做同一件事。
+   壳层用 `LocalUiMode` 分派（`UiMode.kt`）。LSPrivilege 用 `LocalUiKit` 做同一件事。
 4. **底栏/侧栏**：`BottomBar` 按 `useNavigationRail()` 在 `NavigationBar` 与
    `NavigationRail` 间切换；悬浮底栏（`FloatingBottomBar`）是可选皮，默认关闭。
 5. **对话框**：`rememberConfirmDialog / rememberLoadingDialog` 返回“状态 + 渲染函数”，
    调用方只描述内容，不关心 Material/miuix 差异（`component/dialog/Dialog.kt`）。
 6. **顶栏**：`ExpressiveScaffold` + `TopBarBackButton` 提供统一返回键与滚动行为；
-   GhostLock 只需要 `TopBar(title, actions)`。
+   LSPrivilege 只需要 `TopBar(title, actions)`。
 7. **间距/字号**：上游直接用 M3 typography token（`MaterialTheme.typography.*`）与
-   miuix `MiuixTheme.textStyles.*`，没有自定义字号表 —— GhostLock 沿用同一策略。
+   miuix `MiuixTheme.textStyles.*`，没有自定义字号表 —— LSPrivilege 沿用同一策略。
 
-## 4. 结论（给 GhostLock 控件层）
+## 4. 结论（给 LSPrivilege 控件层）
 
-GhostLock 只需要 9 个语义组件即可覆盖已规划的四个页面：
+LSPrivilege 只需要 9 个语义组件即可覆盖已规划的四个页面：
 
 ```text
 TopBar(title, actions)                 Screen(title, content)
@@ -170,4 +170,4 @@ Navigation(items, selected, onSelect)  Page(topBar, bottomBar, content)
 ```
 
 其余（SearchBar、SegmentedList 全家族、Markdown、WebUI、悬浮底栏、liquid blur）属于 KernelSU 的
-功能型组件，GhostLock 清空框架时一并删除。
+功能型组件，LSPrivilege 清空框架时一并删除。

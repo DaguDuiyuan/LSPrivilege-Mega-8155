@@ -121,8 +121,8 @@ UI 选择/推荐推迟到 UMH 有真机证据之后。
 | 项 | 命令 | 预期 |
 |---|---|---|
 | host 单测 | `make -C src native-host-tests` | frontend 选择：root_child 通过、UMH 拒绝、未知拒绝 |
-| 反汇编 | `python3 tools/cmp_disasm.py <baseline> build/native/ghostlock` | 8 函数 IDENTICAL 或已复核差异 |
-| 构建/静态 | `make -B -C src ghostlock`、`make -C src lint-tidy` | 零告警、0 findings |
+| 反汇编 | `python3 tools/cmp_disasm.py <baseline> build/native/lsprivilege` | 8 函数 IDENTICAL 或已复核差异 |
+| 构建/静态 | `make -B -C src lsprivilege`、`make -C src lint-tidy` | 零告警、0 findings |
 | 真机门禁 | 冷机、固定 CPU 对、multicast、KernelSU 未加载 | PASS 并归档 |
 | Kotlin | `./gradlew :profile-core:test :app:testDebugUnitTest` | 保持通过（本批不改 Kotlin 行为，除非 D3 选择做模型预留） |
 
@@ -141,7 +141,7 @@ UI 选择/推荐推迟到 UMH 有真机证据之后。
   - 解析层改为“未知 ID 拒绝、已知 ID 接受”：`binary.cpp` / `NativeProfile.kt` 校验 `frontend/backend ∈ 已知集合`；
   - `main.cpp` 对不可用 selection 报出 frontend/backend/middleware 三维；
   - 测试：`profile_binary_test` / `ProfileRoundTripTest` 覆盖 UMH/64560 解码成功与未知拒绝。
-- [x] 本地验证：`native-host-tests`、`make -B -C src ghostlock`（零告警）、`lint-tidy` 0 findings、
+- [x] 本地验证：`native-host-tests`、`make -B -C src lsprivilege`（零告警）、`lint-tidy` 0 findings、
   `cmp_disasm`（Batch 3.1 候选 `5dcd8ddd…` → 本批候选 `fcbc2191…`：7 IDENTICAL + `do_one_write` 既有
   LAYOUT-SHIFT，RESULT PASS）、`./gradlew :profile-core:test :app:testDebugUnitTest` 通过。
 - [x] D1=B 实拆（切片 1，2026-09-24）：`handoff` 已从 `ExploitProcedure` 迁至

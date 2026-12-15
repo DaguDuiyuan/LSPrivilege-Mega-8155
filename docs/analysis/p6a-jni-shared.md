@@ -4,8 +4,8 @@
 
 ## CMake
 
-- `ghostlock43499` / `ghostlock43284`：`add_executable` → `add_library(... SHARED)`。
-- 新增 `ghostlock_jni` SHARED（`glk_jni/legacy_attach.c`）。
+- `lsprivilege43499` / `lsprivilege43284`：`add_executable` → `add_library(... SHARED)`。
+- 新增 `lsprivilege_jni` SHARED（`glk_jni/legacy_attach.c`）。
 - 两个 backend 设 `C_VISIBILITY_PRESET hidden`；内部调用恢复直接调用，不再出现 `@plt` 后缀。
 - 仅导出：
   `glk43499_handle_create/run/destroy`、
@@ -15,9 +15,9 @@
 ## 产物
 
 ```text
-libghostlock43499.so  ELF 64-bit LSB shared object, ARM aarch64
-libghostlock43284.so  ELF 64-bit LSB shared object, ARM aarch64
-libghostlock_jni.so   ELF 64-bit LSB shared object, ARM aarch64
+liblsprivilege43499.so  ELF 64-bit LSB shared object, ARM aarch64
+liblsprivilege43284.so  ELF 64-bit LSB shared object, ARM aarch64
+liblsprivilege_jni.so   ELF 64-bit LSB shared object, ARM aarch64
 ```
 
 `llvm-nm -D` 可见三个 attachFd 符号和两个 API 组。
@@ -27,7 +27,7 @@ libghostlock_jni.so   ELF 64-bit LSB shared object, ARM aarch64
 ```text
 43499 b/B = 0；仅 .data.rel.ro 常量
 43284 b/B/D = 0；仅 .data.rel.ro 常量
-ghostlock_jni 无可写符号
+lsprivilege_jni 无可写符号
 ```
 
 ## 门禁
@@ -36,7 +36,7 @@ ghostlock_jni 无可写符号
 ./gradlew :app:externalNativeBuildDebug --offline  # BUILD SUCCESSFUL, 0 warnings
 43284 important：12/52→52 PASS
 43499 important：54/220→218；COUNT/ORDER FAIL=0；TRACE DIFF=87
-mergeDebugNativeLibs：三个 libghostlock*.so 均进入 out/lib/arm64-v8a
+mergeDebugNativeLibs：三个 liblsprivilege*.so 均进入 out/lib/arm64-v8a
 ```
 
 ## 未完成 / 阻塞

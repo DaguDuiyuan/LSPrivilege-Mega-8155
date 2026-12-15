@@ -1,12 +1,12 @@
 {
   "format": 2,
   "plugin": {
-    "groupId": "com.ghostlock.firstparty",
+    "groupId": "org.lsposed.lsprivilege.firstparty",
     "pluginId": "diagnose",
     "versionCode": 1,
     "versionName": "1.0.0",
     "name": "Diagnose",
-    "vendor": "GhostLock"
+    "vendor": "LSPrivilege"
   },
   "hostApi": { "major": 2, "minMinor": 0 },
   "main": {
@@ -15,32 +15,32 @@
     "dependencies": [],
     "extensionPoints": [
       {
-        "id": "ghostlock.attack",
-        "interfaceClass": "com.ghostlock.plugin.api.v2.AttackDefinition",
+        "id": "lsprivilege.attack",
+        "interfaceClass": "org.lsposed.lsprivilege.plugin.api.v2.AttackDefinition",
         "cardinality": "MANY"
       },
       {
-        "id": "ghostlock.attackUiProfile",
-        "interfaceClass": "com.ghostlock.plugin.ui.v2.AttackUiProfile",
+        "id": "lsprivilege.attackUiProfile",
+        "interfaceClass": "org.lsposed.lsprivilege.plugin.ui.v2.AttackUiProfile",
         "cardinality": "MANY"
       },
       {
         "id": "diagnose.planProviders",
-        "interfaceClass": "com.ghostlock.plugin.api.v2.ProviderDefinition",
+        "interfaceClass": "org.lsposed.lsprivilege.plugin.api.v2.ProviderDefinition",
         "cardinality": "ONE"
       }
     ],
     "extensions": [
       {
-        "point": "ghostlock.attack",
-        "id": "com.ghostlock.firstparty.diagnose",
-        "implementationClass": "com.ghostlock.firstparty.diagnose.DiagnoseAttackDefinition",
+        "point": "lsprivilege.attack",
+        "id": "org.lsposed.lsprivilege.firstparty.diagnose",
+        "implementationClass": "org.lsposed.lsprivilege.firstparty.diagnose.DiagnoseAttackDefinition",
         "properties": { "operationContractId": "diagnose.run.v1" }
       },
       {
-        "point": "ghostlock.attackUiProfile",
-        "id": "com.ghostlock.firstparty.diagnose",
-        "implementationClass": "com.ghostlock.firstparty.diagnose.DiagnoseUiProfile",
+        "point": "lsprivilege.attackUiProfile",
+        "id": "org.lsposed.lsprivilege.firstparty.diagnose",
+        "implementationClass": "org.lsposed.lsprivilege.firstparty.diagnose.DiagnoseUiProfile",
         "properties": {}
       }
     ],

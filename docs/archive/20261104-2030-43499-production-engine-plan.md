@@ -33,7 +33,7 @@
 
 | 事实 | 位置 | 结论 |
 |---|---|---|
-| 43499 已有 20 个类型化 JNI 入口 | `app/src/main/kotlin/com/ghostlock/app/jni/cve43499/Native43499.kt:43-146` | 函数面齐；Kotlin 侧没有生产驱动 |
+| 43499 已有 20 个类型化 JNI 入口 | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/cve43499/Native43499.kt:43-146` | 函数面齐；Kotlin 侧没有生产驱动 |
 | `Assembled43499` 无外部调用方 | `.../jni/cve43499/Assembled43499.kt:12-137` | 孤儿；K1 不把它接入（避免第二条读写路径） |
 | `StepEngine` 已实现，但仅测试实例化 | `.../core/steps/StepEngine.kt:24-40`；`StepEngineTest.kt` | 规则可复用，不是“已在生产运行” |
 | W1/W2/W3 的地址/形状已声明 | `.../core/steps/PlanCatalog.kt:12`；`StepPlans.kt:36-96` | 顺序与 form 1/2/3 已是既有词汇 |
@@ -89,7 +89,7 @@ run(request)
 
 | 文件 | 改动 |
 |---|---|
-| `app/src/main/kotlin/com/ghostlock/app/engine/kernelmemory/Backend43499Port.kt` | 新增接口与 `PortResult`/`PortRefusal`/`NativeCapabilities` |
+| `app/src/main/kotlin/org/lsposed/lsprivilege/engine/kernelmemory/Backend43499Port.kt` | 新增接口与 `PortResult`/`PortRefusal`/`NativeCapabilities` |
 | `.../KernelMemoryRun.kt` | 新增 `KernelMemoryRun`、`KernelSession`、`KernelStep`（route/offset/address/target/value）；**assembly 权威 = `Init43499` 单表**，不另建 `StepAssembly` |
 | `.../Facts43499.kt` | 快照事实/代/flags 解码；缺字段具名失败 |
 | `.../JniBackend43499Port.kt` | `Native43499Api` seam + Android 委托；调用码→具名；能力门；每步事务 |
@@ -172,7 +172,7 @@ run(request)
 
 ## 12. DoD（K1）
 
-- [x] 新引擎/端口/适配器/Invoker 编译；fake 测试覆盖 §8；无 UI/profile import；新增 testsuite 28/28 绿（`:app:testDebugUnitTest --tests com.ghostlock.app.engine.kernelmemory.*`；全量 178/7/0 的失败类与 owner 见 §8 与 MASTER-PLAN §13）。
+- [x] 新引擎/端口/适配器/Invoker 编译；fake 测试覆盖 §8；无 UI/profile import；新增 testsuite 28/28 绿（`:app:testDebugUnitTest --tests org.lsposed.lsprivilege.engine.kernelmemory.*`；全量 178/7/0 的失败类与 owner 见 §8 与 MASTER-PLAN §13）。
 - [x] 能力门：快照缺代/form 不支持时，**不触 native** 且 reason 具名（`JniBackend43499PortTest` 10/10）。
 - [x] 生命周期：每步 shutdown→destroy；finish→close；取消/异常同序；重复 close 幂等（`KernelMemoryEngineTest` 13/13）。
 - [x] 回滚：删除新增包即可回到 HEAD 行为（本批只新增文件）。

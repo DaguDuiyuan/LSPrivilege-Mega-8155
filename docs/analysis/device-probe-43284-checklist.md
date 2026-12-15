@@ -37,15 +37,15 @@ Makefile 当前 1215 行，可作为落盘前后的一致性核对。
 
 前置：设备已连、构建产物已就位；SA 材料来自会话，不落盘。
 
-1. **构建**：`make -C core ghostlock`（NDK），产物 `build/native/ghostlock`。
+1. **构建**：`make -C core lsprivilege`（NDK），产物 `build/native/lsprivilege`。
 2. **准备输入流**：把一份长度前缀的 GLKv3 文档写进文件，其后**紧接**该会话的帧字节（84 字节，无长度前缀）。顺序不能反：文档在前，帧在后。
-3. **推送并运行**：把产物与输入流推到设备，用同一命令行喂入（`--ghostlock-app-call` 是既有入口，不需要任何新旗标）。
+3. **推送并运行**：把产物与输入流推到设备，用同一命令行喂入（`--lsprivilege-app-call` 是既有入口，不需要任何新旗标）。
 4. **期望输出三行之一**：
    - `probe-43284: no session frame, so this is not a 43284 run` —— 帧缺席，说明这次不是该后端的运行，**这是正常结果**，不表示失败；
    - `probe-43284: the session frame was refused as N` —— 帧被拒，N 是具名状态号，按号定位；
    - `probe-43284: write status N, value V, shutdown ok|refused` —— 走到写。status 0 与 value 16 为成功。
 
-5. **取证据**：设备 `Download/ghostlock-debug-log/<时间>/` 下的 `*.log.txt`、`profile.conf`、`profile.bin`，加本次运行的控制台输出。
+5. **取证据**：设备 `Download/lsprivilege-debug-log/<时间>/` 下的 `*.log.txt`、`profile.conf`、`profile.bin`，加本次运行的控制台输出。
 6. **归档**：按 `docs/analysis/device-gates/` 的格式写一份门禁记录，含 uname、页大小、时间、构建标识与上面三行之一的原文。
 7. **清理（归档后立即执行）**：删除 `core/src/pipeline/probe_43284.cpp` 与 `core/src/tests/probe_43284_test.cpp`，从 Makefile 撤掉清单行、`EVIDENCE_BINS` 项、rule 与 check 行；然后 `grep -rn probe core/src core/Makefile` 应为 0 命中，`make -C core host && make -C core check` 应为 0。
 8. **记录**：提交信息写明清理完成，并在 `pending-rulings.md` 里把相关条目划掉。

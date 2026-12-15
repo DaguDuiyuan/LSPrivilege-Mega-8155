@@ -25,7 +25,7 @@
    - **D-A**：`AncillaryContext` 在代码里**不存在**；现类型是 `ancillary::AncillaryOps`（`core/src/ancillary/ancillary_policy.hpp:48`），且注释已写明它是「interim hand-rolled handle」。
    - **D-B**：`read_back` 在代码里**不存在**（全仓 grep 仅命中计划文本）；现状是 `AncillaryOps` 有一个**裸 bool** `read_available`，却**没有任何 read 函数指针**（`ancillary_policy.hpp:49-56`），属 ADR-0002 明令禁止的「第二可用性来源」。
    - **D-C**：`contract/capabilities.hpp` **已存在**且已落地 `KernelMemoryOps`/`FileCacheWriteOps`（`contract/capabilities.hpp:15-36`），但其形状是 **`ctx` + 函数指针 + `available()`**，与计划草案 §87-94（**无 ctx、含 `read64/write64/update_bits`、无 `write_zero`**）**不一致**。
-   - **D-D**：`ghostlock::contract::Capability` **已被子系统 B 的 CM 插件 ABI 占用**为 `enum class Capability : uint32_t`（`contract/countermeasure.hpp:49-58`）。计划 §81-84 要求在**同一命名空间**新增 `template<class C> concept Capability`——**直接名字冲突，草案无法原样落地**。
+   - **D-D**：`lsprivilege::contract::Capability` **已被子系统 B 的 CM 插件 ABI 占用**为 `enum class Capability : uint32_t`（`contract/countermeasure.hpp:49-58`）。计划 §81-84 要求在**同一命名空间**新增 `template<class C> concept Capability`——**直接名字冲突，草案无法原样落地**。
 2. **计划草案的 `KernelMemoryOps`/`Capabilities` 形状无法支撑现有两个 vendor 行为**：VrGuard 需要**写零**与**image→direct-map 译址**（`platform/vivo/vr_guard.cpp:77-98`），VrTaskTag 需要 **child_task**（`platform/vivo/vr_task_tag.cpp:70-91`），而 §87-94 的草案既无 `write_zero`、也无 alias、也无 child_task。**Batch 1 必须先补齐这三项**。
 3. **Batch 1 只做「接口 + ancillary 消费方改造 + host stub」**，不碰 Tier 2、不碰 `WriteRequest`、不碰 `payload_builder`、不碰 profile/提取器。改动的三个 backend 落点（`steps.cpp` 的 `w1`/`w2` 内 ancillary 调用、platform/vivo 行为、contract/session 头文件）**都不在 `tools/cmp_disasm.py` 的 6 个 TARGETS 内**（`tools/cmp_disasm.py:79-143`），因此 **预计 `cmp_disasm` 6/6 IDENTICAL (strict)**（见 §3.2）。注：2026-10-05 起 `cmp_disasm` **不再是门槛**，此处只作「改动很小」的旁证；准入判据是真机门禁。
 4. **批准后第一步（最小可验证动作）**：只改 `contract/capabilities.hpp` + `contract_capabilities_test.cpp` + Makefile 规则，跑 `make -C core native-host-tests`，要求 `contract_capabilities_test: ok`。此步不触任何 backend/攻击路径；接口形状先在 host 冻结，再进 ancillary 迁移。
@@ -212,7 +212,7 @@
 > 目标文件：`core/src/contract/capabilities.hpp`（扩展，不新建文件）。风格沿用现仓库 `ctx + *Ops` 家族（`capabilities.hpp:15-25`、`address_discovery.hpp:84-92`）。
 
 ```cpp
-namespace ghostlock::contract {
+namespace lsprivilege::contract {
 
 /* Tier 2 实际后端；Unavailable = 能力未建立（fail-closed）。数值冻结。 */
 enum class KernelMemoryChannel : std::uint8_t {
@@ -279,7 +279,7 @@ struct KernelMemory final {
     [[nodiscard]] KernelMemoryChannel channel() const noexcept;
 };
 
-} // namespace ghostlock::contract
+} // namespace lsprivilege::contract
 ```
 
 **与计划草案的差异（须维护者拍板，即决策 3b）**：
@@ -295,12 +295,12 @@ struct KernelMemory final {
 
 ```cpp
 struct CoreSession final {
-    ghostlock::config::RuntimeConfig runtime{};
+    lsprivilege::config::RuntimeConfig runtime{};
     alignas(kBackendStateAlign) std::byte backend_state[kBackendStateBytes]{};
     bool backend_state_ready = false;
     void (*backend_state_dtor)(void *) noexcept = nullptr;
     /* ADR-0002 §6：能力放 backend 槽之后，establish 后只读。 */
-    ghostlock::contract::Capabilities capabilities{};
+    lsprivilege::contract::Capabilities capabilities{};
     ...
 };
 ```
@@ -426,9 +426,9 @@ $(HOST_BUILD_DIR)/kernel_memory_stub_test: core/tests/kernel_memory_stub_test.cp
 | 编译 + 单测 | `make -C core native-host-tests` | 全绿；含新 `kernel_memory_stub_test`、改后的 `ancillary_test`/`contract_capabilities_test`/`countermeasure_registry_test`/`platform_vivo_test`/`session_layout_test` |
 | 数据流 | `make -C core host-attack-dataflow-test` | PASS（real `steps.cpp` + host stub 链接通过） |
 | include 防火墙 | 含在上面的 host 套件 | 输出 `142 files, 3 forbidden-layer edges, 3 whitelisted, 0 unexpected, 0 stale`（行数可能因新测试略增，但 unexpected/stale 必须为 0） |
-| NDK 构建 | `make -C core ghostlock` | 零告警 |
+| NDK 构建 | `make -C core lsprivilege` | 零告警 |
 | lint | `make -C core lint-tidy` | 0 findings |
-| 形状（可选） | `python3 tools/cmp_disasm.py build/native/ghostlock-B0 build/native/ghostlock` | 用于定位差异范围；**不作为门槛**（2026-10-05 政策） |
+| 形状（可选） | `python3 tools/cmp_disasm.py build/native/lsprivilege-B0 build/native/lsprivilege` | 用于定位差异范围；**不作为门槛**（2026-10-05 政策） |
 
 > Batch 1 **无需真机**（纯 host + 不触攻击路径）。真机门禁从 Batch 3 起按 `docs/analysis/device-gates/` 归档。
 

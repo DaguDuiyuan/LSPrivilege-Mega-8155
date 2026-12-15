@@ -5,7 +5,7 @@ license: MIT
 metadata:
   author: openspec
   upstream-version: "2.1.1"
-  project-adaptation: "ghostlock-beads"
+  project-adaptation: "lsprivilege-beads"
 ---
 
 # 修订同一设计
@@ -14,7 +14,7 @@ metadata:
 
 实质修订时用[会话清单](../../../../AGENTS.md#agents-session-plan)跟踪被重新打开的问题；涉及方案取舍时按[作者选型](../../../../docs/development/design-review-principles.md#review-design-choice)判断。从 Beads spec_id 或 OpenSpec change 直达当前 proposal/design/specs，按原大纲就地更新；不追加一串替代章节、不回写旧 Markdown 计划，也不在 Beads 保存第二份正文。共享合同只在它的唯一位置修正。
 
-用户纠正立即同步直接执行入口。实质架构差异使用 [CDA](../constraint-driven-architecture/SKILL.md)修订同一正文；交付前做[作者自检](../ghostlock-author-self-check/SKILL.md)。是否独立审查以 [AGENTS §7](../../../../AGENTS.md#agents-review)的实质触发为准：**任务即使标成 M，只要命中合同、owner 等原触发，仍须 Lead 委派非作者 [critic](../ghostlock-design-critic/SKILL.md)定点审差异并按[请批规则](../../../../docs/development/design-review-principles.md#review-approval-request)取得原要求的批准**；不因未用 CDA 或用户要求尽快实施而漏掉。保留原批准来源、取代关系及历史证据；Beads 只同步受影响任务，不把整理写成 PASS。
+用户纠正立即同步直接执行入口。实质架构差异使用 [CDA](../constraint-driven-architecture/SKILL.md)修订同一正文；交付前做[作者自检](../lsprivilege-author-self-check/SKILL.md)。是否独立审查以 [AGENTS §7](../../../../AGENTS.md#agents-review)的实质触发为准：**任务即使标成 M，只要命中合同、owner 等原触发，仍须 Lead 委派非作者 [critic](../lsprivilege-design-critic/SKILL.md)定点审差异并按[请批规则](../../../../docs/development/design-review-principles.md#review-approval-request)取得原要求的批准**；不因未用 CDA 或用户要求尽快实施而漏掉。保留原批准来源、取代关系及历史证据；Beads 只同步受影响任务，不把整理写成 PASS。
 
 本 skill 不自行实施生产代码。它也不是升级生成器的 `openspec update`；升级时须保留本项目适配，不能覆盖为 Markdown tasks 流程。
 

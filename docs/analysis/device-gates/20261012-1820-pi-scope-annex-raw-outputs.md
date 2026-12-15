@@ -10,7 +10,7 @@ C 是删 waiter_main 的 PI-IN 标记；C2 是复制 PI-OUT 标记。
 
 ```
 case base
-  old: WINDOW-BODY-DIRTY: judge PI line 24: ghostlock::support::log( info, judge-outcome, ...); 1; exit=1
+  old: WINDOW-BODY-DIRTY: judge PI line 24: lsprivilege::support::log( info, judge-outcome, ...); 1; exit=1
   new: check: inside PI, no logging, allocation, stdio or indirect dispatch
        check: trigger, consumer_main, waiter_main, owner_main scanned by span; judge exempt (outside PI)
        exit=0

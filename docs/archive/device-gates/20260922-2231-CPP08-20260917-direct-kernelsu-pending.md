@@ -14,13 +14,13 @@
 - 6 次 route 全部 `route_done status=0 clean=1/1`，`child is root!`、`child seccomp filter bypassed`；
 - `[T+34925ms] exploit complete` 后 native 打印
   `temporary root ready; KernelSU module load pending`（ksu log 30s 轮询无结果）；
-- App 私有目录中 `.ghostlock_root.sh` 存在（4726 字节、0755、`HOME_DIR` 正确），
-  但 `.ghostlock_ksu.log` 从未生成；
+- App 私有目录中 `.lsprivilege_root.sh` 存在（4726 字节、0755、`HOME_DIR` 正确），
+  但 `.lsprivilege_ksu.log` 从未生成；
 - 设备 `/proc/modules` 无 `kernelsu`。
 
 ## 已排查项
 
-- 手动以 App UID 执行同一脚本：可正常写入 `.ghostlock_ksu.log`（343 字节）并在非 root 时按预期 `[!] temp su unavailable; aborting` 退出 —— 脚本本身、路径与目录写权限均正常；
+- 手动以 App UID 执行同一脚本：可正常写入 `.lsprivilege_ksu.log`（343 字节）并在非 root 时按预期 `[!] temp su unavailable; aborting` 退出 —— 脚本本身、路径与目录写权限均正常；
 - 残留进程：victim（`ghostleaf_01234`，root）park 中，其一个 zombie 子进程 exit code 为 0；
 - 环境：permissive（W1 生效后未恢复 enforcing），排除了 SELinux 阻止脚本写日志。
 
@@ -29,7 +29,7 @@
 `versionCode=205`（提交 `c460a1c`）复测日志中 handoff 诊断输出：
 
 - `root script written path=… bytes=4726`（写入正确）；
-- `handoff: root script path=/data/user/0/com.ghostlock.app/files/.ghostlock_root.sh`；
+- `handoff: root script path=/data/user/0/org.lsposed.lsprivilege/files/.lsprivilege_root.sh`；
 - `handoff: child=20001 alive=1 sent=1 errno=0`、`handoff: root shell worker pid=32238`（handoff 全链路已执行）；
 - `handoff: script open fd=-1 errno=14` 与 `execl root script failed … errno=14` —— **EFAULT**。
 

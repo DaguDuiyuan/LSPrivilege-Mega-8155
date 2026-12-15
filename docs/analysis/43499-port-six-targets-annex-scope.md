@@ -41,7 +41,7 @@ pin_to_core · runtime_config_snapshot 的定义）。
 ```
 
 用法：cmp_disasm.py [--reviewed] <baseline> <candidate>
-  baseline  旧树二进制 —— make -C ../ghostlock-app-ref/src ghostlock
+  baseline  旧树二进制 —— make -C ../lsprivilege-app-ref/src lsprivilege
             （该 Makefile 的 mpack 计数为 0 => 独立于 P4 的 mpack 删除）
   candidate 新树二进制 —— 缺件，待新树恢复可构建
 

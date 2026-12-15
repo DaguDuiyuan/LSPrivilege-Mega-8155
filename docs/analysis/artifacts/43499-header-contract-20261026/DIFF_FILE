@@ -5,26 +5,26 @@
  | registry 例外 | 每 DSO 一个固定容量可写 registry，PI 窗口外访问 | **已批准** | 用户 2026-10-23 指令“按照计划”；BSS manifest/fork gate |
  | victim/Finish | protocol child 用 Native handle；普通 victim 仍 ProcessBuilder；UI脚本由 rooted child 中性触发 | **已批准** | 用户 2026-10-23 指令“按照计划”；pid/hash/marker/SELinux 真机门禁 |
 +| C11 Page/Actor header-only 契约 | Placement→Page 所有权转移；Actor prepare 时绑定物理 Primitive；execute 无 tag；不接 CMake/JNI | **已批准（仅头文件）** | 用户 2026-10-26 明确要求从零写 `.h`；实现与生产接线仍按独立批次门禁；见 [43499-c11-header-contract-plan.md](43499-c11-header-contract-plan.md) |
- 
+
 -批准方式：用户 2026-10-23 指令“按照计划”编写架构 Kotlin class；第1层历史薄层继续保留，第2层最小 transaction 生产启用。六项同步生效。
 +批准方式：用户 2026-10-23 指令“按照计划”编写架构 Kotlin class；第1层历史薄层继续保留，第2层最小 transaction 生产启用。2026-10-23 六项同步生效；2026-10-26 header-only 项独立生效。
- 
+
  ## 5. 本计划范围内明确不做
- 
+
 --- a/docs/development/full-process-uml.md
 +++ b/docs/development/full-process-uml.md
 @@ -718,9 +718,9 @@
  caller owns Glk43499Session; destroy never frees it
  ```
- 
+
 -## 11. JNI v4 分层与生命周期（2026-10-23 现行）
 +## 11. 43499 Placement / Page / Actor 契约（2026-10-26 header-only）
- 
+
 -> 生效条件与取代范围见 [JNI v4 §2](../plan/43499-43284-jni-rewrite-plan.md)。本节是该结构唯一候选图。
 +> 头文件批见 [43499-c11-header-contract-plan](../plan/43499-c11-header-contract-plan.md)。当前仅生成 C11 声明，尚未接入 CMake/JNI；victim/Finish 不在本批。
- 
+
  ### 11.1 IPO / dependency
- 
+
 @@ -730,7 +730,7 @@
    UI[UI/default Flow] --> K
    K --> C[general JNI discovery]
@@ -35,12 +35,12 @@
    G[common STATIC] --> C
    G --> B4
 @@ -740,32 +740,26 @@
- 
+
  禁止边：general↔backend、backend↔backend。route 仅在 Kotlin/Lua。
- 
+
 -### 11.2 Handle / actor state
 +### 11.2 Placement / Page / Actor state
- 
+
  ```mermaid
  stateDiagram-v2
 -  [*] --> Open
@@ -53,7 +53,7 @@
 +  Placement --> Placement: precommit NOT_APPLIED
 +  Placement --> Closed: close before commit
 +  Placement --> Quarantined: postcommit unknown
- 
+
 -  state Actor {
 -    [*] --> Prepared
 -    Prepared --> Executing
@@ -75,12 +75,12 @@
 +  Running --> Quarantined: reference state unknown
 +  Quarantined --> [*]: process exit only
  ```
- 
+
 -Actor prepare 对 Page 建 persistent borrow；仅 clean 在 stop/join 后解除。dirty 将 Actor、Page、关联 fd 的完整依赖闭包一并 quarantine，禁 Cleaner 回收。
 +Actor prepare 在创建线程前深拷贝 Primitive 并绑定具体 Carrier，同时对 Page 建 persistent borrow；仅 clean 在 stop/disarm/join 后解除。dirty 将 Actor、Carrier、Page 的完整依赖闭包一并 quarantine。
- 
+
  ### 11.3 Class
- 
+
 @@ -776,22 +770,26 @@
    class Native43499Jni
    class Native43284Jni
@@ -111,7 +111,7 @@
    AccessView ..> RunResourceScope : borrowed only
 -  VictimHandle --> RootedVictimHandle : transfer; old stale
  ```
- 
+
  ### 11.4 Sequence
 @@ -801,22 +799,22 @@
    participant K as Kotlin/Lua
@@ -215,8 +215,8 @@
 + *       入口返回 GLK43499_CALL_BAD_ABI，且不写出结构边界。调用返回后调用方仍
 + *       拥有全部输入/输出存储，callee 返回的所有保留字段也必须为零。
 + */
-+#ifndef GHOSTLOCK_GL43499_CORE_ABI_H
-+#define GHOSTLOCK_GL43499_CORE_ABI_H
++#ifndef LSPRIVILEGE_GL43499_CORE_ABI_H
++#define LSPRIVILEGE_GL43499_CORE_ABI_H
 +
 +#include <stddef.h>
 +#include <stdint.h>
@@ -252,7 +252,7 @@
 +}
 +#endif
 +
-+#endif /* GHOSTLOCK_GL43499_CORE_ABI_H */
++#endif /* LSPRIVILEGE_GL43499_CORE_ABI_H */
 --- a/app/src/main/cpp/gl43499/core/result.h
 +++ b/app/src/main/cpp/gl43499/core/result.h
 @@ -0,0 +1,88 @@
@@ -260,8 +260,8 @@
 + * @file result.h
 + * @brief 43499 调用状态、物理效果与资源状态的正交回执。
 + */
-+#ifndef GHOSTLOCK_GL43499_CORE_RESULT_H
-+#define GHOSTLOCK_GL43499_CORE_RESULT_H
++#ifndef LSPRIVILEGE_GL43499_CORE_RESULT_H
++#define LSPRIVILEGE_GL43499_CORE_RESULT_H
 +
 +#include <stdint.h>
 +
@@ -343,7 +343,7 @@
 +}
 +#endif
 +
-+#endif /* GHOSTLOCK_GL43499_CORE_RESULT_H */
++#endif /* LSPRIVILEGE_GL43499_CORE_RESULT_H */
 --- a/app/src/main/cpp/gl43499/core/placement.h
 +++ b/app/src/main/cpp/gl43499/core/placement.h
 @@ -0,0 +1,97 @@
@@ -351,8 +351,8 @@
 + * @file placement.h
 + * @brief 顺序敏感的 43499 Placement 事务契约。
 + */
-+#ifndef GHOSTLOCK_GL43499_CORE_PLACEMENT_H
-+#define GHOSTLOCK_GL43499_CORE_PLACEMENT_H
++#ifndef LSPRIVILEGE_GL43499_CORE_PLACEMENT_H
++#define LSPRIVILEGE_GL43499_CORE_PLACEMENT_H
 +
 +#include <stdint.h>
 +
@@ -443,7 +443,7 @@
 +}
 +#endif
 +
-+#endif /* GHOSTLOCK_GL43499_CORE_PLACEMENT_H */
++#endif /* LSPRIVILEGE_GL43499_CORE_PLACEMENT_H */
 --- a/app/src/main/cpp/gl43499/core/page.h
 +++ b/app/src/main/cpp/gl43499/core/page.h
 @@ -0,0 +1,100 @@
@@ -451,8 +451,8 @@
 + * @file page.h
 + * @brief Placement 到受控内核 Page 的 Landing 契约。
 + */
-+#ifndef GHOSTLOCK_GL43499_CORE_PAGE_H
-+#define GHOSTLOCK_GL43499_CORE_PAGE_H
++#ifndef LSPRIVILEGE_GL43499_CORE_PAGE_H
++#define LSPRIVILEGE_GL43499_CORE_PAGE_H
 +
 +#include <stddef.h>
 +#include <stdint.h>
@@ -546,7 +546,7 @@
 +}
 +#endif
 +
-+#endif /* GHOSTLOCK_GL43499_CORE_PAGE_H */
++#endif /* LSPRIVILEGE_GL43499_CORE_PAGE_H */
 --- a/app/src/main/cpp/gl43499/core/primitive.h
 +++ b/app/src/main/cpp/gl43499/core/primitive.h
 @@ -0,0 +1,91 @@
@@ -554,8 +554,8 @@
 + * @file primitive.h
 + * @brief 三种物理 Carrier 的无业务语义参数。
 + */
-+#ifndef GHOSTLOCK_GL43499_CORE_PRIMITIVE_H
-+#define GHOSTLOCK_GL43499_CORE_PRIMITIVE_H
++#ifndef LSPRIVILEGE_GL43499_CORE_PRIMITIVE_H
++#define LSPRIVILEGE_GL43499_CORE_PRIMITIVE_H
 +
 +#include <stdint.h>
 +
@@ -640,7 +640,7 @@
 +}
 +#endif
 +
-+#endif /* GHOSTLOCK_GL43499_CORE_PRIMITIVE_H */
++#endif /* LSPRIVILEGE_GL43499_CORE_PRIMITIVE_H */
 --- a/app/src/main/cpp/gl43499/core/actor.h
 +++ b/app/src/main/cpp/gl43499/core/actor.h
 @@ -0,0 +1,131 @@
@@ -648,8 +648,8 @@
 + * @file actor.h
 + * @brief 借用 Page、绑定一个 Carrier 的一次性 PI Actor 契约。
 + */
-+#ifndef GHOSTLOCK_GL43499_CORE_ACTOR_H
-+#define GHOSTLOCK_GL43499_CORE_ACTOR_H
++#ifndef LSPRIVILEGE_GL43499_CORE_ACTOR_H
++#define LSPRIVILEGE_GL43499_CORE_ACTOR_H
 +
 +#include <stdint.h>
 +
@@ -774,7 +774,7 @@
 +}
 +#endif
 +
-+#endif /* GHOSTLOCK_GL43499_CORE_ACTOR_H */
++#endif /* LSPRIVILEGE_GL43499_CORE_ACTOR_H */
 --- a/app/src/main/cpp/gl43499/core/api.h
 +++ b/app/src/main/cpp/gl43499/core/api.h
 @@ -0,0 +1,18 @@
@@ -785,8 +785,8 @@
 + * @note 本文件只聚合单一权威声明，不提供第二套类型或兼容旧 Flow 的入口。
 + * @note victim、Finish、ksud、profile、route、retry 与 fallback 均不属于本契约。
 + */
-+#ifndef GHOSTLOCK_GL43499_CORE_API_H
-+#define GHOSTLOCK_GL43499_CORE_API_H
++#ifndef LSPRIVILEGE_GL43499_CORE_API_H
++#define LSPRIVILEGE_GL43499_CORE_API_H
 +
 +#include "abi.h"
 +#include "result.h"
@@ -795,4 +795,4 @@
 +#include "primitive.h"
 +#include "actor.h"
 +
-+#endif /* GHOSTLOCK_GL43499_CORE_API_H */
++#endif /* LSPRIVILEGE_GL43499_CORE_API_H */

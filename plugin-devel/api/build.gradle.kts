@@ -84,7 +84,7 @@ val committedV2ApiDump = layout.projectDirectory.file("api/plugin-api-v2.txt")
 val generatePluginApiV2Dump = tasks.register<JavaExec>("generatePluginApiV2Dump") {
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
-    mainClass = "com.ghostlock.plugin.api.v2.ApiDumpGenerator"
+    mainClass = "org.lsposed.lsprivilege.plugin.api.v2.ApiDumpGenerator"
     args(
         sourceSets.main.get().output.classesDirs.files.joinToString(File.pathSeparator) { it.absolutePath },
         generatedV2ApiDump.get().asFile.absolutePath,
@@ -96,7 +96,7 @@ val generatePluginApiV2Dump = tasks.register<JavaExec>("generatePluginApiV2Dump"
 val updatePluginApiV2Dump = tasks.register<JavaExec>("updatePluginApiV2Dump") {
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
-    mainClass = "com.ghostlock.plugin.api.v2.ApiDumpGenerator"
+    mainClass = "org.lsposed.lsprivilege.plugin.api.v2.ApiDumpGenerator"
     args(
         sourceSets.main.get().output.classesDirs.files.joinToString(File.pathSeparator) { it.absolutePath },
         committedV2ApiDump.asFile.absolutePath,
@@ -131,9 +131,9 @@ publishing {
         create<MavenPublication>("pluginApi") {
             from(components["java"])
             groupId = pluginSdkGroupId
-            artifactId = "ghostlock-plugin-api"
+            artifactId = "lsprivilege-plugin-api"
             version = pluginSdkVersion
-            pom { name.set("GhostLock Plugin API") }
+            pom { name.set("LSPrivilege Plugin API") }
         }
     }
     providers.gradleProperty("pluginSdkPublishRepository").orNull?.let { repositoryPath ->

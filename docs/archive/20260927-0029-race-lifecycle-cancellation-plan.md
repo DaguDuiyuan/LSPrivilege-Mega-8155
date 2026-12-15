@@ -9,9 +9,9 @@
 ## 现状与基线
 
 - 分支 `very-not-stable-dev`，源码基线 `3bc924b1ea5d31ee75d5b6aa5e23795ff4405cb0`。
-- 改动前二进制 `build/native/ghostlock` SHA-256：
+- 改动前二进制 `build/native/lsprivilege` SHA-256：
   `dcd5224d7be39c9a702bafeaee4fdcea8f45f7a3ece6fd505fceaf5023cd5cac`。
-- 最近真机 PASS 基线 `/private/tmp/ghostlock-b4-review-p1b-candidate` SHA-256：
+- 最近真机 PASS 基线 `/private/tmp/lsprivilege-b4-review-p1b-candidate` SHA-256：
   `cacc2c6c7530710d6ec0ec7085452389fe58f6dfd0a7e286948fdf517e5040f9`。
 - 当前候选对该真机基线的 8 个攻击函数全部 `IDENTICAL (strict)`；资源准备/回收函数
   `MulticastWaiterRoute::{stop,write}`、`multicast_waiter_{adjust,stamp}`、
@@ -126,9 +126,9 @@ flowchart TD
 |---|---|---|
 | Native host | `make -C src native-host-tests` | 生命周期、字段一致性、pre-arm 回滚测试全部通过 |
 | Kotlin | `./gradlew :profile-core:test :app:testDebugUnitTest` | wire/default/export agreement 全部通过 |
-| NDK | `ANDROID_NDK_HOME=... make -B -C src ghostlock` | 零告警 |
+| NDK | `ANDROID_NDK_HOME=... make -B -C src lsprivilege` | 零告警 |
 | Static | `ANDROID_NDK_HOME=... make -C src lint-tidy` | 0 findings |
-| 反汇编 | `python3 tools/cmp_disasm.py /private/tmp/ghostlock-b4-review-p1b-candidate build/native/ghostlock` | 8 函数逐条结论；另核对等待、join、reset、multicast start/stop、page prepare/cleanup |
+| 反汇编 | `python3 tools/cmp_disasm.py /private/tmp/lsprivilege-b4-review-p1b-candidate build/native/lsprivilege` | 8 函数逐条结论；另核对等待、join、reset、multicast start/stop、page prepare/cleanup |
 | 真机 | A301SO、5.15、multicast、direct、冷机、固定 CPU 对、KernelSU 未加载 | 正常链 PASS；重复运行无 panic；日志归档新 gate |
 | timeout fault gate | 仅在可控测试构建注入 route_done timeout | native 进程 fail-stop，不继续 W2/W3、不 fallback；设备无 panic才接受 |
 

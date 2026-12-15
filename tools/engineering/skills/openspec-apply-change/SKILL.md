@@ -5,7 +5,7 @@ license: MIT
 metadata:
   author: openspec
   upstream-version: "2.1.1"
-  project-adaptation: "ghostlock-beads"
+  project-adaptation: "lsprivilege-beads"
 ---
 
 # 按设计执行
@@ -14,6 +14,6 @@ metadata:
 
 只认领获准的当前任务，实施与适用验证沿原分级/门禁；进度、依赖、实际命令/结果写同一 Beads。未执行仍是 NOT_RUN，关闭按该任务原判据，不因工件齐备或没有 tasks.md 提前关闭。
 
-**按已批准设计实施，包括 L 级计划的实施，不重跑 CDA 或 design-critic。** 交付前仍做[作者自检](../ghostlock-author-self-check/SKILL.md)、[编码审查](../ghostlock-code-review/SKILL.md)与适用验证；委派时带上[可选优化短提示](../../../../docs/development/design-review-principles.md#review-code-optional-ideas)。出现实质设计偏离时停止受影响实施，转 [update](../openspec-update-change/SKILL.md)处理原差异审查/批准；不以“只是实现”绕过 [AGENTS §7](../../../../AGENTS.md#agents-review)。
+**按已批准设计实施，包括 L 级计划的实施，不重跑 CDA 或 design-critic。** 交付前仍做[作者自检](../lsprivilege-author-self-check/SKILL.md)、[编码审查](../lsprivilege-code-review/SKILL.md)与适用验证；委派时带上[可选优化短提示](../../../../docs/development/design-review-principles.md#review-code-optional-ideas)。出现实质设计偏离时停止受影响实施，转 [update](../openspec-update-change/SKILL.md)处理原差异审查/批准；不以“只是实现”绕过 [AGENTS §7](../../../../AGENTS.md#agents-review)。
 
 共同分工只见[文档规范](../../../../docs/development/documentation-standards.md#planning-tool-authority)；安装与命令只见[开发环境](../../../../docs/development/development-environment.md#planning-tools)。

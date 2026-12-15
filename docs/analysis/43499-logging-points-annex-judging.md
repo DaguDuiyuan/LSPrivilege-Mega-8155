@@ -50,8 +50,8 @@ $ python3 tools/lua_marker_guard.py /tmp/lua-guard-check/native-only.log
 lua-marker-guard: native_lines=3 marker_lines=0
 lua-marker-guard: native_refusals=1 marked_refusals=0                     ⇒ EXIT=0
 
-$ adb -s QV770MFGJ1 pull /data/local/tmp/ghostlock.log /tmp/real.log
-/data/local/tmp/ghostlock.log: 1 file pulled, 0 skipped. 21.0 MB/s (255566 bytes)
+$ adb -s QV770MFGJ1 pull /data/local/tmp/lsprivilege.log /tmp/real.log
+/data/local/tmp/lsprivilege.log: 1 file pulled, 0 skipped. 21.0 MB/s (255566 bytes)
 $ python3 tools/lua_marker_guard.py /tmp/real.log
 lua-marker-guard: refusals=19 source=core/src/pipeline/step_refusal.hpp
 lua-marker-guard: file=/tmp/real.log lines=3895 filter=on

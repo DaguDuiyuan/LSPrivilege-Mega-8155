@@ -29,9 +29,9 @@
 ## 示例
 
 ```text
-V/Ghostlock: BlockWriter.writeRange path=/system/lib64/libc++.so offset=0 bytes=464
-D/Ghostlock: WriteStage.run.via-helper helper=/apex/.../crash_dump64
-W/Ghostlock: stage MODULE_PARTIAL: module-short:0/769 helper-exit
+V/LSPrivilege: BlockWriter.writeRange path=/system/lib64/libc++.so offset=0 bytes=464
+D/LSPrivilege: WriteStage.run.via-helper helper=/apex/.../crash_dump64
+W/LSPrivilege: stage MODULE_PARTIAL: module-short:0/769 helper-exit
 ```
 
 ## 覆盖边界

@@ -1,6 +1,6 @@
 # avbcheck
 
-On-device AVB / partition integrity checker for GhostLock device guards.
+On-device AVB / partition integrity checker for LSPrivilege device guards.
 `avbcheck` is a dependency-free, statically linked aarch64 executable that
 recomputes AVB hash / hashtree descriptor digests and verifies vbmeta
 signatures while the data stays on the phone.  It is the on-device replacement
@@ -18,7 +18,7 @@ make test         # host unit tests + avbtool/python cross-check
 ```
 
 `make` uses `ANDROID_NDK_HOME` (or `NDK=`) and defaults to the NDK recorded
-in the GhostLock docs.  The device binary is fully static (no libc++/libc .so).
+in the LSPrivilege docs.  The device binary is fully static (no libc++/libc .so).
 C++17, `-Wall -Wextra`, zero warnings, no external libraries.
 
 ## Commands

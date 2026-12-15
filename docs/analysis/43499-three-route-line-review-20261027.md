@@ -160,8 +160,8 @@ R3c 验证：host 向量（与 legacy 常量逐字节对拍）→ android 零告
 | 门禁 | 结果 |
 | --- | --- |
 | `:app:compileDebugKotlin` | EXIT=0；新增/触及文件强制重编译 warning/error=0 |
-| 过滤单测 | `:app:testDebugUnitTest --tests "com.ghostlock.app.backend.cve43499.*" --tests "com.ghostlock.app.core.flow.*"` EXIT=0；XML 全量 **48 tests / 0 fail / 0 err**（R3b 基线 30 + R3d 18） |
-| `:app:externalNativeBuildCleanDebug` + `:app:externalNativeBuildDebug` | 分两次执行 EXIT=0/EXIT=0；ghostlock43499 16 个 .o 全量重编；log warning/error=0（Native 未改） |
+| 过滤单测 | `:app:testDebugUnitTest --tests "org.lsposed.lsprivilege.backend.cve43499.*" --tests "org.lsposed.lsprivilege.core.flow.*"` EXIT=0；XML 全量 **48 tests / 0 fail / 0 err**（R3b 基线 30 + R3d 18） |
+| `:app:externalNativeBuildCleanDebug` + `:app:externalNativeBuildDebug` | 分两次执行 EXIT=0/EXIT=0；lsprivilege43499 16 个 .o 全量重编；log warning/error=0（Native 未改） |
 | `scan_native_literals.py --gate r2` | EXIT=0：literals=1437 allowed=1437 unclassified=0 target=0 residue=0；allowlist sha256=`07c8cad4…`（未变） |
 | `git diff --check` | EXIT=0 |
 | Native 改动审查 | **本批对 `app/src/main/cpp/` 零写入**：全部 `.c/.h` mtime ≤ 14:07（早于本批开工 14:12），`find -newermt` 无命中；`git diff` 中 Native 行均属 R1–R3 已验收改动，本批无新增分支/循环/状态机 |
@@ -340,8 +340,8 @@ R3c 验证：host 向量（与 legacy 常量逐字节对拍）→ android 零告
   RelWithDebInfo 无 wrap、无 `__wrap_*`/`__real_*` 依赖，`glk_victim_fork_count/vfork_count` 恒 0、
   reset no-op（调用方语义不变）。
 - **Host 验证（可复跑）**：`python3 tools/verify_no_fork_imports.py`（自动定位产物与 NDK readelf/nm）→
-  `PASS release libghostlock43499.so: fork=absent vfork=absent wrap=absent posix_spawn=UND nm_undefined_ok`；
-  `PASS release libghostlock_victim_helper.so: ...`；`INFO debug ...: fork/vfork import + __wrap_* present
+  `PASS release liblsprivilege43499.so: fork=absent vfork=absent wrap=absent posix_spawn=UND nm_undefined_ok`；
+  `PASS release liblsprivilege_victim_helper.so: ...`；`INFO debug ...: fork/vfork import + __wrap_* present
   (E4 ① measurement only)`；**EXIT=0**。构建系统计数：Release `build.ninja` 中 `--wrap=` **0**、宏 **0**；
   Debug `--wrap=` **2**、宏 11 处。
 - **门禁**：`externalNativeBuildDebug` EXIT=0 / warning,error=0；`externalNativeBuildRelease` EXIT=0 /
@@ -373,7 +373,7 @@ R3c 验证：host 向量（与 legacy 常量逐字节对拍）→ android 零告
   必须跑 `tools/verify_jni_exports.py` + 保留文件 hash 对拍；本条随 task-62 关闭后偿还。
 - **防回归 gate**：新增 `tools/verify_jni_exports.py`（Python host，无 sh）：解析
   `Native43499Jni.kt`/`VictimTransportJni` 的 `external fun`（含 JNI 名称转义）生成期望符号，
-  NDK `llvm-nm -D --defined-only` 读取 Debug/Release `libghostlock43499.so`，断言期望 ⊆ 产物。
+  NDK `llvm-nm -D --defined-only` 读取 Debug/Release `liblsprivilege43499.so`，断言期望 ⊆ 产物。
   实跑：Debug/Release 均 `expected=24 found_java=24 missing=0`、**EXIT=0**；负例（临时 Kotlin 加
   `missingProbe`）→ `FAIL missing: ...missingProbe`、**EXIT=1**（fixture 已删）。
 - **门禁（最终树实跑）**：compileDebugKotlin/UnitTestKotlin EXIT=0；过滤单测 EXIT=0、XML **178/0/0**；
@@ -642,7 +642,7 @@ R3c 验证：host 向量（与 legacy 常量逐字节对拍）→ android 零告
   workers/ownedChain/retained）；L7 C 宏加 `_Static_assert` 四哨兵，Kotlin `RESULT_*` 对拍；L8 priority
   改 `glk43499_get_int32` 显式有符号读取，进入 core 前校验 `PRIO_MIN..PRIO_MAX-1`，越界写
   INVALID_ARGUMENT。
-- **测试（先写未运行）**：新增 `app/src/test/kotlin/com/ghostlock/app/backend/cve43499/NativeHygieneContractTest.kt`
+- **测试（先写未运行）**：新增 `app/src/test/kotlin/org/lsposed/lsprivilege/backend/cve43499/NativeHygieneContractTest.kt`
   （host-parseable：B11–B17、L5–L8 逐项源码契约 + L7 Kotlin 常量对拍）。**按用户令未运行 compile/
   单测/NDK**；编译/运行时真值待 build 批。
 - **静态检查**：`git diff --check` **EXIT=0**；JNI 源码期望/定义 **25/25**（无新增/删除导出，任务-63 的
@@ -699,7 +699,7 @@ R3c 验证：host 向量（与 legacy 常量逐字节对拍）→ android 零告
 - **dispose 兜底**：`selected_fds_installed!=0` 才 restore；未安装路径只 `close_backups`（不 dup2 回写），
   restore 失败/retained 路径提前返回（不重复 restore）；释放失败保留身份。
 - **不改**：ABI/请求/回执字段、G02 超时、target 选择；只改 `carrier_pselect.c`。
-- **测试（先写未运行）**：新增 `app/src/test/kotlin/com/ghostlock/app/backend/cve43499/PselectWindowContractTest.kt`：
+- **测试（先写未运行）**：新增 `app/src/test/kotlin/org/lsposed/lsprivilege/backend/cve43499/PselectWindowContractTest.kt`：
   prepare 无 install/dup2、trigger 顺序 install→attempt→restore、install 失败 rollback/errno、dispose
   不重复 restore（host-parseable 源码契约）。**按用户令未运行 compile/单测**。
 - **静态检查**：`git diff --check` **EXIT=0**；源码契约自检 15 项全 PASS（见测试/本批报告）；未跑
@@ -777,7 +777,7 @@ R3c 验证：host 向量（与 legacy 常量逐字节对拍）→ android 零告
   `GLK43499_CALL_INVALID_ARGUMENT` + `system_error=EINVAL`（具名 token 见头；无 ABI/回执字段变更）。
 - **A301SO/mondrian**：`A301SoDebugConfig.executionParameters()` 的 scan/identity 值为
   `0xffffff8000000000..0xffffff9000000000`、step `0x1000`，与 detector 常量一致（两 conf 走同一执行参数派生）。
-- **测试（先写未运行）**：新增 `app/src/test/kotlin/com/ghostlock/app/backend/cve43499/KernelsnitchBoundsContractTest.kt`：
+- **测试（先写未运行）**：新增 `app/src/test/kotlin/org/lsposed/lsprivilege/backend/cve43499/KernelsnitchBoundsContractTest.kt`：
   detector/bounds 常量对拍、placement 五字段严格比较/具名 token、A301SO/mondrian executionParameters
   一致、窄/宽/step 不符的 B7 判据镜像拒绝。**按用户令未运行 compile/单测**。
 - **静态检查**：`git diff --check` **EXIT=0**；B7 源码契约自检 16 项全 PASS；未跑 compile/单测/NDK；
@@ -829,7 +829,7 @@ R3c 验证：host 向量（与 legacy 常量逐字节对拍）→ android 零告
   `Flow43499RunSpec.victimTransport` 透传（process|jni-spawn|common，默认 process）；
   process/jni-spawn 路径**不删/不禁用**。
 - **`Cve43499VictimLaunchSpecFactory`（NEW，backend）**：产出公共 `VictimSessionConfig`：
-  helperPath=`nativeLibraryDir/libghostlock_victim_helper.so`；argv/env **空**；capabilities 用
+  helperPath=`nativeLibraryDir/liblsprivilege_victim_helper.so`；argv/env **空**；capabilities 用
   **符号**（PROBE_UID/SPAWN_HELPER/PERF_SELF_SAMPLE/EXEC_SCRIPT/PARK/BYE/DETACH_ROOTED/
   PROBE_STATUS/PROBE_COMM_SET/PROBE_COMM）；rawSize 由 perf 派生（common 无 perf 时用
   `VictimProtocol.RAW_HEADER_BYTES`）；timeouts 用既有 `Cve43499JniVictimLimits`；不写死数字、

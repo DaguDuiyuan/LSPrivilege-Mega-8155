@@ -9,10 +9,10 @@
     <string name="home_lkm_update_available">内嵌 LKM 有可用更新，点击更新</string>
     <string name="home_lkm_custom">自定义</string>
     <string name="home_unsupported">不支持</string>
-    <string name="home_unsupported_reason">GhostLock 现在只支持 GKI 内核，但是你可以为 GKI 设备补丁镜像</string>
+    <string name="home_unsupported_reason">LSPrivilege 现在只支持 GKI 内核，但是你可以为 GKI 设备补丁镜像</string>
     <string name="home_device_model">设备型号</string>
     <string name="home_kernel">内核版本</string>
-    <string name="home_manager_version">GhostLock 版本</string>
+    <string name="home_manager_version">LSPrivilege 版本</string>
     <string name="home_fingerprint">系统指纹</string>
     <string name="home_selinux_status">SELinux 状态</string>
     <string name="selinux_status_disabled">被禁用</string>
@@ -70,11 +70,11 @@
     <string name="jailbreak_timeout">越狱可能失败，请检查日志</string>
     <string name="jailbreak_reboot_warning">当前处于越狱模式，重启后将失去 Root 权限，开机后需要重新越狱。确定要重启吗？</string>
     <string name="reboot_to_apply">重启生效</string>
-    <string name="home_learn_ghostlock">了解 GhostLock</string>
-    <string name="home_learn_ghostlock_url">https://github.com/YuKongA/ghostlock-app/wiki</string>
-    <string name="home_click_to_learn_ghostlock">点按了解 GhostLock 的工作方式</string>
-    <string name="home_support_title">关于 GhostLock</string>
-    <string name="home_support_content">GhostLock 是面向 Android 内核级利用链的开放研究项目；当前界面为演示数据。</string>
+    <string name="home_learn_lsprivilege">了解 LSPrivilege</string>
+    <string name="home_learn_lsprivilege_url">https://github.com/LSPosed/LSPrivilege/wiki</string>
+    <string name="home_click_to_learn_lsprivilege">点按了解 LSPrivilege 的工作方式</string>
+    <string name="home_support_title">关于 LSPrivilege</string>
+    <string name="home_support_content">LSPrivilege 是面向 Android 内核级利用链的开放研究项目；当前界面为演示数据。</string>
     <string name="home_gki_warning">主页状态卡片使用演示数据；后端配置请在 Paths 页面查看。</string>
     <string name="about_source_code">源代码</string>
     <string name="profile_default">默认</string>
@@ -94,7 +94,7 @@
     <string name="require_manager_version">需要更新管理器</string>
     <string name="require_kernel_version">需要更新内核，点击此处安装</string>
     <string name="require_kernel_version_gki">需要更新内核</string>
-    <string name="profile_umount_modules_summary">启用该选项后将允许 GhostLock 为本应用还原被模块修改过的文件</string>
+    <string name="profile_umount_modules_summary">启用该选项后将允许 LSPrivilege 为本应用还原被模块修改过的文件</string>
     <string name="profile_selinux_domain">域</string>
     <string name="profile_selinux_rules">规则</string>
     <string name="recently_installed">最近安装</string>
@@ -160,7 +160,7 @@
     <string name="select_file_tip">建议选择 %1$s 分区镜像</string>
     <string name="select_kmi">选择 KMI</string>
     <string name="settings_restore_stock_image">恢复原厂镜像</string>
-    <string name="settings_restore_stock_image_message">恢复原厂镜像（若存在备份），一般在 OTA 前使用；如果你需要卸载 GhostLock，请使用「永久卸载」</string>
+    <string name="settings_restore_stock_image_message">恢复原厂镜像（若存在备份），一般在 OTA 前使用；如果你需要卸载 LSPrivilege，请使用「永久卸载」</string>
     <string name="flashing">刷写中</string>
     <string name="flash_success">刷写完成</string>
     <string name="flash_failed">刷写失败</string>
@@ -248,7 +248,7 @@
     <string name="sort_by_install_time">安装时间</string>
     <string name="sort_by_update_time">更新时间</string>
     <string name="sort_reverse">倒序</string>
-    <string name="profile_flags_desc_no_new_privs">禁止从此 Root Profile 的上下文中通过 GhostLock 进一步提升权限</string>
+    <string name="profile_flags_desc_no_new_privs">禁止从此 Root Profile 的上下文中通过 LSPrivilege 进一步提升权限</string>
     <string name="install_force_backup">备份为原厂镜像</string>
     <string name="install_force_backup_summary">请确保你选择的 boot 镜像是原厂镜像</string>
     <string name="nav_rail_expand">展开导航栏</string>
@@ -372,7 +372,7 @@
     <string name="settings_log_export_location">导出位置</string>
     <string name="settings_log_export_location_invalid">请选择内部存储 Downloads 下的文件夹</string>
     <string name="attack_notification_channel">攻击执行</string>
-    <string name="attack_notification_title">GhostLock 攻击执行中</string>
+    <string name="attack_notification_title">LSPrivilege 攻击执行中</string>
     <string name="attack_notification_text">执行在独立进程中进行</string>
     <string name="settings_attack_warn">重新执行前警告</string>
     <string name="settings_attack_warn_summary">再次发起攻击前弹出确认</string>

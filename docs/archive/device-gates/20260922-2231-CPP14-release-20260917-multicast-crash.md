@@ -2,7 +2,7 @@
 
 # CPP14 Release 验证：Multicast（Release APK）— 攻击中断（W1b spray 后）
 
-- 构建：`GhostLock-v1.1(255)-arm64-v8a-release.apk`；native `625d5300f7312a44de802a3f48ab3757ce6d626c192c2109ed27c7280d654252`（与 `CPP12m`/`CPP12n` Debug 门禁版**逐字节相同**）
+- 构建：`LSPrivilege-v1.1(255)-arm64-v8a-release.apk`；native `625d5300f7312a44de802a3f48ab3757ce6d626c192c2109ed27c7280d654252`（与 `CPP12m`/`CPP12n` Debug 门禁版**逐字节相同**）
 - 入口：Direct（untrusted_app uid=10510）；`enforce=unreadable`
 - 日志：`CPP14-release-20260917-multicast-crash.native.log`（52 行，运行中被截断；release APK 不可 `run-as`，复装同签名 debug APK 后从私有目录导出）
 - 结论：**构建链与启动协议 PASS；攻击未完成（W1b spray 后设备重启）**

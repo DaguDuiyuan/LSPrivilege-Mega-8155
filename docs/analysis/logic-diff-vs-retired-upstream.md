@@ -2,7 +2,7 @@
 
 > 只读任务产物：未运行 adb、未跑 gradle、未做任何设备写入；git 只用 `git show` / `git grep` / `git log` / `git diff`。
 > 路径约定：**A** = 工作树，相对 `core/src/backend/cve_2026_43284/`（另有 `jni/`、`app/`、`tools/` 从仓库根写）；**B** = `git show 6f7ded87:src/core/backend/cve_2026_43284/` 下对应文件；**C** = 上游 HEAD 的 `app/src/main/jni/exp.c`、`splicehelper.c`、`libcxx.S`、`dirtyfrag-lkm/dirtyfrag.c`。
-> 另：`P` = `app/src/main/kotlin/com/ghostlock/app/tempui/TypedBackendProbe.kt`，`K` = `app/src/main/kotlin/com/ghostlock/app/jni/cve43284/Assembled43284.kt`（两者均从仓库根写）。
+> 另：`P` = `app/src/main/kotlin/org/lsposed/lsprivilege/tempui/TypedBackendProbe.kt`，`K` = `app/src/main/kotlin/org/lsposed/lsprivilege/jni/cve43284/Assembled43284.kt`（两者均从仓库根写）。
 > 表按“能否导致 panic”降序；同一机制的多条差异合并为一行，展开见 §二。
 
 ## §一 汇总表
@@ -13,7 +13,7 @@
 | 2 | 钩子恢复（restore） | **全链无 restore**；只有 `.gl_restore` 文件存在时手写回一块原厂字节 | 终点无条件 restore（先于 release），成功/失败/早退都走 | cleanup 里 `restore_hook`（先 trampoline 后 shellcode）+ `fadvise_drop` | **高** | A `P:1278-1291`、`:1461-1486`；B `steps/chain.cpp:279-284` + `real_ops.cpp:328-344`；C `exp.c:745-753`、`:887-893` |
 | 3 | 写失败的回滚 + 验证失败后的动作 | **无回滚**；验证不中即按 2 ms 循环**重发同一块**，200 ms 预算内最多约百次 | journal 保存旧块，失败即“新→旧”回写；验证只读一次 | 无回读、无回滚；只看 splice 返回值 | **高** | A `steps/pagecache_steps.cpp:301-311`、`:365-367`、`K:495`；B `steps/chain.cpp:136-153`、`:221-267`；C `exp.c:345-376` |
 | 4 | vma↔file 换算来源 | **硬编码** site 0xB30AC/0xB70AC、landing 0xFE628/0x102628，并在 Kotlin 里再假定 `+0x4000` | 运行时从 ELF 导出：`payload_file=exec.file_offset+size`、`payload_vaddr=exec.vaddr+size` | 运行时 `find_hook_target` 返回 hook_off/shell_off | **高** | A `hook/sentry_hook.cpp:82-92`、`K:236-238`；B `steps/elf_hook.cpp:412-414`、`:355-360`；C `exp.c:681-682` |
-| 5 | `/dev/df` 的语义（mutex 生命周期） | UMH 脚本**两次 `rm -f /dev/df`**，把一次性 mutex 变成可重入 | 从不删除；只创建 dfm0/dfm1 结果标记 | 载荷用 `openat(O_CREAT\|O_EXCL)` 建 mutex；App 只 stat，不删 | **高** | A `tools/lkm/ghostlock/root_cmd.sh:69-72`、`:105`；B `root_cmd.sh:59-70`（无 rm）；C `libcxx.S:56-66` + `exp.c:862-885` |
+| 5 | `/dev/df` 的语义（mutex 生命周期） | UMH 脚本**两次 `rm -f /dev/df`**，把一次性 mutex 变成可重入 | 从不删除；只创建 dfm0/dfm1 结果标记 | 载荷用 `openat(O_CREAT\|O_EXCL)` 建 mutex；App 只 stat，不删 | **高** | A `tools/lkm/lsprivilege/root_cmd.sh:69-72`、`:105`；B `root_cmd.sh:59-70`（无 rm）；C `libcxx.S:56-66` + `exp.c:862-885` |
 | 6 | trigger 前是否二次应用站点 | **触发前再写一次站点块** | 只 apply 一次 | 只 patch 一次 | 中 | A `P:1366-1384`；B `steps/chain.cpp:459-469`；C `exp.c:852-861` |
 | 7 | 引爆者（谁让 init 走到被钩函数） | double-fork 之后**自己 exec `crash_dump32 1 1 11 1`** 去点火，默认延时 2000 ms | double-fork，可选 `exec_path`，否则纯 sleep | double-fork，孙进程 `sleep(1)` 后退出，靠 init 回收 | 中 | A `P:1409-1415`、`:1386`；B `real_ops.cpp:356-375`；C `exp.c:763-773` |
 | 8 | UMH 脚本新增的 ksud 事件 | **post-fs-data / services(detached) / boot-completed 三段** | 只有 `late-load --kmi … --allow-shell` | `<ksud> && touch /dev/dfm0 \|\| touch /dev/dfm1`（无参数） | 中 | A `root_cmd.sh:87-97`；B `root_cmd.sh:55-57`；C `dirtyfrag.c:58-60` |
@@ -41,7 +41,7 @@
 
 ### H2（#2 + #5）钩子从不恢复，且 UMH 脚本把 mutex 删掉 → 可重入
 
-- 为什么可能 panic：`/dev/df` 是载荷自己用 `O_CREAT|O_EXCL` 建的**一次性** mutex（C `libcxx.S:56-66`）；文件在 ⇒ 载荷直接 `return`（`:65-66`）。A 的脚本在 late-load 前后各删一次（`root_cmd.sh:69-72`、`:105`），等于**重新武装**仍留在 libc++ 里的分支（A 没有 restore，见 #2）。此后 init 每次在主线程打日志都会：建 /dev/df → clone → 写 `u:r:vendor_modprobe:s0` → `execve /vendor/bin/insmod <carrier>`（`libcxx.S:104-126`）。而 insmod 起来的正是 `ghostlock.ko`，它的 init 又会 UMH 跑同一个脚本、脚本又删 /dev/df（`ghostlock.c:139-166` + `root_cmd.sh:105`）——形成“加载→脚本→删 mutex→下一次 init 日志再加载”的自持环，每一轮还切换 SELinux permissive/enforcing 并 fork 一批 `ksud` 进程。B/C 都没有这个闭环（B 的脚本不删；C 的 App 只 stat）。
+- 为什么可能 panic：`/dev/df` 是载荷自己用 `O_CREAT|O_EXCL` 建的**一次性** mutex（C `libcxx.S:56-66`）；文件在 ⇒ 载荷直接 `return`（`:65-66`）。A 的脚本在 late-load 前后各删一次（`root_cmd.sh:69-72`、`:105`），等于**重新武装**仍留在 libc++ 里的分支（A 没有 restore，见 #2）。此后 init 每次在主线程打日志都会：建 /dev/df → clone → 写 `u:r:vendor_modprobe:s0` → `execve /vendor/bin/insmod <carrier>`（`libcxx.S:104-126`）。而 insmod 起来的正是 `lsprivilege.ko`，它的 init 又会 UMH 跑同一个脚本、脚本又删 /dev/df（`lsprivilege.c:139-166` + `root_cmd.sh:105`）——形成“加载→脚本→删 mutex→下一次 init 日志再加载”的自持环，每一轮还切换 SELinux permissive/enforcing 并 fork 一批 `ksud` 进程。B/C 都没有这个闭环（B 的脚本不删；C 的 App 只 stat）。
 - 触发条件：钩子已装（#1 成功）且模块至少成功加载过一次；此后任何 init 主线程日志。
 - 最小修复方向：脚本不碰 /dev/df；成功路径保留 mutex 作为“已点火”的持久证据；若确需二次点火，必须先在受控路径 restore 钩子，再显式删 mutex，再重新 apply。
 
@@ -59,10 +59,10 @@
 
 ## §三 “我们新增但 B / C 都没有”的清单
 
-1. **`rm -f /dev/df`（late-load 前）**：`tools/lkm/ghostlock/root_cmd.sh:69-72`。B 同文件 `:59-70` 无此动作；C 只有 `libcxx.S:56-66` 的 O_EXCL 建文件，无删除者。
+1. **`rm -f /dev/df`（late-load 前）**：`tools/lkm/lsprivilege/root_cmd.sh:69-72`。B 同文件 `:59-70` 无此动作；C 只有 `libcxx.S:56-66` 的 O_EXCL 建文件，无删除者。
 2. **`rm -f /dev/df`（成功路径）**：`root_cmd.sh:105`。同上，B/C 均无。
 3. **`ksud post-fs-data`**：`root_cmd.sh:87-89`；**`ksud services`（setsid 后台常驻）**：`:90-92`；**`ksud boot-completed`**：`:95-97`。B 的脚本只跑 `late-load`（`:55-57`）；C 的 C 侧命令串只有 `<ksud> && touch …`（`dirtyfrag.c:58-60`）。
-4. **root 域里对 /dev 的写**：`chmod 666 /dev/glk` + `chcon u:object_r:null_device:s0 /dev/glk`（`root_cmd.sh:24-25`）；`touch /dev/dfm0|dfm1` 之外还写 `/data/local/tmp/.ghostlock_lkm_ok|_fail`（`:40,46,52,60,106,112`）。B 只有 dfm0/dfm1（`:29,35,41,49,63,69`），C 只有 dfm0/dfm1（`dirtyfrag.c:59`）。
+4. **root 域里对 /dev 的写**：`chmod 666 /dev/glk` + `chcon u:object_r:null_device:s0 /dev/glk`（`root_cmd.sh:24-25`）；`touch /dev/dfm0|dfm1` 之外还写 `/data/local/tmp/.lsprivilege_lkm_ok|_fail`（`:40,46,52,60,106,112`）。B 只有 dfm0/dfm1（`:29,35,41,49,63,69`），C 只有 dfm0/dfm1（`dirtyfrag.c:59`）。
 5. **钩子写序**：站点→载荷（`steps/pagecache_steps.cpp:155-194`）；B/C 都是载荷→站点。
 6. **无 restore**：全树唯一的“恢复”是 `.gl_restore` 存在时写回硬编码的 16 字节（`P:1278-1291`），不是状态化的 restore。
 7. **验证失败重发**：`steps/pagecache_steps.cpp:303-311`；B 无重发，C 无回读。

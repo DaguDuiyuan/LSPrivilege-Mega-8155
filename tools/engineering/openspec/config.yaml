@@ -1,4 +1,4 @@
-schema: ghostlock
+schema: lsprivilege
 context: 'Write in Chinese; preserve OpenSpec structural headings and SHALL/MUST keywords.
 
   The CLI project root is tools/engineering; the repository root is two levels above.

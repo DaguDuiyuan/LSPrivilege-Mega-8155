@@ -12,7 +12,7 @@
 | `kotlin-callgraph.tsv` | Kotlin 调用边（含 resolved 标记），20418 行 |
 | `native-symbols.tsv` | app C/C++ 函数符号（file/line/参数/static/TU），418 行 |
 | `native-callgraph.tsv` | C/C++ 调用边（caller→callee/file:line），1462 行 |
-| `jni-bridge.tsv` | Kotlin `external fun` ↔ C `Java_com_ghostlock_app_jni_*` 导出，71 对 |
+| `jni-bridge.tsv` | Kotlin `external fun` ↔ C `Java_com_lsprivilege_app_jni_*` 导出，71 对 |
 
 复现命令：
 
@@ -50,49 +50,49 @@ python3 /tmp/glk_analysis/gen_report.py    # -> 本目录 tsv/md
 | 14 | `Native43499Jni.prepareActor` | `MISSING` | `app/src/main/cpp/gl43499/jni43499.c:1158` |
 | 15 | `Native43499Jni.preparePlacement` | `MISSING` | `app/src/main/cpp/gl43499/jni43499.c:1006` |
 | 16 | `Native43499Jni.raiseProcessLimits` | `MISSING` | `app/src/main/cpp/gl43499/jni43499.c:1472` |
-| 17 | `Native43499PlacementRequest.actorDebugSnapshot` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:509` | `MISSING` |
-| 18 | `Native43499PlacementRequest.actorFutexSelfTest` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:508` | `MISSING` |
-| 19 | `Native43499PlacementRequest.cancelActor` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:535` | `MISSING` |
-| 20 | `Native43499PlacementRequest.cancelPlacement` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:450` | `MISSING` |
-| 21 | `Native43499PlacementRequest.closeActor` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:538` | `MISSING` |
-| 22 | `Native43499PlacementRequest.closePage` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:521` | `MISSING` |
-| 23 | `Native43499PlacementRequest.closePerfSampler` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:573` | `MISSING` |
-| 24 | `Native43499PlacementRequest.closePlacement` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:453` | `MISSING` |
-| 25 | `Native43499PlacementRequest.closeVictim` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:708` | `MISSING` |
-| 26 | `Native43499PlacementRequest.collectPerfSamples` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:560` | `MISSING` |
-| 27 | `Native43499PlacementRequest.detachVictim` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:699` | `MISSING` |
-| 28 | `Native43499PlacementRequest.executeActor` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:532` | `MISSING` |
-| 29 | `Native43499PlacementRequest.forkGuardCanary` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:731` | `MISSING` |
-| 30 | `Native43499PlacementRequest.forkGuardReset` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:723` | `MISSING` |
-| 31 | `Native43499PlacementRequest.forkGuardSnapshot` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:716` | `MISSING` |
-| 32 | `Native43499PlacementRequest.killVictim` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:691` | `MISSING` |
-| 33 | `Native43499PlacementRequest.landPage` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:512` | `MISSING` |
-| 34 | `Native43499PlacementRequest.mcast510Probe` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:493` | `MISSING` |
-| 35 | `Native43499PlacementRequest.openPerfSampler` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:547` | `MISSING` |
-| 36 | `Native43499PlacementRequest.prepareActor` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:524` | `MISSING` |
-| 37 | `Native43499PlacementRequest.preparePlacement` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:444` | `MISSING` |
-| 38 | `Native43499PlacementRequest.raiseProcessLimits` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:462` | `MISSING` |
-| 39 | `Native43499PlacementRequest.rawSizeVictim` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:674` | `MISSING` |
-| 40 | `Native43499PlacementRequest.readRawVictim` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:663` | `MISSING` |
-| 41 | `Native43499PlacementRequest.receiveVictim` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:652` | `MISSING` |
-| 42 | `Native43499PlacementRequest.sendVictim` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:642` | `MISSING` |
-| 43 | `Native43499PlacementRequest.spawnVictim` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:626` | `MISSING` |
-| 44 | `Native43499PlacementRequest.waitExitVictim` | `app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:683` | `MISSING` |
-| 45 | `Native98260Jni.attachLogFd` | `app/src/main/kotlin/com/ghostlock/app/jni/Native98260Jni.kt:47` | `MISSING` |
-| 46 | `Native98260Jni.detachLogFd` | `app/src/main/kotlin/com/ghostlock/app/jni/Native98260Jni.kt:50` | `MISSING` |
-| 47 | `Native98260Jni.logLine` | `app/src/main/kotlin/com/ghostlock/app/jni/Native98260Jni.kt:58` | `MISSING` |
-| 48 | `Native98260Jni.nativeApiVersion` | `app/src/main/kotlin/com/ghostlock/app/jni/Native98260Jni.kt:29` | `MISSING` |
-| 49 | `Native98260Jni.spawnStatic` | `app/src/main/kotlin/com/ghostlock/app/jni/Native98260Jni.kt:39` | `MISSING` |
-| 50 | `Native98260Jni.waitExit` | `app/src/main/kotlin/com/ghostlock/app/jni/Native98260Jni.kt:67` | `MISSING` |
-| 51 | `NativeKernelSnitch.bruteforce` | `app/src/main/kotlin/com/ghostlock/app/jni/NativeKernelSnitch.kt:57` | `app/src/main/cpp/glgeneral/general_jni.c:134` |
-| 52 | `NativeKernelSnitch.create` | `app/src/main/kotlin/com/ghostlock/app/jni/NativeKernelSnitch.kt:34` | `app/src/main/cpp/glgeneral/general_jni.c:98` |
-| 53 | `NativeKernelSnitch.destroy` | `app/src/main/kotlin/com/ghostlock/app/jni/NativeKernelSnitch.kt:75` | `app/src/main/cpp/glgeneral/general_jni.c:169` |
-| 54 | `NativeKernelSnitch.findCollisions` | `app/src/main/kotlin/com/ghostlock/app/jni/NativeKernelSnitch.kt:49` | `app/src/main/cpp/glgeneral/general_jni.c:116` |
-| 55 | `NativeKernelSnitch.run` | `app/src/main/kotlin/com/ghostlock/app/jni/NativeKernelSnitch.kt:84` | `app/src/main/cpp/glgeneral/general_jni.c:186` |
-| 56 | `NativeKernelSnitch.state` | `app/src/main/kotlin/com/ghostlock/app/jni/NativeKernelSnitch.kt:66` | `app/src/main/cpp/glgeneral/general_jni.c:153` |
-| 57 | `NativeLogBridge.attachFd43284` | `app/src/main/kotlin/com/ghostlock/app/log/NativeLogBridge.kt:20` | `MISSING` |
-| 58 | `NativeLogBridge.attachFd43499` | `app/src/main/kotlin/com/ghostlock/app/log/NativeLogBridge.kt:17` | `MISSING` |
-| 59 | `NativeLogBridge.attachFdLegacy` | `app/src/main/kotlin/com/ghostlock/app/log/NativeLogBridge.kt:14` | `MISSING` |
+| 17 | `Native43499PlacementRequest.actorDebugSnapshot` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:509` | `MISSING` |
+| 18 | `Native43499PlacementRequest.actorFutexSelfTest` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:508` | `MISSING` |
+| 19 | `Native43499PlacementRequest.cancelActor` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:535` | `MISSING` |
+| 20 | `Native43499PlacementRequest.cancelPlacement` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:450` | `MISSING` |
+| 21 | `Native43499PlacementRequest.closeActor` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:538` | `MISSING` |
+| 22 | `Native43499PlacementRequest.closePage` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:521` | `MISSING` |
+| 23 | `Native43499PlacementRequest.closePerfSampler` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:573` | `MISSING` |
+| 24 | `Native43499PlacementRequest.closePlacement` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:453` | `MISSING` |
+| 25 | `Native43499PlacementRequest.closeVictim` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:708` | `MISSING` |
+| 26 | `Native43499PlacementRequest.collectPerfSamples` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:560` | `MISSING` |
+| 27 | `Native43499PlacementRequest.detachVictim` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:699` | `MISSING` |
+| 28 | `Native43499PlacementRequest.executeActor` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:532` | `MISSING` |
+| 29 | `Native43499PlacementRequest.forkGuardCanary` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:731` | `MISSING` |
+| 30 | `Native43499PlacementRequest.forkGuardReset` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:723` | `MISSING` |
+| 31 | `Native43499PlacementRequest.forkGuardSnapshot` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:716` | `MISSING` |
+| 32 | `Native43499PlacementRequest.killVictim` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:691` | `MISSING` |
+| 33 | `Native43499PlacementRequest.landPage` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:512` | `MISSING` |
+| 34 | `Native43499PlacementRequest.mcast510Probe` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:493` | `MISSING` |
+| 35 | `Native43499PlacementRequest.openPerfSampler` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:547` | `MISSING` |
+| 36 | `Native43499PlacementRequest.prepareActor` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:524` | `MISSING` |
+| 37 | `Native43499PlacementRequest.preparePlacement` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:444` | `MISSING` |
+| 38 | `Native43499PlacementRequest.raiseProcessLimits` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:462` | `MISSING` |
+| 39 | `Native43499PlacementRequest.rawSizeVictim` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:674` | `MISSING` |
+| 40 | `Native43499PlacementRequest.readRawVictim` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:663` | `MISSING` |
+| 41 | `Native43499PlacementRequest.receiveVictim` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:652` | `MISSING` |
+| 42 | `Native43499PlacementRequest.sendVictim` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:642` | `MISSING` |
+| 43 | `Native43499PlacementRequest.spawnVictim` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:626` | `MISSING` |
+| 44 | `Native43499PlacementRequest.waitExitVictim` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:683` | `MISSING` |
+| 45 | `Native98260Jni.attachLogFd` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native98260Jni.kt:47` | `MISSING` |
+| 46 | `Native98260Jni.detachLogFd` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native98260Jni.kt:50` | `MISSING` |
+| 47 | `Native98260Jni.logLine` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native98260Jni.kt:58` | `MISSING` |
+| 48 | `Native98260Jni.nativeApiVersion` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native98260Jni.kt:29` | `MISSING` |
+| 49 | `Native98260Jni.spawnStatic` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native98260Jni.kt:39` | `MISSING` |
+| 50 | `Native98260Jni.waitExit` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native98260Jni.kt:67` | `MISSING` |
+| 51 | `NativeKernelSnitch.bruteforce` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/NativeKernelSnitch.kt:57` | `app/src/main/cpp/glgeneral/general_jni.c:134` |
+| 52 | `NativeKernelSnitch.create` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/NativeKernelSnitch.kt:34` | `app/src/main/cpp/glgeneral/general_jni.c:98` |
+| 53 | `NativeKernelSnitch.destroy` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/NativeKernelSnitch.kt:75` | `app/src/main/cpp/glgeneral/general_jni.c:169` |
+| 54 | `NativeKernelSnitch.findCollisions` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/NativeKernelSnitch.kt:49` | `app/src/main/cpp/glgeneral/general_jni.c:116` |
+| 55 | `NativeKernelSnitch.run` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/NativeKernelSnitch.kt:84` | `app/src/main/cpp/glgeneral/general_jni.c:186` |
+| 56 | `NativeKernelSnitch.state` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/NativeKernelSnitch.kt:66` | `app/src/main/cpp/glgeneral/general_jni.c:153` |
+| 57 | `NativeLogBridge.attachFd43284` | `app/src/main/kotlin/org/lsposed/lsprivilege/log/NativeLogBridge.kt:20` | `MISSING` |
+| 58 | `NativeLogBridge.attachFd43499` | `app/src/main/kotlin/org/lsposed/lsprivilege/log/NativeLogBridge.kt:17` | `MISSING` |
+| 59 | `NativeLogBridge.attachFdLegacy` | `app/src/main/kotlin/org/lsposed/lsprivilege/log/NativeLogBridge.kt:14` | `MISSING` |
 | 60 | `VictimTransportJni.closeVictim` | `MISSING` | `app/src/main/cpp/gl43499/jni43499.c:1793` |
 | 61 | `VictimTransportJni.detachVictim` | `MISSING` | `app/src/main/cpp/gl43499/jni43499.c:1784` |
 | 62 | `VictimTransportJni.forkGuardCanary` | `MISSING` | `app/src/main/cpp/gl43499/jni43499.c:1848` |
@@ -110,259 +110,259 @@ python3 /tmp/glk_analysis/gen_report.py    # -> 本目录 tsv/md
 
 ### K1
 
-`BackendFlowRunner.run` (app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendFlowRunner.kt:36)
+`BackendFlowRunner.run` (app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendFlowRunner.kt:36)
 
 ### K2
 
-`BackendFlowRunner.run` (app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendFlowRunner.kt:50)
+`BackendFlowRunner.run` (app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendFlowRunner.kt:50)
 
 ### K3
 
-`BackendFlowRunner.run` (app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendFlowRunner.kt:85)
+`BackendFlowRunner.run` (app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendFlowRunner.kt:85)
 
 ## 3.5 Kotlin → JNI 调用者链（自动，最多 40 条）
 
 ### J1
 
-`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:444)
+`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:444)
 
 ### J2
 
-`PlacementConfig.cancel` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:450)
+`PlacementConfig.cancel` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:450)
 
 ### J3
 
-`PlacementConfig.closeDetailed` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:280) → `Native43499PlacementRequest.closePlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:453)
+`PlacementConfig.closeDetailed` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:280) → `Native43499PlacementRequest.closePlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:453)
 
 ### J4
 
-`PlacementConfig.prepare` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:323) → `Native43499PlacementRequest.closePlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:453)
+`PlacementConfig.prepare` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:323) → `Native43499PlacementRequest.closePlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:453)
 
 ### J5
 
-`ProcessLimitsOutcome.raise` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/ProcessLimits.kt:72) → `Native43499PlacementRequest.raiseProcessLimits` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:462)
+`ProcessLimitsOutcome.raise` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/ProcessLimits.kt:72) → `Native43499PlacementRequest.raiseProcessLimits` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:462)
 
 ### J6
 
-`Native43499PlacementRequest.mcast510Probe` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:493)
+`Native43499PlacementRequest.mcast510Probe` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:493)
 
 ### J7
 
-`Native43499PlacementRequest.actorFutexSelfTest` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:508)
+`Native43499PlacementRequest.actorFutexSelfTest` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:508)
 
 ### J8
 
-`Native43499PlacementRequest.actorDebugSnapshot` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:509)
+`Native43499PlacementRequest.actorDebugSnapshot` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:509)
 
 ### J9
 
-`Native43499PlacementRequest.landPage` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:512)
+`Native43499PlacementRequest.landPage` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:512)
 
 ### J10
 
-`ActorPreparation.closeDetailed` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PageOwner.kt:181) → `Native43499PlacementRequest.closePage` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:521)
+`ActorPreparation.closeDetailed` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PageOwner.kt:181) → `Native43499PlacementRequest.closePage` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:521)
 
 ### J11
 
-`PlacementConfig.landPage` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:180) → `PlacementConfig.landPage` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:180) → `PlacementConfig.landPage` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:180) → `PlacementConfig.landPage` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:180) → `Native43499PlacementRequest.closePage` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:521)
+`PlacementConfig.landPage` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:180) → `PlacementConfig.landPage` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:180) → `PlacementConfig.landPage` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:180) → `PlacementConfig.landPage` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:180) → `Native43499PlacementRequest.closePage` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:521)
 
 ### J12
 
-`Native43499PlacementRequest.prepareActor` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:524)
+`Native43499PlacementRequest.prepareActor` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:524)
 
 ### J13
 
-`Native43499PlacementRequest.executeActor` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:532)
+`Native43499PlacementRequest.executeActor` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:532)
 
 ### J14
 
-`ActorExecuteOutcome.cancel` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/ActorOwner.kt:107) → `Native43499PlacementRequest.cancelActor` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:535)
+`ActorExecuteOutcome.cancel` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/ActorOwner.kt:107) → `Native43499PlacementRequest.cancelActor` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:535)
 
 ### J15
 
-`ActorExecuteOutcome.closeDetailed` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/ActorOwner.kt:130) → `Native43499PlacementRequest.closeActor` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:538)
+`ActorExecuteOutcome.closeDetailed` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/ActorOwner.kt:130) → `Native43499PlacementRequest.closeActor` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:538)
 
 ### J16
 
-`ActorPreparation.prepareActor` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PageOwner.kt:107) → `ActorPreparation.prepareActor` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PageOwner.kt:107) → `ActorPreparation.prepareActor` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PageOwner.kt:107) → `ActorPreparation.prepareActor` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PageOwner.kt:107) → `Native43499PlacementRequest.closeActor` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:538)
+`ActorPreparation.prepareActor` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PageOwner.kt:107) → `ActorPreparation.prepareActor` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PageOwner.kt:107) → `ActorPreparation.prepareActor` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PageOwner.kt:107) → `ActorPreparation.prepareActor` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PageOwner.kt:107) → `Native43499PlacementRequest.closeActor` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:538)
 
 ### J17
 
-`Cve43499PerfNative.open` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/perf/Cve43499PerfNative.kt:56) → `Native43499PlacementRequest.openPerfSampler` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:547)
+`Cve43499PerfNative.open` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/perf/Cve43499PerfNative.kt:56) → `Native43499PlacementRequest.openPerfSampler` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:547)
 
 ### J18
 
-`Cve43499PerfNative.collect` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/perf/Cve43499PerfNative.kt:61) → `Native43499PlacementRequest.openPerfSampler` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:547)
+`Cve43499PerfNative.collect` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/perf/Cve43499PerfNative.kt:61) → `Native43499PlacementRequest.openPerfSampler` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:547)
 
 ### J19
 
-`Cve43499PerfNative.open` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/perf/Cve43499PerfNative.kt:56) → `Native43499PlacementRequest.collectPerfSamples` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:560)
+`Cve43499PerfNative.open` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/perf/Cve43499PerfNative.kt:56) → `Native43499PlacementRequest.collectPerfSamples` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:560)
 
 ### J20
 
-`Cve43499PerfNative.collect` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/perf/Cve43499PerfNative.kt:61) → `Native43499PlacementRequest.collectPerfSamples` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:560)
+`Cve43499PerfNative.collect` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/perf/Cve43499PerfNative.kt:61) → `Native43499PlacementRequest.collectPerfSamples` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:560)
 
 ### J21
 
-`Cve43499PerfNative.open` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/perf/Cve43499PerfNative.kt:56) → `Native43499PlacementRequest.closePerfSampler` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:573)
+`Cve43499PerfNative.open` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/perf/Cve43499PerfNative.kt:56) → `Native43499PlacementRequest.closePerfSampler` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:573)
 
 ### J22
 
-`Cve43499PerfNative.collect` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/perf/Cve43499PerfNative.kt:61) → `Native43499PlacementRequest.closePerfSampler` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:573)
+`Cve43499PerfNative.collect` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/perf/Cve43499PerfNative.kt:61) → `Native43499PlacementRequest.closePerfSampler` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:573)
 
 ### J23
 
-`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.spawnVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:626)
+`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.spawnVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:626)
 
 ### J24
 
-`PlacementConfig.cancel` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.spawnVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:626)
+`PlacementConfig.cancel` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.spawnVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:626)
 
 ### J25
 
-`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.sendVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:642)
+`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.sendVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:642)
 
 ### J26
 
-`PlacementConfig.cancel` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.sendVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:642)
+`PlacementConfig.cancel` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.sendVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:642)
 
 ### J27
 
-`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.receiveVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:652)
+`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.receiveVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:652)
 
 ### J28
 
-`PlacementConfig.cancel` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.receiveVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:652)
+`PlacementConfig.cancel` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.receiveVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:652)
 
 ### J29
 
-`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.readRawVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:663)
+`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.readRawVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:663)
 
 ### J30
 
-`PlacementConfig.cancel` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.readRawVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:663)
+`PlacementConfig.cancel` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.readRawVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:663)
 
 ### J31
 
-`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.rawSizeVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:674)
+`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.rawSizeVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:674)
 
 ### J32
 
-`PlacementConfig.cancel` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.rawSizeVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:674)
+`PlacementConfig.cancel` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.rawSizeVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:674)
 
 ### J33
 
-`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.waitExitVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:683)
+`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.waitExitVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:683)
 
 ### J34
 
-`PlacementConfig.cancel` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.waitExitVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:683)
+`PlacementConfig.cancel` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.waitExitVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:683)
 
 ### J35
 
-`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.killVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:691)
+`Native43499PlacementRequest.preparePlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:444) → `Native43499PlacementRequest.killVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:691)
 
 ### J36
 
-`PlacementConfig.cancel` (app/src/main/kotlin/com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.killVictim` (app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt:691)
+`PlacementConfig.cancel` (app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt:265) → `Native43499PlacementRequest.cancelPlacement` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:450) → `Native43499PlacementRequest.killVictim` (app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt:691)
 
 ## 4. Native 调用链（JNI 导出 → 下游；自动生成）
 
 ### N1
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_create` (app/src/main/cpp/glgeneral/general_jni.c:98) → `glk_ks_create` (app/src/main/cpp/glgeneral/general_jni.c:71) → `glk_ks_args_valid` (app/src/main/cpp/glgeneral/general_jni.c:45)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_create` (app/src/main/cpp/glgeneral/general_jni.c:98) → `glk_ks_create` (app/src/main/cpp/glgeneral/general_jni.c:71) → `glk_ks_args_valid` (app/src/main/cpp/glgeneral/general_jni.c:45)
 
 ### N2
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_create` (app/src/main/cpp/glgeneral/general_jni.c:98) → `glk_ks_create` (app/src/main/cpp/glgeneral/general_jni.c:71) → `kernelsnitch_setup` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:332) → `kernelsnitch_possible_cpu_count` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:304)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_create` (app/src/main/cpp/glgeneral/general_jni.c:98) → `glk_ks_create` (app/src/main/cpp/glgeneral/general_jni.c:71) → `kernelsnitch_setup` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:332) → `kernelsnitch_possible_cpu_count` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:304)
 
 ### N3
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_create` (app/src/main/cpp/glgeneral/general_jni.c:98) → `glk_ks_create` (app/src/main/cpp/glgeneral/general_jni.c:71) → `kernelsnitch_setup` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:332) → `futex_hash_table_size_for` (app/src/main/cpp/glgeneral/kernelsnitch/futex_hash.h:209)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_create` (app/src/main/cpp/glgeneral/general_jni.c:98) → `glk_ks_create` (app/src/main/cpp/glgeneral/general_jni.c:71) → `kernelsnitch_setup` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:332) → `futex_hash_table_size_for` (app/src/main/cpp/glgeneral/kernelsnitch/futex_hash.h:209)
 
 ### N4
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_findCollisions` (app/src/main/cpp/glgeneral/general_jni.c:116) → `glk_ks_state` (app/src/main/cpp/glgeneral/general_jni.c:61)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_findCollisions` (app/src/main/cpp/glgeneral/general_jni.c:116) → `glk_ks_state` (app/src/main/cpp/glgeneral/general_jni.c:61)
 
 ### N5
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_findCollisions` (app/src/main/cpp/glgeneral/general_jni.c:116) → `kernelsnitch_find_collisions` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:556) → `__collision_pass` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:472) → `__measure` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:171) → `rdtsc_begin` (app/src/main/cpp/glgeneral/kernelsnitch/timeutils.h:20)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_findCollisions` (app/src/main/cpp/glgeneral/general_jni.c:116) → `kernelsnitch_find_collisions` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:556) → `__collision_pass` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:472) → `__measure` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:171) → `rdtsc_begin` (app/src/main/cpp/glgeneral/kernelsnitch/timeutils.h:20)
 
 ### N6
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_findCollisions` (app/src/main/cpp/glgeneral/general_jni.c:116) → `kernelsnitch_find_collisions` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:556) → `__collision_pass` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:472) → `__measure` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:171) → `__futex` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:104)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_findCollisions` (app/src/main/cpp/glgeneral/general_jni.c:116) → `kernelsnitch_find_collisions` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:556) → `__collision_pass` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:472) → `__measure` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:171) → `__futex` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:104)
 
 ### N7
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_bruteforce` (app/src/main/cpp/glgeneral/general_jni.c:134) → `glk_ks_state` (app/src/main/cpp/glgeneral/general_jni.c:61)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_bruteforce` (app/src/main/cpp/glgeneral/general_jni.c:134) → `glk_ks_state` (app/src/main/cpp/glgeneral/general_jni.c:61)
 
 ### N8
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_bruteforce` (app/src/main/cpp/glgeneral/general_jni.c:134) → `kernelsnitch_bruteforce` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:586) → `reset_cpu_pin` (app/src/main/cpp/glgeneral/kernelsnitch/utils.h:147)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_bruteforce` (app/src/main/cpp/glgeneral/general_jni.c:134) → `kernelsnitch_bruteforce` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:586) → `reset_cpu_pin` (app/src/main/cpp/glgeneral/kernelsnitch/utils.h:147)
 
 ### N9
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_bruteforce` (app/src/main/cpp/glgeneral/general_jni.c:134) → `kernelsnitch_bruteforce` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:586) → `__run_mm_leak_pass` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:268)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_bruteforce` (app/src/main/cpp/glgeneral/general_jni.c:134) → `kernelsnitch_bruteforce` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:586) → `__run_mm_leak_pass` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:268)
 
 ### N10
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_state` (app/src/main/cpp/glgeneral/general_jni.c:153) → `glk_ks_state` (app/src/main/cpp/glgeneral/general_jni.c:61)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_state` (app/src/main/cpp/glgeneral/general_jni.c:153) → `glk_ks_state` (app/src/main/cpp/glgeneral/general_jni.c:61)
 
 ### N11
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_destroy` (app/src/main/cpp/glgeneral/general_jni.c:169) → `glk_ks_state` (app/src/main/cpp/glgeneral/general_jni.c:61)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_destroy` (app/src/main/cpp/glgeneral/general_jni.c:169) → `glk_ks_state` (app/src/main/cpp/glgeneral/general_jni.c:61)
 
 ### N12
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_destroy` (app/src/main/cpp/glgeneral/general_jni.c:169) → `kernelsnitch_cleanup` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:603)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_destroy` (app/src/main/cpp/glgeneral/general_jni.c:169) → `kernelsnitch_cleanup` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:603)
 
 ### N13
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_run` (app/src/main/cpp/glgeneral/general_jni.c:186) → `glk_ks_create` (app/src/main/cpp/glgeneral/general_jni.c:71) → `glk_ks_args_valid` (app/src/main/cpp/glgeneral/general_jni.c:45)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_run` (app/src/main/cpp/glgeneral/general_jni.c:186) → `glk_ks_create` (app/src/main/cpp/glgeneral/general_jni.c:71) → `glk_ks_args_valid` (app/src/main/cpp/glgeneral/general_jni.c:45)
 
 ### N14
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_run` (app/src/main/cpp/glgeneral/general_jni.c:186) → `glk_ks_create` (app/src/main/cpp/glgeneral/general_jni.c:71) → `kernelsnitch_setup` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:332) → `kernelsnitch_possible_cpu_count` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:304)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_run` (app/src/main/cpp/glgeneral/general_jni.c:186) → `glk_ks_create` (app/src/main/cpp/glgeneral/general_jni.c:71) → `kernelsnitch_setup` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:332) → `kernelsnitch_possible_cpu_count` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:304)
 
 ### N15
 
-`Java_com_ghostlock_app_jni_NativeKernelSnitch_run` (app/src/main/cpp/glgeneral/general_jni.c:186) → `glk_ks_create` (app/src/main/cpp/glgeneral/general_jni.c:71) → `kernelsnitch_setup` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:332) → `futex_hash_table_size_for` (app/src/main/cpp/glgeneral/kernelsnitch/futex_hash.h:209)
+`Java_com_lsprivilege_app_jni_NativeKernelSnitch_run` (app/src/main/cpp/glgeneral/general_jni.c:186) → `glk_ks_create` (app/src/main/cpp/glgeneral/general_jni.c:71) → `kernelsnitch_setup` (app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h:332) → `futex_hash_table_size_for` (app/src/main/cpp/glgeneral/kernelsnitch/futex_hash.h:209)
 
 ### N16
 
-`Java_com_ghostlock_app_jni_Native43499Jni_preparePlacement` (app/src/main/cpp/gl43499/jni43499.c:1006) → `glk43499_jni_result_ready` (app/src/main/cpp/gl43499/jni43499.c:88)
+`Java_com_lsprivilege_app_jni_Native43499Jni_preparePlacement` (app/src/main/cpp/gl43499/jni43499.c:1006) → `glk43499_jni_result_ready` (app/src/main/cpp/gl43499/jni43499.c:88)
 
 ### N17
 
-`Java_com_ghostlock_app_jni_Native43499Jni_preparePlacement` (app/src/main/cpp/gl43499/jni43499.c:1006) → `glk43499_init_call_result` (app/src/main/cpp/gl43499/jni43499.c:233)
+`Java_com_lsprivilege_app_jni_Native43499Jni_preparePlacement` (app/src/main/cpp/gl43499/jni43499.c:1006) → `glk43499_init_call_result` (app/src/main/cpp/gl43499/jni43499.c:233)
 
 ### N18
 
-`Java_com_ghostlock_app_jni_Native43499Jni_preparePlacement` (app/src/main/cpp/gl43499/jni43499.c:1006) → `glk43499_read_placement_request` (app/src/main/cpp/gl43499/jni43499.c:537) → `glk43499_get_long` (app/src/main/cpp/gl43499/jni43499.c:151) → `glk43499_field` (app/src/main/cpp/gl43499/jni43499.c:140)
+`Java_com_lsprivilege_app_jni_Native43499Jni_preparePlacement` (app/src/main/cpp/gl43499/jni43499.c:1006) → `glk43499_read_placement_request` (app/src/main/cpp/gl43499/jni43499.c:537) → `glk43499_get_long` (app/src/main/cpp/gl43499/jni43499.c:151) → `glk43499_field` (app/src/main/cpp/gl43499/jni43499.c:140)
 
 ### N19
 
-`Java_com_ghostlock_app_jni_Native43499Jni_cancelPlacement` (app/src/main/cpp/gl43499/jni43499.c:1056) → `glk43499_jni_placement_close_call` (app/src/main/cpp/gl43499/jni43499.c:1033) → `glk43499_jni_result_ready` (app/src/main/cpp/gl43499/jni43499.c:88)
+`Java_com_lsprivilege_app_jni_Native43499Jni_cancelPlacement` (app/src/main/cpp/gl43499/jni43499.c:1056) → `glk43499_jni_placement_close_call` (app/src/main/cpp/gl43499/jni43499.c:1033) → `glk43499_jni_result_ready` (app/src/main/cpp/gl43499/jni43499.c:88)
 
 ### N20
 
-`Java_com_ghostlock_app_jni_Native43499Jni_cancelPlacement` (app/src/main/cpp/gl43499/jni43499.c:1056) → `glk43499_jni_placement_close_call` (app/src/main/cpp/gl43499/jni43499.c:1033) → `glk43499_init_call_result` (app/src/main/cpp/gl43499/jni43499.c:233)
+`Java_com_lsprivilege_app_jni_Native43499Jni_cancelPlacement` (app/src/main/cpp/gl43499/jni43499.c:1056) → `glk43499_jni_placement_close_call` (app/src/main/cpp/gl43499/jni43499.c:1033) → `glk43499_init_call_result` (app/src/main/cpp/gl43499/jni43499.c:233)
 
 ### N21
 
-`Java_com_ghostlock_app_jni_Native43499Jni_cancelPlacement` (app/src/main/cpp/gl43499/jni43499.c:1056) → `glk43499_jni_placement_close_call` (app/src/main/cpp/gl43499/jni43499.c:1033) → `glk43499_close_placement` (app/src/main/cpp/gl43499/core/placement.h:182)
+`Java_com_lsprivilege_app_jni_Native43499Jni_cancelPlacement` (app/src/main/cpp/gl43499/jni43499.c:1056) → `glk43499_jni_placement_close_call` (app/src/main/cpp/gl43499/jni43499.c:1033) → `glk43499_close_placement` (app/src/main/cpp/gl43499/core/placement.h:182)
 
 ### N22
 
-`Java_com_ghostlock_app_jni_Native43499Jni_closePlacement` (app/src/main/cpp/gl43499/jni43499.c:1065) → `glk43499_jni_placement_close_call` (app/src/main/cpp/gl43499/jni43499.c:1033) → `glk43499_jni_result_ready` (app/src/main/cpp/gl43499/jni43499.c:88)
+`Java_com_lsprivilege_app_jni_Native43499Jni_closePlacement` (app/src/main/cpp/gl43499/jni43499.c:1065) → `glk43499_jni_placement_close_call` (app/src/main/cpp/gl43499/jni43499.c:1033) → `glk43499_jni_result_ready` (app/src/main/cpp/gl43499/jni43499.c:88)
 
 ### N23
 
-`Java_com_ghostlock_app_jni_Native43499Jni_closePlacement` (app/src/main/cpp/gl43499/jni43499.c:1065) → `glk43499_jni_placement_close_call` (app/src/main/cpp/gl43499/jni43499.c:1033) → `glk43499_init_call_result` (app/src/main/cpp/gl43499/jni43499.c:233)
+`Java_com_lsprivilege_app_jni_Native43499Jni_closePlacement` (app/src/main/cpp/gl43499/jni43499.c:1065) → `glk43499_jni_placement_close_call` (app/src/main/cpp/gl43499/jni43499.c:1033) → `glk43499_init_call_result` (app/src/main/cpp/gl43499/jni43499.c:233)
 
 ### N24
 
-`Java_com_ghostlock_app_jni_Native43499Jni_closePlacement` (app/src/main/cpp/gl43499/jni43499.c:1065) → `glk43499_jni_placement_close_call` (app/src/main/cpp/gl43499/jni43499.c:1033) → `glk43499_close_placement` (app/src/main/cpp/gl43499/core/placement.h:182)
+`Java_com_lsprivilege_app_jni_Native43499Jni_closePlacement` (app/src/main/cpp/gl43499/jni43499.c:1065) → `glk43499_jni_placement_close_call` (app/src/main/cpp/gl43499/jni43499.c:1033) → `glk43499_close_placement` (app/src/main/cpp/gl43499/core/placement.h:182)
 
 ## 5. actor 线程入口调用链（pthread_create 目标）
 
@@ -464,53 +464,53 @@ Kotlin 文件（focus 43499/UI）符号数：
 
 | file | classes | funs |
 |---|---|---|
-| `com/ghostlock/app/backend/cve43499/finish/FinishAcceptance.kt` | 7 | 7 |
-| `com/ghostlock/app/backend/cve43499/finish/FinishExecutionEvidence.kt` | 5 | 4 |
-| `com/ghostlock/app/backend/cve43499/finish/FinishHandoff.kt` | 1 | 4 |
-| `com/ghostlock/app/backend/cve43499/flow/Cve43499CleanFailureReason.kt` | 0 | 1 |
-| `com/ghostlock/app/backend/cve43499/flow/Cve43499RunLog.kt` | 1 | 10 |
-| `com/ghostlock/app/backend/cve43499/flow/Cve43499WriteChain.kt` | 19 | 28 |
-| `com/ghostlock/app/backend/cve43499/flow/Cve43499WriteTransactionRunner.kt` | 11 | 9 |
-| `com/ghostlock/app/backend/cve43499/flow/Flow43499Impl.kt` | 3 | 58 |
-| `com/ghostlock/app/backend/cve43499/flow/Flow43499RunSpec.kt` | 2 | 2 |
-| `com/ghostlock/app/backend/cve43499/generator/Cve43499DebugWritePlanner.kt` | 1 | 9 |
-| `com/ghostlock/app/backend/cve43499/generator/Cve43499GeneratorSupport.kt` | 8 | 26 |
-| `com/ghostlock/app/backend/cve43499/generator/Cve43499MulticastInputGenerator.kt` | 1 | 3 |
-| `com/ghostlock/app/backend/cve43499/generator/Cve43499PayloadBuilder.kt` | 1 | 4 |
-| `com/ghostlock/app/backend/cve43499/generator/Cve43499PselectInputGenerator.kt` | 2 | 3 |
-| `com/ghostlock/app/backend/cve43499/generator/Cve43499RouteGeneratorFactory.kt` | 1 | 3 |
-| `com/ghostlock/app/backend/cve43499/generator/Cve43499TcpZerocopyInputGenerator.kt` | 2 | 4 |
-| `com/ghostlock/app/backend/cve43499/lifecycle/Cve43499Lifecycle.kt` | 26 | 27 |
-| `com/ghostlock/app/backend/cve43499/lifecycle/Cve43499LifecycleApi.kt` | 4 | 20 |
-| `com/ghostlock/app/backend/cve43499/owned/ActorOwner.kt` | 8 | 5 |
-| `com/ghostlock/app/backend/cve43499/owned/Cve43499PrebuiltRepair.kt` | 8 | 10 |
-| `com/ghostlock/app/backend/cve43499/owned/FailStopController.kt` | 1 | 3 |
-| `com/ghostlock/app/backend/cve43499/owned/KernelsuGuard.kt` | 4 | 2 |
-| `com/ghostlock/app/backend/cve43499/owned/PageOwner.kt` | 9 | 5 |
-| `com/ghostlock/app/backend/cve43499/owned/PlacementOwner.kt` | 13 | 6 |
-| `com/ghostlock/app/backend/cve43499/owned/ProcessLimits.kt` | 5 | 5 |
-| `com/ghostlock/app/backend/cve43499/owned/TokenOwner.kt` | 17 | 17 |
-| `com/ghostlock/app/backend/cve43499/perf/Cve43499PerfNative.kt` | 2 | 6 |
-| `com/ghostlock/app/backend/cve43499/perf/Cve43499PerfOwner.kt` | 1 | 5 |
-| `com/ghostlock/app/backend/cve43499/perf/Cve43499PerfSampleParser.kt` | 6 | 8 |
-| `com/ghostlock/app/backend/cve43499/perf/Cve43499PerfTargetSource.kt` | 4 | 8 |
-| `com/ghostlock/app/backend/cve43499/port/Cve43499BackendPort.kt` | 5 | 11 |
-| `com/ghostlock/app/backend/cve43499/victim/Cve43499CommonVictimRuntime.kt` | 1 | 4 |
-| `com/ghostlock/app/backend/cve43499/victim/Cve43499JniVictim.kt` | 5 | 22 |
-| `com/ghostlock/app/backend/cve43499/victim/Cve43499VictimKillPolicy.kt` | 1 | 2 |
-| `com/ghostlock/app/backend/cve43499/victim/Cve43499VictimLaunchSpecFactory.kt` | 1 | 2 |
-| `com/ghostlock/app/backend/cve43499/victim/ProcessVictim.kt` | 4 | 20 |
-| `com/ghostlock/app/backend/cve43499/victim/ProcessVictimSession.kt` | 5 | 18 |
-| `com/ghostlock/app/backend/cve43499/victim/VictimFinish.kt` | 4 | 13 |
-| `com/ghostlock/app/backend/cve43499/victim/VictimProbe.kt` | 5 | 2 |
-| `com/ghostlock/app/backend/cve43499/victim/VictimProtocolAppend.kt` | 1 | 6 |
-| `com/ghostlock/app/backend/cve43499/w3/Cve43499W3HardGate.kt` | 9 | 4 |
-| `com/ghostlock/app/data/cve43499/A301SoDebugConfig.kt` | 26 | 32 |
-| `com/ghostlock/app/jni/Native43499Jni.kt` | 21 | 28 |
-| `com/ghostlock/app/jni/Native98260Jni.kt` | 1 | 6 |
-| `com/ghostlock/app/jni/NativeKernelSnitch.kt` | 1 | 6 |
-| `com/ghostlock/app/ui/backend/BackendFlowRunner.kt` | 3 | 3 |
-| `com/ghostlock/app/ui/screen/module/backends/FinishHandoffAdapter.kt` | 5 | 8 |
+| `org/lsposed/lsprivilege/backend/cve43499/finish/FinishAcceptance.kt` | 7 | 7 |
+| `org/lsposed/lsprivilege/backend/cve43499/finish/FinishExecutionEvidence.kt` | 5 | 4 |
+| `org/lsposed/lsprivilege/backend/cve43499/finish/FinishHandoff.kt` | 1 | 4 |
+| `org/lsposed/lsprivilege/backend/cve43499/flow/Cve43499CleanFailureReason.kt` | 0 | 1 |
+| `org/lsposed/lsprivilege/backend/cve43499/flow/Cve43499RunLog.kt` | 1 | 10 |
+| `org/lsposed/lsprivilege/backend/cve43499/flow/Cve43499WriteChain.kt` | 19 | 28 |
+| `org/lsposed/lsprivilege/backend/cve43499/flow/Cve43499WriteTransactionRunner.kt` | 11 | 9 |
+| `org/lsposed/lsprivilege/backend/cve43499/flow/Flow43499Impl.kt` | 3 | 58 |
+| `org/lsposed/lsprivilege/backend/cve43499/flow/Flow43499RunSpec.kt` | 2 | 2 |
+| `org/lsposed/lsprivilege/backend/cve43499/generator/Cve43499DebugWritePlanner.kt` | 1 | 9 |
+| `org/lsposed/lsprivilege/backend/cve43499/generator/Cve43499GeneratorSupport.kt` | 8 | 26 |
+| `org/lsposed/lsprivilege/backend/cve43499/generator/Cve43499MulticastInputGenerator.kt` | 1 | 3 |
+| `org/lsposed/lsprivilege/backend/cve43499/generator/Cve43499PayloadBuilder.kt` | 1 | 4 |
+| `org/lsposed/lsprivilege/backend/cve43499/generator/Cve43499PselectInputGenerator.kt` | 2 | 3 |
+| `org/lsposed/lsprivilege/backend/cve43499/generator/Cve43499RouteGeneratorFactory.kt` | 1 | 3 |
+| `org/lsposed/lsprivilege/backend/cve43499/generator/Cve43499TcpZerocopyInputGenerator.kt` | 2 | 4 |
+| `org/lsposed/lsprivilege/backend/cve43499/lifecycle/Cve43499Lifecycle.kt` | 26 | 27 |
+| `org/lsposed/lsprivilege/backend/cve43499/lifecycle/Cve43499LifecycleApi.kt` | 4 | 20 |
+| `org/lsposed/lsprivilege/backend/cve43499/owned/ActorOwner.kt` | 8 | 5 |
+| `org/lsposed/lsprivilege/backend/cve43499/owned/Cve43499PrebuiltRepair.kt` | 8 | 10 |
+| `org/lsposed/lsprivilege/backend/cve43499/owned/FailStopController.kt` | 1 | 3 |
+| `org/lsposed/lsprivilege/backend/cve43499/owned/KernelsuGuard.kt` | 4 | 2 |
+| `org/lsposed/lsprivilege/backend/cve43499/owned/PageOwner.kt` | 9 | 5 |
+| `org/lsposed/lsprivilege/backend/cve43499/owned/PlacementOwner.kt` | 13 | 6 |
+| `org/lsposed/lsprivilege/backend/cve43499/owned/ProcessLimits.kt` | 5 | 5 |
+| `org/lsposed/lsprivilege/backend/cve43499/owned/TokenOwner.kt` | 17 | 17 |
+| `org/lsposed/lsprivilege/backend/cve43499/perf/Cve43499PerfNative.kt` | 2 | 6 |
+| `org/lsposed/lsprivilege/backend/cve43499/perf/Cve43499PerfOwner.kt` | 1 | 5 |
+| `org/lsposed/lsprivilege/backend/cve43499/perf/Cve43499PerfSampleParser.kt` | 6 | 8 |
+| `org/lsposed/lsprivilege/backend/cve43499/perf/Cve43499PerfTargetSource.kt` | 4 | 8 |
+| `org/lsposed/lsprivilege/backend/cve43499/port/Cve43499BackendPort.kt` | 5 | 11 |
+| `org/lsposed/lsprivilege/backend/cve43499/victim/Cve43499CommonVictimRuntime.kt` | 1 | 4 |
+| `org/lsposed/lsprivilege/backend/cve43499/victim/Cve43499JniVictim.kt` | 5 | 22 |
+| `org/lsposed/lsprivilege/backend/cve43499/victim/Cve43499VictimKillPolicy.kt` | 1 | 2 |
+| `org/lsposed/lsprivilege/backend/cve43499/victim/Cve43499VictimLaunchSpecFactory.kt` | 1 | 2 |
+| `org/lsposed/lsprivilege/backend/cve43499/victim/ProcessVictim.kt` | 4 | 20 |
+| `org/lsposed/lsprivilege/backend/cve43499/victim/ProcessVictimSession.kt` | 5 | 18 |
+| `org/lsposed/lsprivilege/backend/cve43499/victim/VictimFinish.kt` | 4 | 13 |
+| `org/lsposed/lsprivilege/backend/cve43499/victim/VictimProbe.kt` | 5 | 2 |
+| `org/lsposed/lsprivilege/backend/cve43499/victim/VictimProtocolAppend.kt` | 1 | 6 |
+| `org/lsposed/lsprivilege/backend/cve43499/w3/Cve43499W3HardGate.kt` | 9 | 4 |
+| `org/lsposed/lsprivilege/data/cve43499/A301SoDebugConfig.kt` | 26 | 32 |
+| `org/lsposed/lsprivilege/jni/Native43499Jni.kt` | 21 | 28 |
+| `org/lsposed/lsprivilege/jni/Native98260Jni.kt` | 1 | 6 |
+| `org/lsposed/lsprivilege/jni/NativeKernelSnitch.kt` | 1 | 6 |
+| `org/lsposed/lsprivilege/ui/backend/BackendFlowRunner.kt` | 3 | 3 |
+| `org/lsposed/lsprivilege/ui/screen/module/backends/FinishHandoffAdapter.kt` | 5 | 8 |
 
 C/C++ 文件符号数：
 

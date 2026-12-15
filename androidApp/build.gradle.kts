@@ -37,7 +37,7 @@ plugins {
 // Keep this module's output under the repository-root build/ directory.
 layout.buildDirectory.set(rootProject.layout.buildDirectory.dir("androidApp"))
 
-val appName = "GhostLock"
+val appName = "LSPrivilege"
 val appVersionName = "2.0.12"
 
 abstract class UnitTestXmlRuns : org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None> {
@@ -94,16 +94,16 @@ abstract class StageBundledPluginArchives : org.gradle.api.DefaultTask() {
     fun stage() {
         val output = assetsDirectory.get().asFile
         output.deleteRecursively()
-        val archiveDirectory = output.resolve("ghostlock-plugins/archives")
+        val archiveDirectory = output.resolve("lsprivilege-plugins/archives")
         check(archiveDirectory.mkdirs() || archiveDirectory.isDirectory)
         val paths = archives.files.sortedWith(compareBy<File>({ it.name }, { it.absolutePath }))
             .mapIndexed { index, source ->
                 check(source.isFile) { "bundled plugin archive is missing: ${source.absolutePath}" }
-                val path = "ghostlock-plugins/archives/${index.toString().padStart(4, '0')}.glplugin.zip"
+                val path = "lsprivilege-plugins/archives/${index.toString().padStart(4, '0')}.glplugin.zip"
                 source.copyTo(output.resolve(path), overwrite = false)
                 path
             }
-        output.resolve("ghostlock-plugins/index.json").writeText(JsonOutput.toJson(mapOf("archives" to paths)))
+        output.resolve("lsprivilege-plugins/index.json").writeText(JsonOutput.toJson(mapOf("archives" to paths)))
     }
 }
 
@@ -117,9 +117,9 @@ abstract class HostFixtureGeneratedMetadataArguments : CommandLineArgumentProvid
     abstract val inspection: RegularFileProperty
 
     override fun asArguments(): Iterable<String> = listOf(
-        "-Dghostlock.fixture.manifest=${manifest.get().asFile.absolutePath}",
-        "-Dghostlock.fixture.physical=${physical.get().asFile.absolutePath}",
-        "-Dghostlock.fixture.inspection=${inspection.get().asFile.absolutePath}",
+        "-Dlsprivilege.fixture.manifest=${manifest.get().asFile.absolutePath}",
+        "-Dlsprivilege.fixture.physical=${physical.get().asFile.absolutePath}",
+        "-Dlsprivilege.fixture.inspection=${inspection.get().asFile.absolutePath}",
     )
 }
 
@@ -224,8 +224,8 @@ tasks.register("verifyHostFixtureAndroidAsset") {
         ZipFile(codeRoot).use { archive ->
             check(archive.entries().asSequence().map { it.name }.toSet() == setOf(
                 "classes.dex",
-                "META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json",
-                "META-INF/ghostlock/operation-descriptors/dev.ghostlock.hostfixture_main_attack.json",
+                "META-INF/lsprivilege/operations/dev.lsprivilege.hostfixture_main_attack.json",
+                "META-INF/lsprivilege/operation-descriptors/dev.lsprivilege.hostfixture_main_attack.json",
             )) { "fixture code root contains unexpected files" }
         }
         val assets = directory.resolve("assets/host-fixture-v2")
@@ -247,7 +247,7 @@ tasks.register("verifyHostFixtureAndroidAsset") {
         val physical = JsonSlurper().parse(assets.resolve("physical.json")) as Map<*, *>
         check(physical["locale"] == "en-CA")
         val modules = physical["modules"] as List<*>
-        check(modules.single() == mapOf("pluginId" to "dev.ghostlock.hostfixture", "moduleId" to "main"))
+        check(modules.single() == mapOf("pluginId" to "dev.lsprivilege.hostfixture", "moduleId" to "main"))
         val files = physical["files"] as List<*>
         check(files.size == 2)
         val manifestInput = files.map { it as Map<*, *> }.single { it["role"] == "MANIFEST" }
@@ -255,11 +255,11 @@ tasks.register("verifyHostFixtureAndroidAsset") {
         check(manifestInput["relativePath"] == "manifest.json")
         check(manifestInput["sha256"] == manifestDigest)
         check((manifestInput["size"] as Number).toLong() == manifestBytes.size.toLong())
-        check(manifestInput["id"] == "dev.ghostlock.hostfixture:1:manifest.json")
+        check(manifestInput["id"] == "dev.lsprivilege.hostfixture:1:manifest.json")
         check(codeInput["relativePath"] == "fixture-dex.jar")
         check(codeInput["sha256"] == codeDigest)
         check((codeInput["size"] as Number).toLong() == codeRoot.length())
-        check(codeInput["id"] == "dev.ghostlock.hostfixture:1:fixture-dex.jar")
+        check(codeInput["id"] == "dev.lsprivilege.hostfixture:1:fixture-dex.jar")
         val configuration = (physical["configurations"] as List<*>).single() as Map<*, *>
         check(configuration["fileId"] == "configuration:0")
         check(configuration["payloadDigest"] == sha256(assets.resolve("profile.json").readBytes()))
@@ -267,16 +267,16 @@ tasks.register("verifyHostFixtureAndroidAsset") {
         val inspection = JsonSlurper().parse(assets.resolve("inspection.json")) as Map<*, *>
         check(inspection["codeSha256"] == codeDigest)
         check(inspection["manifestSha256"] == manifestDigest)
-        check(inspection["operationResource"] == "META-INF/ghostlock/operations/dev.ghostlock.hostfixture_main_attack.json")
-        check(inspection["operationDescriptorResource"] == "META-INF/ghostlock/operation-descriptors/dev.ghostlock.hostfixture_main_attack.json")
+        check(inspection["operationResource"] == "META-INF/lsprivilege/operations/dev.lsprivilege.hostfixture_main_attack.json")
+        check(inspection["operationDescriptorResource"] == "META-INF/lsprivilege/operation-descriptors/dev.lsprivilege.hostfixture_main_attack.json")
         check(inspection["classes"] is List<*>)
         val classes = inspection["classes"] as List<*>
         val fixtureGeneratedOperationClasses = setOf(
-            "Lcom/ghostlock/generated/GhostLockGeneratedOperationModule;",
-            "Lcom/ghostlock/generated/GhostLockGeneratedOperationRefs;",
+            "Lorg/lsposed/lsprivilege/generated/LSPrivilegeGeneratedOperationModule;",
+            "Lorg/lsposed/lsprivilege/generated/LSPrivilegeGeneratedOperationRefs;",
         )
         check(classes.isNotEmpty() && classes.all {
-            (it as String).startsWith("Ldev/ghostlock/hostfixture/") ||
+            (it as String).startsWith("Ldev/lsprivilege/hostfixture/") ||
                 it in fixtureGeneratedOperationClasses ||
                 it == "Lcom/android/tools/r8/annotations/LambdaMethod;"
         }) { "fixture dex inspection contains non-fixture dependency classes" }
@@ -305,7 +305,7 @@ val generateBuildInfo = tasks.register("generateBuildInfo") {
     // Always rewrite so the debug UI shows the timestamp of the installed build.
     outputs.upToDateWhen { false }
     doLast {
-        val directory = outputDirectory.get().asFile.resolve("com/ghostlock/app")
+        val directory = outputDirectory.get().asFile.resolve("org/lsposed/lsprivilege")
         directory.mkdirs()
         // CPP-BUILD-02: this task is the only writer of the directory, so any
         // other file is a stale duplicate that must not reach the Kotlin build.
@@ -315,7 +315,7 @@ val generateBuildInfo = tasks.register("generateBuildInfo") {
             .format(Date(timeMillis))
         directory.resolve("BuildInfo.kt").writeText(
             buildString {
-                appendLine("package com.ghostlock.app")
+                appendLine("package org.lsposed.lsprivilege")
                 appendLine()
                 appendLine("/** Generated per build; shown only by debug builds. */")
                 appendLine("object BuildInfo {")
@@ -328,7 +328,7 @@ val generateBuildInfo = tasks.register("generateBuildInfo") {
 }
 
 android {
-    namespace = "com.ghostlock.app"
+    namespace = "org.lsposed.lsprivilege"
     ndkVersion = "30.0.16248370"
     compileSdk {
         version = release(37) {
@@ -336,7 +336,7 @@ android {
         }
     }
     defaultConfig {
-        applicationId = "com.ghostlock.app"
+        applicationId = "org.lsposed.lsprivilege"
         minSdk = 31
         targetSdk = 37
         versionCode = gitVersionCode
@@ -536,7 +536,7 @@ base {
 
 kotlin {
     jvmToolchain(21)
-    /* GhostLock dual-skin UI uses these Material3 experimental APIs. */
+    /* LSPrivilege dual-skin UI uses these Material3 experimental APIs. */
     compilerOptions {
         optIn.addAll(
             "androidx.compose.material3.ExperimentalMaterial3Api",
@@ -588,7 +588,7 @@ dependencies {
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
-    /* GhostLock Compose shell and renderer dependencies. */
+    /* LSPrivilege Compose shell and renderer dependencies. */
     implementation("androidx.core:core-splashscreen:1.2.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")

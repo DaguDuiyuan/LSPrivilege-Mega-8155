@@ -47,7 +47,7 @@
 3. **入口开关**
    DFRoot 由 app 自动执行；本实现仍由 `/data/local/tmp/.gl_dfroot_payload` marker 控制，避免未验证路径进入默认生产。
 4. **LKM**
-   使用 GhostLock 自己的 LKM；DFRoot 的 BTI/PAC 与 AVC patch 未移植。
+   使用 LSPrivilege 自己的 LKM；DFRoot 的 BTI/PAC 与 AVC patch 未移植。
 
 ## 5. 仍未完成/未验证
 

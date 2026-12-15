@@ -245,7 +245,7 @@ oneway interface IRunHostCallback {
 - 第一次成功 `setCallback` 可在 NEW 预留 identity；之后 `prepare` 必须相同。若没有 callback，第一次成功 `prepare` 原子建立 identity 与 PREPARED。
 - `prepare` 成功后保存 normalized typed fields + artifact metadata（logicalId/kind/byteCount/sha256）的语义指纹；不比较不稳定的 Parcel bytes 或 fd number。
 - backend Flow构造与constructor-time native load发生在任何PREPARED提交之前；Android preparation adapter返回完整candidate后，唯一controller才在同一mutex临界区执行`lifecycle.prepare()`并原子发布`prepared + snapshot`。factory/load异常返回`IO_FAILURE`、删除workspace且lifecycle保持NEW；并发`start()`不能观察到PREPARED但candidate为空。materializer、worker finalizer、safe `Flow.stop()`与workspace cleanup登记同一个in-flight epoch；RUNNING未claim时close仍立即`UNSAFE_TO_DESTROY`，其余允许close的状态必须等该epoch静止后重验，framework destroy还要求DESTROYED且in-flight为0。
-- accepted `start()`的worker在调用`Flow.run`前把本次host-owned workspace root写入进程`GHOSTLOCK_HOME`；该写入与`Flow.run`位于同一terminal failure boundary。只有accepted running candidate可写，prepare loser、未启动candidate和预览路径不得写；同一host进程不重叠运行两个Flow，因此common handoff只解析当前run的`GHOSTLOCK_HOME/root-script/root-script.sh`。
+- accepted `start()`的worker在调用`Flow.run`前把本次host-owned workspace root写入进程`LSPRIVILEGE_HOME`；该写入与`Flow.run`位于同一terminal failure boundary。只有accepted running candidate可写，prepare loser、未启动candidate和预览路径不得写；同一host进程不重叠运行两个Flow，因此common handoff只解析当前run的`LSPRIVILEGE_HOME/root-script/root-script.sh`。
 - host 实例 one-shot，不接受下一 generation 复用。
 
 所有 synchronous 方法按下列顺序返回第一个命中的 code；实现和测试不得改变优先级：
@@ -552,17 +552,17 @@ client 收到 callback 前设备重启时，下次启动只可从 identity 匹�
 
 | 用户动作 / 原矩阵项 | 现有用例入口 | 前提与观察边界 |
 |---|---|---|
-| 开始前取消后再启动；运行中取消与完成的两种先后顺序；重复关闭（1、7） | [RunHostStateMachineTest](../../../../../app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostStateMachineTest.kt)：`cancelBeforeStartPreventsLateStart`、`runningSafeCancelWaitsForWorkerTerminal`、`terminalClaimWinsOverLateCancelAndRepeatedClaim` | JVM；检查返回码、逻辑状态、唯一 terminal claim 和显式关闭授权，不证明 UI、资源回收、callback 或进程退出。 |
-| 取消、关闭及连接时 Host 死亡（1、7） | Android `com.ghostlock.app.data.runhost` 下的 [RunHostCancellationTest](../../../../../app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostCancellationTest.kt)、[RunHostLifecycleTest](../../../../../app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostLifecycleTest.kt)、[RunHostHostDeathTest](../../../../../app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt) | 已安装同树 app/test APK 的指定 Android 设备；前两项直接测状态机，后一项模拟首次 Binder call death，不等于真实 kill/cleanup 证据。 |
-| 通过 App 或 Shizuku 启动 Diagnose（9；正常执行接线） | Android `com.ghostlock.app.data.runhost` 下的 [AppRunHostSmokeTest](../../../../../app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/AppRunHostSmokeTest.kt)、[ShizukuRunHostSmokeTest](../../../../../app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/ShizukuRunHostSmokeTest.kt) | 指定设备及同树 app/test APK；Shizuku 还需已运行、授权且为 shell domain。两入口分别检查真实 client/service、诊断与日志结果，不能以一端通过代替另一端；不证明 PRODUCT_ROOT。 |
+| 开始前取消后再启动；运行中取消与完成的两种先后顺序；重复关闭（1、7） | [RunHostStateMachineTest](../../../../../app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostStateMachineTest.kt)：`cancelBeforeStartPreventsLateStart`、`runningSafeCancelWaitsForWorkerTerminal`、`terminalClaimWinsOverLateCancelAndRepeatedClaim` | JVM；检查返回码、逻辑状态、唯一 terminal claim 和显式关闭授权，不证明 UI、资源回收、callback 或进程退出。 |
+| 取消、关闭及连接时 Host 死亡（1、7） | Android `org.lsposed.lsprivilege.data.runhost` 下的 [RunHostCancellationTest](../../../../../app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostCancellationTest.kt)、[RunHostLifecycleTest](../../../../../app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostLifecycleTest.kt)、[RunHostHostDeathTest](../../../../../app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostHostDeathTest.kt) | 已安装同树 app/test APK 的指定 Android 设备；前两项直接测状态机，后一项模拟首次 Binder call death，不等于真实 kill/cleanup 证据。 |
+| 通过 App 或 Shizuku 启动 Diagnose（9；正常执行接线） | Android `org.lsposed.lsprivilege.data.runhost` 下的 [AppRunHostSmokeTest](../../../../../app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/AppRunHostSmokeTest.kt)、[ShizukuRunHostSmokeTest](../../../../../app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/ShizukuRunHostSmokeTest.kt) | 指定设备及同树 app/test APK；Shizuku 还需已运行、授权且为 shell domain。两入口分别检查真实 client/service、诊断与日志结果，不能以一端通过代替另一端；不证明 PRODUCT_ROOT。 |
 
 从仓库根执行首行 JVM 定点用例：
 
 ```sh
-./gradlew :app:testDebugUnitTest --tests 'com.ghostlock.app.core.runhost.RunHostStateMachineTest' --rerun-tasks --no-build-cache --console=plain
+./gradlew :app:testDebugUnitTest --tests 'org.lsposed.lsprivilege.core.runhost.RunHostStateMachineTest' --rerun-tasks --no-build-cache --console=plain
 ```
 
-Android 复用原 instrumentation 入口：`adb -s SERIAL shell am instrument -w -r -e class FULL_CLASS com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner`，`FULL_CLASS` 取上表完整包名与类名，`SERIAL` 为本次指定设备。JVM 定点结果在 `build/app/reports/tests/testDebugUnitTest/index.html`；Android 读取本次 instrumentation 的测试结果/退出状态，skip 不算通过。debug/release 全量结果门及报告仍直达 [工程规范 §8.1](../../../../../docs/development/engineering-standards.md#engineering-gate-commands)，真机要求仍按 [§8.3](../../../../../docs/development/engineering-standards.md#engineering-device-gate)；定点执行不替代全量门，未运行项保持 `NOT_RUN`。
+Android 复用原 instrumentation 入口：`adb -s SERIAL shell am instrument -w -r -e class FULL_CLASS org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner`，`FULL_CLASS` 取上表完整包名与类名，`SERIAL` 为本次指定设备。JVM 定点结果在 `build/app/reports/tests/testDebugUnitTest/index.html`；Android 读取本次 instrumentation 的测试结果/退出状态，skip 不算通过。debug/release 全量结果门及报告仍直达 [工程规范 §8.1](../../../../../docs/development/engineering-standards.md#engineering-gate-commands)，真机要求仍按 [§8.3](../../../../../docs/development/engineering-standards.md#engineering-device-gate)；定点执行不替代全量门，未运行项保持 `NOT_RUN`。
 
 1. 所有 AIDL 方法 transaction id exact 对拍（含 `destroy=16777114`）与方法×状态逐格测试；特别覆盖 setCallback→cancel=`UNRESOLVED/NOT_RUN/CANCELLED`、setCallback→requestClose=`DESTROYED/UNRESOLVED/NOT_RUN/NONE`、successful prepare 前 host death=`UNRESOLVED/UNKNOWN/UNKNOWN`；重复/并发调用验证唯一 linearization、terminal publication exactly once、callback delivery 0/1。
 2. identity/error priority：runId/generation 的 empty、0、-1、max、非法字符、lower/same-different/higher；同一输入同时命中两种错误时逐项证明 §5.1 优先级。

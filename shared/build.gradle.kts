@@ -13,7 +13,7 @@ val pluginV2SchemaSource = rootProject.file(
 
 val generatePluginV2Schema = tasks.register<Copy>("generatePluginV2Schema") {
     from(pluginV2SchemaSource)
-    into(layout.buildDirectory.dir("generated/plugin-v2-schema/commonMain/com/ghostlock/plugin/core/v2"))
+    into(layout.buildDirectory.dir("generated/plugin-v2-schema/commonMain/org/lsposed/lsprivilege/plugin/core/v2"))
 }
 
 tasks.matching { it.name == "jvmTest" }.configureEach {
@@ -33,7 +33,7 @@ kotlin {
     }
 
     android {
-        namespace = "com.ghostlock.shared"
+        namespace = "org.lsposed.lsprivilege.shared"
         packaging {
             resources {
                 excludes += "META-INF/DEPENDENCIES"
@@ -160,7 +160,7 @@ kotlin {
 }
 
 tasks.named<Test>("jvmTest") {
-    systemProperty("ghostlock.plugin.v2.schema.source", pluginV2SchemaSource.absolutePath)
+    systemProperty("lsprivilege.plugin.v2.schema.source", pluginV2SchemaSource.absolutePath)
 }
 
 tasks.withType<Test>().configureEach {
@@ -185,7 +185,7 @@ val hostFixtureJar = project(":tools:tests:host-fixture").tasks.named<Jar>("jar"
 
 tasks.named<Test>("jvmTest") {
     dependsOn(hostFixtureJar)
-    systemProperty("ghostlock.host.fixture.jar", hostFixtureJar.get().archiveFile.get().asFile.absolutePath)
+    systemProperty("lsprivilege.host.fixture.jar", hostFixtureJar.get().archiveFile.get().asFile.absolutePath)
 }
 
 tasks.named("check") {

@@ -56,7 +56,7 @@ panic 时：已 fsync 的行留在盘上；日志文件原样保留。
 | B3 | 删除全部 marker 判据 | `WaitPolicy43284.kt`、`TypedBackendProbe.kt`、`RelayAccessService.kt`、`PayloadRequests.kt` | 禁用串 `rg` 为 0；单测绿 | B2 | **已实现（工作树）** |
 | B4 | 取消 runId 与 exit 轮询 | `FinishExecution.kt`、`FinishConfig.kt` | 无 `runs/`/`exit`/`pending`；完成信号走内核视图 | B1 | **已实现（工作树）** |
 | B5 | 收尾进脚本 | `FinishScript.kt`、`FinishSettingsUi.kt` | 脚本含 `setenforce`/`ctl.restart` | B1 | **已实现（工作树）** |
-| B6 | LKM knob 路径 + 8 镜像 | `ghostlock.c`、`ghostlock.glk.c`、`LkmSelector.kt`、`LkmImagePatch.kt` | `LkmImagePatchTest`；8 镜像唯一 magic；真机 UMH 待门禁 | B5 | **已实现（工作树，8 镜像已校验）** |
+| B6 | LKM knob 路径 + 8 镜像 | `lsprivilege.c`、`lsprivilege.glk.c`、`LkmSelector.kt`、`LkmImagePatch.kt` | `LkmImagePatchTest`；8 镜像唯一 magic；真机 UMH 待门禁 | B5 | **已实现（工作树，8 镜像已校验）** |
 | B7 | 载荷直取现有输入 | `PayloadRequests.kt`、`FinishConfig.kt` | 无 staging；原路径或 asset fd | B2 | **已实现（工作树）**：`file://` 直取；`content://` 与 FolkPatch asset 进 memfd |
 | B8 | 日志常驻、中止、清理 | `LogMemfd.kt`、`FinishScriptStore.kt`、`LogFile.kt`、`FileSink.kt`、`LogExport.kt`、`AttackService.kt`、`BootSettings.kt`、`RootChannelClient.kt` | 日志保留；`run.sh` 删除 | B4 | **已实现（工作树）**：pid 文件、自动导出、RootChannel staging 已删；诊断日志保留；开机重试计数属流程外状态 |
 | B9 | 效果探针 + 真机审计 | `PayloadEffects.kt`、测试、`docs/analysis/device-gates/` | 三态映射；日志完整保留 | B3/B6/B7/B8 | **部分**：探针、静态守卫、模拟器 UMH/finish 门禁完成；完整链 hook=1 在模拟器不可达，真机门禁待设备 |
@@ -71,9 +71,9 @@ buildLkmImages（8 个 KMI，podman）          BUILD SUCCESSFUL
 8 镜像校验                                  magic 唯一、size=284、flags=(1,0,0)、默认 /dev/null
 verifyLkmKnob（工程门禁）                   PASS：8 镜像缺 magic/size 不符时构建失败
 APK assets 抽查                             android14-6.1 / android12-5.10 均含 magic
-marker 串扫描                              ghostlock_lkm_ok|...|ready|connected → 0
+marker 串扫描                              lsprivilege_lkm_ok|...|ready|connected → 0
 静态守卫                                    AttackFlowGuardTest（含自证可失败）
-ghostlock.glk.c 容器编译                    PASS（android14-6.1）
+lsprivilege.glk.c 容器编译                    PASS（android14-6.1）
 connectedDebugAndroidTest（emulator-5554）  PASS：memfd 往返 / run.sh 生命周期 / 日志 drainer+fdatasync / prepare+镜像补丁
 memfdRootProbe（adb root）                  PASS：root 读 /proc/<app_pid>/fd/<n> 得到 root-probe
 scriptRootExecutionProbe（adb root）        PASS：root 执行 run.sh；日志含 finish start / finish done
@@ -111,7 +111,7 @@ FinishExecution：
 
 ```text
 删除：
-  tools/lkm/ghostlock/root_cmd.sh
+  tools/lkm/lsprivilege/root_cmd.sh
   TypedBackendProbe.deployUmhPayload
   app/build.gradle.kts: copyPayloadScriptIntoAssets
   MODULE_PATH 生产读取（改用 LkmSelector asset 字节）
@@ -137,14 +137,14 @@ rg 'root_cmd\.sh|deployUmhPayload|MODULE_PATH' app/src/main/kotlin tools/lkm →
   PayloadRequests 的 ACCESS_READY/ACCESS_CONNECTED
 
 新判据：
-  内核视图：/proc/modules 或 /sys/module/ghostlock 由在到无
+  内核视图：/proc/modules 或 /sys/module/lsprivilege 由在到无
   效果探针：verified / failed / unknown
 ```
 
 验收：
 
 ```text
-rg 'ghostlock_lkm_ok|ghostlock_lkm_fail|dfm0|dfm1|ghostlock-lkm-ready|ghostlock-lkm-connected' app/src/main/kotlin tools/lkm → 0
+rg 'lsprivilege_lkm_ok|lsprivilege_lkm_fail|dfm0|dfm1|lsprivilege-lkm-ready|lsprivilege-lkm-connected' app/src/main/kotlin tools/lkm → 0
 :app:testDebugUnitTest 全绿
 ```
 
@@ -209,7 +209,7 @@ App：
 
 ```text
 ./gradlew :app:testDebugUnitTest --tests '*KnobPatchTest'
-8 个 build/lkm/<label>/ghostlock.ko 均断言：唯一 magic、路径容量、默认 inert
+8 个 build/lkm/<label>/lsprivilege.ko 均断言：唯一 magic、路径容量、默认 inert
 真机：UMH 执行 run.sh，uid=0；dmesg 出现 umh exec returned
 ```
 
@@ -240,7 +240,7 @@ drainer：整行追加 + fdatasync；无截断、无上限
 panic：日志保留；下次启动只删除残留 run.sh
 启动：删除残留 run.sh；历史日志不清理、不覆盖
 
-LogFile/FileSink：攻击期零 ghostlock-run.log 写入
+LogFile/FileSink：攻击期零 lsprivilege-run.log 写入
 LogExport：只从内存或历史日志显式导出（流程外）
 AttackService：删除 attack.pid；中止停 drainer 并删 run.sh
 BootSettings：attempts 内存化或移出流程
@@ -250,7 +250,7 @@ RootChannelClient：移出攻击链
 验收：
 
 ```text
-rg 'attack\.pid|ghostlock-run\.log|LogExport\.open' app/src/main/kotlin/com/ghostlock/app/attack → 0
+rg 'attack\.pid|lsprivilege-run\.log|LogExport\.open' app/src/main/kotlin/org/lsposed/lsprivilege/attack → 0
 单测：两次 run 的日志文件名不同；完成后日志存在、run.sh 不存在
 ```
 
@@ -273,7 +273,7 @@ rg 'attack\.pid|ghostlock-run\.log|LogExport\.open' app/src/main/kotlin/com/ghos
   运行中：files/finish 只有 run.sh 与本次日志
   完成后：run.sh 不存在；日志保留且非空
   panic 演练：强杀进程后重启，日志保留、run.sh 被清理
-  adb shell dmesg | grep 'ghostlock: umh exec returned' → 0
+  adb shell dmesg | grep 'lsprivilege: umh exec returned' → 0
   /data/local/tmp 攻击前后差集为空
 ```
 

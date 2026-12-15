@@ -41,14 +41,14 @@
 
 1. `backend/transport` 有 15 个文件，却同时包含 pure RunHost contract/state、AIDL codec、App/Shizuku client、Android Service、host staging/root-script preparation、通用 FD reader 与 caller-zero process carrier；它不是 concrete backend implementation。
 2. `backend.transport -> data.run -> backend.transport` 是直接 package 环；`core/run/RunInputFreezer.kt -> data.run.RootManagerArtifactResolver` 是 inner-ish core 对具体 Android adapter 的反向依赖。
-3. `RunHostService.kt` 与 `GhostlockUserService.kt` 分别复制 prepare/start/cancel/close、snapshot、log publication 与 terminal callback。Shizuku 实现的 16 个 override/private 方法名全部能在 App 实现中找到；这不是两个独立业务实现。
+3. `RunHostService.kt` 与 `LSPrivilegeUserService.kt` 分别复制 prepare/start/cancel/close、snapshot、log publication 与 terminal callback。Shizuku 实现的 16 个 override/private 方法名全部能在 App 实现中找到；这不是两个独立业务实现。
 4. `RunHostService.kt` 文件尾部拥有共享 wire encode/decode，Shizuku entrypoint 再跨 package import；共享 codec 被错误挂在 App framework class 上。
 5. `BackendRunSessionAdapter.kt` 位于 `data/backend`，实际实现 `domain.run.RunSessionPort`，并同时承担 admission、input freeze、AIDL request mapping、host selection、LogHub 与 Android share；owner 与名称都失真。
 6. `BackendProcessCarrier.kt`、`core/flow/FlowRequest.kt`、`backend/backends/lua/FlowLuaRequest.kt` 均无 production caller；前者只有自测，且全部真实攻击 backend 已断开。
 7. `ui/component/profile/**`、`ui/component/rebootlistpopup/**` 与 `ui/component/miuix/effect/**` 在包外 production/test/androidTest caller 都为 0；旧 component fixture 仍把它们视为必须保留，不能继续用旧 fixture 证明其必要性。
 8. UI 现有 `ui.screen <-> ui.viewmodel` 与 `ui.backend <-> ui.component <-> ui.kit` 包环；`ui/screen/module` 还是旧 KernelSU “module” 命名，不表达 Backend/Payload/Finish feature。
 9. `tools/kotlin_architecture_d0.py` 目前硬编码多处 `backend/transport` 路径与 host allowlist；当前 `D0_VERIFY=PASS` 只验证旧规则，没有检查上述环、`core -> data` 或 caller-zero protected package。
-10. 根 package 也混合了 framework、composition 与 presentation：`AppContainer.kt` 同时装配 backend/core/data/domain/UI，`AppViewModelFactory.kt` 属于 UI factory；Home、Run、Backend、Payload、Finish、Settings、ColorPalette 等页面又各自通过 `LocalContext -> GhostLockApp.container` 做 service location，形成 root/composition 对 UI 的依赖与 UI 对 root/container 的反向依赖。
+10. 根 package 也混合了 framework、composition 与 presentation：`AppContainer.kt` 同时装配 backend/core/data/domain/UI，`AppViewModelFactory.kt` 属于 UI factory；Home、Run、Backend、Payload、Finish、Settings、ColorPalette 等页面又各自通过 `LocalContext -> LSPrivilegeApp.container` 做 service location，形成 root/composition 对 UI 的依赖与 UI 对 root/container 的反向依赖。
 11. `BackendRunSessionAdapter.kt` 同时承担 admission、freeze、wire request、transport selection、LogHub 与 Android share；`RunHostProductPipeline.kt` 同时承担 product plan 映射、staging、root-script publish 与 workspace。批次02只把它们移出错误 owner，不把“移动目录”冒充职责拆分；二者由后续 `P-RUN-CORE-001/批次02` 具名承接。
 
 历史来源为 `64a56cd6 refactor(app): unify backend execution and run logging` 与后继 `f878ba08 refactor(run): finalize log hub and diagnose handoff`。前者把执行主干一次性放入按功能集合命名的 package，后者沿用该位置；这解释来源，但不使当前 owner 合理。
@@ -83,14 +83,14 @@ flowchart LR
 - `data/**` 持有跨 backend 复用的 Android/DataStore/file/PFD/Binder client/wire codec 等 outer adapter；它可以依赖 domain/core，但不得成为 backend membership authority。backend-private JNA binding 留在对应 concrete backend，只有出现多个 backend/application caller 的真实共享边界才提升到 `data`。
 - `backend/**` 只持有 backend API 与 concrete Diagnose/Custom implementation；通用 RunHost、日志 transport 与 Android Service 不再放入 backend。concrete backend 可以消费具名且跨 backend 复用的 outer adapter，例如 `data.log.FdLogConnector`；不得依赖 RunHost framework entry、AIDL host implementation、membership 或 UI。
 - `composition/**` 仍是唯一跨层装配与 backend membership owner。
-- `runhost/AppRunHostService` 与 `shizuku/GhostlockUserService` 是 Android/Shizuku framework entrypoint；它们可以在 framework 构造边界调用 `BackendRegistry.runtime(key)`，但不得拥有第二份 membership/UI catalog。
+- `runhost/AppRunHostService` 与 `shizuku/LSPrivilegeUserService` 是 Android/Shizuku framework entrypoint；它们可以在 framework 构造边界调用 `BackendRegistry.runtime(key)`，但不得拥有第二份 membership/UI catalog。
 - `ui/**` 只持有 presentation；按 feature 共置 Screen/ViewModel/UiState 可以消除 UI 内部环，不把所有 UI 文件改名为 `presentation`。
-- 根 package 只保留 Android framework entry（`GhostLockApp`）；`AppContainer` 归 composition owner，`AppViewModelFactory` 归 UI composition owner，页面不再各自向上 cast Application 取得 container。
+- 根 package 只保留 Android framework entry（`LSPrivilegeApp`）；`AppContainer` 归 composition owner，`AppViewModelFactory` 归 UI composition owner，页面不再各自向上 cast Application 取得 container。
 
 明确拒绝的过度设计：
 
 - 不新增 Gradle module、DI framework、第二 registry、兼容 alias、旧 package facade、动态 class lookup 或 schema/codegen；
-- 不移动 `app/src/main/aidl/com/ghostlock/app/run/**`，因为它已经是中立 same-APK wire namespace；
+- 不移动 `app/src/main/aidl/org/lsposed/lsprivilege/run/**`，因为它已经是中立 same-APK wire namespace；
 - 不批量删除所有 `RunHost` 前缀。`RunHostRequest/Snapshot/Code/State/Client` 与实际跨进程合同一致，继续保留；只改失真实现名；
 - 不在 package move 同批重写 state machine/lifecycle；App/Shizuku 去重作为下一单变量批次；
 - 不移动或修改 `LegacyProfileConverter.kt`、`ValueModel.kt`、native backend source、Payload/Finish data class 与 JNA ABI。
@@ -121,11 +121,11 @@ flowchart LR
 
 必须同批迁移的直接 caller/fixture：
 
-- `AppContainer.kt`、`AndroidManifest.xml`、`GhostlockUserService.kt`；
+- `AppContainer.kt`、`AndroidManifest.xml`、`LSPrivilegeUserService.kt`；
 - `data/run/AndroidRunWorkspace.kt`、`RootArtifactStagingAdapter.kt`；
 - `backend/backends/diagnose/jna/DiagnoseNativeBinding.kt`；
 - `app/src/test/kotlin/**/backend/transport`、`app/src/androidTest/kotlin/**/backend/transport`、`DiagnoseJnaSmokeTest.kt` 中对应 package/import；
-- `app/src/test/kotlin/com/ghostlock/app/core/run/LogConnectorTest.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapterTest.kt` 与 `data/backend/BackendRunSessionAdapterTest.kt`；
+- `app/src/test/kotlin/org/lsposed/lsprivilege/core/run/LogConnectorTest.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapterTest.kt` 与 `data/backend/BackendRunSessionAdapterTest.kt`；
 - `tools/kotlin_architecture_d0.py` 与 `kotlin-file-actions-v1.tsv`；`component-api-v1.tsv`与其 exact-count test 在inventory证明数值不变后保持冻结；
 - `backend/README.md` 只保留 backend 职责，新增 `runhost/README.md` 承接 current host/IPC 说明；
 - `introduction.md`、`full-process-uml.md`、本计划与 `backend-root-execution-runhost-wire.md` 的 current path 指针；
@@ -135,8 +135,8 @@ flowchart LR
 
 本批完成时：
 
-- `app/src/main/kotlin/com/ghostlock/app/backend/transport/` 与 `backend/launcher/` 必须不存在；
-- production/test/androidTest 中 `com.ghostlock.app.backend.transport` import/package 命中必须为 0；
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/` 与 `backend/launcher/` 必须不存在；
+- production/test/androidTest 中 `org.lsposed.lsprivilege.backend.transport` import/package 命中必须为 0；
 - `data.run -> backend.transport` 与 concrete backend → RunHost AIDL/host implementation 反向边为 0；
 - AIDL 文件集合、字段顺序、transaction ID、wire integer、state transition 与公开运行行为逐项不变；
 - 不保留 deprecated typealias、转发类或旧 class 名兼容层。
@@ -187,14 +187,14 @@ flowchart LR
 
 ###### 19.5.7 现状、目标与停止边界
 
-批次输入树中`AppRunHostService.kt`为479行、`GhostlockUserService.kt`为490行；两份文件各自拥有一套lock、`RunHostStateMachine`、coroutine scope、prepared candidate、callback/snapshot、cancellation、log sequence/drop计数，以及prepare/start/cancel/requestClose/Flow/log/terminal helper。对orchestration tail归一化比较得到284行完全相同，两个尾部的序列相似度为0.9311。App entry是Android `Service + inner IRunHost.Stub`，Shizuku entry本身是`IRunHost.Stub`；重复来自同一业务编排，而不是两个不同产品合同。批次完成后这两套owner已由本节三组件取代。
+批次输入树中`AppRunHostService.kt`为479行、`LSPrivilegeUserService.kt`为490行；两份文件各自拥有一套lock、`RunHostStateMachine`、coroutine scope、prepared candidate、callback/snapshot、cancellation、log sequence/drop计数，以及prepare/start/cancel/requestClose/Flow/log/terminal helper。对orchestration tail归一化比较得到284行完全相同，两个尾部的序列相似度为0.9311。App entry是Android `Service + inner IRunHost.Stub`，Shizuku entry本身是`IRunHost.Stub`；重复来自同一业务编排，而不是两个不同产品合同。批次完成后这两套owner已由本节三组件取代。
 
 本批唯一产品目标是让两条 framework 路径使用同一个 RunHost 会话编排 owner。AIDL、stable integer、状态转换、错误优先级、backend 投影、Flow、root-script、日志与终态 authority保持不变；current service 跨阶段捕获所有 `IllegalArgumentException` 并统一报 `ARTIFACT_INVALID` 的做法与现行 wire authority冲突，本批按 `ARTIFACT_INVALID / IO_FAILURE / INTERNAL_CONTRACT_FAILURE` 的既有阶段语义修复该实现漂移，并在测试中冻结可观察 code。
 
 1. `RunHostController` 是 lock、状态机、prepared candidate、callback、snapshot、cancellation、Flow worker 与 host-side log 计数的唯一 owner。
 2. `AndroidRunHostPreparationAdapter` 是 Android 进程域验证、workspace、PFD staging、product/diagnostic publication 与 fresh Flow materialization 的唯一 owner。
 3. `RunHostBinderEndpoint` 是 Parcel budget/decode、AIDL callback 映射、wire log/snapshot encode 与 descriptor duplication closure 的唯一 owner。
-4. `AppRunHostService` 与 `GhostlockUserService` 只保留各自真实 framework 构造、context/workspace 选择、六个一行 business-method delegate，以及各自本地的第七个 `destroy()` override。
+4. `AppRunHostService` 与 `LSPrivilegeUserService` 只保留各自真实 framework 构造、context/workspace 选择、六个一行 business-method delegate，以及各自本地的第七个 `destroy()` override。
 
 本批明确停止于 Host 去重：不改 backend package、UI/root composition、Diagnose stress/JNA/native/handoff、Payload/Finish、DataStore、真实 backend 接线或产品成功语义；不触碰 `developer-defined-tasks.md`。`BackendRegistry.kt` 按 current tree 冻结，本批不会整理其现有未提交差异。
 
@@ -213,7 +213,7 @@ B 是保持同一行为的最小可行分解，不为第三种 host、plugin 或
 ```mermaid
 flowchart LR
     APP[AppRunHostService<br/>Service bind + stopSelf] --> EP[RunHostBinderEndpoint<br/>AIDL/Parcel only]
-    SHI[GhostlockUserService<br/>kept constructors + System.exit] --> EP
+    SHI[LSPrivilegeUserService<br/>kept constructors + System.exit] --> EP
     APP --> PREP[AndroidRunHostPreparationAdapter<br/>APP role/workspace]
     SHI --> PREP2[AndroidRunHostPreparationAdapter<br/>SHIZUKU role/live context/workspace]
     EP --> CTL[RunHostController<br/>single orchestration owner]
@@ -424,7 +424,7 @@ Android workspace 由 adapter 的 private lease wrapper 暴露 `activateExecutio
 
 `AppRunHostService` 保留：Android `Service` 基类、private inner `IRunHost.Stub`、`onBind`、APP role、`applicationInfo.uid`、`AndroidRunWorkspace.createApp(this, ...)`、authorized `stopSelf()`，以及 Manifest 中 class/process/exported/stopWithTask 原值。
 
-`GhostlockUserService` 保留：class 本身继承 `IRunHost.Stub`、default constructor、`@Keep constructor(context)`、volatile live context、SHIZUKU_SHELL role、`AndroidRunWorkspace.createShizukuShell(packageName, ...)`、authorized `System.exit(0)`，以及 client 的固定 `SERVICE_CLASS` 字符串。两者的 `setCallback/prepare/start/getSnapshot/cancel/requestClose` 六个 business override 只是 endpoint delegate；各自第七个 `destroy()` 只查询 controller 授权，再分别执行 `stopSelf()` 或 `System.exit(0)`。endpoint 不得拥有 framework identity 或进程终结动作；不通过共同基类、反射或隐藏 framework identity 去重。
+`LSPrivilegeUserService` 保留：class 本身继承 `IRunHost.Stub`、default constructor、`@Keep constructor(context)`、volatile live context、SHIZUKU_SHELL role、`AndroidRunWorkspace.createShizukuShell(packageName, ...)`、authorized `System.exit(0)`，以及 client 的固定 `SERVICE_CLASS` 字符串。两者的 `setCallback/prepare/start/getSnapshot/cancel/requestClose` 六个 business override 只是 endpoint delegate；各自第七个 `destroy()` 只查询 controller 授权，再分别执行 `stopSelf()` 或 `System.exit(0)`。endpoint 不得拥有 framework identity 或进程终结动作；不通过共同基类、反射或隐藏 framework identity 去重。
 
 ###### 19.5.14 exact source ledger 与冻结边界
 
@@ -498,18 +498,18 @@ M级名称与package对称结构已完成，原用户免独立critic裁定保持
 
 > 状态（2026-11-17）：**完成**。用户明确要求实施并裁定为M级、无需独立design-critic；在类名完成后，用户纠正指出文件夹／package层级也必须直接表达执行权限。本节已将同一命名批收敛到最终对称结构，RunHost行为、owner与wire未改变。
 
-动机：`AppRunHostService`只表达“App入口”，`GhostlockUserService`只表达“Shizuku UserService”；仅把类改成`AppUidRunHostService`与`ShizukuShellRunHostService`后，`runhost/`与`shizuku/`仍是不对称且不完整表达执行域的叶目录。最终采用以下名称与路径：
+动机：`AppRunHostService`只表达“App入口”，`LSPrivilegeUserService`只表达“Shizuku UserService”；仅把类改成`AppUidRunHostService`与`ShizukuShellRunHostService`后，`runhost/`与`shizuku/`仍是不对称且不完整表达执行域的叶目录。最终采用以下名称与路径：
 
 | 批次前类／文件 | 最终类／文件 | 类名与叶目录共同表达的执行身份 |
 |---|---|---|
 | `runhost/AppRunHostService.kt` / `AppRunHostService` | `runhost/appuid/AppUidRunHostService.kt` / `AppUidRunHostService` | package application UID及其已验证SELinux app domain |
-| `shizuku/GhostlockUserService.kt` / `GhostlockUserService` | `runhost/shizukushell/ShizukuShellRunHostService.kt` / `ShizukuShellRunHostService` | Shizuku提供的shell UID 2000及`shell` SELinux domain |
+| `shizuku/LSPrivilegeUserService.kt` / `LSPrivilegeUserService` | `runhost/shizukushell/ShizukuShellRunHostService.kt` / `ShizukuShellRunHostService` | Shizuku提供的shell UID 2000及`shell` SELinux domain |
 
 结构选择：两个entry直接作为`runhost/`下的`appuid/`与`shizukushell/`对称叶目录；不再增加只有一层转发意义的`entry/`、兼容package、别名类或registry。`core/runhost`、`data/runhost/{client,host,wire}`继续表达职责层，不按权限域复制。
 
 最小改动范围：机械移动两个Kotlin文件并更新package声明，同步Android Manifest component、App显式Intent import、Shizuku `SERVICE_CLASS`、R8 keep class、current architecture guard/inventory、current README/UML/owner文档和进度投影。AIDL、七个business/framework method、`:flowhost`进程名、exported/stopWithTask、Shizuku constructor/keep要求、`RunHostRole`、UID/SELinux机械校验、workspace、controller/adapter/endpoint、状态/错误码/资源终结与产品成功语义全部保持不变。历史记录保留当时旧名，不批量重写。
 
-验证计划：中间package identity `com.ghostlock.app.runhost.AppUidRunHostService`与`com.ghostlock.app.shizuku.ShizukuShellRunHostService`在production、Manifest、R8和current guard中归零；运行architecture all、debug/release unit XML门、androidTest Kotlin compile、双variant Android build，并在6.6 AVD重跑App/Shizuku RunHost smoke。该M级命名批不触发design-critic，也不接入backend/UI/Diagnose后续实现。
+验证计划：中间package identity `org.lsposed.lsprivilege.runhost.AppUidRunHostService`与`org.lsposed.lsprivilege.shizuku.ShizukuShellRunHostService`在production、Manifest、R8和current guard中归零；运行architecture all、debug/release unit XML门、androidTest Kotlin compile、双variant Android build，并在6.6 AVD重跑App/Shizuku RunHost smoke。该M级命名批不触发design-critic，也不接入backend/UI/Diagnose后续实现。
 
 
 历史审批/实际证据见 Beads [gl-i94](design.md#record-gl-i94) notes（原文保留，不作为实时状态副本）。

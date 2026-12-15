@@ -1,6 +1,6 @@
 # 43499 / 43284 核心清单与全局/字面量盘点（附件）
 
-> 计划：[43499-43284-cpp-parameterization-plan.md](../plan/43499-43284-cpp-parameterization-plan.md)。快照 HEAD `d2778a1a`；基线 `libghostlock43499.so` `e0fc7fe5…f9c475`、`libghostlock43284.so` `5d922ffb…c8b9f4`。指令数用 `llvm-objdump -d` 实测；符号用 `llvm-nm` 可见（`readelf` 在本机不存在，不能作为 stripped 证据）。核验命令：`llvm-nm <so> | rg ' (T|t) (waiter_thread|patch_hook)$'`，实得 `T waiter_thread`、`T patch_hook`。
+> 计划：[43499-43284-cpp-parameterization-plan.md](../plan/43499-43284-cpp-parameterization-plan.md)。快照 HEAD `d2778a1a`；基线 `liblsprivilege43499.so` `e0fc7fe5…f9c475`、`liblsprivilege43284.so` `5d922ffb…c8b9f4`。指令数用 `llvm-objdump -d` 实测；符号用 `llvm-nm` 可见（`readelf` 在本机不存在，不能作为 stripped 证据）。核验命令：`llvm-nm <so> | rg ' (T|t) (waiter_thread|patch_hook)$'`，实得 `T waiter_thread`、`T patch_hook`。
 
 ## A. 28 个 cmp 目标（一行一函数）
 

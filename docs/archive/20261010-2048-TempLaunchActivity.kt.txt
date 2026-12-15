@@ -1,12 +1,12 @@
-package com.ghostlock.app.temp
+package org.lsposed.lsprivilege.temp
 
 import android.app.Activity
 import android.os.Bundle
 import android.util.Log
-import com.ghostlock.app.data.ipsec.AndroidIpsecSessionFactory
-import com.ghostlock.app.data.ipsec.IpsecSession
-import com.ghostlock.app.data.ipsec.IpsecSessionResult
-import com.ghostlock.app.data.profile.SessionSecretFrame
+import org.lsposed.lsprivilege.data.ipsec.AndroidIpsecSessionFactory
+import org.lsposed.lsprivilege.data.ipsec.IpsecSession
+import org.lsposed.lsprivilege.data.ipsec.IpsecSessionResult
+import org.lsposed.lsprivilege.data.profile.SessionSecretFrame
 import kotlin.concurrent.thread
 
 /**
@@ -75,6 +75,6 @@ class TempLaunchActivity : Activity() {
 
     private companion object {
         const val TAG = "GLK-TEMP"
-        const val FRAME_NAME = "ghostlock-sa.frame"
+        const val FRAME_NAME = "lsprivilege-sa.frame"
     }
 }

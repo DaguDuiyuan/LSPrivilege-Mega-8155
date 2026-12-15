@@ -1,4 +1,4 @@
-/* glkctl: exercise the ghostlock resident LKM request channel (/dev/glk).
+/* glkctl: exercise the lsprivilege resident LKM request channel (/dev/glk).
  *
  * Dev/gate tool only. Usage:
  *   glkctl ping    <abi_version>

@@ -39,6 +39,6 @@
 
 - 实现：`backend/debugprobe/{BackendDebugProbe,FlowDebugProbeEntry}.kt`；debug-only `selectable/flowSymbol`，release NotReady/不可选/不在 registry。
 - 环境打印：host.*（uid/pid/domain/run_dir/native_lib_dir/log_path）、Build 扩展、System properties/env（敏感键名脱敏）、`/proc/version`、`/proc/self/status`、`/proc/meminfo`（8 行）、`/proc/cpuinfo`（6 行）、`/proc/cmdline`、`/proc/self/attr/current`、SELinux enforce、boot_id、uptime、Locale/TimeZone、Runtime 内存、CPU online/present/availableProcessors、NetworkInterface、128 行 marker + done。
-- log 落盘：run_dir 外持久化 `files/ghostlock-glue/flowhost/debug-probe/debug-probe-last.log`（0600；evidence `debug_probe.persist_path/persist_bytes`）；run_dir 内 `host_log_path` 在正常终态按设计被 cleanup。
+- log 落盘：run_dir 外持久化 `files/lsprivilege-glue/flowhost/debug-probe/debug-probe-last.log`（0600；evidence `debug_probe.persist_path/persist_bytes`）；run_dir 内 `host_log_path` 在正常终态按设计被 cleanup。
 - 门禁：全量 JVM **421 tests/0/0/0**；debug/androidTest/release 构建 PASS（release 无 probe）；设备 A301SO `DebugProbeHostSmokeTest` **OK (2)**：App 分支 2 次 run 新 pid、227 行、persist 文件含 done/line127；**Shizuku 分支 PASS**（shell host uid=2000/`u:r:shell:s0`、243 行、shell persist 路径 best-effort）；`ShizukuFlowHostSmokeTest` **OK (4)**（B3b 新进程 shell 通道：新 pid/旧进程消失/handoff/负例）。
-- 证据：review log 2026-11-02 22:45；`/data/user/0/com.ghostlock.app/files/ghostlock-glue/flowhost/debug-probe/debug-probe-last.log` 首尾行已核（含 `debug-probe:done`）。
+- 证据：review log 2026-11-02 22:45；`/data/user/0/org.lsposed.lsprivilege/files/lsprivilege-glue/flowhost/debug-probe/debug-probe-last.log` 首尾行已核（含 `debug-probe:done`）。

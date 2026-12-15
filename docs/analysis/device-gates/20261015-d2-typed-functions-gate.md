@@ -7,46 +7,46 @@
 
 ```sh
 ./gradlew deviceGate
-# 手动等价：adb install -r <apk> && adb logcat -c && adb shell am start -n com.ghostlock.app/.tempui.TempUiActivity
-#            adb logcat -d -s GhostlockTyped:I
+# 手动等价：adb install -r <apk> && adb logcat -c && adb shell am start -n org.lsposed.lsprivilege/.tempui.TempUiActivity
+#            adb logcat -d -s LSPrivilegeTyped:I
 ```
 
 ## 真机原始日志（逐字）
 
 ```text
-10-15 16:26:35.377 21629 21629 I GhostlockTyped: typed: 43499 library loaded
-10-15 16:26:35.377 21629 21629 I GhostlockTyped: typed: 43499 create ok
-10-15 16:26:35.377 21629 21629 I GhostlockTyped: typed: 43499 initialize code=0 refusal=
-10-15 16:26:35.378 21629 21629 I GhostlockTyped: typed: 43499 snapshot code=0 phase=1,flags=1,width=8,page_base=0,word0=0,word1=0,payload_page=0,payload_base=0,alias_delta=0,found=0,mm_struct=0,victim_task=0,victim_pid=0
-10-15 16:26:35.378 21629 21629 I GhostlockTyped: typed: 43499 prepare code=-3 refusal=op-not-wired:prepare
-10-15 16:26:35.378 21629 21629 I GhostlockTyped: typed: 43499 writeWord code=-3 refusal=op-not-wired:write_word
-10-15 16:26:35.378 21629 21629 I GhostlockTyped: typed: 43499 finishVictim code=-3 refusal=op-not-wired:finish_victim
-10-15 16:26:35.378 21629 21629 I GhostlockTyped: typed: 43499 shutdown code=0 refusal=
-10-15 16:26:35.378 21629 21629 I GhostlockTyped: typed: 43499 destroy code=0 refusal=
-10-15 16:26:35.378 21629 21629 I GhostlockTyped: typed: 43499 shutdown-after-destroy code=-5 refusal=stale-handle
-10-15 16:26:35.379 21629 21629 I GhostlockTyped: typed: 43284 library loaded
-10-15 16:26:35.379 21629 21629 I GhostlockTyped: typed: 43284 create ok
-10-15 16:26:35.379 21629 21629 I GhostlockTyped: typed: 43284 initializeFields=trigger_delay_ms,wait_budget_ms,wait_poll_ms,carrier_base
-10-15 16:26:35.379 21629 21629 I GhostlockTyped: typed: 43284 initialize code=0 refusal=
-10-15 16:26:35.379 21629 21629 I GhostlockTyped: typed: 43284 snapshot code=0 values=1,4,16,4294967296,0,0
-10-15 16:26:35.379 21629 21629 I GhostlockTyped: typed: 43284 embeddedImage code=null size=-1 refusal=op-not-wired:embedded_image
-10-15 16:26:35.379 21629 21629 I GhostlockTyped: typed: 43284 hookWords code=-3 values=0,0,0,0 refusal=op-not-wired:hook_words
-10-15 16:26:35.379 21629 21629 I GhostlockTyped: typed: 43284 resolveTarget code=-3 refusal=op-not-wired:resolve_target
-10-15 16:26:35.379 21629 21629 I GhostlockTyped: typed: 43284 shutdown code=0 refusal=
-10-15 16:26:35.379 21629 21629 I GhostlockTyped: typed: 43284 destroy code=0 refusal=
+10-15 16:26:35.377 21629 21629 I LSPrivilegeTyped: typed: 43499 library loaded
+10-15 16:26:35.377 21629 21629 I LSPrivilegeTyped: typed: 43499 create ok
+10-15 16:26:35.377 21629 21629 I LSPrivilegeTyped: typed: 43499 initialize code=0 refusal=
+10-15 16:26:35.378 21629 21629 I LSPrivilegeTyped: typed: 43499 snapshot code=0 phase=1,flags=1,width=8,page_base=0,word0=0,word1=0,payload_page=0,payload_base=0,alias_delta=0,found=0,mm_struct=0,victim_task=0,victim_pid=0
+10-15 16:26:35.378 21629 21629 I LSPrivilegeTyped: typed: 43499 prepare code=-3 refusal=op-not-wired:prepare
+10-15 16:26:35.378 21629 21629 I LSPrivilegeTyped: typed: 43499 writeWord code=-3 refusal=op-not-wired:write_word
+10-15 16:26:35.378 21629 21629 I LSPrivilegeTyped: typed: 43499 finishVictim code=-3 refusal=op-not-wired:finish_victim
+10-15 16:26:35.378 21629 21629 I LSPrivilegeTyped: typed: 43499 shutdown code=0 refusal=
+10-15 16:26:35.378 21629 21629 I LSPrivilegeTyped: typed: 43499 destroy code=0 refusal=
+10-15 16:26:35.378 21629 21629 I LSPrivilegeTyped: typed: 43499 shutdown-after-destroy code=-5 refusal=stale-handle
+10-15 16:26:35.379 21629 21629 I LSPrivilegeTyped: typed: 43284 library loaded
+10-15 16:26:35.379 21629 21629 I LSPrivilegeTyped: typed: 43284 create ok
+10-15 16:26:35.379 21629 21629 I LSPrivilegeTyped: typed: 43284 initializeFields=trigger_delay_ms,wait_budget_ms,wait_poll_ms,carrier_base
+10-15 16:26:35.379 21629 21629 I LSPrivilegeTyped: typed: 43284 initialize code=0 refusal=
+10-15 16:26:35.379 21629 21629 I LSPrivilegeTyped: typed: 43284 snapshot code=0 values=1,4,16,4294967296,0,0
+10-15 16:26:35.379 21629 21629 I LSPrivilegeTyped: typed: 43284 embeddedImage code=null size=-1 refusal=op-not-wired:embedded_image
+10-15 16:26:35.379 21629 21629 I LSPrivilegeTyped: typed: 43284 hookWords code=-3 values=0,0,0,0 refusal=op-not-wired:hook_words
+10-15 16:26:35.379 21629 21629 I LSPrivilegeTyped: typed: 43284 resolveTarget code=-3 refusal=op-not-wired:resolve_target
+10-15 16:26:35.379 21629 21629 I LSPrivilegeTyped: typed: 43284 shutdown code=0 refusal=
+10-15 16:26:35.379 21629 21629 I LSPrivilegeTyped: typed: 43284 destroy code=0 refusal=
 ```
 
 ## 期望命中（Gradle 里已写成机器校验；值不手抄）
 
 | # | 期望行 | 证明 |
 |---|---|---|
-| 1 | typed: 43499 library loaded | libghostlock43499.so 在真机上能被加载 |
+| 1 | typed: 43499 library loaded | liblsprivilege43499.so 在真机上能被加载 |
 | 2 | typed: 43499 initialize code=0 | 生成的 DTO 四组被读取器接受，会话起来了 |
 | 3 | typed: 43499 snapshot code=0 phase=0 | 结果数组按 native 导出的名字回来（names 取自 snapshotFields()） |
 | 4 | typed: 43499 prepare code=-3 refusal=op-not-wired:prepare | 未接线的设备工作**具名**拒绝 |
 | 5 | typed: 43499 writeWord code=-3 refusal=op-not-wired:write_word | 同上 |
 | 6 | typed: 43499 shutdown-after-destroy code=-5 refusal=stale-handle | 销毁后句柄作废 |
-| 7 | typed: 43284 library loaded | libghostlock43284.so 可加载 |
+| 7 | typed: 43284 library loaded | liblsprivilege43284.so 可加载 |
 | 8 | typed: 43284 initialize code=0 | 数组参数版 initialize 接受 4 个字段 |
 | 9 | typed: 43284 resolveTarget code=-3 refusal=op-not-wired:resolve_target | 门未接线，具名拒绝 |
 | 10 | typed: 43284 embeddedImage code=ok size=1440 | helper 图原样穿过新库 |

@@ -124,7 +124,7 @@ recomputed. The exact field set for `vr.ko` is defined by the PR, not by this do
 - `make -C core native-host-tests`
 - NDK build with **zero warnings**
 - `make -C core lint-tidy`
-- If the behavior touches the attack path: `python3 tools/cmp_disasm.py <baseline> build/native/ghostlock`
+- If the behavior touches the attack path: `python3 tools/cmp_disasm.py <baseline> build/native/lsprivilege`
 
   **and** the on-device gate (cold boot, fixed CPU pair, single route, KernelSU not
   loaded), archived under `docs/analysis/device-gates/`.

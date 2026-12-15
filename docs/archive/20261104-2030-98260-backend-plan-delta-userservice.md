@@ -40,10 +40,10 @@ flowchart LR
   subgraph SVC["Shizuku UserService 进程（uid 2000 / u:r:shell:s0；app 包代码）"]
     SV["Cve98260UserService（Service；destroy 约定）"]
     RE["Cve98260RemoteExecutor（幂等原语：prepare/start/readLog/queryState/verify；不自主轮询/不判终态/不重试）"]
-    JN["JNI: libghostlock98260jni.so（spawnStatic/waitExit；只读 self/bootId）"]
+    JN["JNI: liblsprivilege98260jni.so（spawnStatic/waitExit；只读 self/bootId）"]
   end
   subgraph PAY["payload 进程（独立 ET_EXEC）"]
-    P["libghostlock98260_helper.so<br/>上游 timer port（exec-self/park）"]
+    P["liblsprivilege98260_helper.so<br/>上游 timer port（exec-self/park）"]
   end
   UI --> BF --> CL
   CL -- AIDL（setCallback/prepare/start/readLog/queryState/verify/getState/bootId/ping） --> SV --> RE
@@ -69,11 +69,11 @@ flowchart LR
 |---|---|---|
 | **D2′ 执行宿主** | **Shizuku UserService**（AIDL + `bindUserService`）为唯一 shell 域执行宿主；**取消 `newProcess`** | 满足"Flow 在 app 包、shell 身份启动"；成本≥350 行；翻转：UserService 不可用 ⇒ backend NotReady（不回退 newProcess，用户裁定） |
 | **编排权威** | **app `Flow98260Impl` 是唯一 `SequentialFlow`**（steps：validate→prepare→start→poll→verify→acceptance；retry/timeout/cancel/one-shot/cleanup 及其语义全在 app）；service 类名 `Cve98260RemoteExecutor`，只暴露**幂等原语**与被动回调 | ADR-0022 决策 1/3（N-27）；消除双执行权威/两套超时语义 |
-| **UserService 生命周期** | `UserServiceArgs(ComponentName(pkg, "com.ghostlock.app.cve98260.service.Cve98260UserService"))` + `.processNameSuffix("98260")` + `.daemon(false)` + `.version(BuildConfig.VERSION_CODE)` + `.tag("cve98260")`；终端 ⇒ `unbindUserService(args, conn, remove=true)`（触发 `destroy()`：只清 service 状态并 `System.exit`，**绝不 kill payload**）；`onServiceDisconnected` ⇒ app 落 `must_reboot/launch_pending`+具名终态；重连经 `getState()/ping()` | Shizuku 13.1.5 sources：daemon 默认 true、version 默认 1 会复用旧服务（N-28）；`remove=true` 语义 |
+| **UserService 生命周期** | `UserServiceArgs(ComponentName(pkg, "org.lsposed.lsprivilege.cve98260.service.Cve98260UserService"))` + `.processNameSuffix("98260")` + `.daemon(false)` + `.version(BuildConfig.VERSION_CODE)` + `.tag("cve98260")`；终端 ⇒ `unbindUserService(args, conn, remove=true)`（触发 `destroy()`：只清 service 状态并 `System.exit`，**绝不 kill payload**）；`onServiceDisconnected` ⇒ app 落 `must_reboot/launch_pending`+具名终态；重连经 `getState()/ping()` | Shizuku 13.1.5 sources：daemon 默认 true、version 默认 1 会复用旧服务（N-28）；`remove=true` 语义 |
 | **JNI 面最小化** | 仅 `spawnStatic(path, argv, outPath)`→pid（`posix_spawn`+`POSIX_SPAWN_SETSID`，`_GNU_SOURCE`）、`waitExit(pid,timeout)`；`selfUid/selfDomain/selfPid/bootId` 只读且可用 Kotlin 完成者优先 Kotlin；**无 kill/signal/fork API**；`processAlive` 用 `/proc/<pid>/stat`；JNI 目标**不挂** `--wrap=fork/vfork` | N-32；43499 零 fork 约束对象=app JVM/生产 JNI，本 JNI 属 UserService 进程，posix_spawn 不冲突；bionic 运行时支持列 TD-15/G9；fallback=payload `--setsid`（B1 已实现） |
 | **boot_id / 预检** | app 直读 `/proc/sys/kernel/random/boot_id` 为唯一权威（失败 ⇒ NotReady；TD-19）；失败回退 AIDL `bootId()`；预检分工见 §3-8（载体 §F）；app readiness=初筛（Shizuku granted+getUid==2000+context shell+profile+store 无闸），不读 /proc/modules | N-29/N-31 |
 | **AIDL 契约** | 见 §2.1；`prepare`/`start` 幂等；payload 实测 **931072 B**（debug APK，2026-10-28，binder 1 MiB 余量 ~117 KB）；`prepare` 入口 `size > 1 MiB - 64 KiB ⇒ ERR_ARGS`；`onLog` 单行 ≤512 B、单批 ≤64 行、溢出 `onDropped(int)`；release 更大/接近上限 ⇒ 分块/PFD（TD-20） | N-30/R5-04；R11 稳定码表 |
-| **manifest/R8** | service 全路径统一 `com.ghostlock.app.cve98260.service.Cve98260UserService`；`exported=false` **标未核实**（Shizuku 源未给规范，G8 验证）；`proguard-rules.pro` 加 keep（service/AIDL Stub/callback/`Native98260Jni`）；旧 `IGhostlockUserService` 为孤儿（无实现/无 manifest，本批不注册不实现） | N-33/N-41 |
+| **manifest/R8** | service 全路径统一 `org.lsposed.lsprivilege.cve98260.service.Cve98260UserService`；`exported=false` **标未核实**（Shizuku 源未给规范，G8 验证）；`proguard-rules.pro` 加 keep（service/AIDL Stub/callback/`Native98260Jni`）；旧 `ILSPrivilegeUserService` 为孤儿（无实现/无 manifest，本批不注册不实现） | N-33/N-41 |
 
 ### 2.1 AIDL 方法表与稳定码
 
@@ -100,8 +100,8 @@ flowchart LR
 **新增**
 | 路径 | 内容 |
 |---|---|
-| `app/src/main/aidl/com/ghostlock/app/cve98260/ICve98260UserService.aidl`、`ICve98260Callback.aidl` | §2.1 契约 |
-| `app/src/main/kotlin/com/ghostlock/app/cve98260/service/Cve98260UserService.kt` | Shizuku Service（destroy 约定 + AIDL Stub + 生命周期） |
+| `app/src/main/aidl/org/lsposed/lsprivilege/cve98260/ICve98260UserService.aidl`、`ICve98260Callback.aidl` | §2.1 契约 |
+| `app/src/main/kotlin/org/lsposed/lsprivilege/cve98260/service/Cve98260UserService.kt` | Shizuku Service（destroy 约定 + AIDL Stub + 生命周期） |
 | `.../cve98260/service/Cve98260RemoteExecutor.kt` | 幂等原语（prepare/start/readLog/queryState/verify/bootId；**不轮询/不判终态/不重试**） |
 | `.../cve98260/client/Cve98260ServiceClient.kt` | app 侧 bind/AIDL/回调→FlowProgress；`onServiceDisconnected` 处理 |
 | `.../cve98260/flow/Flow98260Request.kt`、`Flow98260Impl.kt` | app 唯一编排（SequentialFlow；步骤见 §3） |
@@ -111,8 +111,8 @@ flowchart LR
 | `app/src/debug/assets/profile/98260/debug-plz110.conf` | 目标参数（unverified 候选） |
 | `AndroidManifest.xml` service 条目；`proguard-rules.pro` keep | §2 生命周期/R8 |
 
-**修改**：主计划 §7 已列的 BackendId/BackendSpec/BackendRunGate/BackendRunViewModel/RunPage/GhostLockApp/BackendPage/strings/CMakeLists（payload target + B2 再加 JNI target）/FlowRequestTest/REMAINING-PLAN/architecture-review-log/execution-architecture/full-process-uml；另加 manifest/proguard。
-**明确不动**：43499/43284 攻击语义与生命周期、Finish 链、主 profile 资产、`gl43499/**`、`gl43284/**`、旧 `IGhostlockUserService`（孤儿，不注册）。
+**修改**：主计划 §7 已列的 BackendId/BackendSpec/BackendRunGate/BackendRunViewModel/RunPage/LSPrivilegeApp/BackendPage/strings/CMakeLists（payload target + B2 再加 JNI target）/FlowRequestTest/REMAINING-PLAN/architecture-review-log/execution-architecture/full-process-uml；另加 manifest/proguard。
+**明确不动**：43499/43284 攻击语义与生命周期、Finish 链、主 profile 资产、`gl43499/**`、`gl43284/**`、旧 `ILSPrivilegeUserService`（孤儿，不注册）。
 **B1 边界（N-36）**：B1 只写 `app/src/main/cpp/gl98260/{timer.c,params.h,params.c,markers.h}` + CMake **payload target**；JNI DSO/AIDL/service 属 B2；B1 已实现 `--setsid` fallback、`-Werror`。
 
 ## 5. 验证增量（离线 + 真机；并入附录 B §L 为唯一矩阵）
@@ -120,7 +120,7 @@ flowchart LR
 **离线**：`:app:externalNativeBuildDebug` 构建 payload（B1 已绿：0 warning、static ET_EXEC、16KB、APK 含 931072 B helper）；B2 再加 JNI target 后同样零告警；AIDL 生成编译；`testDebugUnitTest`：app Flow（fake client）+ service executor（fake JNI）+ 预检（fake 事实）+ journal 顺序 + marker；静态守卫：JNI 源无 `kill(`/`signal(`/`fork(`、payload 源无绝对内核地址、service 无 `ProcessBuilder` 启动 payload。
 
 **真机（唯一矩阵=附录 B §L 的 G0–G13；新增/改写项）**
-- G8：bind 成功；service 自检 uid=2000/context=`u:r:shell:s0`；`System.loadLibrary("ghostlock98260jni")` 成功（失败⇒TD-14 备选：app 传 .so→`System.load(path)`）。
+- G8：bind 成功；service 自检 uid=2000/context=`u:r:shell:s0`；`System.loadLibrary("lsprivilege98260jni")` 成功（失败⇒TD-14 备选：app 传 .so→`System.load(path)`）。
 - G9：prepare/start 成功；journal 顺序 `installed→launched→armed`；payload pid 存活、日志写入；`POSIX_SPAWN_SETSID` 生效（与 payload `--setsid` fallback 分别验证）。
 - G10：app force-stop 三变体（prepare 后未 start / start 后 pre-armed / armed 后）⇒ 不 kill、不 panic；`onServiceDisconnected` 路径终态正确。
 - G11：`daemon(false)`+version/tag：app 死服务停（unbind）→ payload 仍存活；app 重启可重新 bind；版本升级重建服务。

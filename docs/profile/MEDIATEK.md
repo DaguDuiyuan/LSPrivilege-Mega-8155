@@ -1,4 +1,4 @@
-# Running GhostLock on a MediaTek device
+# Running LSPrivilege on a MediaTek device
 
 > 中文版: [MEDIATEK_ZH.md](MEDIATEK_ZH.md)
 
@@ -6,7 +6,7 @@ This guide is for MediaTek users who extract the offsets by themselves but have 
 the device is listed with an exact `uname -r` match and runs, this guide does
 not apply.
 
-MediaTek kernels require two physical addresses that GhostLock cannot infer on
+MediaTek kernels require two physical addresses that LSPrivilege cannot infer on
 its own: `kernel_phys_load` and `kernel_phys_offset`. When they are missing or
 incorrect, the attack fails during W1: it is retried to its limit and then
 fails.
@@ -78,7 +78,7 @@ those values. Saving applies them to the next run; no rebuild is required.
 ## Step 3 — run and verify
 
 Run the exploit once, then read the first lines of the debug log
-(`Download/ghostlock-debug-log/<time>/*.log.txt`):
+(`Download/lsprivilege-debug-log/<time>/*.log.txt`):
 
 ```
 [*] soc: mtk; kernel_phys_load=<value>

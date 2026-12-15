@@ -77,7 +77,7 @@
 ## 四、跑法与预算（✓，血泪经验 ✓）
 
 ```
-· 推：`adb push build/native/ghostlock /data/local/tmp/` ✓；跑：`cd /data/local/tmp && ./ghostlock < wire-43499-collide-F.framed` ✓；
+· 推：`adb push build/native/lsprivilege /data/local/tmp/` ✓；跑：`cd /data/local/tmp && ./lsprivilege < wire-43499-collide-F.framed` ✓；
 · **单跑数分钟**（w1≤15 + w2≤15 + w3≤3 轮 ✓）⇒ 一次调用最多 2 跑 ✗；批量必须用**后台作业** ✓；
 · 夹具 `stages` 数字被 **Lua 硬断言**核对 ✓ ⇒ 改它会报 `main: refused (plan-syntax)` ✗（来自 Lua 沙箱 ✓）；
 · 门禁三连：`make -C core -j1 check`（109 PASS ✓）/ `make -C core -B android …`（0 警 ✓）/ `./gradlew markdownlint` ✓。

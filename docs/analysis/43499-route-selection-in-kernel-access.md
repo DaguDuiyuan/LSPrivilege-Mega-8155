@@ -64,7 +64,7 @@ at which point this door may demand one again.
 ## 五、与 ref 的对照（route 区分方式 ✓）
 
 ```
-ref（ghostlock-app-ref/src/core/route/）：
+ref（lsprivilege-app-ref/src/core/route/）：
   · `route_policy.hpp:114`  ⇒  `return **do_kernel5_fake_lock_route**(request);` ✓
     ⇒ **⇒ ref 用"策略函数按参数分派"** ✓（不是模板、不是多态 ✓）
   · `route_lifecycle.hpp` 是 **concept**（编译期 ✓）—— 逐字：「no vtable or indirect dispatch

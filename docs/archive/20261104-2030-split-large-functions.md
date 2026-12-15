@@ -184,8 +184,8 @@ S1-05：新增 helper 后，`run_exploit` 的重要 syscall 会搬到新符号�
 
 ```text
 python3 tools/important_flatten.py \
-  build/native/baseline-20261021/libghostlock43499.so \
-  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43499.so \
+  build/native/baseline-20261021/liblsprivilege43499.so \
+  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43499.so \
   --parent run_exploit \
   --helper exploit_prelude --helper run_phase1_probe \
   --helper run_w1_stage --helper run_vr_tag_clear \

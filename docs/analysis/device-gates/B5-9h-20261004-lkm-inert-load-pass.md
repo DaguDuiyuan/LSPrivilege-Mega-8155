@@ -7,11 +7,11 @@
 ```
 podman machine init/start            # applehv VM
 podman pull ghcr.io/ylarod/ddk-min:android13-5.15
-cd tools/lkm/ghostlock && ENGINE=podman LLVM_OBJCOPY=<ndk>/llvm-objcopy ./build.sh
+cd tools/lkm/lsprivilege && ENGINE=podman LLVM_OBJCOPY=<ndk>/llvm-objcopy ./build.sh
 ```
 
-产物 `out/ghostlock-android13-5.15.ko`：**11672 B**，sha256 `9f3d85f3cb8cd0d0c11c0530330c80642e5e4a6606d3b7234a0165af7ffb6b95`。
-`modinfo`：`name=ghostlock`、`license=GPL`、`description=GhostLock minimal kernel-side payload`、
+产物 `out/lsprivilege-android13-5.15.ko`：**11672 B**，sha256 `9f3d85f3cb8cd0d0c11c0530330c80642e5e4a6606d3b7234a0165af7ffb6b95`。
+`modinfo`：`name=lsprivilege`、`license=GPL`、`description=LSPrivilege minimal kernel-side payload`、
 `vermagic=5.15.202-android13-5.15.202_r00-dirty SMP preempt mod_unload modversions aarch64`。
 
 **vermagic 相容性**：设备 `CONFIG_MODVERSIONS=y`，内核 `same_magic()` 在有 CRC 时**只比较首个空格之后的尾部**；
@@ -21,9 +21,9 @@ cd tools/lkm/ghostlock && ENGINE=podman LLVM_OBJCOPY=<ndk>/llvm-objcopy ./build.
 ## 真机惰性加载测试 1：`permissive=0`（不动 SELinux）
 
 ```
-ghostlock: unknown parameter '/data/local/tmp/glk_lkm_ok' ignored   # insmod 引号被 shell 拆断（测试瑕疵）
-ghostlock: permissive=0, SELinux untouched
-ghostlock: umh exec returned -13 for cmd=/system/bin/touch          # enforcing 下 UMH 被拒（EACCES）
+lsprivilege: unknown parameter '/data/local/tmp/glk_lkm_ok' ignored   # insmod 引号被 shell 拆断（测试瑕疵）
+lsprivilege: permissive=0, SELinux untouched
+lsprivilege: umh exec returned -13 for cmd=/system/bin/touch          # enforcing 下 UMH 被拒（EACCES）
 ```
 
 结论：模块加载成功、参数生效、**self-unload 无残留**、SELinux 保持 Enforcing；同时验证了“enforcing 下 UMH 会被拒”，
@@ -32,9 +32,9 @@ ghostlock: umh exec returned -13 for cmd=/system/bin/touch          # enforcing 
 ## 真机惰性加载测试 2：`permissive=1` + 无空格脚本路径
 
 ```
-insmod /data/local/tmp/ghostlock.ko permissive=1 cmd=/data/local/tmp/glk_lkm_test.sh
-[22278.770754] ghostlock: selinux_state set permissive
-[22278.833839] ghostlock: umh exec returned 0 for cmd=/data/local/tmp/glk_lkm_test.sh
+insmod /data/local/tmp/lsprivilege.ko permissive=1 cmd=/data/local/tmp/glk_lkm_test.sh
+[22278.770754] lsprivilege: selinux_state set permissive
+[22278.833839] lsprivilege: umh exec returned 0 for cmd=/data/local/tmp/glk_lkm_test.sh
 ```
 
 - marker 文件创建成功；脚本内 `id` 输出 `uid=0(root) gid=0(root) context=u:r:kernel:s0` → **UMH 以 root 在内核域运行**。

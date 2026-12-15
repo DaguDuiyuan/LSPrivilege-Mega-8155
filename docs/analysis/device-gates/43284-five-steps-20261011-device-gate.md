@@ -33,9 +33,9 @@
 
 ```sh
 make -C core -B android NDK_TOOLCHAIN=$HOME/Library/Android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/darwin-x86_64/bin
-adb push build/native/ghostlock /data/local/tmp/ && adb push /tmp/ghostlock-sa.frame /data/local/tmp/
+adb push build/native/lsprivilege /data/local/tmp/ && adb push /tmp/lsprivilege-sa.frame /data/local/tmp/
 adb shell "sh /data/local/tmp/mk_sa.sh"   # 建 SA（需 root；含 auth-trunc 128）
-adb shell "cd /data/local/tmp && ./ghostlock < wire-43284-steps.framed"
+adb shell "cd /data/local/tmp && ./lsprivilege < wire-43284-steps.framed"
 ```
 
 ## 6 第七段：两支纯 Lua 低层路径的设备结论（2026-10-11 夜）

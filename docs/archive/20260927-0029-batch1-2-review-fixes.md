@@ -11,7 +11,7 @@
 ### F1 [P1] v3 的 safe_mode 写入失效
 
 - 证据：`toBinaryV3()` 已是当前输出；`NativeProfileDocument.safeModeOffset()` 仍按 v2 的 12 字节头计算；
-  两处入口 `AndroidGhostlockRepository.kt:485`、`GhostlockUserService.kt:63` 用它直接改写 blob 的
+  两处入口 `AndroidLSPrivilegeRepository.kt:485`、`LSPrivilegeUserService.kt:63` 用它直接改写 blob 的
   common 槽；而 v3 `fromBinaryV3` 在 options 段又把 `safe_mode` 覆盖回 common[67]（0）。
 - 方案（推荐）：**v3 writer 不再在 options 段写 `safe_mode`**（只保留 `selected_cpus.*`），
   `safe_mode` 只经 core 的 common[67] 传输；`safeModeOffset()` 读 header 的 version 分派：
@@ -109,7 +109,7 @@
 - [x] F8（`ExporterAgreementTest` 目录缺失即失败 + 测试依赖 exporter）
 - [x] 复审修正 II：exporter 输出限定 `build` 生成目录 + staging→backup→rollback（失败保留旧输出）；索引坏项严格拒绝；导出集合断言；race 终结点标注未闭环；两侧组件 ID 成功/失败测试。
 - [ ] F9（typed 主链）——转 Batch 2.5
-- 验证：`make -C src native-host-tests`、`make -B -C src ghostlock`（零告警）、`lint-tidy` 0 findings、
+- 验证：`make -C src native-host-tests`、`make -B -C src lsprivilege`（零告警）、`lint-tidy` 0 findings、
   `cmp_disasm` PASS、`./gradlew :profile-core:test :app:testDebugUnitTest`。
 
 ## 推迟项（建议后期统一处理，工程权衡）

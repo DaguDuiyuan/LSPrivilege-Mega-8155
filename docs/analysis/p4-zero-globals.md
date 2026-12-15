@@ -14,7 +14,7 @@
 ## 符号核验
 
 ```text
-llvm-objdump -t libghostlock43499.so | rg 'known_offsets|g_.*_map|kernelsnitch_strings'
+llvm-objdump -t liblsprivilege43499.so | rg 'known_offsets|g_.*_map|kernelsnitch_strings'
   known_offsets        .data.rel.ro
   kernelsnitch_strings .data.rel.ro
   g_profile_map        .data.rel.ro
@@ -22,7 +22,7 @@ llvm-objdump -t libghostlock43499.so | rg 'known_offsets|g_.*_map|kernelsnitch_s
   g_task_map           .data.rel.ro
 ```
 
-`libghostlock43499.so` 的 `llvm-nm` `b/B` 段为 0；43499 的 `.data` 无可写符号，仅 libc 的 `fini_array_with_sentinels`。`libghostlock43284.so` 仍有全局，P5 另批处理。
+`liblsprivilege43499.so` 的 `llvm-nm` `b/B` 段为 0；43499 的 `.data` 无可写符号，仅 libc 的 `fini_array_with_sentinels`。`liblsprivilege43284.so` 仍有全局，P5 另批处理。
 
 ## 构建与门禁
 

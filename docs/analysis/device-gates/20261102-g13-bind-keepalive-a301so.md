@@ -3,7 +3,7 @@
 - 变更（G13）：`AppProcessFlowLauncher`/`ShizukuFlowHostClient` 的绑定等待从 `CountDownLatch.await(10s)` 改为 **suspend 轮询**（25ms + `ensureActive`，上限 10s），绑定期取消立即传播；`ShizukuFlowHostClient` 在 terminal evidence `host_keepalive=true` 时 **`unbindUserService(..., remove=false)`**，保留 shell UserService/进程（A11），非 keepalive 仍 remove=true；Shizuku 绑定期取消先 unbind 再 rethrow。
 - 设备：A301SO（`QV770MFGJ1`）Android 15 / Enforcing / `RUNNING_UNLOCKED`。
 - 产物：debug APK `96a3606db6bf6a2b062d4664cf8b96bd39b3a3282bca3c34a5b2be3a8f2abfe3`；androidTest APK `043c35662651492b188f7f217452026226580b6fbeb7665a44d006100eef38bd`；slow fixture APK `8db55d883470a8b0bf005916b2283a30c726fb72d8e8090493e8045166b21241`；normal no-op fixture APK `bc9644499226b7acc20fd55cac0f88433ea39496a620416eba9b86c7e2f62bc8`。
-- 备份：`/tmp/ghostlock-g13-backup-20261102T211928Z/`，`MANIFEST.sha256` = `9ddd500693a0f5bfe627b34f5a4c15b144f994bd46f52a9f06af3221989714fa`。
+- 备份：`/tmp/lsprivilege-g13-backup-20261102T211928Z/`，`MANIFEST.sha256` = `9ddd500693a0f5bfe627b34f5a4c15b144f994bd46f52a9f06af3221989714fa`。
 
 ## 门禁与结果
 

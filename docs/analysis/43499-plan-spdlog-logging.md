@@ -22,7 +22,7 @@
    `core/Makefile` 加 `-isystem $(SPDLOG_DIR)/include` ＋ 源（header-only 模式 ✓ 免编译 ✓）。
 ② **接缝**：新建 `core/src/support/log.hpp` ✓ —— 唯一日志入口（"一处权威" ✓）：
    · `spdlog::init_thread_pool(<队列>, <后端线程>)` ✓ ＋ `async_logger`（**异步** ✓，裁定要求 ✓）
-   · 级别与 sink 走 **profile**（✗ 不写死 ✗）：文件 `ghostlock.log` ＋ stderr ✓；
+   · 级别与 sink 走 **profile**（✗ 不写死 ✗）：文件 `lsprivilege.log` ＋ stderr ✓；
    · 宏/函数名遵循现有风格（Do​xygen 注释 ✓、零告警 ✓、禁 `using` ✓）。
 ③ **打点**：在**主要步骤执行前**各打一条（⇒ 满足裁定 ✓），至少：
    `route bring_up` ✓／`requeue →` ✓／`park →`（本会话已有临时 printf ✓ ⇒ 迁入 ✓）／`land_word →` ✓／

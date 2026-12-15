@@ -7,7 +7,7 @@
 ## 设备与入口
 
 - 设备：`A301SO`（`adb -s QV770MFGJ1`），kernel `5.15.189-android13-8-00016-g51bba4309aac-ab14546557`。
-- 入口：direct（`--load-prebuilt-profile`，uid=2000、`u:r:shell:s0`、`Seccomp=0`），home `/data/local/tmp/ghostlock-app`。
+- 入口：direct（`--load-prebuilt-profile`，uid=2000、`u:r:shell:s0`、`Seccomp=0`），home `/data/local/tmp/lsprivilege-app`。
 - 路线：Multicast（one-shot）；`cpu pair: main=0 consumer=1`。
 - 设备状态：冷启动、`kernelsu` 未加载；`uptime` 全程连续。
 

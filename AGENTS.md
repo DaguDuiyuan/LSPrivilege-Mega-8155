@@ -27,7 +27,7 @@
 
 - **先设计、最小改动、适用验证**：按 [S/M/L 分级](/docs/development/engineering-standards.md#engineering-change-levels) 执行 Explore → Design → Implement → Verify；L 级先出计划并获用户认可。调研或设计时按[作者选型](/docs/development/design-review-principles.md#review-design-choice)，需要用户裁定时按[请批规则](/docs/development/design-review-principles.md#review-approval-request)。一批一类事，有前置依赖的批次待所需产出验过再进；同批门禁连续失败 2 次即停，回 debug。
 - <a id="agents-session-plan"></a>**会话清单**：多步任务主动用原生 `update_plan`，不用等用户点名。设计选型前列会改变方案的待答问题，不列“调研、设计、验证”等阶段或预设的实现步骤。证据回答了问题就关闭该项；若推翻了前提，就删去失效的后续项，按仍待回答的问题在授权内继续，不把作废的步骤标成已完成。简单任务跳过；工具不可用时照常推进。不为清单切换 Plan Mode、落盘或另行请批；正式设计、任务进度及批准仍走原入口。
-- **作者先自检，再交付审查**：Lead/子智能体在设计/代码正式送审、交付前或接到自检任务时，主动读取并使用 [ghostlock-author-self-check](/tools/engineering/skills/ghostlock-author-self-check/SKILL.md)，按 [作者自检](/docs/development/design-review-principles.md#review-author-self-check) 修正原交付；不另设报告或预审，不替代独立审查、批准和门禁。
+- **作者先自检，再交付审查**：Lead/子智能体在设计/代码正式送审、交付前或接到自检任务时，主动读取并使用 [lsprivilege-author-self-check](/tools/engineering/skills/lsprivilege-author-self-check/SKILL.md)，按 [作者自检](/docs/development/design-review-principles.md#review-author-self-check) 修正原交付；不另设报告或预审，不替代独立审查、批准和门禁。
 - **任务选路**：普通 S/M 不跑全套；按已批准设计实施不重开设计；新 L／实质设计差异进入 OpenSpec，涉及实质架构再用 CDA。按[工具分工](docs/development/documentation-standards.md#planning-tool-authority)直达对应 skill，作者自检照常，独立审查只按 §7。
 - **细化上层设计时**：在现有子设计中指明所细化的上层决定；区分已定约束、暂定假设和待定问题，不把粗略方向当成批准。作者自检时问：“子设计按自己的判据已成功，上层要求的结果是否仍可能未发生？”若能举出反例，明确局部结果还缺哪一步，不把它当作整体成功。若确需改变已定约束，说明原因及受影响的设计，按 §7 处理实质差异；仅有父子归属不构成执行阻断。
 - **纠正立即生效**：前提被推翻，就更换下一动作并撤回或改派仍依赖它的子任务，同步直接执行入口；不自行重启停止项，不把 NOT_RUN 改成 PASS。纠正、临时指令及交接按 [执行细则](/docs/development/engineering-standards.md#engineering-execution)。
@@ -61,8 +61,8 @@
 
 - **计划审查（design-critic）：非作者、只读、同岗固定成员**；不写文件、不跑门禁。权威序：守则 > AGENTS > engineering-standards/design-philosophy > analysis。
 - **计划审查触发**：新 L 级设计定稿，或实质改变已批准目标/范围、合同、owner/生命周期、失败语义、成功/验收判据，含审核/门禁原则修订。按已批准设计实施、进度/证据补录、格式/代号/链接机械修订不触发；实施偏离只审差异，普通代码评审与适用测试照常。
-- **计划审查入口**：按上述条件触发时，Lead 委派既有非作者 critic 主动读取并使用 [ghostlock-design-critic](/tools/engineering/skills/ghostlock-design-critic/SKILL.md)，无需用户另行指定。审查与关闭按 [审查原则 §3](/docs/development/design-review-principles.md#review-execution)：独立判断，critic 已指定且原条件明确的机械修复由 Lead 核对，其余定点复审；**阻断未按原条件关闭不得过对应 gate**，不无条件追加最终 PASS。
-- **编码审查入口**：审实际代码或测试差异时，委派非作者使用 [ghostlock-code-review](/tools/engineering/skills/ghostlock-code-review/SKILL.md)。沿用[主库非作者复核要求](/docs/development/engineering-standards.md#engineering-commits)，不把两种审查串成每批必走的两道门。
+- **计划审查入口**：按上述条件触发时，Lead 委派既有非作者 critic 主动读取并使用 [lsprivilege-design-critic](/tools/engineering/skills/lsprivilege-design-critic/SKILL.md)，无需用户另行指定。审查与关闭按 [审查原则 §3](/docs/development/design-review-principles.md#review-execution)：独立判断，critic 已指定且原条件明确的机械修复由 Lead 核对，其余定点复审；**阻断未按原条件关闭不得过对应 gate**，不无条件追加最终 PASS。
+- **编码审查入口**：审实际代码或测试差异时，委派非作者使用 [lsprivilege-code-review](/tools/engineering/skills/lsprivilege-code-review/SKILL.md)。沿用[主库非作者复核要求](/docs/development/engineering-standards.md#engineering-commits)，不把两种审查串成每批必走的两道门。
 
 <a id="agents-gates"></a>
 

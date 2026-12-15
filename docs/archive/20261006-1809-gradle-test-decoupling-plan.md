@@ -9,22 +9,22 @@
 
   ```kotlin
   tasks.named("preBuild") {
-      dependsOn(rootProject.tasks.named("prepareGhostlockJniLibs"))
-      dependsOn(rootProject.tasks.named("prepareGhostlockExtractJniLibs"))
+      dependsOn(rootProject.tasks.named("prepareLSPrivilegeJniLibs"))
+      dependsOn(rootProject.tasks.named("prepareLSPrivilegeExtractJniLibs"))
       dependsOn(generateBuildInfo)
   }
   ```
 
-- 这两个任务分别依赖 `:buildGhostlockNative`（`make -C src ghostlock`，需 NDK）与
-  `:buildGhostlockExtract`（`cargo --target aarch64-linux-android`，需 Rust android std）。
+- 这两个任务分别依赖 `:buildLSPrivilegeNative`（`make -C src lsprivilege`，需 NDK）与
+  `:buildLSPrivilegeExtract`（`cargo --target aarch64-linux-android`，需 Rust android std）。
 - 因此纯 JVM 的 `:app:testDebugUnitTest` 也会触发 arm64 native 构建。实测
   `./gradlew :app:testDebugUnitTest --dry-run` 的任务图（节选）为：
 
   ```
-  :buildGhostlockExtract SKIPPED
-  :prepareGhostlockExtractJniLibs SKIPPED
-  :buildGhostlockNative SKIPPED
-  :prepareGhostlockJniLibs SKIPPED
+  :buildLSPrivilegeExtract SKIPPED
+  :prepareLSPrivilegeExtractJniLibs SKIPPED
+  :buildLSPrivilegeNative SKIPPED
+  :prepareLSPrivilegeJniLibs SKIPPED
   :app:generateBuildInfo SKIPPED
   :app:preBuild SKIPPED
   ...
@@ -45,23 +45,23 @@
 
 非目标：
 - 不改任何测试代码、native 代码、profile 或 wire；
-- 不改 native 任务本身（`buildGhostlockNative` / `buildGhostlockExtract` 的输入输出与实现不变）；
+- 不改 native 任务本身（`buildLSPrivilegeNative` / `buildLSPrivilegeExtract` 的输入输出与实现不变）；
 - 不改 `:profile-core:exportProfiles`（`ExporterAgreementTest` 依赖它，保留 `Test.dependsOn`）。
 
 ## 改动清单
 
 | 文件 | 改动 | 理由 |
 |---|---|---|
-| `app/build.gradle.kts` | `preBuild` 只保留 `generateBuildInfo`；把 `prepareGhostlockJniLibs` / `prepareGhostlockExtractJniLibs` 改挂到消费 JNI 的打包任务 `merge*JniLibFolders`（debug/release、androidTest 同名任务用 `tasks.matching` 覆盖） | 编译期需要 `BuildInfo.kt`，但单元测试不需要 `.so`；把 native 准备绑到真正会打包它的任务上 |
+| `app/build.gradle.kts` | `preBuild` 只保留 `generateBuildInfo`；把 `prepareLSPrivilegeJniLibs` / `prepareLSPrivilegeExtractJniLibs` 改挂到消费 JNI 的打包任务 `merge*JniLibFolders`（debug/release、androidTest 同名任务用 `tasks.matching` 覆盖） | 编译期需要 `BuildInfo.kt`，但单元测试不需要 `.so`；把 native 准备绑到真正会打包它的任务上 |
 | `app/build.gradle.kts` | 保留 `tasks.withType<Test>().configureEach { dependsOn(":profile-core:exportProfiles") }` | 导出 profile 是单元测试的真实前置 |
 
-不改根 `build.gradle.kts` 的任务定义（`prepareGhostlockJniLibs` 等仍是可被依赖的独立任务）。
+不改根 `build.gradle.kts` 的任务定义（`prepareLSPrivilegeJniLibs` 等仍是可被依赖的独立任务）。
 
 ## 数据流/控制流差异
 
-旧：`:app:testDebugUnitTest → :app:preBuild → buildGhostlockNative / buildGhostlockExtract`。
+旧：`:app:testDebugUnitTest → :app:preBuild → buildLSPrivilegeNative / buildLSPrivilegeExtract`。
 新：`:app:testDebugUnitTest → :app:preBuild → generateBuildInfo`（无 native）；
-`:app:assemble* / bundle* → merge*JniLibFolders → prepareGhostlock*JniLibs → buildGhostlock*`。
+`:app:assemble* / bundle* → merge*JniLibFolders → prepareLSPrivilege*JniLibs → buildLSPrivilege*`。
 
 ```mermaid
 flowchart TD
@@ -71,10 +71,10 @@ flowchart TD
         T --> E[profile-core:exportProfiles]
     end
     subgraph pkg [assemble / bundle]
-        M[merge*JniLibFolders] --> PJ[prepareGhostlockJniLibs]
-        M --> PE[prepareGhostlockExtractJniLibs]
-        PJ --> BN[buildGhostlockNative]
-        PE --> BE[buildGhostlockExtract]
+        M[merge*JniLibFolders] --> PJ[prepareLSPrivilegeJniLibs]
+        M --> PE[prepareLSPrivilegeExtractJniLibs]
+        PJ --> BN[buildLSPrivilegeNative]
+        PE --> BE[buildLSPrivilegeExtract]
     end
     subgraph shared [shared]
         P -.-> M
@@ -90,17 +90,17 @@ flowchart TD
 
 - 纯构建接线改动，无运行时代码/格式变化。
 - 回滚：把两个 `prepare*JniLibs` 重新挂回 `preBuild` 即可。
-- 需要在有 NDK 的机器上验证一次 `assembleDebug` 仍能产出带 `libghostlock.so` /
+- 需要在有 NDK 的机器上验证一次 `assembleDebug` 仍能产出带 `liblsprivilege.so` /
   `libextract.so` 的 APK。
 
 ## 验证矩阵
 
 | 批次 | 命令 | 预期 |
 |---|---|---|
-| 任务图 | `./gradlew :app:testDebugUnitTest --dry-run` | 不再出现 `buildGhostlock*` / `prepareGhostlock*`；仍有 `:profile-core:exportProfiles` |
-| 任务图 | `./gradlew :app:assembleDebug --dry-run` | 仍出现 `buildGhostlockNative` / `buildGhostlockExtract` / `prepare*JniLibs` |
+| 任务图 | `./gradlew :app:testDebugUnitTest --dry-run` | 不再出现 `buildLSPrivilege*` / `prepareLSPrivilege*`；仍有 `:profile-core:exportProfiles` |
+| 任务图 | `./gradlew :app:assembleDebug --dry-run` | 仍出现 `buildLSPrivilegeNative` / `buildLSPrivilegeExtract` / `prepare*JniLibs` |
 | 单测 | `./gradlew :app:testDebugUnitTest` | BUILD SUCCESSFUL；无 native 构建日志 |
-| 打包 | `./gradlew :app:assembleDebug` | BUILD SUCCESSFUL；APK 内含 `lib/arm64-v8a/libghostlock.so` 与 `libextract.so` |
+| 打包 | `./gradlew :app:assembleDebug` | BUILD SUCCESSFUL；APK 内含 `lib/arm64-v8a/liblsprivilege.so` 与 `libextract.so` |
 
 ## 明确保留
 
@@ -111,6 +111,6 @@ flowchart TD
 
 - [x] 计划
 - [x] 实施 `app/build.gradle.kts`：`preBuild` 只留 `generateBuildInfo`，两个 `prepare*JniLibs` 改挂 `merge*JniLibFolders` / `merge*NativeLibs`
-- [x] `:app:testDebugUnitTest --dry-run` 无 `buildGhostlock*`；`:app:assembleDebug --dry-run` 有
+- [x] `:app:testDebugUnitTest --dry-run` 无 `buildLSPrivilege*`；`:app:assembleDebug --dry-run` 有
 - [x] `:app:testDebugUnitTest` BUILD SUCCESSFUL（无 native 构建）
-- [x] `:app:assembleDebug` BUILD SUCCESSFUL；APK 内含 `lib/arm64-v8a/libghostlock.so` 与 `libextract.so`
+- [x] `:app:assembleDebug` BUILD SUCCESSFUL；APK 内含 `lib/arm64-v8a/liblsprivilege.so` 与 `libextract.so`

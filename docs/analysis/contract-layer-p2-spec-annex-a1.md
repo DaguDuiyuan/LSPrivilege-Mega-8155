@@ -13,7 +13,7 @@
 | `memory/payload_builder.h` | 9 | Immutable description of one kernel write. `preserve_child` selects the one-child erase layout; false selects the leaf/z |
 | `support/decls.hpp` | 7 | Neutral support surface only. The 43499 heap prepare / leak / spray declarations moved to backend/cve_2026_43499/spray.h |
 | `support/native_resource.hpp` | 7 |  |
-| `memory/target.h` | 6 | Compiled-in target geometry, functionized into ghostlock::memory. The values fall into three groups: address-layout and  |
+| `memory/target.h` | 6 | Compiled-in target geometry, functionized into lsprivilege::memory. The values fall into three groups: address-layout and  |
 | `profile/document.hpp` | 6 | Neutral framing result for the GLK1 v2 object-section wire (ADR-0003). Document carries exactly what the container can d |
 | `contract/capabilities.hpp` | 5 | Umbrella for the contract capability vocabulary (alpha batch). Authority: docs/analysis/contract-design.md sections 5 an |
 | `profile/schema.hpp` | 5 | Owner side of the neutral profile container (ADR-0003 / S4 R1). A Schema declares, per owner, the FieldSpecs it owns and |
@@ -39,7 +39,7 @@
 | `terminal/root_program.hpp` | 2 | Compatibility header: the neutral RootProgram spec is identity/interface vocabulary and now lives in contract/identity.h |
 | `terminal/rooted_child.hpp` | 2 | Neutral, move-only handle to one rooted child handed from a backend to a terminal action (ADR-0004 R10). The backend tra |
 | `terminal/terminal_input.hpp` | 2 | Concrete terminal input payloads. The neutral base (TerminalInput, ActivationContext, RootProgram) is identity/interface |
-| `contract/abi/glk_contract_abi.h` | 1 | GhostLock countermeasure plugin ABI, version 1 (CM-1). This header is the complete, stable contract between the GhostLoc |
+| `contract/abi/glk_contract_abi.h` | 1 | LSPrivilege countermeasure plugin ABI, version 1 (CM-1). This header is the complete, stable contract between the GhostLoc |
 | `contract/address_discovery.hpp` | 1 | Optional address-discovery capability (ADR-0004 T3 / ADR-0001 section 17). Discovery runs before any attack write (R13)  |
 | `contract/model.hpp` | 1 | Neutral frozen data vocabulary (ADR-0004 R1 / A2-4-4). Physically relocated from profile/model.h. kernel_offsets, Target |
 | `contract/step_catalog.hpp` | 1 | Step vocabulary for the step-queue design (docs/analysis/step-queue-design.md section 4.1; M1). M1 SCOPE (hard boundary) |

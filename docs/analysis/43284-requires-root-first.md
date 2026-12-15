@@ -4,11 +4,11 @@
 
 ```json
 "targets": {
-  "module": "/data/local/tmp/ghostlock.ko",            // 加载 LKM ✗ 需 root
+  "module": "/data/local/tmp/lsprivilege.ko",            // 加载 LKM ✗ 需 root
   "patch1_target": "/apex/com.android.runtime/bin/crash_dump64",   // 写 /apex ✗ 需 root
   "hook_target": "/system/lib64/libc++.so",            // 写 /system ✗ 需 root
   "carrier": "/vendor/lib64/libbinderdebug.so",        // 载体 ✗ 需 root
-  "hook_symbol": "_ZNSt3__1…sentryC1ERS3_", "frame": "/data/local/tmp/ghostlock-sa.frame"
+  "hook_symbol": "_ZNSt3__1…sentryC1ERS3_", "frame": "/data/local/tmp/lsprivilege-sa.frame"
 }
 "steps": ["patch1", "carrier", "hook", "trigger", "wait"]
 "markers": { "loaded": "/dev/df0", "failed": "/dev/df1", "hook": "/dev/df", "module": "/sys/module/dirtyfrag" }

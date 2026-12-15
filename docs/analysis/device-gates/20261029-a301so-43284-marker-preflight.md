@@ -8,11 +8,11 @@
 
 本次获授权执行 `adb -s QV770MFGJ1 reboot`。随后读取：`boot_completed=1`、`uptime=246.39 1843.38`、`getenforce=Enforcing`、`bootreason=reboot,shell`、`verifiedboot=green`。`/proc/modules` 中没有 KSU/KernelSU 匹配项；`/sys/module/kernelsu` 与 `/sys/kernel/kernelsu` 均不存在。KernelSU 管理器 APK 仍安装；这些只记录可见模块/sysfs 状态。
 
-设备仍安装 `com.ghostlock.app`（`versionName=2.0.12`, `versionCode=1342`）；当前 worktree 没有 `app/build/outputs/apk/debug/app-debug.apk`，所以已安装 APK 与当前源码的产物身份未建立。
+设备仍安装 `org.lsposed.lsprivilege`（`versionName=2.0.12`, `versionCode=1342`）；当前 worktree 没有 `app/build/outputs/apk/debug/app-debug.apk`，所以已安装 APK 与当前源码的产物身份未建立。
 
 ## 门禁入口状态
 
-目标 Glued backend 的 `app/src/main/kotlin/com/ghostlock/app/backend/cve43284glued/Flow43284Glued.kt` 已有单步 `SequentialFlow`，经 `ExecutableBackendProcess` 在 App 与获授权的 Shizuku launcher 中二选一；`Glued43284ExecutableHost` 负责 Shizuku 侧 IpSec 参数/生命周期。该 Flow 存在不代表 marker handoff 已实现：当前 `exp.c` 仍以 `/dev/dfm6` 为成功 marker；A301SO 匹配的 `dfroot-android13-5.15.ko`（SHA-256 `75e0239ca2a4534db328f9f6662c5c8eea898a4381d4f82f75e5c0912543fa70`）仍嵌入 `/data/user_de/0/df.root/bootstrap`。该 `bootstrap.c`（SHA-256 `5b19bfe9d4c632794d52de71a513d1bac2820e0fbd474ce19813913782111ce9`）含分区只读、模块 disable 和 `ksud late-load` 路径，不是 marker-only worker。当前没有 `ROOT_READY` / `RELEASE_FINISH` 执行实现，且本次未触发上游 ELF/KO。
+目标 Glued backend 的 `app/src/main/kotlin/org/lsposed/lsprivilege/backend/cve43284glued/Flow43284Glued.kt` 已有单步 `SequentialFlow`，经 `ExecutableBackendProcess` 在 App 与获授权的 Shizuku launcher 中二选一；`Glued43284ExecutableHost` 负责 Shizuku 侧 IpSec 参数/生命周期。该 Flow 存在不代表 marker handoff 已实现：当前 `exp.c` 仍以 `/dev/dfm6` 为成功 marker；A301SO 匹配的 `dfroot-android13-5.15.ko`（SHA-256 `75e0239ca2a4534db328f9f6662c5c8eea898a4381d4f82f75e5c0912543fa70`）仍嵌入 `/data/user_de/0/df.root/bootstrap`。该 `bootstrap.c`（SHA-256 `5b19bfe9d4c632794d52de71a513d1bac2820e0fbd474ce19813913782111ce9`）含分区只读、模块 disable 和 `ksud late-load` 路径，不是 marker-only worker。当前没有 `ROOT_READY` / `RELEASE_FINISH` 执行实现，且本次未触发上游 ELF/KO。
 
 来源清单位于 `src/upstream/SOURCE-MANIFEST.json`，但清单引用的 `src/upstream/43284/` 目录不存在；当前 `app/src/main/cpp/43284glued/exp.c` SHA-256 为 `afdd68cb6b07fa9b04f93c7d4bd9f8ce0333f4dd2265416959cf9c630d55ac39`，`libcxx.S` 为 `d423e769a9b127f52f545e4c1bc5874aa0643a1457a3b9ac69471480ad9812be`。因此不能用该清单为当前复制目录或 marker 变体作完整来源证明。
 

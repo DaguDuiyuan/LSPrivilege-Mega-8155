@@ -4,21 +4,21 @@
 
 ```sh
 ./gradlew :app:assembleDebug
-adb install -r build/app/outputs/apk/debug/GhostLock-v1.3(917)-arm64-v8a-debug.apk
-adb logcat -c && adb shell am start -n com.ghostlock.app/.tempui.TempUiActivity
-adb logcat -d -s GhostlockPlan:I
+adb install -r build/app/outputs/apk/debug/LSPrivilege-v1.3(917)-arm64-v8a-debug.apk
+adb logcat -c && adb shell am start -n org.lsposed.lsprivilege/.tempui.TempUiActivity
+adb logcat -d -s LSPrivilegePlan:I
 ```
 
 ## 判据（真机原始日志，逐字）
 
 ```text
-10-14 20:34:37.170 I GhostlockPlan: plan: profile=5.15.189-android13-8-00016-g51bba4309aac-ab14546557.conf release=5.15.189-android13-8-00016-g51bba4309aac-ab14546557 generic=false schema=3
-10-14 20:34:37.172 I GhostlockPlan: plan: cve_2026_43499 declared=w1,w2,w3 route=multicast_waiter numbers=selinux_enforcing=47885704,security_hook_heads=35018304,init_task=46412800,init_cred=46126472
-10-14 20:34:37.174 I GhostlockPlan: plan: cve_2026_43499 step=w1 outcome=Refused reason=precondition:w1-address calls=
-10-14 20:34:37.175 I GhostlockPlan: plan: cve_2026_43499 profile=5.15.189-…conf declared=w1 ran=0 stopped=w1:Refused:precondition:w1-address phase=0 cleanup=CLEAN
-10-14 20:34:37.176 I GhostlockPlan: plan: cve_2026_43284 declared=patch1,carrier,hook,trigger,wait route=none numbers=
-10-14 20:34:37.176 I GhostlockPlan: plan: cve_2026_43284 step=patch1 outcome=Refused reason=precondition:patch1-path calls=
-10-14 20:34:37.177 I GhostlockPlan: plan: cve_2026_43284 profile=5.15.189-…conf declared=patch1 ran=0 stopped=patch1:Refused:precondition:patch1-path phase=0 cleanup=CLEAN
+10-14 20:34:37.170 I LSPrivilegePlan: plan: profile=5.15.189-android13-8-00016-g51bba4309aac-ab14546557.conf release=5.15.189-android13-8-00016-g51bba4309aac-ab14546557 generic=false schema=3
+10-14 20:34:37.172 I LSPrivilegePlan: plan: cve_2026_43499 declared=w1,w2,w3 route=multicast_waiter numbers=selinux_enforcing=47885704,security_hook_heads=35018304,init_task=46412800,init_cred=46126472
+10-14 20:34:37.174 I LSPrivilegePlan: plan: cve_2026_43499 step=w1 outcome=Refused reason=precondition:w1-address calls=
+10-14 20:34:37.175 I LSPrivilegePlan: plan: cve_2026_43499 profile=5.15.189-…conf declared=w1 ran=0 stopped=w1:Refused:precondition:w1-address phase=0 cleanup=CLEAN
+10-14 20:34:37.176 I LSPrivilegePlan: plan: cve_2026_43284 declared=patch1,carrier,hook,trigger,wait route=none numbers=
+10-14 20:34:37.176 I LSPrivilegePlan: plan: cve_2026_43284 step=patch1 outcome=Refused reason=precondition:patch1-path calls=
+10-14 20:34:37.177 I LSPrivilegePlan: plan: cve_2026_43284 profile=5.15.189-…conf declared=patch1 ran=0 stopped=patch1:Refused:precondition:patch1-path phase=0 cleanup=CLEAN
 ```
 
 （`profile=` 那一行是完整文件名；为行宽计此处对上表两处做了省略，原始 logcat 为完整字符串。）

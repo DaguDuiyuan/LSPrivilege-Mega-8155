@@ -1,6 +1,6 @@
 # 20261029-0147 Shizuku rebind / Glued fixture — PASS
 
-对应工作树：`/Users/nickji/.codex/worktrees/exec-glue-clean/ghostlock-app`；基线 HEAD `b119085915748a940740d7ce919b5a30ed8e9346`。验证窗口：2026-10-29 01:35–01:47 America/Toronto。
+对应工作树：`/Users/nickji/.codex/worktrees/exec-glue-clean/lsprivilege-app`；基线 HEAD `b119085915748a940740d7ce919b5a30ed8e9346`。验证窗口：2026-10-29 01:35–01:47 America/Toronto。
 
 ## 设备与 APK
 
@@ -18,7 +18,7 @@ Fixture binaries 只读取 stdin 并输出固定 marker/参数计数；不写文
 命令：
 
 ```sh
-adb -s adb-QV770MFGJ1-XxNlpb._adb-tls-connect._tcp shell am instrument -w -e expected_route SHIZUKU -e class com.ghostlock.app.backend.core.GluedExecFixtureSmokeTest com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner
+adb -s adb-QV770MFGJ1-XxNlpb._adb-tls-connect._tcp shell am instrument -w -e expected_route SHIZUKU -e class org.lsposed.lsprivilege.backend.core.GluedExecFixtureSmokeTest org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 结果：43284 首项通过；紧接的 43499 返回 `exec:shizuku:prepare:-8`，elapsed `5078 ms`；JUnit `Tests run: 2, Failures: 1`。`am instrument` shell exit 为 0，故以 JUnit 文本判定而非 shell code 判定。
@@ -33,7 +33,7 @@ A301SO logcat (`../exec-glue/transaction-shizuku-rebind-20261029/BASELINE_FILE/a
 
 ## 结束态与范围
 
-- 测试结束后 A301SO fixture APK 被 final production APK 覆盖；`adb pull` 的 installed `base.apk` 与本地 final APK 逐字节相同。`com.ghostlock.app.test` 已卸载。
-- A301SO 仅有 Shizuku server / manager 留存；无 Ghostlock UserService、fixture child 或 fixture ELF process。AVD 同 SHA APK 已安装；Paths UI 截图/XML：`../exec-glue/transaction-shizuku-rebind-20261029/MODIFIED_FILE/avd-paths.png`、`avd-selector.png` 与对应 XML。selector 两项 Glued enabled，原版 43284/98260/43499 与 Custom disabled。
+- 测试结束后 A301SO fixture APK 被 final production APK 覆盖；`adb pull` 的 installed `base.apk` 与本地 final APK 逐字节相同。`org.lsposed.lsprivilege.test` 已卸载。
+- A301SO 仅有 Shizuku server / manager 留存；无 LSPrivilege UserService、fixture child 或 fixture ELF process。AVD 同 SHA APK 已安装；Paths UI 截图/XML：`../exec-glue/transaction-shizuku-rebind-20261029/MODIFIED_FILE/avd-paths.png`、`avd-selector.png` 与对应 XML。selector 两项 Glued enabled，原版 43284/98260/43499 与 Custom disabled。
 - 主机门：修复前 full unit tests 414 / 0 failures/errors/skipped；最终 full unit tests 同为 414 / 0 failures/errors/skipped；`assembleDebug` 与 `assembleDebugAndroidTest` 成功。
 - 此设备门只覆盖 launcher rebind 和 no-op child。它未验证 43499 Finish 与 upstream `ops.cpp` parity/磁盘桥接、fork/setsid descendant cancel/cleanup，也未运行上游漏洞 ELF；不据此宣称整个部署链完成或 exploit supported。

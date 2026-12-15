@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GhostLock device partition guard: backup / verify / restore.
+# LSPrivilege device partition guard: backup / verify / restore.
 # Usage:
 #   backup_partitions.sh backup  <serial> <outdir>
 #   backup_partitions.sh verify  <serial> <outdir>
@@ -10,7 +10,7 @@ set -euo pipefail
 
 ADB_BIN=${ADB_BIN:-/Users/nickji/Library/Android/sdk/platform-tools/adb}
 # Durable, repo-external backup root (NOT under build/: gradle clean wipes build/).
-BACKUP_ROOT=${GHOSTLOCK_BACKUP_DIR:-/Users/nickji/Documents/Program/Analysis/ghostlock-device-backup}
+BACKUP_ROOT=${LSPRIVILEGE_BACKUP_DIR:-/Users/nickji/Documents/Program/Analysis/lsprivilege-device-backup}
 MODE=${1:?mode}
 SERIAL=${2:?serial}
 OUTDIR=${3:-$BACKUP_ROOT/$2-$(date -u +%Y%m%d)}
@@ -48,7 +48,7 @@ case "$MODE" in
   backup)
     mkdir -p "$OUTDIR"; : > "$OUTDIR/manifest.tsv"
     {
-      echo "# ghostlock partition guard"
+      echo "# lsprivilege partition guard"
       echo "# serial=$SERIAL date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
       echo "# props: state=$($ADB shell getprop ro.boot.verifiedbootstate | tr -d '\r') locked=$($ADB shell getprop ro.boot.vbmeta.device_state | tr -d '\r') slot=$($ADB shell getprop ro.boot.slot_suffix | tr -d '\r')"
     } >> "$OUTDIR/manifest.tsv"

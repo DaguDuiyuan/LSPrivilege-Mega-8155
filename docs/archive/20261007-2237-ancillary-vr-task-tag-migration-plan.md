@@ -78,8 +78,8 @@ flowchart TD
 | 批次 | 命令 | 预期 |
 |---|---|---|
 | host 单测 | `make -C core native-host-tests` | 全绿；`ancillary_test` 覆盖 VrTaskTag |
-| 形状 | `python3 tools/cmp_disasm.py <baseline> build/native/ghostlock` | 8 函数 IDENTICAL 或已复核差异 |
-| NDK | `make -C core ghostlock` | 零告警 |
+| 形状 | `python3 tools/cmp_disasm.py <baseline> build/native/lsprivilege` | 8 函数 IDENTICAL 或已复核差异 |
+| NDK | `make -C core lsprivilege` | 零告警 |
 | 真机 | vivo：W2b 后 `VR.ko per-task tags cleared` / 子进程不被杀；日志归档 | PASS/FAIL 记录 |
 
 ## 明确保留

@@ -15,7 +15,7 @@
 GLK_STATUS diag.device_symbols kallsyms_restricted=1 selinux_state=0 get_dc_target_dpath=
 GLK_STATUS diag.lkm_release parsed=1 android=13 kmi=5015
 GLK_STATUS diag.lkm_selection matched error=None label=android13-5.15
-GLK_STATUS diag.module path=ghostlock-android13-5.15.ko checked=1
+GLK_STATUS diag.module path=lsprivilege-android13-5.15.ko checked=1
 GLK_STATUS diag.module_precheck pass error=None elf=1 modinfo=1 name=1 vermagic=1 match=1 ver_diff=None ko_vermagic=5.15.202-android13-5.15.202_r00-dirty SMP preempt mod_unload modversions aarch64 req_vermagic=5.15.189-android13-8-00016-g51bba4309aac-ab14546557 SMP preempt mod_unload modversions aarch64 versions_empty=1 has_crcs=1 signed=0 kcfi=1
 GLK_STATUS cve_2026_43284_diag ready
 EXIT=0

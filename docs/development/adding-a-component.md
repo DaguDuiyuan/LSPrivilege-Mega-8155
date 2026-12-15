@@ -66,8 +66,8 @@ orchestrator case 形如：
 
 ```cpp
 case DispatchTarget::Foo_...: {
-    using P = Pipeline<ghostlock::backend::FooPolicy,
-                       ghostlock::terminal::RootChildPolicy>;
+    using P = Pipeline<lsprivilege::backend::FooPolicy,
+                       lsprivilege::terminal::RootChildPolicy>;
     static_assert(P::target == DispatchTarget::Foo_..., "dispatch case must match the pipeline's target");
     return P::run(exploit_session, document, debug_dir, force_attack);
 }
@@ -155,10 +155,10 @@ route 复用 profile 的 `RouteKind`，不是装配轴，不出现在 selection�
 8. 新攻击路径函数加进 `tools/cmp_disasm.py` 的 `TARGETS`（当前 6 组）。
 
 ```sh
-make -C core ghostlock            # 真机二进制
+make -C core lsprivilege            # 真机二进制
 make -C core native-host-tests    # 主机单元测试（含 R1 防火墙与对拍）
 make -C core lint-tidy            # clang-tidy（0 findings）
-python3 tools/cmp_disasm.py build/native/ghostlock-B0 build/native/ghostlock
+python3 tools/cmp_disasm.py build/native/lsprivilege-B0 build/native/lsprivilege
 ./gradlew :androidApp:testDebugUnitTest --offline
 ```
 

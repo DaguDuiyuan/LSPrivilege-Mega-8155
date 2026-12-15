@@ -20,7 +20,7 @@
 <!-- source: f882e670:docs/plan/backend-root-execution-unification-plan.md:L648-L655 -->
 ##### P-UI-ICON-001/决策01 Material/Miuix 统一语义图标目录（已批准并落地）
 
-项目新增唯一 `com.ghostlock.app.ui.icon.Icons`。在目录实现内部，把 Compose upstream `Icons` import alias 为 `MaterialIcons`；每个项目语义项显式映射一个 Material icon 与一个 Miuix icon，并由唯一 `resolve(UiMode)` 选择当前皮肤。交集与并集都允许：某一皮肤缺少对应项时只对该侧回退到问号/帮助图标，不影响另一侧。
+项目新增唯一 `org.lsposed.lsprivilege.ui.icon.Icons`。在目录实现内部，把 Compose upstream `Icons` import alias 为 `MaterialIcons`；每个项目语义项显式映射一个 Material icon 与一个 Miuix icon，并由唯一 `resolve(UiMode)` 选择当前皮肤。交集与并集都允许：某一皮肤缺少对应项时只对该侧回退到问号/帮助图标，不影响另一侧。
 
 P-UI-ICON-001采用人工维护的语义目录，不使用反射：Material 与 Miuix 图标主要以生成的 Kotlin extension property 暴露，反射会丢失 extension receiver、受 shrink/版本实现细节影响，并把编译期缺失变成运行时错误。本批只收录项目实际使用的语义，不为每个 screen 建第二 resolver。
 

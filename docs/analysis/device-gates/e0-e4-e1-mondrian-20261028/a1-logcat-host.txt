@@ -26,9 +26,9 @@
 10-29 05:30:50.912  3895  4185 I aqvq    : (REDACTED) Clearing the cache and stopping the fetch for key %s
 10-29 05:30:50.912  3120  8310 I AppBackupStateCleanupIO: Backup state cleanup on uninstall is disabled. [CONTEXT service_id=229 ]
 10-29 05:30:50.914  3120  8310 I FraudProtectUtils: Not in testing population, skipping local test bank apps. [CONTEXT service_id=469 ]
-10-29 05:30:50.914  3120  8310 I FraudProtectUtils: Latest bank app list size: 14, com.ghostlock.app isBankApp: false [CONTEXT service_id=469 ]
-10-29 05:30:50.914  3120  8309 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) com.ghostlock.app
-10-29 05:30:50.914  3120  8310 I PackageInstallIntentOp: Package com.ghostlock.app is not a bank app. Skipping updates. [CONTEXT service_id=469 ]
+10-29 05:30:50.914  3120  8310 I FraudProtectUtils: Latest bank app list size: 14, org.lsposed.lsprivilege isBankApp: false [CONTEXT service_id=469 ]
+10-29 05:30:50.914  3120  8309 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) org.lsposed.lsprivilege
+10-29 05:30:50.914  3120  8310 I PackageInstallIntentOp: Package org.lsposed.lsprivilege is not a bank app. Skipping updates. [CONTEXT service_id=469 ]
 10-29 05:30:50.914  3895  4217 I exri    : (REDACTED) AppFlow %s is about to be transmitted
 10-29 05:30:50.915  3895  4186 I eksq    : (REDACTED) Package %s is not launchable
 10-29 05:30:50.916  3895  4186 I aqvq    : (REDACTED) Clearing the cache and stopping the fetch for key %s
@@ -37,16 +37,16 @@
 10-29 05:30:50.917  3120  8307 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_REMOVED [CONTEXT service_id=17 ]
 10-29 05:30:50.920  3120  8313 I Auth    : [SupervisedAccountIntentOperation] onHandleIntent: android.intent.action.PACKAGE_ADDED [CONTEXT service_id=42 ]
 10-29 05:30:50.922  3120  8310 I FraudProtectUtils: Not in testing population, skipping local test bank apps. [CONTEXT service_id=469 ]
-10-29 05:30:50.922  3120  8310 I FraudProtectUtils: Latest bank app list size: 14, com.ghostlock.app isBankApp: false [CONTEXT service_id=469 ]
-10-29 05:30:50.922  3120  8310 I PackageInstallIntentOp: Package com.ghostlock.app is not a bank app. Skipping updates. [CONTEXT service_id=469 ]
-10-29 05:30:50.922  3120  8315 V Backup  : [PostD2dAppTransferIntentOperation] Can not find app info in db: com.ghostlock.app
+10-29 05:30:50.922  3120  8310 I FraudProtectUtils: Latest bank app list size: 14, org.lsposed.lsprivilege isBankApp: false [CONTEXT service_id=469 ]
+10-29 05:30:50.922  3120  8310 I PackageInstallIntentOp: Package org.lsposed.lsprivilege is not a bank app. Skipping updates. [CONTEXT service_id=469 ]
+10-29 05:30:50.922  3120  8315 V Backup  : [PostD2dAppTransferIntentOperation] Can not find app info in db: org.lsposed.lsprivilege
 10-29 05:30:50.923  3120  3120 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
 10-29 05:30:50.925  3120  8306 W AppInstallOperation: FDL Migration::InstallIntentOperation by FDL Module [CONTEXT service_id=77 ]
-10-29 05:30:50.927  3120  8314 I NearbyDiscovery: processGrantSlicePermission: com.ghostlock.app [CONTEXT service_id=265 ]
+10-29 05:30:50.927  3120  8314 I NearbyDiscovery: processGrantSlicePermission: org.lsposed.lsprivilege [CONTEXT service_id=265 ]
 10-29 05:30:50.929  3120  3120 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS xflg=0x4 pkg=com.google.android.gms }
 10-29 05:30:50.929  3120  3120 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS xflg=0x4 pkg=com.google.android.gms }
 10-29 05:30:50.934  3120  8317 I GmscoreIpa: Using regular flags by method 2 [CONTEXT service_id=255 ]
-10-29 05:30:50.939  3120  8310 W SQLiteLog: (28) double-quoted string literal: "com.ghostlock.app"
+10-29 05:30:50.939  3120  8310 W SQLiteLog: (28) double-quoted string literal: "org.lsposed.lsprivilege"
 10-29 05:30:50.942  3120  3120 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
 10-29 05:30:50.942  3120  3120 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
 10-29 05:30:51.007  4715  4821 I PlayCommon: [53] Successfully uploaded logs.
@@ -54,19 +54,19 @@
 10-29 05:30:51.024  4715  4821 I PlayCommon: [53] Connecting to server: https://play.googleapis.com/play/log?format=raw&proto_v2=true
 10-29 05:30:51.087  3120  8312 I FraudProtectUtils: Not in testing population, skipping local test bank apps. [CONTEXT service_id=469 ]
 10-29 05:30:51.088  3120  8306 I AppBackupStateCleanupIO: Backup state cleanup on uninstall is disabled. [CONTEXT service_id=229 ]
-10-29 05:30:51.088  3120  8312 I FraudProtectUtils: Latest bank app list size: 14, com.ghostlock.app.test isBankApp: false [CONTEXT service_id=469 ]
-10-29 05:30:51.089  3120  8312 I PackageInstallIntentOp: Package com.ghostlock.app.test is not a bank app. Skipping updates. [CONTEXT service_id=469 ]
+10-29 05:30:51.088  3120  8312 I FraudProtectUtils: Latest bank app list size: 14, org.lsposed.lsprivilege.test isBankApp: false [CONTEXT service_id=469 ]
+10-29 05:30:51.089  3120  8312 I PackageInstallIntentOp: Package org.lsposed.lsprivilege.test is not a bank app. Skipping updates. [CONTEXT service_id=469 ]
 10-29 05:30:51.097  3120  8313 I Auth    : [SupervisedAccountIntentOperation] onHandleIntent: android.intent.action.PACKAGE_ADDED [CONTEXT service_id=42 ]
-10-29 05:30:51.097  3120  8307 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) com.ghostlock.app.test
-10-29 05:30:51.099  3120  8310 V Backup  : [PostD2dAppTransferIntentOperation] Can not find app info in db: com.ghostlock.app.test
+10-29 05:30:51.097  3120  8307 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) org.lsposed.lsprivilege.test
+10-29 05:30:51.099  3120  8310 V Backup  : [PostD2dAppTransferIntentOperation] Can not find app info in db: org.lsposed.lsprivilege.test
 10-29 05:30:51.099  3120  8306 W AppInstallOperation: FDL Migration::InstallIntentOperation by FDL Module [CONTEXT service_id=77 ]
 10-29 05:30:51.101  3120  8310 I FraudProtectUtils: Not in testing population, skipping local test bank apps. [CONTEXT service_id=469 ]
-10-29 05:30:51.101  3120  8310 I FraudProtectUtils: Latest bank app list size: 14, com.ghostlock.app.test isBankApp: false [CONTEXT service_id=469 ]
-10-29 05:30:51.101  3120  8310 I PackageInstallIntentOp: Package com.ghostlock.app.test is not a bank app. Skipping updates. [CONTEXT service_id=469 ]
+10-29 05:30:51.101  3120  8310 I FraudProtectUtils: Latest bank app list size: 14, org.lsposed.lsprivilege.test isBankApp: false [CONTEXT service_id=469 ]
+10-29 05:30:51.101  3120  8310 I PackageInstallIntentOp: Package org.lsposed.lsprivilege.test is not a bank app. Skipping updates. [CONTEXT service_id=469 ]
 10-29 05:30:51.103  3120  8309 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_REMOVED [CONTEXT service_id=17 ]
-10-29 05:30:51.103  3120  8313 I NearbyDiscovery: processGrantSlicePermission: com.ghostlock.app.test [CONTEXT service_id=265 ]
-10-29 05:30:51.113  3120  8312 W SQLiteLog: (28) double-quoted string literal: "com.ghostlock.app.test"
-10-29 05:30:51.113  3120  8309 I FontLog : Package com.ghostlock.app.test has no metadata [CONTEXT service_id=132 ]
+10-29 05:30:51.103  3120  8313 I NearbyDiscovery: processGrantSlicePermission: org.lsposed.lsprivilege.test [CONTEXT service_id=265 ]
+10-29 05:30:51.113  3120  8312 W SQLiteLog: (28) double-quoted string literal: "org.lsposed.lsprivilege.test"
+10-29 05:30:51.113  3120  8309 I FontLog : Package org.lsposed.lsprivilege.test has no metadata [CONTEXT service_id=132 ]
 10-29 05:30:51.375  4715  4821 I PlayCommon: [53] Successfully uploaded logs.
 --------- beginning of system
 10-29 05:30:51.388  1918  2729 E AppOps  : attributionTag VCN not declared in manifest of android
@@ -88,7 +88,7 @@
 10-29 05:30:52.148  3120  8215 I NearbySharing: NearbySharing Internal event EndpointLost(endpointId=GPC7)
 10-29 05:30:52.467  1298  3502 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 10-29 05:30:52.467  1298  3502 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-10-29 05:30:52.468  1298  3502 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+10-29 05:30:52.468  1298  3502 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 10-29 05:30:52.468  1298  3502 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
 10-29 05:30:52.474  3120  8215 I NearbyConnections: Found BleAdvertisement [ 0x23 0x47 0x50 0x43 0x37 0x11 0x32 0xdd 0x13 0x06 0x90 0xa1 0x20 0xd9 0xa0 0xe4 0xcc 0xe2 0x6b 0xed 0x47 0x48 0x20 ] (with EndpointId GPC7 and EndpointInfo [ 0x32 0xdd 0x13 0x06 0x90 0xa1 0x20 0xd9 0xa0 0xe4 0xcc 0xe2 0x6b 0xed 0x47 0x48 0x20 ])
 10-29 05:30:52.479  3120  8215 I NearbyConnections: Unable to record discovered endpoint due to null currentDiscoveryPhase
@@ -102,7 +102,7 @@
 10-29 05:30:52.483  3120  8213 I NearbySharing: NearbySharing Internal event EndpointDiscovered(endpointId=KJ64)
 10-29 05:30:52.509  1298  3502 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_SLEEP_IND: 0xFE
 10-29 05:30:52.509  1298  3502 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK OFF
-10-29 05:30:52.659  1298  3247 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released 
+10-29 05:30:52.659  1298  3247 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
 10-29 05:30:53.008  8340  8340 W libprocessgroup: A JoinCgroup action in the SystemMemoryProcess profile is used for controller memory in the cgroup v2 hierarchy and will be ignored
 10-29 05:30:53.008  8340  8340 W libprocessgroup: SetCgroup::ExecuteForTask: failed to open /dev/cpuctl/top-app/tasks: Permission denied
 10-29 05:30:53.008  8340  8340 W libprocessgroup: SetCgroup::ExecuteForTask: failed to open /dev/blkio/tasks: Permission denied
@@ -115,7 +115,7 @@
 10-29 05:30:53.077  8338  8338 I app_process: Using CollectorTypeCMC GC.
 10-29 05:30:53.129  8338  8338 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
 10-29 05:30:53.135  8338  8338 D nativeloader: Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
-10-29 05:30:53.136  8338  8338 D app_process: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/9/icu") succeeded. 
+10-29 05:30:53.136  8338  8338 D app_process: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/9/icu") succeeded.
 10-29 05:30:53.136  8338  8338 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt76l.dat
 10-29 05:30:53.136  8338  8338 D nativeloader: Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
 10-29 05:30:53.136  8338  8338 D nativeloader: Load libopenjdk.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
@@ -187,46 +187,46 @@
 10-29 05:30:53.159  8338  8338 I AconfigPackage: com.android.devicelock.flags is mapped to com.android.devicelock
 10-29 05:30:53.159  8338  8338 E FeatureFlagsImplExport: android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
 10-29 05:30:53.160  8338  8338 D UiAutomationConnection: Created on user UserHandle{0}
-10-29 05:30:53.161  1918  2708 I ActivityManager: Force stopping com.ghostlock.app appid=10177 user=0: start instr
+10-29 05:30:53.161  1918  2708 I ActivityManager: Force stopping org.lsposed.lsprivilege appid=10177 user=0: start instr
 10-29 05:30:53.163  1918  2708 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@11ee62ee does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
 10-29 05:30:53.163  1918  2789 D BackgroundInstallControlService: Package event received: 0
 10-29 05:30:53.166  1918  2789 D BackgroundInstallControlService: Package event received: 0
 10-29 05:30:53.166  1918  2789 D BackgroundInstallControlService: Package event received: 0
 10-29 05:30:53.177  1218  1218 D Zygote  : Forked child process 8350
-10-29 05:30:53.185  8350  8350 I Zygote  : Process 8350 created for com.ghostlock.app
-10-29 05:30:53.185  8350  8350 I m.ghostlock.app: Late-enabling -Xcheck:jni
-10-29 05:30:53.186  1918  2196 I ActivityManager: Start proc 8350:com.ghostlock.app/u0a177 for added application com.ghostlock.app
-10-29 05:30:53.199  8350  8350 I m.ghostlock.app: Using CollectorTypeCMC GC.
+10-29 05:30:53.185  8350  8350 I Zygote  : Process 8350 created for org.lsposed.lsprivilege
+10-29 05:30:53.185  8350  8350 I m.lsprivilege.app: Late-enabling -Xcheck:jni
+10-29 05:30:53.186  1918  2196 I ActivityManager: Start proc 8350:org.lsposed.lsprivilege/u0a177 for added application org.lsposed.lsprivilege
+10-29 05:30:53.199  8350  8350 I m.lsprivilege.app: Using CollectorTypeCMC GC.
 10-29 05:30:53.203  2076  2137 I adbd    : jdwp connection from 8350
 10-29 05:30:53.204  8350  8350 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
-10-29 05:30:53.233  8350  8350 W ActivityThread: Package uses different ABI(s) than its instrumentation: package[com.ghostlock.app]: arm64-v8a, null instrumentation[com.ghostlock.app.test]: null, null
+10-29 05:30:53.233  8350  8350 W ActivityThread: Package uses different ABI(s) than its instrumentation: package[org.lsposed.lsprivilege]: arm64-v8a, null instrumentation[org.lsposed.lsprivilege.test]: null, null
 10-29 05:30:53.234  8350  8350 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
 10-29 05:30:53.234  8350  8350 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
 10-29 05:30:53.302  1658  1658 E BATTERY_CHG: xm_batt_update_work: batt_update_work: batt_temp:30800 blank_state:1
-10-29 05:30:53.615  8350  8350 D nativeloader: Configuring clns-9 for other apk /data/app/~~Ghc__a3YcUGINFVLrAxbpw==/com.ghostlock.app.test-LlMM17pK_TiVvFvJdhvxEw==/base.apk:/data/app/~~pBNkxWpubrdUD_rERKvCHw==/com.ghostlock.app-u8IKf2nqz63TN1_FZx2ggw==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~Ghc__a3YcUGINFVLrAxbpw==/com.ghostlock.app.test-LlMM17pK_TiVvFvJdhvxEw==/lib/arm64:/data/app/~~pBNkxWpubrdUD_rERKvCHw==/com.ghostlock.app-u8IKf2nqz63TN1_FZx2ggw==/lib/arm64:/data/app/~~Ghc__a3YcUGINFVLrAxbpw==/com.ghostlock.app.test-LlMM17pK_TiVvFvJdhvxEw==/base.apk!/lib/arm64-v8a:/data/app/~~pBNkxWpubrdUD_rERKvCHw==/com.ghostlock.app-u8IKf2nqz63TN1_FZx2ggw==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.ghostlock.app
+10-29 05:30:53.615  8350  8350 D nativeloader: Configuring clns-9 for other apk /data/app/~~Ghc__a3YcUGINFVLrAxbpw==/org.lsposed.lsprivilege.test-LlMM17pK_TiVvFvJdhvxEw==/base.apk:/data/app/~~pBNkxWpubrdUD_rERKvCHw==/org.lsposed.lsprivilege-u8IKf2nqz63TN1_FZx2ggw==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~Ghc__a3YcUGINFVLrAxbpw==/org.lsposed.lsprivilege.test-LlMM17pK_TiVvFvJdhvxEw==/lib/arm64:/data/app/~~pBNkxWpubrdUD_rERKvCHw==/org.lsposed.lsprivilege-u8IKf2nqz63TN1_FZx2ggw==/lib/arm64:/data/app/~~Ghc__a3YcUGINFVLrAxbpw==/org.lsposed.lsprivilege.test-LlMM17pK_TiVvFvJdhvxEw==/base.apk!/lib/arm64-v8a:/data/app/~~pBNkxWpubrdUD_rERKvCHw==/org.lsposed.lsprivilege-u8IKf2nqz63TN1_FZx2ggw==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/org.lsposed.lsprivilege
 10-29 05:30:53.619  8350  8350 V GraphicsEnvironment: Currently set values for:
 10-29 05:30:53.619  8350  8350 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
 10-29 05:30:53.619  8350  8350 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
-10-29 05:30:53.619  8350  8350 V GraphicsEnvironment: com.ghostlock.app is not listed in per-application setting
-10-29 05:30:53.619  8350  8350 V GraphicsEnvironment: ANGLE allowlist from config: 
+10-29 05:30:53.619  8350  8350 V GraphicsEnvironment: org.lsposed.lsprivilege is not listed in per-application setting
+10-29 05:30:53.619  8350  8350 V GraphicsEnvironment: ANGLE allowlist from config:
 10-29 05:30:53.619  8350  8350 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
 10-29 05:30:53.619  8350  8350 V GraphicsEnvironment: Updatable production driver is not supported on the device.
 10-29 05:30:53.671   531   531 I [kworke][0x49f9e48f7][21:30:53.651594] wlan: [531:I:PMO] pmo_core_enable_wow_in_fw: drv wow is enabled
-10-29 05:30:53.990  8350  8350 I AndroidJUnitRunner: newApplication com.ghostlock.app.GhostLockApp
-10-29 05:30:54.002  8350  8350 I m.ghostlock.app: hiddenapi: Accessing hidden method Landroid/os/ServiceManager;->getService(Ljava/lang/String;)Landroid/os/IBinder; (runtime_flags=0, domain=platform, api=unsupported) from Lrikka/shizuku/SystemServiceHelper; (domain=app, TargetSdkVersion=37) using reflection: allowed
+10-29 05:30:53.990  8350  8350 I AndroidJUnitRunner: newApplication org.lsposed.lsprivilege.LSPrivilegeApp
+10-29 05:30:54.002  8350  8350 I m.lsprivilege.app: hiddenapi: Accessing hidden method Landroid/os/ServiceManager;->getService(Ljava/lang/String;)Landroid/os/IBinder; (runtime_flags=0, domain=platform, api=unsupported) from Lrikka/shizuku/SystemServiceHelper; (domain=app, TargetSdkVersion=37) using reflection: allowed
 10-29 05:30:54.002  8350  8350 D ShizukuProvider: Initialize Sui: false
 10-29 05:30:54.003  8350  8350 I AndroidJUnitRunner: onCreate Bundle[mParcelledData.dataSize=260]
 10-29 05:30:54.004  8350  8350 D AndroidJUnitRunner: Use the raw file system for managing file I/O.
 10-29 05:30:54.013  8350  8350 V TestEventClient: No service name argument was given (testDiscoveryService, testRunEventService or orchestratorService)
 10-29 05:30:54.014  8350  8364 D AndroidJUnitRunner: onStart is called.
-10-29 05:30:54.056  8350  8350 D nativeloader: Load libghostlock_jni.so using class loader ns clns-9 (caller=/data/app/~~pBNkxWpubrdUD_rERKvCHw==/com.ghostlock.app-u8IKf2nqz63TN1_FZx2ggw==/base.apk!classes8.dex): dlopen failed: library "libghostlock_jni.so" not found
-10-29 05:30:54.056  8350  8350 D nativeloader: Load /data/app/~~pBNkxWpubrdUD_rERKvCHw==/com.ghostlock.app-u8IKf2nqz63TN1_FZx2ggw==/lib/arm64/libghostlock43499.so using class loader ns clns-9 (caller=/data/app/~~pBNkxWpubrdUD_rERKvCHw==/com.ghostlock.app-u8IKf2nqz63TN1_FZx2ggw==/base.apk!classes8.dex): ok
-10-29 05:30:54.056  8350  8350 E m.ghostlock.app: No implementation found for int com.ghostlock.app.log.NativeLogBridge.attachFd43499(int, boolean) (tried Java_com_ghostlock_app_log_NativeLogBridge_attachFd43499 and Java_com_ghostlock_app_log_NativeLogBridge_attachFd43499__IZ) - is the library loaded, e.g. System.loadLibrary?
-10-29 05:30:54.057  8350  8350 D nativeloader: Load /data/app/~~pBNkxWpubrdUD_rERKvCHw==/com.ghostlock.app-u8IKf2nqz63TN1_FZx2ggw==/lib/arm64/libghostlock43284.so using class loader ns clns-9 (caller=/data/app/~~pBNkxWpubrdUD_rERKvCHw==/com.ghostlock.app-u8IKf2nqz63TN1_FZx2ggw==/base.apk!classes8.dex): ok
-10-29 05:30:54.058  8350  8350 I Ghostlock: native: attach fd=102 ghostlock_jni=UnsatisfiedLinkError ghostlock43499=UnsatisfiedLinkError ghostlock43284=no-op path=/data/user/0/com.ghostlock.app/files/ghostlock-run.log
+10-29 05:30:54.056  8350  8350 D nativeloader: Load liblsprivilege_jni.so using class loader ns clns-9 (caller=/data/app/~~pBNkxWpubrdUD_rERKvCHw==/org.lsposed.lsprivilege-u8IKf2nqz63TN1_FZx2ggw==/base.apk!classes8.dex): dlopen failed: library "liblsprivilege_jni.so" not found
+10-29 05:30:54.056  8350  8350 D nativeloader: Load /data/app/~~pBNkxWpubrdUD_rERKvCHw==/org.lsposed.lsprivilege-u8IKf2nqz63TN1_FZx2ggw==/lib/arm64/liblsprivilege43499.so using class loader ns clns-9 (caller=/data/app/~~pBNkxWpubrdUD_rERKvCHw==/org.lsposed.lsprivilege-u8IKf2nqz63TN1_FZx2ggw==/base.apk!classes8.dex): ok
+10-29 05:30:54.056  8350  8350 E m.lsprivilege.app: No implementation found for int org.lsposed.lsprivilege.log.NativeLogBridge.attachFd43499(int, boolean) (tried Java_com_lsprivilege_app_log_NativeLogBridge_attachFd43499 and Java_com_lsprivilege_app_log_NativeLogBridge_attachFd43499__IZ) - is the library loaded, e.g. System.loadLibrary?
+10-29 05:30:54.057  8350  8350 D nativeloader: Load /data/app/~~pBNkxWpubrdUD_rERKvCHw==/org.lsposed.lsprivilege-u8IKf2nqz63TN1_FZx2ggw==/lib/arm64/liblsprivilege43284.so using class loader ns clns-9 (caller=/data/app/~~pBNkxWpubrdUD_rERKvCHw==/org.lsposed.lsprivilege-u8IKf2nqz63TN1_FZx2ggw==/base.apk!classes8.dex): ok
+10-29 05:30:54.058  8350  8350 I LSPrivilege: native: attach fd=102 lsprivilege_jni=UnsatisfiedLinkError lsprivilege43499=UnsatisfiedLinkError lsprivilege43284=no-op path=/data/user/0/org.lsposed.lsprivilege/files/lsprivilege-run.log
 10-29 05:30:54.068  8350  8364 I InstrConnection: Could not send broadcast or register receiver (isolatedProcess?)
 10-29 05:30:54.085  8350  8364 I TestRunner: run started: 1 tests
-10-29 05:30:54.085  8350  8364 I TestRunner: started: mcast510SingleShotProbe(com.ghostlock.app.backend.cve43499.victim.Mcast510ProbeTest)
+10-29 05:30:54.085  8350  8364 I TestRunner: started: mcast510SingleShotProbe(org.lsposed.lsprivilege.backend.cve43499.victim.Mcast510ProbeTest)
 10-29 05:30:55.265  1906  1906 E BATTERY_CHG: power_supply_read_temp: batt_thermal temp:308 ,delta:10192 rc=0
 10-29 05:30:55.453  3120  3120 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.gmscompliance.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentBoundBrokerService }
 10-29 05:30:55.457  3120  3120 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.play.integrity.api.service.IntegrityApiDisplayListenerApiService.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
@@ -257,12 +257,12 @@
 10-29 05:30:56.187  1918  2720 D ConnectivityService: NetReassign [no changes] [c 1] [a 0] [i 3]
 10-29 05:30:56.615  1298  3502 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 10-29 05:30:56.615  1298  3502 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-10-29 05:30:56.615  1298  3502 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+10-29 05:30:56.615  1298  3502 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 10-29 05:30:56.615  1298  3502 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
 10-29 05:30:56.656  1298  3502 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_SLEEP_IND: 0xFE
 10-29 05:30:56.656  1298  3502 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK OFF
 10-29 05:30:56.821  1658  1658 I [kworke][0x4a33937fe][21:30:56.801874] wlan: [1658:I:PMO] pmo_core_enable_wow_in_fw: drv wow is enabled
-10-29 05:30:56.806  1298  3247 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released 
+10-29 05:30:56.806  1298  3247 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
 10-29 05:30:56.886  8163  8163 I (virq   : irq_count)- GICv3:IPI(1):365668 GICv3:arch_timer(11):210024 GICv3:IPI(6):132121 GICv3:IPI(2):93495 GICv3:ufshcd(35):74242 GICv3:apps_rsc(24):31240 GICv3:ipcc_0(30):30263 ipcc:glink-native-adsp(369):13975 ipcc:glink-native-cdsp(367):8607 pmic_arb:pm-adc7(259):8399
 10-29 05:30:56.886  8163  8163 I (cpu    : irq_count)- 0:250148 1:139741 2:156973 3:144736 4:88953 5:92699 6:84985 7:63773
 10-29 05:30:56.886  8163  8163 I (ipi    : irq_count)- 0:365668 1:93495 2:0 3:0 4:0 5:132121 6:0
@@ -286,7 +286,7 @@
 10-29 05:30:59.253  1918  2694 D WifiClientModeImpl[16956:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "BELL1143" 18:fd:74:fe:34:a5 rssi=-42 f=2437 sc=91 link=286 tx=1.7, 0.7, 0.0 rx=1.6 bcn=6009 [on:0 tx:0 rx:0 period:3068] from screen [on:8484 period:-2073270475] score=91
 10-29 05:30:59.256  1918  2720 D ConnectivityService: NetReassign [no changes] [c 0] [a 1] [i 1]
 10-29 05:30:59.790   531   531 I [kworke][0x4a69f155f][21:30:59.771013] wlan: [531:I:PMO] pmo_core_enable_wow_in_fw: drv wow is enabled
-10-29 05:30:59.794  8350  8350 W m.ghostlock.app: Verification of void androidx.profileinstaller.ProfileInstallerInitializer$$ExternalSyntheticLambda2.<init>(android.content.Context) took 215.439ms (27.85 bytecodes/s) (0B arena alloc)
+10-29 05:30:59.794  8350  8350 W m.lsprivilege.app: Verification of void androidx.profileinstaller.ProfileInstallerInitializer$$ExternalSyntheticLambda2.<init>(android.content.Context) took 215.439ms (27.85 bytecodes/s) (0B arena alloc)
 10-29 05:30:59.862   531   531 I [kworke][0x4a6b43634][21:30:59.843130] wlan: [531:I:HIF] hif_try_complete_tasks: waiting for tasklets 0 grp tasklets 0 work 2
 10-29 05:31:00.015  3304  3304 D ShortcutAndWidgetContainer: appWidgetScale - [x,y]: [1.0,1.0]
 10-29 05:31:00.015  3304  3304 D NavigableAppWidgetHostView: updateScale - [fitScale,bounceScale]: [1.0,1.0]
@@ -294,7 +294,7 @@
 10-29 05:31:00.015  3304  3304 D NavigableAppWidgetHostView: updateScale - [fitScale,bounceScale]: [1.0,1.0]
 10-29 05:31:00.632  1918  2574 D ActivityManager: freezing 7731 com.android.vending:background
 10-29 05:31:00.634  1918  2574 D ActivityManager: freezing 4715 com.android.vending
-10-29 05:31:00.764  8350  8595 D ProfileInstaller: Installing profile for com.ghostlock.app
+10-29 05:31:00.764  8350  8595 D ProfileInstaller: Installing profile for org.lsposed.lsprivilege
 10-29 05:31:00.775  1918  2720 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
 10-29 05:31:00.779  1918  2720 D InetDiagMessage: Destroyed 4 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
 10-29 05:31:00.779  1918  2720 D InetDiagMessage: Destroyed live tcp sockets for uids={10088} in 6ms
@@ -429,7 +429,7 @@
 10-29 05:31:15.829     7     7 I (ipi    : irq_count)- 0:389032 1:95106 2:0 3:0 4:0 5:137733 6:0
 10-29 05:31:16.288  1298  3502 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 10-29 05:31:16.288  1298  3502 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-10-29 05:31:16.288  1298  3502 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+10-29 05:31:16.288  1298  3502 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 10-29 05:31:16.288  1298  3502 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
 10-29 05:31:16.294  3120  8213 I NearbyConnections: Found BleAdvertisement [ 0x23 0x47 0x50 0x43 0x37 0x11 0x32 0xdd 0x13 0x06 0x90 0xa1 0x20 0xd9 0xa0 0xe4 0xcc 0xe2 0x6b 0xed 0x47 0x48 0x20 ] (with EndpointId GPC7 and EndpointInfo [ 0x32 0xdd 0x13 0x06 0x90 0xa1 0x20 0xd9 0xa0 0xe4 0xcc 0xe2 0x6b 0xed 0x47 0x48 0x20 ])
 10-29 05:31:16.294  3120  8213 I NearbyConnections: Unable to record discovered endpoint due to null currentDiscoveryPhase
@@ -438,7 +438,7 @@
 10-29 05:31:16.295  3120  8220 I NearbySharing: NearbySharing Internal event EndpointDiscovered(endpointId=GPC7)
 10-29 05:31:16.329  1298  3502 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_SLEEP_IND: 0xFE
 10-29 05:31:16.329  1298  3502 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK OFF
-10-29 05:31:16.480  1298  3247 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released 
+10-29 05:31:16.480  1298  3247 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
 10-29 05:31:16.516  1918  2488 D ActivityManager: sync unfroze 4715 com.android.vending for 6
 10-29 05:31:16.532  1918  2729 W ProcessStats: Tracking association SourceState{5f12cf4 system/1000 ImpBg #2753} whose proc state 6 is better than process ProcessState{f3697d2 com.android.vending/10088 pkg=com.android.vending} proc state 14 (0 skipped)
 10-29 05:31:16.534  4715  4715 I Finsky  : [2] SCH: job service start with id 9143.
@@ -561,15 +561,15 @@
 10-29 05:31:22.654  8350  8364 I GLK-MCAST510: GLK-MCAST510|begin|kernel=5.10.252-gki-gabcbe4b2bc10|uid=10177|target=0x1000
 10-29 05:31:22.654  8350  8364 I GLK-MCAST510: GLK-MCAST510|page|base=0x-7fbcd70000|fakeLock=0x-7fbcd70000|fakeTask=0x-7fbcd6fc00|fakeW0=0x-7fbcd6fd00|geometry=waiter96/task48/lock56/buffer264/compact1
 10-29 05:31:22.654  8350  8364 I GLK-MCAST510: GLK-MCAST510|result|pass=true|ret=-1|errno=99|calls=1|success=1|elapsed_ns=6837657|total_ms=28558|target=0x1000|page_base=0x-7fbcd70000|fake_lock=0x-7fbcd70000|fake_task=0x-7fbcd6fc00|fake_w0=0x-7fbcd6fd00
-10-29 05:31:22.655  8350  8364 I TestRunner: finished: mcast510SingleShotProbe(com.ghostlock.app.backend.cve43499.victim.Mcast510ProbeTest)
+10-29 05:31:22.655  8350  8364 I TestRunner: finished: mcast510SingleShotProbe(org.lsposed.lsprivilege.backend.cve43499.victim.Mcast510ProbeTest)
 10-29 05:31:22.660  8350  8364 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
-10-29 05:31:22.670  1918  2688 I ActivityManager: Force stopping com.ghostlock.app appid=10177 user=0: finished inst
+10-29 05:31:22.670  1918  2688 I ActivityManager: Force stopping org.lsposed.lsprivilege appid=10177 user=0: finished inst
 10-29 05:31:22.671  1918  2688 E ActivityManager: Unable to freeze binder for 8350: -11
 10-29 05:31:22.690  2688  2688 I binder  : 1918:2688 ioctl 400c620e 748584f984 returned -11
 10-29 05:31:22.690  2688  2688 I binder  : 1918:2688 ioctl 400c620e 748584f984 returned -11
 10-29 05:31:22.671  8338  8338 I app_process: System.exit called, status: 0
 10-29 05:31:22.671  8338  8338 I AndroidRuntime: VM exiting with result code 0.
-10-29 05:31:22.672  1918  2688 I ActivityManager: Killing 8350:com.ghostlock.app/u0a177 (adj 0): stop com.ghostlock.app due to finished inst
+10-29 05:31:22.672  1918  2688 I ActivityManager: Killing 8350:org.lsposed.lsprivilege/u0a177 (adj 0): stop org.lsposed.lsprivilege due to finished inst
 10-29 05:31:22.676  1918  2720 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
 10-29 05:31:22.677  1918  2720 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
 10-29 05:31:22.677  1918  2720 D InetDiagMessage: Destroyed live tcp sockets for uids={10177} in 3ms
@@ -579,13 +579,13 @@
 10-29 05:31:22.772  1658  1658 I binder  : undelivered TRANSACTION_COMPLETE
 10-29 05:31:22.753  2076  2076 I adbd    : Remote process closed the socket (on MSG_PEEK)
 10-29 05:31:22.772  1658  1658 I binder  : undelivered transaction 179361, process died.
-10-29 05:31:22.754  1918  2688 V ActivityManager: Got obituary of 8350:com.ghostlock.app
+10-29 05:31:22.754  1918  2688 V ActivityManager: Got obituary of 8350:org.lsposed.lsprivilege
 10-29 05:31:22.755  1918  2198 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10177/pid_8350
 10-29 05:31:22.755  1218  1218 I Zygote  : Process 8350 exited due to signal 9 (Killed)
 10-29 05:31:23.013  2325  2325 I [kworke][0x4c1327a0b][21:31:22.993262] wlan: [2325:I:PMO] pmo_core_psoc_send_host_wakeup_ind_to_fw: Host wakeup indication sent to fw
 10-29 05:31:23.253  2956  4742 W AlarmManager: Unrecognized alarm listener com.android.networkstack.android.net.ip.IpClientLinkObserver$Dhcp6PdPreferredPrefixAlarmListener@e16f46b
 10-29 05:31:23.254  2956  4742 W AlarmManager: Unrecognized alarm listener com.android.networkstack.android.net.ip.IpClientLinkObserver$Dhcp6PdPreferredPrefixAlarmListener@e16f46b
-10-29 05:31:23.255  2956  4742 D ApfFilter: (wlan0): Ignoring RA RA fe80::a236:9fff:fe1e:5a84 -> ff02::1 2700s 2001:1970:5658:f000::/64 5400s/2700s fdeb:ff1f:b5c7::/64 5400s/2700s DNS 5400s fdeb:ff1f:b5c7::1 RIO 5400s 2001:1970:5658:f000::/56 RIO 5400s fdeb:ff1f:b5c7::/48  which matches RA fe80::a236:9fff:fe1e:5a84 -> ff02::1 2700s 2001:1970:5658:f000::/64 5400s/2700s fdeb:ff1f:b5c7::/64 5400s/2700s DNS 5400s fdeb:ff1f:b5c7::1 RIO 5400s 2001:1970:5658:f000::/56 RIO 5400s fdeb:ff1f:b5c7::/48 
+10-29 05:31:23.255  2956  4742 D ApfFilter: (wlan0): Ignoring RA RA fe80::a236:9fff:fe1e:5a84 -> ff02::1 2700s 2001:1970:5658:f000::/64 5400s/2700s fdeb:ff1f:b5c7::/64 5400s/2700s DNS 5400s fdeb:ff1f:b5c7::1 RIO 5400s 2001:1970:5658:f000::/56 RIO 5400s fdeb:ff1f:b5c7::/48  which matches RA fe80::a236:9fff:fe1e:5a84 -> ff02::1 2700s 2001:1970:5658:f000::/64 5400s/2700s fdeb:ff1f:b5c7::/64 5400s/2700s DNS 5400s fdeb:ff1f:b5c7::1 RIO 5400s 2001:1970:5658:f000::/56 RIO 5400s fdeb:ff1f:b5c7::/48
 10-29 05:31:23.763  1918  2694 D WifiClientModeImpl[16956:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-41 TxLinkspeed=258 freq=2437 RxLinkSpeed=258
 10-29 05:31:23.763  1918  2694 D WifiDataStall: tx tput in kbps: 109972
 10-29 05:31:23.763  1918  2694 D WifiDataStall: rx tput in kbps: 196625
@@ -606,7 +606,7 @@
 10-29 05:31:24.386   737   737 I [kworke][0x4c2c4e692][21:31:24.366869] wlan: [737:I:HIF] hif_try_complete_tasks: waiting for tasklets 0 grp tasklets 0 work 2
 10-29 05:31:24.590  1298  3502 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 10-29 05:31:24.591  1298  3502 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-10-29 05:31:24.591  1298  3502 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+10-29 05:31:24.591  1298  3502 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 10-29 05:31:24.591  1298  3502 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
 10-29 05:31:24.636  1298  3502 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_SLEEP_IND: 0xFE
 10-29 05:31:24.636  1298  3502 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK OFF

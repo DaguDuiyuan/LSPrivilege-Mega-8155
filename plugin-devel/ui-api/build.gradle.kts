@@ -36,7 +36,7 @@ kotlin {
     }
 
     android {
-        namespace = "com.ghostlock.plugin.ui"
+        namespace = "org.lsposed.lsprivilege.plugin.ui"
         compileSdk {
             version = release(37) {
                 minorApiLevel = 2
@@ -74,7 +74,7 @@ val committedV2ApiDump = layout.projectDirectory.file("api/plugin-ui-api-v2.txt"
 val generatePluginUiApiV2Dump = tasks.register<JavaExec>("generatePluginUiApiV2Dump") {
     dependsOn(tasks.named("jvmTestClasses"))
     classpath = files(jvmTest.output.allOutputs, jvmTest.runtimeDependencyFiles)
-    mainClass = "com.ghostlock.plugin.ui.v2.UiApiDumpGeneratorKt"
+    mainClass = "org.lsposed.lsprivilege.plugin.ui.v2.UiApiDumpGeneratorKt"
     args(
         jvmMainClasses.get().asFile.absolutePath,
         generatedV2ApiDump.get().asFile.absolutePath,
@@ -86,7 +86,7 @@ val generatePluginUiApiV2Dump = tasks.register<JavaExec>("generatePluginUiApiV2D
 tasks.register<JavaExec>("updatePluginUiApiV2Dump") {
     dependsOn(tasks.named("jvmTestClasses"))
     classpath = files(jvmTest.output.allOutputs, jvmTest.runtimeDependencyFiles)
-    mainClass = "com.ghostlock.plugin.ui.v2.UiApiDumpGeneratorKt"
+    mainClass = "org.lsposed.lsprivilege.plugin.ui.v2.UiApiDumpGeneratorKt"
     args(
         jvmMainClasses.get().asFile.absolutePath,
         committedV2ApiDump.asFile.absolutePath,
@@ -103,9 +103,9 @@ val checkPluginUiApiV2Dump = tasks.register<VerifyUiApiDumpTask>("checkPluginUiA
 
 tasks.named<Test>("jvmTest") {
     dependsOn(tasks.named("bundleAndroidMainAar"))
-    systemProperty("ghostlock.plugin.ui.api.dump", committedV2ApiDump.asFile.absolutePath)
+    systemProperty("lsprivilege.plugin.ui.api.dump", committedV2ApiDump.asFile.absolutePath)
     systemProperty(
-        "ghostlock.plugin.ui.android.aar",
+        "lsprivilege.plugin.ui.android.aar",
         layout.buildDirectory.file("outputs/aar/ui-api.aar").get().asFile.absolutePath,
     )
 }

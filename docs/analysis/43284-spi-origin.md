@@ -14,7 +14,7 @@
 
 | 路 | 做法 | 代价 |
 |---|---|---|
-| A 外部给帧 | 由外部（操作者 / 能读 xfrm 的一方）按设备造好帧放到 /data/local/tmp/ghostlock-sa.frame | 需要一步设备外操作；与「必须从 app 自己 uid 起链」不冲突（链仍在 app 里跑） |
+| A 外部给帧 | 由外部（操作者 / 能读 xfrm 的一方）按设备造好帧放到 /data/local/tmp/lsprivilege-sa.frame | 需要一步设备外操作；与「必须从 app 自己 uid 起链」不冲突（链仍在 app 里跑） |
 | B 系统权限读回 | 让 App 以 system 权限建会话并读回 SPI（系统 API IpSecConfig） | 需要 system app / root —— 与前置条件冲突 |
 | C 内核侧读出 | 等 LKM 起来后读 xfrm state | 鸡生蛋：LKM 依赖写路径，写路径依赖 SPI |
 

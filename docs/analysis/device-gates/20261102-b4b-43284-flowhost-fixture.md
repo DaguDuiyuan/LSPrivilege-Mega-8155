@@ -7,15 +7,15 @@
 ## 产物身份（sha256）
 
 - 生产 debug APK：`b51c7579…`（B4a 门禁时代）→ 本批重建为 **`1999bc5227eb2e2b27f480780f6900e7323bb936ddaac3dd9f8a2403944a8603`**
-- fixture APK（两 Glued ELF 替换为 `fixture=ghostlock-exec-noop-v1`、arsc Stored、重签）：`385d4fa520a8523dcda01c44e743125f3d73c1519a01577642383e520da9d0c6`
+- fixture APK（两 Glued ELF 替换为 `fixture=lsprivilege-exec-noop-v1`、arsc Stored、重签）：`385d4fa520a8523dcda01c44e743125f3d73c1519a01577642383e520da9d0c6`
 - androidTest APK：`e0adf4a02278cf571d1e4997b981851da27bb3b953e084751d40724d60617de2`
 - 门禁后已**恢复生产 APK**（`1999bc52…`）并回归，见下。
 
 ## 命令与结果
 
 ```text
-adb -s QV770MFGJ1 shell pm clear com.ghostlock.app            → Success
-adb -s QV770MFGJ1 install -r -t /tmp/GhostLock-b4b-fixture.apk → Success
+adb -s QV770MFGJ1 shell pm clear org.lsposed.lsprivilege            → Success
+adb -s QV770MFGJ1 install -r -t /tmp/LSPrivilege-b4b-fixture.apk → Success
 adb -s QV770MFGJ1 install -r -t <androidTest.apk>              → Success
 # B4b 43284 门禁
 am instrument -w -e class …Flow43284GluedHostSmokeTest …       → OK (1 test)  Time 4.038  EXIT=0
@@ -33,7 +33,7 @@ am instrument -w -e class …FlowHostProcessSmokeTest …          → OK (4 tes
 | 判据（annex-b4b §A4） | 结果 | 证据 |
 |---|---|---|
 | 43284 gate allowed / Executed / `Finished.Ok` | PASS | 测试断言 |
-| 生产 43284 entry 被执行（fixture marker + backend + argv） | PASS | 测试断言输出含 `fixture=ghostlock-exec-noop-v1`、`backend=43284Glued`、**`argv_count=8`**（4 组 IPsec option/value 存在） |
+| 生产 43284 entry 被执行（fixture marker + backend + argv） | PASS | 测试断言输出含 `fixture=lsprivilege-exec-noop-v1`、`backend=43284Glued`、**`argv_count=8`**（4 组 IPsec option/value 存在） |
 | `evidence["ipsec"]=="runtime-closed"`（正常生命周期） | PASS | 测试断言 |
 | host 进程 ≠ app 进程；两次 run 新 host pid；`host_run_dir` 非空 | PASS | 测试断言 |
 | **`:flowhost` 内真实 IpSecManager create/close** | PASS | logcat：`IpSecService Allocated SPI 1573376268` → `IpSecTransform Added Transform with Id 6` → `Removing Transform with Id 6` → `Closing port 45248`（进程 30875；第二次 run 31000 复现） |

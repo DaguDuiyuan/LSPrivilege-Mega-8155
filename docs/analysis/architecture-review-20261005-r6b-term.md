@@ -55,7 +55,7 @@
 
 ### F5（中）TERM T2 的声明/实现分居（过渡态未收尾）
 
-**证据**：`terminal/root_child.hpp`（声明，命名空间 `ghostlock::terminal`）留在中性层，实现已移至 `backend/cve_2026_43499/terminal/root_child.cpp`；原因是 `pipeline/orchestrator.hpp` 仍需 include 该头。
+**证据**：`terminal/root_child.hpp`（声明，命名空间 `lsprivilege::terminal`）留在中性层，实现已移至 `backend/cve_2026_43499/terminal/root_child.cpp`；原因是 `pipeline/orchestrator.hpp` 仍需 include 该头。
 **影响**：这是**最难维护的中间态**（头在中性层、实现在 backend，读者会误判依赖方向）；ADR-0006 的目标是「实现下放」，但声明不下放会长期保留 `terminal → (无 backend)` 的假象。
 **建议**：R6b 既然已重写 `pipeline/orchestrator.hpp`，应**同批收尾**（1 处 include + 2 处限定名），或立即排 T5 尾巴。
 

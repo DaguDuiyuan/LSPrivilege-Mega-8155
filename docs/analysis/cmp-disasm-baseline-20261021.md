@@ -6,8 +6,8 @@
 
 | 文件 | sha256 | 大小 |
 |---|---|---:|
-| `build/native/baseline-20261021/libghostlock43499.so` | `e0fc7fe50034bca3adb8d579f0a8988202e4bfd0275964db481b901e3af9c475` | 266,152 B |
-| `build/native/baseline-20261021/libghostlock43284.so` | `5d922ffb8e0cf176d6216d20d254f8ecdf799340139d8e0f7eb8b32aa0c8b9f4` | 1,986,184 B |
+| `build/native/baseline-20261021/liblsprivilege43499.so` | `e0fc7fe50034bca3adb8d579f0a8988202e4bfd0275964db481b901e3af9c475` | 266,152 B |
+| `build/native/baseline-20261021/liblsprivilege43284.so` | `5d922ffb8e0cf176d6216d20d254f8ecdf799340139d8e0f7eb8b32aa0c8b9f4` | 1,986,184 B |
 
 原始构建产物：`build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/`。构建命令：`./gradlew :app:externalNativeBuildDebug --offline`（退出码 0）。基线目录不提交，`clean` 会删除；哈希与日志保留在本记录及 `build/analysis/`。
 

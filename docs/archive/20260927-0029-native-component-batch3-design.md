@@ -136,7 +136,7 @@
 ## 兼容性与回滚
 
 - 本批不改 wire（Batch 2 已完成）；`profile::RouteKind` 与 middleware ID 的映射保持 1:1。
-- 回滚单位：源码批次 + 反汇编基线（`build/native/ghostlock` 的 8 函数）。任一步 `cmp_disasm` 非
+- 回滚单位：源码批次 + 反汇编基线（`build/native/lsprivilege` 的 8 函数）。任一步 `cmp_disasm` 非
   IDENTICAL 且无法复核，退回。
 - 真机门禁记录按 `docs/analysis/device-gates/*.md` 模板归档。
 
@@ -145,8 +145,8 @@
 | 项 | 命令 | 预期 |
 |---|---|---|
 | host 单测 | `make -C src native-host-tests` | 目录 ID、可用性、组合拒绝、生命周期通过 |
-| 反汇编 | `python3 tools/cmp_disasm.py <baseline> build/native/ghostlock` | 8 函数 IDENTICAL (strict) 或已复核差异 |
-| 构建 | `make -B -C src ghostlock`、`make -C src lint-tidy` | 零告警、0 findings |
+| 反汇编 | `python3 tools/cmp_disasm.py <baseline> build/native/lsprivilege` | 8 函数 IDENTICAL (strict) 或已复核差异 |
+| 构建 | `make -B -C src lsprivilege`、`make -C src lint-tidy` | 零告警、0 findings |
 | 真机门禁 | 冷机、固定 CPU 对、单 route、KernelSU 未加载 | route 命中与写验证通过；日志归档 |
 | Kotlin 回归 | `./gradlew :app:testDebugUnitTest :profile-core:test` | 不受影响，保持通过 |
 
@@ -168,7 +168,7 @@
   - 新增 `tests/component_catalog_test.cpp` + Makefile 规则。
 - [x] 本地验证：
   - `make -C src native-host-tests` 全通过（含 `component_catalog_test`）；
-  - `make -B -C src ghostlock` 零告警；
+  - `make -B -C src lsprivilege` 零告警；
   - `NDK_ROOT=... make -C src lint-tidy` exit 0、0 findings；
   - `cmp_disasm` vs Batch 3 前基线：7 IDENTICAL + `do_one_write` 既有 LAYOUT-SHIFT，RESULT PASS
     （无恶化）。

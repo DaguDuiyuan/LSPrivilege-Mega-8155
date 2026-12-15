@@ -61,7 +61,7 @@ Plugin UI SHALL use ordinary Compose Multiplatform APIs. Host SHALL provide Loca
 
 ### Requirement: Fluent is recommended but optional
 
-Host/UI SDK SHALL support generated Fluent message accessors and own locale/bundle lookup. A plugin MAY use another i18n library and SHALL not be required to implement a GhostLock message registry.
+Host/UI SDK SHALL support generated Fluent message accessors and own locale/bundle lookup. A plugin MAY use another i18n library and SHALL not be required to implement a LSPrivilege message registry.
 
 #### Scenario: Plugin does not use Fluent
 

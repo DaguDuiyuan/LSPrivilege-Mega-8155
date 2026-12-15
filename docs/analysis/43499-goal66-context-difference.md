@@ -13,7 +13,7 @@
 ## 二、浮现的差异：运行上下文（✓✓，此前从未核对 ✓）
 
 ```
-归档成功那次：`runtime home=/data/user/0/com.ghostlock.app/files` ✓ ⇒ ⇒ **经 app（Shizuku）启动** ✓；
+归档成功那次：`runtime home=/data/user/0/org.lsposed.lsprivilege/files` ✓ ⇒ ⇒ **经 app（Shizuku）启动** ✓；
 我这边至今：一律 `adb shell` 里直接跑 ✓ ⇒ ⇒ **上下文不同** ✓；
 ⇒ 影响面（都可能决定"那一轮能否落"✓）：**SELinux 域** ✓（app 域 vs shell 域 ✓）、
   **perf 权限** ✓（`perf_event_open` 的域限制 ✓ ⇒ 泄漏质量 ✓）、**调度/优先级** ✓（⇒ `arm_hold` 的 20000 次 yield ✓）。

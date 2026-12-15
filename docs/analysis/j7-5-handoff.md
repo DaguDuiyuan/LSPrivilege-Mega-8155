@@ -8,8 +8,8 @@
 
 ### 1. JNI 边界（D2 装配）
 
-- 两个库各自一个函数面：libghostlock43499.so（13 个导出，向量旧面）、libghostlock43284.so（**35 个薄原语导出**）；
-- 参数是 D1 单表生成的 DTO（`com.ghostlock.app.core.generated`，由 `./gradlew exportJniAttackContract` 生成，产物不入库）；
+- 两个库各自一个函数面：liblsprivilege43499.so（13 个导出，向量旧面）、liblsprivilege43284.so（**35 个薄原语导出**）；
+- 参数是 D1 单表生成的 DTO（`org.lsposed.lsprivilege.core.generated`，由 `./gradlew exportJniAttackContract` 生成，产物不入库）；
 - 契约：**28 组 238 字段**；新增组都按规则写（唯一字段名、字节字段 `GL_ATTACK_BYTES_FIELD(…, N U)`、GROUP/END 包住）；
 - 两库导出互不重叠：`./gradlew verifyJniLibs`（期望从源码推导，零手抄）。
 
@@ -72,6 +72,6 @@ route 的取值来自**档案** —— 这正是「真实 profile 还需进一�
 ## 五、现场状态
 
 - 设备：A301SO（QV770MFGJ1），adb 在线（可能同时挂两条无线通道，用 `-s` 显式指定）；
-- 一次性载体：`/data/local/tmp/ghostlock-carrier`（16 KiB、world-writable，探针在用）；`/vendor/lib64/libbinderdebug.so` 连 shell 都读不了；
+- 一次性载体：`/data/local/tmp/lsprivilege-carrier`（16 KiB、world-writable，探针在用）；`/vendor/lib64/libbinderdebug.so` 连 shell 都读不了；
 - 仓库：HEAD 见 git log；`core/` 与 `app/src/main/kotlin` 干净；未提交的只有用户那几处既有改动；
 - 计划：`docs/analysis/jni-two-backend-plan.md` §11.6–§11.34（装配点、驱动器、步骤 API、宏语义、真因复盘、SA 结论、43499 入口）。

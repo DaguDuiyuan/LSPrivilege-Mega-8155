@@ -2,7 +2,7 @@
 
 - 变更：删除旧 in-process Flow runner / 双执行体通道（`BackendFlowRunner`、`FlowLaunchParent` 旧执行器、`BackendSpec.runner/appOwnedFlowWithAutomaticProcessLauncher`、6 spec runner override）；dispatcher 只剩 `FlowLaunchParent.launchSymbol` → App/Shizuku launcher。另修 release 编译：`defaultConfig` 增 `BuildConfig.M0_MARKER=false`（M0 fixture 仍仅 debug）。
 - 设备：A301SO（`QV770MFGJ1`）Android 15 / `5.15.189` / `Enforcing` / `RUNNING_UNLOCKED`。
-- 备份（仓外）：`/tmp/ghostlock-b5c1-backup-20261102T195528Z/`，`MANIFEST.sha256` sha256 `a833dab0c107c73a4e97ce714abe46a8d398bc341620d3c6071a7311eb997d01`（19 个删除/改动文件）。
+- 备份（仓外）：`/tmp/lsprivilege-b5c1-backup-20261102T195528Z/`，`MANIFEST.sha256` sha256 `a833dab0c107c73a4e97ce714abe46a8d398bc341620d3c6071a7311eb997d01`（19 个删除/改动文件）。
 - 产物：debug APK `b64237c4f9272b9edadd327a0a595be20f350e5fad96d1ec23eb082ea3686e2b`；fixture APK `31c21fb4d4058489f8860d6bd4dc32e86b5986730e904d6ba0e8a53806c3317c`；androidTest APK `e0adf4a02278cf571d1e4997b981851da27bb3b953e084751d40724d60617de2`；**release APK** `4b3f64071589d61eca055a09336e841303121d3f79eee0c1efdf555701db6713`（构建产物，未安装运行）。
 
 ## 命令与结果
@@ -17,7 +17,7 @@ adb install -r -t <debug.apk>                                → Success
 am instrument …FlowHostProcessSmokeTest …                    → OK (4 tests)  Time 7.480  EXIT=0
 
 # fixture APK（生产 entry，no-op ELF）
-pm clear com.ghostlock.app ; install fixture + test APK      → Success
+pm clear org.lsposed.lsprivilege ; install fixture + test APK      → Success
 am instrument …Flow43499GluedHostSmokeTest …                 → OK (1 test)   Time 4.325  EXIT=0
 am instrument …Flow43284GluedHostSmokeTest …                 → OK (1 test)   Time 4.118  EXIT=0
 

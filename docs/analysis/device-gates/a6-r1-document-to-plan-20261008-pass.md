@@ -11,10 +11,10 @@
 | SELinux | **Enforcing** |
 | KernelSU | **已安装** ✓ · 管理器包 **`me.weishu.kernelsu`** ✓ · **`/data/adb/ksu` 存在但 root-only** ✓ · 无特权 shell **无 root** ✓（`su` 不在 PATH、`/system/bin/su` 不存在 —— 这是 KernelSU 的正常形态：root 由管理器按应用授权）；另 **`moe.shizuku.privileged.api`（Shizuku）** 亦在 ✓ |
 | 权限 | **未 root**（shell uid，无 su） |
-| 产物 | `build/native/ghostlock` · **1 760 256 B** · ELF **aarch64 PIE** · arm64 交叉构建（NDK **28.2.13676358**）· **零警告** |
-| 部署 | 推至 `/data/local/tmp/ghostlock` · 权限 **755** |
+| 产物 | `build/native/lsprivilege` · **1 760 256 B** · ELF **aarch64 PIE** · arm64 交叉构建（NDK **28.2.13676358**）· **零警告** |
+| 部署 | 推至 `/data/local/tmp/lsprivilege` · 权限 **755** |
 
-## 2. 输入文档（两份，均经 **4 字节大端长度前缀**送入 stdin / `--ghostlock-app-call`）
+## 2. 输入文档（两份，均经 **4 字节大端长度前缀**送入 stdin / `--lsprivilege-app-call`）
 
 | # | 来源 | 大小 | 身份 | 备注 |
 |---|---|---|---|---|
@@ -24,12 +24,12 @@
 ## 3. 真机输出（**原样**）
 
 ```
-$ adb shell '/data/local/tmp/ghostlock --ghostlock-app-call < /data/local/tmp/doc.framed'
+$ adb shell '/data/local/tmp/lsprivilege --lsprivilege-app-call < /data/local/tmp/doc.framed'
 plan chain=mcast_rootchild steps=w1,w2,w3 source=queue
 executor-unavailable
 EXIT=4
 
-$ adb shell '/data/local/tmp/ghostlock --ghostlock-app-call < /data/local/tmp/doc43284.framed'
+$ adb shell '/data/local/tmp/lsprivilege --lsprivilege-app-call < /data/local/tmp/doc43284.framed'
 plan chain=umh steps=pagecache_write source=queue
 executor-unavailable
 EXIT=4
@@ -49,5 +49,5 @@ EXIT=4
 
 ## 6. 归档附注
 
-- 设备日志按项目惯例落 `Download/ghostlock-debug-log/<时间>/`（本轮以 adb 原样输出为准，见 §3）。
+- 设备日志按项目惯例落 `Download/lsprivilege-debug-log/<时间>/`（本轮以 adb 原样输出为准，见 §3）。
 - 本记录与 [UML](../development/full-process-uml.md) §1 的新入口 IPO（**文档入 → 计划出 → 如实拒绝**）**同批更新**。

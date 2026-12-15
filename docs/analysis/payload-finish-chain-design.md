@@ -1,4 +1,4 @@
-# GhostLock 载荷 / 收尾单向链设计（v8）
+# LSPrivilege 载荷 / 收尾单向链设计（v8）
 
 - 日期：2026-10-19
 - 状态：设计 v8 定稿候选；**在 v7 上取消日志上限并改为正常保存**
@@ -70,10 +70,10 @@ files/boot-attempt               开机重试计数（流程外状态，不是�
 | 6 | `files/finish/pending.sh` | `FinishScriptStore` | 取消 |
 | 7 | 外部 `finish/finish.params` | `FinishParams` | 取消 |
 | 8 | `finish/root/<binary>`、`script.sh`、`custom.ko`、`folkpatch.ko` | staging | 取消；直取原路径 |
-| 9 | `/data/local/tmp/.ghostlock_lkm_cmd.sh` | `deployUmhPayload` | 取消；路径进 `.ko` knob |
-| 10 | `.ghostlock_finish_supervisor.sh`、`.ghostlock_lkm.log`、`.ghostlock_root.pid` | `root_cmd.sh` | 取消（脚本整体删除） |
-| 11 | `ghostlock-lkm-ready` / `-connected`、`root-channel.sock` | relay / RootChannel | 取消 |
-| 12 | `attack.pid`、`ghostlock-attempts` | `AttackService` / `BootSettings` | 取消；内存态替代 |
+| 9 | `/data/local/tmp/.lsprivilege_lkm_cmd.sh` | `deployUmhPayload` | 取消；路径进 `.ko` knob |
+| 10 | `.lsprivilege_finish_supervisor.sh`、`.lsprivilege_lkm.log`、`.lsprivilege_root.pid` | `root_cmd.sh` | 取消（脚本整体删除） |
+| 11 | `lsprivilege-lkm-ready` / `-connected`、`root-channel.sock` | relay / RootChannel | 取消 |
+| 12 | `attack.pid`、`lsprivilege-attempts` | `AttackService` / `BootSettings` | 取消；内存态替代 |
 
 ## 4. 两条通道
 
@@ -122,9 +122,9 @@ static struct glk_knob knob = {
 
 ```text
 App：渲染脚本 → 写 run.sh → 建 memfd → 启动 drainer → 补丁 → 触发
-root：sh /data/user/0/com.ghostlock.app/files/finish/run.sh
+root：sh /data/user/0/org.lsposed.lsprivilege/files/finish/run.sh
       载荷 → 收尾 → 退出；日志只进 memfd
-完成信号：/proc/modules 或 /sys/module/ghostlock 由在到无
+完成信号：/proc/modules 或 /sys/module/lsprivilege 由在到无
 终态：效果探针 → verified / failed / unknown
 清理：最后一次 drain + fdatasync → 停止 drainer → 删除 run.sh
       日志文件保留
@@ -140,7 +140,7 @@ root：sh /data/user/0/com.ghostlock.app/files/finish/run.sh
 
 - 日志不参与完成判定：drainer 只负责把 memfd 搬到盘上。
 - 脚本可在日志里写 `exit=<code>`；该行是证据，不作为信号。
-- 数值 exit 同时在 `dmesg`：`ghostlock: umh exec returned N`；门禁侧 `adb` 取证。
+- 数值 exit 同时在 `dmesg`：`lsprivilege: umh exec returned N`；门禁侧 `adb` 取证。
 - 不读 exit 文件、不 tail 日志判状态、不扫目录、不轮询 marker。
 
 ## 7. 载荷输入
@@ -192,9 +192,9 @@ SAF 选择：只接受可解析为 `/data/media/0/...` 的 URI，直接作为脚
 ## 11. 影响文件
 
 ```text
-tools/lkm/ghostlock/ghostlock.c            knob + 路径执行 + inert 默认
-tools/lkm/ghostlock/ghostlock.glk.c        同上
-tools/lkm/ghostlock/root_cmd.sh            删除
+tools/lkm/lsprivilege/lsprivilege.c            knob + 路径执行 + inert 默认
+tools/lkm/lsprivilege/lsprivilege.glk.c        同上
+tools/lkm/lsprivilege/root_cmd.sh            删除
 app/build.gradle.kts                       删除 copyPayloadScriptIntoAssets
 app/.../engine/pagecache/LkmSelector.kt    返回可变副本
 app/.../engine/pagecache/LkmImagePatch.kt  新增：magic 定位、路径写入、校验
@@ -225,8 +225,8 @@ docs/development/full-process-uml.md       收尾序列图与状态机（B1 同�
 攻击包内不得出现：writeText/writeBytes/outputStream/copyTo/mkdirs/deleteRecursively/
                   ParcelFileDescriptor.open/FileOutputStream/LogExport.open
                   （两个白名单写点除外）
-禁用字符串：ghostlock_lkm_ok|ghostlock_lkm_fail|dfm0|dfm1|ghostlock-lkm-ready|
-            ghostlock-lkm-connected|root-channel.sock|attack.pid|finish/runs|
+禁用字符串：lsprivilege_lkm_ok|lsprivilege_lkm_fail|dfm0|dfm1|lsprivilege-lkm-ready|
+            lsprivilege-lkm-connected|root-channel.sock|attack.pid|finish/runs|
             pending.sh|finish.params|finish.log
 ```
 
@@ -247,8 +247,8 @@ EffectProbeTest      verified/failed/unknown 三态映射
 运行中：files/finish 下只有 run.sh 与本次 run 的日志
 完成后：run.sh 删除；日志保留且内容完整
 panic 演练：强杀进程后重启，本次日志保留、run.sh 被清理
-/proc/modules 或 /sys/module/ghostlock 的出现在到无
-adb shell dmesg | grep 'ghostlock: umh exec returned'  → 0
+/proc/modules 或 /sys/module/lsprivilege 的出现在到无
+adb shell dmesg | grep 'lsprivilege: umh exec returned'  → 0
 /data/local/tmp 攻击前后差集为空
 ```
 

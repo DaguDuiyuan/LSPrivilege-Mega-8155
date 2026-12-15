@@ -37,7 +37,7 @@ core/.codex   4.0K   git 跟踪 1   => 曾有意提交，保留
 ```
 pipeline/run_pipeline_temp.{hpp,cpp}   1125+33 行
   登记：docs/analysis/device-gates/20261009-1621-temp-entry-steps.md:3
-        （临时入口驱动，经 --ghostlock-app-call 启动 => 符合 AGENTS §2 的旗标例外条款）
+        （临时入口驱动，经 --lsprivilege-app-call 启动 => 符合 AGENTS §2 的旗标例外条款）
   清理表与前置：docs/analysis/pending-rulings.md:75（需设备 + SA 材料，两者不在仓库内）
 
 43284/session_frame.cpp:5/:7 与 43284/ipsec/aes256.cpp:232

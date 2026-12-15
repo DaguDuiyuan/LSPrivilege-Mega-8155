@@ -1,10 +1,10 @@
-# 让 GhostLock 在联发科机型上运行
+# 让 LSPrivilege 在联发科机型上运行
 
 > English: [MEDIATEK.md](MEDIATEK.md)
 
-本文面向尚自定提取配置但未成功运行 GhostLock 的联发科（MediaTek）用户。若设备已在内置支持列表中按 `uname -r` 精确匹配且运行正常，则无需阅读本文。
+本文面向尚自定提取配置但未成功运行 LSPrivilege 的联发科（MediaTek）用户。若设备已在内置支持列表中按 `uname -r` 精确匹配且运行正常，则无需阅读本文。
 
-联发科内核需要两个 GhostLock 无法自行推断的物理地址：`kernel_phys_load` 与 `kernel_phys_offset`。二者缺失或填写错误时，攻击会在 W1 阶段失败：连续重试至上限后终止。
+联发科内核需要两个 LSPrivilege 无法自行推断的物理地址：`kernel_phys_load` 与 `kernel_phys_offset`。二者缺失或填写错误时，攻击会在 W1 阶段失败：连续重试至上限后终止。
 
 ```
 [*] W1 attempt 1/15
@@ -65,7 +65,7 @@ kernel_phys_offset = <值>
 ## 第 3 步 —— 运行并验证
 
 执行一次攻击，随后查看调试日志的开头若干行
-（`Download/ghostlock-debug-log/<时间>/*.log.txt`）：
+（`Download/lsprivilege-debug-log/<时间>/*.log.txt`）：
 
 ```
 [*] soc: mtk; kernel_phys_load=<值>

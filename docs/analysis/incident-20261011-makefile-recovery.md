@@ -7,7 +7,7 @@
     `check` 配方里各测试的调用行、补充测试的统一规则（用 `TEST_SRCS` ✓）、lua 头路径 `-I$(LUA_DIR)` 与 `$(LUA_CORE_LIB)`；
   - ❌ 唯一仍红：**`plan-check`**（输出 `main: wire refused (json-bad-number)` ⇒ 判据要 `queue-removed` 未出现）；
 - `make -C core -B android` → **22 条错误**（`DEVICE_EXTRA_SRCS` 只加给了主机骨架那一处，设备配方未同步 ⇒ 缺 11 个单元）；
-- 源码与测试**全部完好** ✓（我只改过 Makefile）；`build/native/ghostlock` 仍是最后一次成功构建的二进制 ✓。
+- 源码与测试**全部完好** ✓（我只改过 Makefile）；`build/native/lsprivilege` 仍是最后一次成功构建的二进制 ✓。
 
 ## 为什么还没好（已知的坑）
 

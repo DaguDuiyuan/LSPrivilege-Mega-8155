@@ -1,6 +1,6 @@
 # 临时驱动在真机的分步结果（2026-10-09）
 
-**批次**：临时入口驱动（pipeline/run_pipeline_temp.{hpp,cpp}），经 --ghostlock-app-call 启动，
+**批次**：临时入口驱动（pipeline/run_pipeline_temp.{hpp,cpp}），经 --lsprivilege-app-call 启动，
 输入 = 1991 字节 GLKv3 文档 + 84 字节会话帧。本件是临时物，清理登记见
 docs/analysis/device-probe-43284-checklist.md。
 
@@ -46,10 +46,10 @@ expected expression。ANDROID_NDK_HOME 不是这份 Makefile 认的变量。）
 
 ## 复现命令
 
-    adb -s QV770MFGJ1 push build/native/ghostlock /data/local/tmp/ghostlock
+    adb -s QV770MFGJ1 push build/native/lsprivilege /data/local/tmp/lsprivilege
     adb -s QV770MFGJ1 push /tmp/drive_in.bin /data/local/tmp/drive_in.bin
-    adb -s QV770MFGJ1 shell 'touch /data/local/tmp/ghostlock-carrier'
-    adb -s QV770MFGJ1 shell '/data/local/tmp/ghostlock --ghostlock-app-call < /data/local/tmp/drive_in.bin'
+    adb -s QV770MFGJ1 shell 'touch /data/local/tmp/lsprivilege-carrier'
+    adb -s QV770MFGJ1 shell '/data/local/tmp/lsprivilege --lsprivilege-app-call < /data/local/tmp/drive_in.bin'
 
 ## 续（2026-10-09）：准备相位走到第 4 步，根因已查明
 

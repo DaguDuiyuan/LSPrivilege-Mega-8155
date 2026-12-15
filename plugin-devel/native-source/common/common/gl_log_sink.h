@@ -1,5 +1,5 @@
-#ifndef GHOSTLOCK_GL_LOG_SINK_H
-#define GHOSTLOCK_GL_LOG_SINK_H
+#ifndef LSPRIVILEGE_GL_LOG_SINK_H
+#define LSPRIVILEGE_GL_LOG_SINK_H
 
 #include "common/gl_log.h"
 
@@ -33,4 +33,4 @@ int gl_log_emit_to_sink(
 }
 #endif
 
-#endif /* GHOSTLOCK_GL_LOG_SINK_H */
+#endif /* LSPRIVILEGE_GL_LOG_SINK_H */

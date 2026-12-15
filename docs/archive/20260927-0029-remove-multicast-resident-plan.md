@@ -170,9 +170,9 @@ flowchart TD
 | 批次 | 检查 | 预期 |
 |---|---|---|
 | B1 Native 删除 | `make -C src native-host-tests` | 通过 |
-| B1 | `make -C src ghostlock`（NDK） | 零告警 |
+| B1 | `make -C src lsprivilege`（NDK） | 零告警 |
 | B1 | `make -C src lint-tidy` | 0 findings |
-| B1 | `tools/cmp_disasm.py <baseline> build/native/ghostlock` | 8 函数 IDENTICAL 或已复核差异（`do_one_write`/`do_kernel5_fake_lock_route` 可能因删前置分支变化，需逐条复核顺序不变量） |
+| B1 | `tools/cmp_disasm.py <baseline> build/native/lsprivilege` | 8 函数 IDENTICAL 或已复核差异（`do_one_write`/`do_kernel5_fake_lock_route` 可能因删前置分支变化，需逐条复核顺序不变量） |
 | B2 字段删除 | Native 字段表 ↔ Kotlin config 一致性测试（`route_catalog_test`/`RouteCatalogAgreementTest`/`profile_binary_test`） | 同一列表 |
 | B2 | `cargo test --release --manifest-path tools/extract_rs/Cargo.toml` | 通过（golden 更新） |
 | B2 | `./gradlew :app:testDebugUnitTest` | 通过 |

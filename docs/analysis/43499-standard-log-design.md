@@ -65,14 +65,14 @@ flatten S4 17/17 PASS
 host gl_log test rc=0（attach dup / previous close / levels）
 ```
 
-设备 logcat 实测（GHOSTLOCK_W1_ONLY=1，warm）：
+设备 logcat 实测（LSPRIVILEGE_W1_ONLY=1，warm）：
 
 ```text
-I GhostLockNative: main.c:443 [route] threads joined
-I GhostLockNative: util.c:682 [spray] mm_struct leaked=0xffffff885faedc00
-I GhostLockNative: main.c:1147 SELinux permissive
-I GhostLockNative: main.c:1322 private scratch repaired; releasing quarantine
-I GhostLockNative: main.c:1343 [T+7812ms] Write 1 complete
+I LSPrivilegeNative: main.c:443 [route] threads joined
+I LSPrivilegeNative: util.c:682 [spray] mm_struct leaked=0xffffff885faedc00
+I LSPrivilegeNative: main.c:1147 SELinux permissive
+I LSPrivilegeNative: main.c:1322 private scratch repaired; releasing quarantine
+I LSPrivilegeNative: main.c:1343 [T+7812ms] Write 1 complete
 ```
 
 说明：standard logger 在 Android 只写 logcat/fd，不再写 stdout；standalone 终端会安静。

@@ -14,7 +14,7 @@
 ```
 EXIT=0
 handoff: root shell worker pid=16318
-handoff: script open fd=3 errno=0 path=/data/local/tmp/.ghostlock_root.sh
+handoff: script open fd=3 errno=0 path=/data/local/tmp/.lsprivilege_root.sh
 enforce=1 (enforcing)
 [+] KernelSU ready
 ---

@@ -48,5 +48,5 @@ endif
 | LKM 构建 / 拷贝 / 校验 | ✅ 已有 Gradle 任务（buildLkmImages / copyLkmIntoAssets / verifyLkmLedger） |
 | LKM manifest | ✅ 在树里；那句过时提示已修（7f9eb7b9） |
 | **tools/avbcheck** | ⬜ **未迁**（本文件） |
-| tools/lkm/ghostlock/Makefile | ◻ 保留为 kbuild 片段（内核要求） |
+| tools/lkm/lsprivilege/Makefile | ◻ 保留为 kbuild 片段（内核要求） |
 | core/lib/lua/Makefile(+src) | ◻ 第三方上游，保持不动 |

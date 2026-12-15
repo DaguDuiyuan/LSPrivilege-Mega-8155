@@ -11,7 +11,7 @@
 - CPU：main 0 / consumer 1（由 TargetProfile 推荐并实际采用）
 - 测试后电池温度：约 31.0 °C
 - 原始日志：[S08-20260913-multicast-provisional-pass.native.log](S08-20260913-multicast-provisional-pass.native.log)
-- 设备侧归档：`Download/GhostLock/ghostlock-20260913-113606-111-0-shizuku.log.txt`
+- 设备侧归档：`Download/LSPrivilege/lsprivilege-20260913-113606-111-0-shizuku.log.txt`
 
 ## Profile 与 execution 证据
 

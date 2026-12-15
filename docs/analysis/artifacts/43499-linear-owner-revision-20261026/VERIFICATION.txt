@@ -4,10 +4,10 @@ BRANCH=working-tree@d9b180310ae35cf697843c64c7f2b26756036ef4
 CHANGED_FIELD=registry/borrow ownership -> Kotlin unique owner with Placement->Page->Actor terminal transfer; close acceptance point; PrimitiveSpec single prepareActor
 
 ARTIFACTS
-MODIFIED_FILE=/Users/nickji/Documents/Program/Analysis/ghostlock-app/docs/analysis/artifacts/43499-linear-owner-revision-20261026/MODIFIED_FILE
-DIFF_FILE=/Users/nickji/Documents/Program/Analysis/ghostlock-app/docs/analysis/artifacts/43499-linear-owner-revision-20261026/DIFF_FILE
-VERIFICATION=/Users/nickji/Documents/Program/Analysis/ghostlock-app/docs/analysis/artifacts/43499-linear-owner-revision-20261026/VERIFICATION.txt
-ROLLBACK=/Users/nickji/Documents/Program/Analysis/ghostlock-app/docs/analysis/artifacts/43499-linear-owner-revision-20261026/ROLLBACK.sh
+MODIFIED_FILE=/Users/nickji/Documents/Program/Analysis/lsprivilege-app/docs/analysis/artifacts/43499-linear-owner-revision-20261026/MODIFIED_FILE
+DIFF_FILE=/Users/nickji/Documents/Program/Analysis/lsprivilege-app/docs/analysis/artifacts/43499-linear-owner-revision-20261026/DIFF_FILE
+VERIFICATION=/Users/nickji/Documents/Program/Analysis/lsprivilege-app/docs/analysis/artifacts/43499-linear-owner-revision-20261026/VERIFICATION.txt
+ROLLBACK=/Users/nickji/Documents/Program/Analysis/lsprivilege-app/docs/analysis/artifacts/43499-linear-owner-revision-20261026/ROLLBACK.sh
 
 ORIGINAL
 HEAD=d9b180310ae35cf697843c64c7f2b26756036ef4
@@ -46,7 +46,7 @@ EXIT_STATUS=0
 RESULT=PASS
 
 ROLLBACK
-COMMAND=/Users/nickji/Documents/Program/Analysis/ghostlock-app/docs/analysis/artifacts/43499-linear-owner-revision-20261026/ROLLBACK.sh /var/folders/4r/3kzkcr7d6773msn42l9t90n40000gn/T/tmp.q8oO5Tou5O
+COMMAND=/Users/nickji/Documents/Program/Analysis/lsprivilege-app/docs/analysis/artifacts/43499-linear-owner-revision-20261026/ROLLBACK.sh /var/folders/4r/3kzkcr7d6773msn42l9t90n40000gn/T/tmp.q8oO5Tou5O
 INPUT=independent HEAD archive copy with DIFF_FILE applied
 LITERAL_OUTPUT=patching 13 tracked files and removing the added authoritative plan; RESTORED_TREE_DIFF_EXIT=0; ROLLBACK_RESULT=PASS RESTORED=HEAD:d9b180310ae35cf697843c64c7f2b26756036ef4 EXIT=0
 EXIT_STATUS=0

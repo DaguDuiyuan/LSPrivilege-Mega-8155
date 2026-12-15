@@ -1,5 +1,5 @@
 
-com.ghostlock.app.backend.core.Flow43499GluedHostSmokeTest:.
+org.lsposed.lsprivilege.backend.core.Flow43499GluedHostSmokeTest:.
 
 Time: 4.299
 

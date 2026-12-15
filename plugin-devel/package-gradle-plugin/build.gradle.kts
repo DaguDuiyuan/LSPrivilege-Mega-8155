@@ -3,7 +3,7 @@ plugins {
     `java-gradle-plugin`
 }
 
-group = "com.ghostlock.buildlogic"
+group = "org.lsposed.lsprivilege.buildlogic"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))
@@ -22,10 +22,10 @@ dependencies {
 
 gradlePlugin {
     plugins {
-        register("ghostlockPluginPackage") {
-            id = "com.ghostlock.plugin-package"
-            implementationClass = "com.ghostlock.buildlogic.pluginpackage.GhostLockPluginPackagePlugin"
-            displayName = "GhostLock plugin package convention"
+        register("lsprivilegePluginPackage") {
+            id = "org.lsposed.lsprivilege.plugin-package"
+            implementationClass = "org.lsposed.lsprivilege.buildlogic.pluginpackage.LSPrivilegePluginPackagePlugin"
+            displayName = "LSPrivilege plugin package convention"
             description = "Validates schema, file-table and archive bytes, then assembles one thin .glplugin.zip."
         }
     }
@@ -33,5 +33,5 @@ gradlePlugin {
 
 tasks.test {
     useJUnitPlatform()
-    systemProperty("ghostlock.repository.root", rootDir.parentFile.parentFile.absolutePath)
+    systemProperty("lsprivilege.repository.root", rootDir.parentFile.parentFile.absolutePath)
 }

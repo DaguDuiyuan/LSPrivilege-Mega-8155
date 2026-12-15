@@ -45,7 +45,7 @@
   但未移植 C++ 的 walk 测试。
 - `c6776ad` 43284 bounded verify：43284 C 路径没有同名 `write_image_verified`，
   需单独映射。
-- `396e52d` 的 `.ghostlock_iomem` 测量未移植；当前用 `IDENTITY_END` 封顶。
+- `396e52d` 的 `.lsprivilege_iomem` 测量未移植；当前用 `IDENTITY_END` 封顶。
 
 ## 门禁
 
@@ -54,8 +54,8 @@
 host hash test: pair 2048=1874 4096=3922/1874, rc=0
 flatten S1: 19/19 PASS
 flatten S4: 17/17 PASS
-ghostlock43499 b/B=0
-ghostlock43284 b/B=0
+lsprivilege43499 b/B=0
+lsprivilege43284 b/B=0
 ```
 
 ## 设备状态

@@ -11,7 +11,7 @@
 > - **"kprofile"**：代码里**没有**叫这个名字的类型。实际是 HOCON 解析后的两层内存模型：`ValueMap`（原始合并结果）与 `Profile`/`ProfileConfig`（App 展示 + 原生文档载体）。
 > - **wire**：**GLKv3 MessagePack** 字节流（根 map，`schema = 3`），是唯一的跨语言传输格式。
 > - **profile（native）**：`profile::Document`（中性 ID/分段容器）→ 按 owner 绑定的强类型 `Schema::View`。
-> - `profile.conf` / `profile.bin`（`Download/GhostLock/<时间>/`）是**调试转储**，不是传输通道。
+> - `profile.conf` / `profile.bin`（`Download/LSPrivilege/<时间>/`）是**调试转储**，不是传输通道。
 
 ## 1. 端到端序列（App → native → 设备）
 
@@ -19,8 +19,8 @@
 sequenceDiagram
     autonumber
     participant UI as App UI (Compose)
-    participant VM as GhostlockViewModel
-    participant Repo as AndroidGhostlockRepository
+    participant VM as LSPrivilegeViewModel
+    participant Repo as AndroidLSPrivilegeRepository
     participant CC as AndroidProfileConfigController
     participant AC as AssetConfigLoader + HoconSupport
     participant PM as ProfileMerger / ProfileResolver
@@ -83,7 +83,7 @@ flowchart TD
       D1["GLKv3 文档字节"]
       F1["84B 会话密钥帧<br/>（version/kind/spi/encap_port/sender_port/icv/aes/hmac/trailer）"]
     end
-    E1["--ghostlock-app-call<br/>（stdin）"]
+    E1["--lsprivilege-app-call<br/>（stdin）"]
     E2["--load-prebuilt-profile <bin><br/>（文件）"]
     P1["profile_entry::read_glk1_frame_stdin()"]
     P2["profile_entry::read_glk1_file()"]
@@ -143,7 +143,7 @@ flowchart TD
 | `terminal/umh_forward` 就绪探针 | **改过** | 改为「app 域可观测的标记优先；不可观测 ≠ 未就绪」 |
 | `plugin/`（原 `ancillary`+`countermeasure`） | **改过** | γ 批机械改名 + δ 批新增 `kernel_channel`/`host_ops` |
 | `contract/abi/glk_contract_abi.h` | **改过** | 仅**追加** LKM 段与注释；旧字段/位值不变 |
-| LKM（`tools/lkm/ghostlock`） | **改过** | 常驻通道 + 会话绑定卸载 + pre-UMH 注册/权限 |
+| LKM（`tools/lkm/lsprivilege`） | **改过** | 常驻通道 + 会话绑定卸载 + pre-UMH 注册/权限 |
 | App Kotlin | **改过** | 路由（43284 直连 vs Shizuku）、文案、构建目录外移 |
 | `app/src/main/assets/**` | **未改** | 0 提交 |
 

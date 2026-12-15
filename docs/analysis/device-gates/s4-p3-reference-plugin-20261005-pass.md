@@ -1,8 +1,8 @@
 # S4 · P3 参考插件 + 探针五键 header 真机门禁 — **PASS**（2026-10-05）
 
-> **制品已移出（2026-10-05，`1c70b3e4`）**：参考插件现为独立项目 `ghostlock-plugin-example`（本仓库只留 `tools/plugins/README.md` 指引）；新构建路径可复现，sha256 因**源码路径映射变化**为 `b7e4891d…`，设备已复核 **EXIT=0**。本记录其余原始数据不回改。
+> **制品已移出（2026-10-05，`1c70b3e4`）**：参考插件现为独立项目 `lsprivilege-plugin-example`（本仓库只留 `tools/plugins/README.md` 指引）；新构建路径可复现，sha256 因**源码路径映射变化**为 `b7e4891d…`，设备已复核 **EXIT=0**。本记录其余原始数据不回改。
 
-批次：`940c404f`（P3 参考插件 + 构建/探针工具 + Rust 兼容五键）；被测量 `build/native/ghostlock`（含 `stage_availability`）。
+批次：`940c404f`（P3 参考插件 + 构建/探针工具 + Rust 兼容五键）；被测量 `build/native/lsprivilege`（含 `stage_availability`）。
 
 ## 1. 被测制品
 
@@ -16,7 +16,7 @@
 ## 2. 真机证据（A301SO）
 
 ```
-$ GHOSTLOCK_HOME=/data/local/tmp ./glk-p3 --plugin-probe /data/local/tmp/ref_plugin.so   # EXIT=0
+$ LSPRIVILEGE_HOME=/data/local/tmp ./glk-p3 --plugin-probe /data/local/tmp/ref_plugin.so   # EXIT=0
 host_abi	1
 countermeasures_root	countermeasures
 host_stages	pre_spawn,post_spawn,pre_terminal,post_terminal
@@ -35,7 +35,7 @@ extract	glk.probe	platform.abi.offset.init_task	uint	1	0	init_task image offset 
 ## 3. 探针 golden 刷新（4 键 → 5 键）
 
 `app/src/test/resources/plugin-probe-golden.tsv` 现为 **12 行**（header 4+1 + plugin + hook + 4 param + 1 extract），内容 = 设备上 `glk_schema.so` fixture 的 stdout **逐字节**。
-生成：`core/src/tests/fixtures/cm_test_plugin_schema.c` 交叉编译 → `/data/local/tmp/glk_schema.so` → `GHOSTLOCK_HOME=/data/local/tmp ./glk-p3 --plugin-probe …` → EXIT 0。消费方：Rust `plugin.rs`（T1）与 Kotlin `PluginProbeGoldenTest`。
+生成：`core/src/tests/fixtures/cm_test_plugin_schema.c` 交叉编译 → `/data/local/tmp/glk_schema.so` → `LSPRIVILEGE_HOME=/data/local/tmp ./glk-p3 --plugin-probe …` → EXIT 0。消费方：Rust `plugin.rs`（T1）与 Kotlin `PluginProbeGoldenTest`。
 
 ## 4. 边界
 

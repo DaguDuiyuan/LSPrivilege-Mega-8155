@@ -1,4 +1,4 @@
-# GhostLock 工程规则（经验条目层 · 可执行守则）
+# LSPrivilege 工程规则（经验条目层 · 可执行守则）
 
 <a id="global-engineering-rules"></a>
 

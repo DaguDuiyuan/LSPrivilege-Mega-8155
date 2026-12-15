@@ -116,7 +116,7 @@ KO、boot.img 等大型/原始文件走 `ArtifactStore` 与 `ArtifactRef`，不�
 
 分发格式是可编辑普通 ZIP，扩展名 `.glplugin.zip`。group 是一次分发/组合边界，包含彼此隔离的 `plugins/<plugin>/plugin.conf` 与 payload；每个 plugin 是独立安装、升级、启停、多版本并存单位，用户可选择安装 group 中哪些部分。
 
-`plugin.conf` 使用 HOCON，schema 跟随 GhostLock API；Gradle DSL 负责生成可推导字段，作者可手写必要部分。目录约定只是默认值，manifest 文件引用才是该 plugin payload 的权威。`files[]` 统一声明 path、开放的 usage、可选 platform/architecture 条件和可选 SHA-256；SHA 为空/缺省时不检查，unknown usage 不因 Host 不认识而被禁止。JAR/DEX/multidex均可；AAR 在构建时展开；native 以搜索目录/usage 进入标准加载路径并保留包内全部 ABI。
+`plugin.conf` 使用 HOCON，schema 跟随 LSPrivilege API；Gradle DSL 负责生成可推导字段，作者可手写必要部分。目录约定只是默认值，manifest 文件引用才是该 plugin payload 的权威。`files[]` 统一声明 path、开放的 usage、可选 platform/architecture 条件和可选 SHA-256；SHA 为空/缺省时不检查，unknown usage 不因 Host 不认识而被禁止。JAR/DEX/multidex均可；AAR 在构建时展开；native 以搜索目录/usage 进入标准加载路径并保留包内全部 ABI。
 
 安装后只解压到统一版本化 plugin 目录，不像系统包散落文件。安装目录是事实 authority，Registry 是可持久化、可按需重建的缓存。Builtin 与外置插件只在来源不同：APK 首次启动把 builtin group 交给同一 installer，之后使用同一 Registry、启用、binding、更新和卸载路线。
 

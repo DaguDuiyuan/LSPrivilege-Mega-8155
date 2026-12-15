@@ -12,7 +12,7 @@
   `create43284(encapPort, senderPort, spi, byte[32])` →
   `Glk43284Config` → `glk43284_handle_create`；
   `run43284` / `destroy43284`。
-- Kotlin：`com.ghostlock.app.nativebridge.NativeExploitBridge`，六个 external 方法。
+- Kotlin：`org.lsposed.lsprivilege.nativebridge.NativeExploitBridge`，六个 external 方法。
 
 ## 导出
 

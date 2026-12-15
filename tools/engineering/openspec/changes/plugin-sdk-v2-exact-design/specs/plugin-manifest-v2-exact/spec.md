@@ -2,7 +2,7 @@
 
 ### Requirement: Each plugin owns one HOCON manifest
 
-Every independently installable plugin SHALL contain one plugin.conf HOCON manifest. The parsed manifest schema SHALL follow the GhostLock API version; no separate JSON manifest version authority is required.
+Every independently installable plugin SHALL contain one plugin.conf HOCON manifest. The parsed manifest schema SHALL follow the LSPrivilege API version; no separate JSON manifest version authority is required.
 
 #### Scenario: Gradle DSL generates the manifest
 

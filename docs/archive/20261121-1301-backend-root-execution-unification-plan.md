@@ -113,7 +113,7 @@
 
 ### 1.1 最高目标
 
-GhostLock 的最高目标是：**通过用户选择的 backend 取得足以执行用户目标的 root 权限，并实际执行用户选择的 Payload**。
+LSPrivilege 的最高目标是：**通过用户选择的 backend 取得足以执行用户目标的 root 权限，并实际执行用户选择的 Payload**。
 
 这里的“获取 root”不是只把某个进程的数值 UID 变成 0，也不是只证明一次 kernel read/write、cred overwrite、UMH 或 rooted child。它是一个面向产品结果的完整链：
 
@@ -225,7 +225,7 @@ backend 统一消费同一类脚本 artifact，但执行动作位于各自 root 
 - `BackendRuntime`：backend 层的 dynamic availability 与 fresh `Flow` 创建；
 - `BackendUi`：UI 层的 Android 文案、项目图标和可选具名设置页面。
 
-`BackendRegistry` 与 `BackendDefinition` 均位于允许同时装配 domain/backend/UI 的外层 `composition/backend`，不是 `backend/declarations`。registry 私有持有唯一 definition list：RunHost／Shizuku只通过 `runtime(key)` 获得backend层定义的 `BackendRuntimeEntry(descriptor, runtime)`；AppContainer只从同一snapshot取得UI层定义的 `BackendUiEntry(descriptor, ui)` 并构造唯一 `BackendUiCatalog`。两个entry都是由definition即时派生的只读投影，不保存第二份membership/key表。普通inner caller不得import outer registry/definition；唯一例外是框架直接构造的`RunHostService.kt`与`GhostlockUserService.kt`两个物理入口，它们只可调用`BackendRegistry.runtime(key)`并立即只持有`BackendRuntimeEntry`，不得访问definition、UI projection、snapshot/list或其它outer API。现有data层 `BackendCatalogAdapter` 及domain `BackendCatalogPort/GetBackendCatalogUseCase/BackendRegistrySnapshot` 随旧presentation DTO一并删除，Home／Path／BackendPage只消费UI层catalog，data层selection/run adapter只消费descriptor/runtime投影。architecture guard须把上述两个绝对路径作为唯一窄allowlist；除此以外任何inner production source import outer registry/definition均FAIL。现行 `backend/data/core → ui` 与 `ui → backend/data/core` 禁边保持不变，不得因本批放宽。
+`BackendRegistry` 与 `BackendDefinition` 均位于允许同时装配 domain/backend/UI 的外层 `composition/backend`，不是 `backend/declarations`。registry 私有持有唯一 definition list：RunHost／Shizuku只通过 `runtime(key)` 获得backend层定义的 `BackendRuntimeEntry(descriptor, runtime)`；AppContainer只从同一snapshot取得UI层定义的 `BackendUiEntry(descriptor, ui)` 并构造唯一 `BackendUiCatalog`。两个entry都是由definition即时派生的只读投影，不保存第二份membership/key表。普通inner caller不得import outer registry/definition；唯一例外是框架直接构造的`RunHostService.kt`与`LSPrivilegeUserService.kt`两个物理入口，它们只可调用`BackendRegistry.runtime(key)`并立即只持有`BackendRuntimeEntry`，不得访问definition、UI projection、snapshot/list或其它outer API。现有data层 `BackendCatalogAdapter` 及domain `BackendCatalogPort/GetBackendCatalogUseCase/BackendRegistrySnapshot` 随旧presentation DTO一并删除，Home／Path／BackendPage只消费UI层catalog，data层selection/run adapter只消费descriptor/runtime投影。architecture guard须把上述两个绝对路径作为唯一窄allowlist；除此以外任何inner production source import outer registry/definition均FAIL。现行 `backend/data/core → ui` 与 `ui → backend/data/core` 禁边保持不变，不得因本批放宽。
 
 built-in backend 与 App 同产物发布，不增加 contract digest、interface version、size/reserved 或旧兼容分支。registry拒绝空/重复/unknown key，不支持运行时 `register/unregister/resetToBuiltins`。Lua脚本是数据，只调用受限 operation catalog；它不动态注册新的 built-in definition。
 
@@ -343,15 +343,15 @@ prologue / run metadata
 
 当前树已经存在部分正确形状，但 authority 分散：
 
-- `app/src/main/kotlin/com/ghostlock/app/core/finish/FinishScript.kt:17-65` 已按 Payload 后接 Finish 的顺序渲染脚本；这证明共同产物应是脚本，不是两个 runtime executor。
-- `app/src/main/kotlin/com/ghostlock/app/core/finish/FinishScriptStore.kt:11-44` 把脚本写进 App 私有目录；它不能自动满足 shell/rooted child 的 SELinux 与 namespace 可达性。
-- `app/src/main/kotlin/com/ghostlock/app/backend/backends/cve43499/request/Cve43499RequestFactory.kt:52-97` 已生成并保存脚本，但 43499 又保留自己的 handoff 复杂度。
-- `app/src/main/kotlin/com/ghostlock/app/backend/backends/cve43499/flow/Flow43499Impl.kt:1545-1679` 在 rooted victim 路径执行脚本，说明执行点天然属于 backend。
+- `app/src/main/kotlin/org/lsposed/lsprivilege/core/finish/FinishScript.kt:17-65` 已按 Payload 后接 Finish 的顺序渲染脚本；这证明共同产物应是脚本，不是两个 runtime executor。
+- `app/src/main/kotlin/org/lsposed/lsprivilege/core/finish/FinishScriptStore.kt:11-44` 把脚本写进 App 私有目录；它不能自动满足 shell/rooted child 的 SELinux 与 namespace 可达性。
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/cve43499/request/Cve43499RequestFactory.kt:52-97` 已生成并保存脚本，但 43499 又保留自己的 handoff 复杂度。
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/cve43499/flow/Flow43499Impl.kt:1545-1679` 在 rooted victim 路径执行脚本，说明执行点天然属于 backend。
 - `app/src/main/cpp/backends/43499glued/session/victim_process.cpp:109-166` 已采用 rooted child 执行 `/system/bin/sh <script>` 的正确方向。
 - `app/src/main/cpp/backends/43499glued/attack/ops.cpp:226-430` 又在 native 内重复生成整套 KSU 脚本，应改成消费公共层落盘产物。
 - `app/src/main/cpp/backends/43284glued/bootstrap.c:13-54,212-268` 硬编码 DFRoot/KSU/soft reboot，仍把 Payload/Finish 塞在 backend。
 - `app/src/main/cpp/backends/98260/timer/timer.c:1045-1165,2220-2275` 硬编码 `ksud` 准备、执行与 SELinux 收尾，尚未消费公共 root 脚本。
-- `app/src/main/kotlin/com/ghostlock/app/backend/launcher/FlowLaunchParent.kt:55-87` 仍向 launcher 发送空 payload/artifact，公共落盘产物尚未形成完整 transport。
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/launcher/FlowLaunchParent.kt:55-87` 仍向 launcher 发送空 payload/artifact，公共落盘产物尚未形成完整 transport。
 
 这些只证明需求与重构目标，不证明任一 backend 当前可用，也不授权直接修改攻击路径。
 
@@ -488,10 +488,10 @@ JNA 5.19.1 的 Maven POM 与上游 README 都声明 LGPL-2.1-or-later / Apache-2
 
 | 进程角色 | loader owner | 唯一路径策略 | 失败语义 |
 |---|---|---|---|
-| App `:flowhost` | `DiagnoseFlow`构造器中的`DiagnoseNativeBinding()` | JNA Android AAR从APK native-library set加载`libjnidispatch.so`；binding只用常量`ghostlock_diagnose`调用`Native.load` | `plugin.createFlow()`抛错，prepare返回`RunHostCode.IO_FAILURE`；不生成RunReport，不fallback JNI/自由path |
+| App `:flowhost` | `DiagnoseFlow`构造器中的`DiagnoseNativeBinding()` | JNA Android AAR从APK native-library set加载`libjnidispatch.so`；binding只用常量`lsprivilege_diagnose`调用`Native.load` | `plugin.createFlow()`抛错，prepare返回`RunHostCode.IO_FAILURE`；不生成RunReport，不fallback JNI/自由path |
 | Shizuku UserService | 同一个`DiagnoseFlow`/binding构造约定 | 使用UserService的APK classloader与相同常量名；不读取App私有路径、不staging、不改system property | prepare返回`RunHostCode.IO_FAILURE`；停止本批并以AVD证据重开loader设计 |
 
-App `:flowhost` load成功不能替代UserService load证据，UI App process不加载该Flow DSO。当前只允许`Native.load("ghostlock_diagnose", ...)`这一处literal调用；禁止`Native.load(userInput)`、任意目录扫描或失败后换路。若以后production backend需要不同DSO/loader lifecycle，由对应L级计划基于P-DIAG-NATIVE-001/批次01实测决定，不预建公共`JnaLibraryLoader`。
+App `:flowhost` load成功不能替代UserService load证据，UI App process不加载该Flow DSO。当前只允许`Native.load("lsprivilege_diagnose", ...)`这一处literal调用；禁止`Native.load(userInput)`、任意目录扫描或失败后换路。若以后production backend需要不同DSO/loader lifecycle，由对应L级计划基于P-DIAG-NATIVE-001/批次01实测决定，不预建公共`JnaLibraryLoader`。
 
 <a id="p-run-x-001-decisions"></a>
 
@@ -605,7 +605,7 @@ BackendDefinition
 - `BackendDefinition` 是一个内置 backend 在 Kotlin 侧的唯一注册与导航入口；每个内置 backend 在外层 `composition/backend` 只有一个具名 root definition 文件。由该文件及其显式引用可到达领域描述、运行实现与 Android UI 实现。
 - `BackendRuntime` 位于 backend 层，只负责动态 availability、每次 accepted run 创建新 `Flow`，以及读取/转换该 backend 私有配置所需的运行依赖；它不import或渲染 UI。
 - `BackendUi` 位于 UI 层，是具名 Android 实现，拥有 selector 文案/图标和可选设置页面。它可直接组合项目现有 Compose 组件，但不把 `@Composable` lambda 或 UI 对象反向写入 `BackendDescriptor`。
-- `BackendDefinition` 与 `BackendRegistry` 位于外层 `composition/backend`。registry私有保存一个不可变 `List<BackendDefinition>`；RunHost/Shizuku只取得backend层 `BackendRuntimeEntry`，AppContainer只取得UI层 `BackendUiEntry`并构造 `BackendUiCatalog`。投影不持有第二份membership/key authority，也不允许runtime/UI caller访问另一侧对象或outer definition。`RunHostService`与`GhostlockUserService`是分别由Android与Shizuku框架反射构造的物理入口，无法使用普通constructor injection；两者允许只调用outer registry的`runtime(key)`投影函数并立即持有`BackendRuntimeEntry`，不得取得`BackendDefinition`、UI projection或definition列表，也不为此新增service wrapper、全局locator或第二registry。
+- `BackendDefinition` 与 `BackendRegistry` 位于外层 `composition/backend`。registry私有保存一个不可变 `List<BackendDefinition>`；RunHost/Shizuku只取得backend层 `BackendRuntimeEntry`，AppContainer只取得UI层 `BackendUiEntry`并构造 `BackendUiCatalog`。投影不持有第二份membership/key authority，也不允许runtime/UI caller访问另一侧对象或outer definition。`RunHostService`与`LSPrivilegeUserService`是分别由Android与Shizuku框架反射构造的物理入口，无法使用普通constructor injection；两者允许只调用outer registry的`runtime(key)`投影函数并立即持有`BackendRuntimeEntry`，不得取得`BackendDefinition`、UI projection或definition列表，也不为此新增service wrapper、全局locator或第二registry。
 - `BackendUiCatalog` 是UI层的一个具体process-local对象：它只保存同一definition snapshot派生的UI entries，并通过AppContainer注入的`selectedKey`与`availability(key)`函数读取domain facts；它不import data/backend/composition实现、不做I/O、不复制本地化文案/图标/设置页为domain DTO。HomeViewModel、PathViewModel与BackendPage直接消费它；旧data catalog adapter与domain catalog port/use case/snapshot没有剩余职责，直接删除。
 - `BackendDefinition` 是组合/注册 authority，不是 runtime state、配置值、日志或产品成功 authority。built-in backend 与 App 同版发布，不增加 digest、API version、size/reserved 或旧兼容分支；architecture guard继续拒绝 backend/data/core import UI，只有outer composition可同时引用三层。
 - 现有 `BackendPlugin` 由外层 `BackendDefinition` 取代；现有 `BackendCarrierArtifact` 及只消费该声明的`PackagedBackendArtifactResolver`职责与通用 staging/artifact owner 重复，当前没有可运行的`PRODUCT_ROOT` consumer，故连同其测试直接删除，而不是改名重造等价wrapper。需要 carrier 的未来具体 backend 必须在其纵向设计中定义如何请求标准 frozen artifact，再由冻结边界打开、hash并持有，不再复制一层全局声明。
@@ -649,7 +649,7 @@ icon/**                          # optional
 
 ### P-UI-ICON-001/决策01 Material/Miuix 统一语义图标目录（已批准并落地）
 
-项目新增唯一 `com.ghostlock.app.ui.icon.Icons`。在目录实现内部，把 Compose upstream `Icons` import alias 为 `MaterialIcons`；每个项目语义项显式映射一个 Material icon 与一个 Miuix icon，并由唯一 `resolve(UiMode)` 选择当前皮肤。交集与并集都允许：某一皮肤缺少对应项时只对该侧回退到问号/帮助图标，不影响另一侧。
+项目新增唯一 `org.lsposed.lsprivilege.ui.icon.Icons`。在目录实现内部，把 Compose upstream `Icons` import alias 为 `MaterialIcons`；每个项目语义项显式映射一个 Material icon 与一个 Miuix icon，并由唯一 `resolve(UiMode)` 选择当前皮肤。交集与并集都允许：某一皮肤缺少对应项时只对该侧回退到问号/帮助图标，不影响另一侧。
 
 P-UI-ICON-001采用人工维护的语义目录，不使用反射：Material 与 Miuix 图标主要以生成的 Kotlin extension property 暴露，反射会丢失 extension receiver、受 shrink/版本实现细节影响，并把编译期缺失变成运行时错误。本批只收录项目实际使用的语义，不为每个 screen 建第二 resolver。
 
@@ -868,48 +868,48 @@ ledger 中已不存在 `MODIFY_LATER`；43499-Glued、43284-Glued、98260 native
 
 #### contracts / run / script
 
-- `app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendPlugin.kt`
-- `app/src/main/kotlin/com/ghostlock/app/core/flow/BackendFlowInput.kt`
-- `app/src/main/kotlin/com/ghostlock/app/core/flow/BackendRunFacts.kt`
-- `app/src/main/kotlin/com/ghostlock/app/domain/payload/PayloadDefinition.kt`
-- `app/src/main/kotlin/com/ghostlock/app/domain/payload/PayloadRepository.kt`
-- `app/src/main/kotlin/com/ghostlock/app/domain/payload/PayloadDocumentV3.kt`
-- `app/src/main/kotlin/com/ghostlock/app/data/payload/PayloadDocumentCodec.kt`
-- `app/src/main/kotlin/com/ghostlock/app/domain/finish/FinishDefinition.kt`
-- `app/src/main/kotlin/com/ghostlock/app/domain/finish/FinishRepository.kt`
-- `app/src/main/kotlin/com/ghostlock/app/domain/finish/FinishDocumentV3.kt`
-- `app/src/main/kotlin/com/ghostlock/app/data/finish/FinishDocumentCodec.kt`
-- `app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptArtifact.kt`
-- `app/src/main/kotlin/com/ghostlock/app/core/rootscript/PublishedArtifactIdentity.kt`
-- `app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptResult.kt`
-- `app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptResultCodec.kt`
-- `app/src/main/kotlin/com/ghostlock/app/domain/run/FrozenRunInput.kt`
-- `app/src/main/kotlin/com/ghostlock/app/domain/run/RunReport.kt`
-- `app/src/main/kotlin/com/ghostlock/app/domain/run/RunEvent.kt`
-- `app/src/main/kotlin/com/ghostlock/app/core/run/RunInputFreezer.kt`
-- `app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunWorkspace.kt`
-- `app/src/main/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapter.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendPlugin.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/BackendFlowInput.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/BackendRunFacts.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/domain/payload/PayloadDefinition.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/domain/payload/PayloadRepository.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/domain/payload/PayloadDocumentV3.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/data/payload/PayloadDocumentCodec.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/FinishDefinition.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/FinishRepository.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/FinishDocumentV3.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/data/finish/FinishDocumentCodec.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptArtifact.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/PublishedArtifactIdentity.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptResult.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptResultCodec.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/FrozenRunInput.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunReport.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunEvent.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunInputFreezer.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunWorkspace.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapter.kt`
 
 #### typed RunHost
 
-- `app/src/main/aidl/com/ghostlock/app/run/IRunHost.aidl`
-- `app/src/main/aidl/com/ghostlock/app/run/IRunHostCallback.aidl`
-- `app/src/main/aidl/com/ghostlock/app/run/RunHostRequest.aidl`
-- `app/src/main/aidl/com/ghostlock/app/run/RunHostSnapshot.aidl`
-- `app/src/main/aidl/com/ghostlock/app/run/RunHostSnapshotReply.aidl`
-- `app/src/main/aidl/com/ghostlock/app/run/RunInputArtifactParcel.aidl`
-- `app/src/main/aidl/com/ghostlock/app/run/PayloadItemParcel.aidl`
-- `app/src/main/aidl/com/ghostlock/app/run/FinishItemParcel.aidl`
-- `app/src/main/aidl/com/ghostlock/app/run/{RunHostEvent,StageResultParcel,ItemResultParcel}.aidl`
-- `app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostProtocol.kt`
-- `app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostRequest.kt`
-- `app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostSnapshot.kt`
-- `app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostSnapshotReply.kt`
+- `app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHost.aidl`
+- `app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHostCallback.aidl`
+- `app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostRequest.aidl`
+- `app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostSnapshot.aidl`
+- `app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostSnapshotReply.aidl`
+- `app/src/main/aidl/org/lsposed/lsprivilege/run/RunInputArtifactParcel.aidl`
+- `app/src/main/aidl/org/lsposed/lsprivilege/run/PayloadItemParcel.aidl`
+- `app/src/main/aidl/org/lsposed/lsprivilege/run/FinishItemParcel.aidl`
+- `app/src/main/aidl/org/lsposed/lsprivilege/run/{RunHostEvent,StageResultParcel,ItemResultParcel}.aidl`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostProtocol.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostRequest.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshot.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshotReply.kt`
 
 #### Lua
 
-- `app/src/main/kotlin/com/ghostlock/app/backend/backends/lua/LuaOperationCatalog.kt`
-- `app/src/main/kotlin/com/ghostlock/app/backend/backends/lua/LuaFlowInput.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/lua/LuaOperationCatalog.kt`
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/lua/LuaFlowInput.kt`
 
 JNA-specific Kotlin/C files不在 cleanup 批预建；它们只在 §14 P-DIAG-NATIVE-001/批次01 的首个真实 operation 独立 L 子计划中加入。
 
@@ -948,14 +948,14 @@ JNA-specific Kotlin/C files不在 cleanup 批预建；它们只在 §14 P-DIAG-N
 - `backend/launcher/BackendRunGate.kt`：只保留 neutral readiness/selection/abort gate，不再内置 dispatcher。
 - `backend/backends/debugprobe/BackendDebugProbe.kt`：新 spec/plugin；terminal 只能 diagnostic。
 - `backend/backends/lua/{BackendCustom,FlowLuaImpl,FlowLuaRequest}.kt`：接 operation catalog；无 arbitrary reflection/JNA pointer。
-- `AppContainer.kt`、`AppViewModelFactory.kt`：组合新 repositories/registry/RunHost；`GhostLockApp.kt` 已在 P-BACKEND-X-001/批次01 清除历史 JNI attach，P-RUN-X-001/批次01 不再修改。
-- `shizuku/GhostlockUserService.kt`：只实现新 `IRunHost`，删除旧 backend host 与 reflection Flow 双轨。
+- `AppContainer.kt`、`AppViewModelFactory.kt`：组合新 repositories/registry/RunHost；`LSPrivilegeApp.kt` 已在 P-BACKEND-X-001/批次01 清除历史 JNI attach，P-RUN-X-001/批次01 不再修改。
+- `shizuku/LSPrivilegeUserService.kt`：只实现新 `IRunHost`，删除旧 backend host 与 reflection Flow 双轨。
 - Run/Home/Backend/Finish UI/ViewModel：只消费 neutral state/actions；显示六层结果，raw uid0 不显示产品成功。
 - `log/{log.kt,FileSink.kt,LogFile.kt,LogOrigin.kt}`：保留 diagnostic；run report export 不再解析全局日志。
 - `app/build.gradle.kts`：仅按 P-RUN-X-001/批次01 最终 XML 实数更新四桶 unit-test 精确门，不改弱 verifier。
 - `app/proguard-rules.pro`：删除旧 FlowHost/Shizuku AIDL keep，仅保留 typed `IRunHost`/`IRunHostCallback` release 边界；后续 JNA 规则归 P-DIAG-NATIVE-001/批次01 独立子计划。
 - `docs/development/full-process-uml.md`：P-BACKEND-X-001/批次01 同批改 membership/native graph，P-RUN-IO-001/批次01 同批改 root-script IPO，P-RUN-X-001/批次01 同批改 Class/Sequence/State，P-RUN-CORE-001/批次01 只做最终 pointer/residue audit；只在该文件保存权威结构图。
-- `app/src/main/kotlin/com/ghostlock/app/backend/README.md` 与双语 README：同步新目录/owner/启用判据。
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/README.md` 与双语 README：同步新目录/owner/启用判据。
 
 ### 12.4 DELETE
 
@@ -978,10 +978,10 @@ JNA-specific Kotlin/C files不在 cleanup 批预建；它们只在 §14 P-DIAG-N
 
 #### old AIDL / Shizuku dual path
 
-- `app/src/main/aidl/com/ghostlock/app/flow/IFlowHost.aidl`
-- `app/src/main/aidl/com/ghostlock/app/flow/IFlowHostCallback.aidl`
-- `app/src/main/aidl/com/ghostlock/app/shizuku/IGhostlockCallback.aidl`
-- `app/src/main/aidl/com/ghostlock/app/shizuku/IGhostlockUserService.aidl`
+- `app/src/main/aidl/org/lsposed/lsprivilege/flow/IFlowHost.aidl`
+- `app/src/main/aidl/org/lsposed/lsprivilege/flow/IFlowHostCallback.aidl`
+- `app/src/main/aidl/org/lsposed/lsprivilege/shizuku/ILSPrivilegeCallback.aidl`
+- `app/src/main/aidl/org/lsposed/lsprivilege/shizuku/ILSPrivilegeUserService.aidl`
 - `shizuku/ShizukuBackendClient.kt`
 - `shizuku/ShizukuFlowHostClient.kt`
 - `shizuku/host/ShizukuBackendHost.kt`
@@ -1035,7 +1035,7 @@ JNA-specific Kotlin/C files不在 cleanup 批预建；它们只在 §14 P-DIAG-N
 - `backends/43499glued/**`、`backends/43284glued/**`、`backends/98260/**` native attack/core：在本计划中逐文件标成 `FREEZE_FUTURE_CANDIDATE`，只保留 executable/self-reentry/park 物理语义且默认 build 关闭；未来子计划重新 inventory 后才可授权实际 delta。
 - `backend/backends/cve43499glued/**` 与 `backend/backends/cve43284glued/**` 旧 Kotlin connector **不在冻结集**，P-RUN-X-001/批次01 同执行 spine 删除；未来只按修订后的 `BackendDefinition + BackendDescriptor + BackendRuntime + Flow` 重建。
 - `common/gl_log.*` 与 current native aggregate test infrastructure：保留，日志仍不作成功 authority。
-- automatic export 产品能力、既有 `ghostlock.log` 的 `auto_export`/`export_location` keys、Downloads-relative destination 语义与两套 Settings UI：保留并在 P-LOG-IO-001/批次01 补完；旧 `log/LogExport.kt` 路径本身不在保留集，不能把 caller-zero 旧实现与产品能力混为同一对象。
+- automatic export 产品能力、既有 `lsprivilege.log` 的 `auto_export`/`export_location` keys、Downloads-relative destination 语义与两套 Settings UI：保留并在 P-LOG-IO-001/批次01 补完；旧 `log/LogExport.kt` 路径本身不在保留集，不能把 caller-zero 旧实现与产品能力混为同一对象。
 - `ui/component/**`：本计划不顺手重写视觉组件。
 - profile v3 JSON source/JCS wire/manual-schema authority：2026-11-08开发者把BD-I3移出P-BACKEND-CORE-001/批次01；当前不实施repository/schema/freeze，待具体配置backend出现真实consumer后重新设计与批准。
 
@@ -1094,7 +1094,7 @@ JNA-specific Kotlin/C files不在 cleanup 批预建；它们只在 §14 P-DIAG-N
 ### P-BACKEND-X-001/批次01 删除 disabled manual-JNI / original-backend closure
 
 - [x] `Backends.kt` 同批移除 original 43499/43284 membership/import；Glued/debug/Lua 暂沿 current execution spine，故删除原版 closure 后仍可编译。
-- [x] 删除 original 43499/43284 Kotlin+native/JNI、只服务该 closure 的 `core/access`/`core/nativehandle`/public victim、dead KernelSnitch/general JNI 与 `GhostLockApp` 历史 attach。
+- [x] 删除 original 43499/43284 Kotlin+native/JNI、只服务该 closure 的 `core/access`/`core/nativehandle`/public victim、dead KernelSnitch/general JNI 与 `LSPrivilegeApp` 历史 attach。
 - [x] 同批处置 root/app Gradle、CMake、host tests、verifier、architecture fixture、native-test disposition 与所有非历史引用；不留指向被删目录/DSO 的 stale gate。
 - [x] 实施闭包补正（2026-11-04）：同批删除仅覆盖被删 `core/access` / `core/nativeabi` 类型的两个单测，将两个保留 registry 守卫的 original membership 断言收缩为 Lua-only，并将 `LogFile` 从已退役 `NativeLogBridge` 共享-fd 描述收口为 Kotlin/Shizuku 所有权；不改日志 fd 的现行 Shizuku 传递。
 - [x] Glued/98260 native attack source与物理事务完全冻结；P-BACKEND-X-001/批次01 未改其算法、script hardcode或默认行为（三目录 diff exit 0）。
@@ -1109,7 +1109,7 @@ JNA-specific Kotlin/C files不在 cleanup 批预建；它们只在 §14 P-DIAG-N
 - [x] 分离 PayloadDefinition/Repository 与 FinishDefinition/Repository；persistence 是各自 version=3 typed document/JCS，不建 SharedPreferences 或 backend profile 副本。
 - [x] 建唯一 renderer、published identity、result codec 与 `RootScriptResult` domain model；production run 与 preview workspace 分离。六层 `RunReport` 及其合成只属于 P-RUN-X-001/批次01 execution spine，不在 P-RUN-IO-001/批次01 建半成品。
 - [x] 同批改完 `AppContainer`、`AppViewModelFactory`、`MainActivity`、`BackendPage`、Payload/Finish ViewModel/UI/use case/data adapter 全 caller closure，再删除 `FinishConfig` 与旧 editor/store。
-- [x] R2-H1 Android 15/内核6.6 AVD纠错：同一故障取得 `avc: denied { link }`、`link failed: EACCES` 与 `RootScriptRenderer.publishExclusiveLink` 崩溃栈；保持“exclusive temp完整write/flush/fsync/close/chmod后才发布、发布后inode/bytes identity不变”合同，只把被`untrusted_app` SELinux禁止的hard-link改为0700 fresh workspace内的同目录atomic move。`PayloadViewModel.savePreview` 同批返回标准`Result<String>`，Material/Miuix共享成功/失败Toast投影，任何publish失败不再越过UI边界杀死进程。验证结果：targeted renderer test与current exact unit gate均exit 0，literal=`UNIT_TEST_XML=PASS FILES=33 TESTS=96 FAILURES=0 ERRORS=0 SKIPPED=0`；architecture verifier exit 0，literal=`D0_VERIFY=PASS`、`ARCH_VIOLATIONS=0`、`UNCLASSIFIED=0`；`:app:assembleDebug`生成1348 APK并成功安装到`GhostLock_6_6`（Android 15、kernel `6.6.30-android15-8-gdd9c02ccfe27-ab11987101-4k`）。最终APK的真实Payload Save显示`Saved: /data/user/0/com.ghostlock.app/files/root-script-preview/...`，进程PID 3838保持存活且`topResumedActivity`仍为`MainActivity`，crash buffer为空；fresh workspace为0700，`root-script.sh`为0500且含预期shebang/result路径，预创建`root-result.glr1`为0600，目录无`.tmp`残留。
+- [x] R2-H1 Android 15/内核6.6 AVD纠错：同一故障取得 `avc: denied { link }`、`link failed: EACCES` 与 `RootScriptRenderer.publishExclusiveLink` 崩溃栈；保持“exclusive temp完整write/flush/fsync/close/chmod后才发布、发布后inode/bytes identity不变”合同，只把被`untrusted_app` SELinux禁止的hard-link改为0700 fresh workspace内的同目录atomic move。`PayloadViewModel.savePreview` 同批返回标准`Result<String>`，Material/Miuix共享成功/失败Toast投影，任何publish失败不再越过UI边界杀死进程。验证结果：targeted renderer test与current exact unit gate均exit 0，literal=`UNIT_TEST_XML=PASS FILES=33 TESTS=96 FAILURES=0 ERRORS=0 SKIPPED=0`；architecture verifier exit 0，literal=`D0_VERIFY=PASS`、`ARCH_VIOLATIONS=0`、`UNCLASSIFIED=0`；`:app:assembleDebug`生成1348 APK并成功安装到`LSPrivilege_6_6`（Android 15、kernel `6.6.30-android15-8-gdd9c02ccfe27-ab11987101-4k`）。最终APK的真实Payload Save显示`Saved: /data/user/0/org.lsposed.lsprivilege/files/root-script-preview/...`，进程PID 3838保持存活且`topResumedActivity`仍为`MainActivity`，crash buffer为空；fresh workspace为0700，`root-script.sh`为0500且含预期shebang/result路径，预创建`root-result.glr1`为0600，目录无`.tmp`残留。
 - [x] per-item success、required fail-fast、Finish alwaysRun/reboot durable handoff、artifact inode/symlink/path replacement、canonical publish failure、malformed/duplicate/out-of-order/reserved/oversize result 的机械矩阵已执行。2026-11-06 host定点命令exit 0，literal=`ROOT_SCRIPT_MATRIX=PASS FILES=8 TESTS=31 FAILURES=0 ERRORS=0 SKIPPED=0`；`emulator-5556`为Android 15/kernel `6.6.30-android15-8-gdd9c02ccfe27-ab11987101-4k`，exact instrumentation覆盖真实PFD、打开后path replacement、0400/0500 mode、pipe/size/digest/duplicate catalog拒绝、mutation/new-inode/symlink拒绝与失败workspace清理，exit 0，literal=`OK (3 tests)`。
 - [x] 本批只生成 artifact，不接 backend root point；已同步更新 UML 的 Payload/Finish/root-script IPO。R2-H1发布路径与本轮host/AVD fault matrix均已验证；真实carrier设备门继续保持`NOT_RUN`，不把AVD结果外推为root或真实backend产品成功。
 
@@ -1153,7 +1153,7 @@ JNA-specific Kotlin/C files不在 cleanup 批预建；它们只在 §14 P-DIAG-N
 
 > 现状注（2026-11-05）：R4A 恢复的产品语义、设置、GLLOG1 格式权威与 canonical document 继续有效；R4A.1/R4A.2 的双队列、显式 opening handoff 与 terminal bounded wait 被 R4B 取代。以下内容保留为沿革，不再作为 current runtime architecture。
 
-- [x] **产品语义**：沿用 2.0/2.0.3 已存在的“每个已接受 run 自动创建 Downloads/MediaStore 日志、逐行 flush、异常退出保留部分日志”语义；`auto_export` 缺省仍为 true，`export_location` 缺省仍为 `Download/ghostlock-log`，不静默改变历史默认。
+- [x] **产品语义**：沿用 2.0/2.0.3 已存在的“每个已接受 run 自动创建 Downloads/MediaStore 日志、逐行 flush、异常退出保留部分日志”语义；`auto_export` 缺省仍为 true，`export_location` 缺省仍为 `Download/lsprivilege-log`，不静默改变历史默认。
 - [x] **唯一依赖链**：`AppContainer` 构造一个 `data/run/AndroidRunLogExportAdapter`，以 `domain/run/RunLogExportPort` **直接注入 `RunCoordinator` 构造器**；`BackendRunSessionAdapter` 只冻结 `runId/generation/backendKey/autoExport/path/showTimestamp`，并把不含行为对象的纯数据 `RunLogExportRequest` 传给 `RunCoordinator.start(context, exportRequest, execute)`；RunCoordinator 独占每个 run 的 session生命周期。Android `Context`、ContentResolver、MediaStore URI 与 output stream不能上移到domain/core，旧 `log/LogExport.kt` 保持R4 `DELETE/ABSENT`。
 - [x] **唯一格式权威**：新增纯 Kotlin `RunLogDocumentFormatter` 与 immutable `RunLogDocumentSnapshot`。RunCoordinator 保留独立于 presentation clear 的 canonical entry ledger；`clearTerminal()` 只清 UI rows，不删除 canonical export rows。manual share 与 automatic export 调同一 formatter 原语，不得从 stdout、logcat 或文本反推产品成功。
 - [x] **历史内容边界**：R4A 导出 current coordinator 已接受的 typed `RunLogEntry`、terminal phase 与完整 `RunReport`；全局 `LogFile`/logcat 只进入显式 diagnostic report，不是第二导出源。当前 RunEvent 被 coordinator 投影成 Kotlin origin 就如实写 Kotlin；若未来需要 native/shell origin，必须扩 typed wire，不能从正文猜。R4A 只恢复产品语义，不宣称与 2.0.3 AttackService callback 文件逐字兼容。
@@ -1231,7 +1231,7 @@ report\tproduct_success=<true|false>
 
 #### R4A.4 文件 identity 与 failure 语义
 
-目录保持 `<normalized Download-relative path>/<yyyyMMdd-HHmmss>/`，display name 固定 `ghostlock-run-<runId>-g<generation>.log.txt`；`.txt`与`text/plain`一致，避免Android MediaProvider把请求的`.log`静默改写为`.log.txt`后使查询合同与实际行名分叉。runId/generation消除同秒碰撞，不需要全局 sequence。MediaStore open/append/flush/close、queue overflow、timeout或目录不可用均只影响 diagnostic export；它们不能修改 backend primitive、root-script dispatch、Payload、Finish、backend cleanup、terminal、host cancel/destroy或 `isProductSuccess`。
+目录保持 `<normalized Download-relative path>/<yyyyMMdd-HHmmss>/`，display name 固定 `lsprivilege-run-<runId>-g<generation>.log.txt`；`.txt`与`text/plain`一致，避免Android MediaProvider把请求的`.log`静默改写为`.log.txt`后使查询合同与实际行名分叉。runId/generation消除同秒碰撞，不需要全局 sequence。MediaStore open/append/flush/close、queue overflow、timeout或目录不可用均只影响 diagnostic export；它们不能修改 backend primitive、root-script dispatch、Payload、Finish、backend cleanup、terminal、host cancel/destroy或 `isProductSuccess`。
 
 - [x] exact ledger、UML、current pointers 与 R4A validation matrix 已经 design-critic round 4 复评冻结；AE-R4A-01..08 全部 CLOSED，阻断/重要/建议均为0，可进入用户批准 gate。
 - [x] 2026-11-05 用户以“批准R4A和R5”批准 R4A 具体结构与 production source 实施。
@@ -1326,7 +1326,7 @@ failure callback捕获run token并进入coordinator现有lock；只在token仍�
 | `AppContainer.kt`、`data/backend/BackendRunSessionAdapter.kt` | MODIFY | 注入factory并冻结新的pure request；manual share不变。 |
 | `RunCoordinatorLogExportTest.kt`、`AndroidRunLogExportAdapterTest.kt`、`RunLogExportParityTest.kt` | DELETE | 删除只证明旧 opening/double-queue topology 的source。 |
 | `RunCoordinatorLogSinkTest.kt`、`AndroidRunLogSinkFactoryTest.kt` | ADD | 保留accepted/rejected/next-accepted/already-running、typed terminal、running/terminal clear、order、abort、single warning、insert/open/write/flush/queue/close与canonical-prefix source判据。 |
-| `RunHostDebugProbeSmokeTest.kt` | DELETE | 物理domain verifier生效后，app UID直接构造`GhostlockUserService`只能正确返回`EXECUTION_DOMAIN_MISMATCH`；删除伪装成shell vertical smoke的重复测试，不为测试注入假UID/domain seam。 |
+| `RunHostDebugProbeSmokeTest.kt` | DELETE | 物理domain verifier生效后，app UID直接构造`LSPrivilegeUserService`只能正确返回`EXECUTION_DOMAIN_MISMATCH`；删除伪装成shell vertical smoke的重复测试，不为测试注入假UID/domain seam。 |
 | `RunCoordinatorMediaStoreIntegrationTest.kt` | ADD | 在AVD用真实`AndroidRunLogSinkFactory`接受一次diagnostic run，读取其MediaStore文件并与同一coordinator manual bytes逐字节比较。 |
 | architecture fixture/generator、UML、计划/ledger/remaining/review log | MODIFY | 删除旧 delivered-target names，登记P-LOG-IO-001/批次02 current topology与 `NOT_RUN` 边界。 |
 
@@ -1343,7 +1343,7 @@ failure callback捕获run token并进入coordinator现有lock；只在token仍�
 |---|---|---|---|
 | source architecture | `python3 tools/kotlin_architecture_d0.py verify --repo "$PWD" --fixtures app/src/test/resources/architecture` | old opening/double-queue symbols与旧文件rows为0；新sink rows齐全 | `PASS`；exit=0；`ARCH_VIOLATIONS=0 RUNTIME_REFLECTION=0 SUPERSEDED_RUN_LOG_TOPOLOGY=0 RUNHOST_CLIENT_LOG_SINK_OWNER=0 UNCLASSIFIED=0 REMOVE_RESIDUE=0 KEEP_DRIFT=0` |
 | JVM unit | `./gradlew :app:verifyDebugUnitTestXml --console=plain`并全量读取XML | accepted/rejected/next-accepted/already-running、typed terminal、order、abort、warning与formatter通过且test inventory一致 | `PASS`；exit=0；`FILES=32 TESTS=93 FAILURES=0 ERRORS=0 SKIPPED=0` |
-| Android instrumentation | exact class=`com.ghostlock.app.data.run.AndroidRunLogSinkFactoryTest`执行connected test | create先于blocked gateway返回；open/write/flush/queue/close、first-failure precedence、blocked-open finish与partial-prefix通过 | `PASS`；exit=0；XML=`TESTS=7 FAILURES=0 ERRORS=0 SKIPPED=0` |
+| Android instrumentation | exact class=`org.lsposed.lsprivilege.data.run.AndroidRunLogSinkFactoryTest`执行connected test | create先于blocked gateway返回；open/write/flush/queue/close、first-failure precedence、blocked-open finish与partial-prefix通过 | `PASS`；exit=0；XML=`TESTS=7 FAILURES=0 ERRORS=0 SKIPPED=0` |
 | settings + App RunHost AVD | exact classes分别为`OperationalPreferencesExportContractTest`与`AppRunHostSmokeTest` | 历史export defaults/path合同通过；DebugProbe经production app client/service进入diagnostic terminal且不构成产品成功 | `PASS`；两命令均exit=0；XML分别=`4/0/0/0`与`1/0/0/0` |
 | product runtime | exact class=`RunCoordinatorMediaStoreIntegrationTest`；AVD真实MediaStore accepted diagnostic run | terminal不等待MediaStore；successful automatic bytes与同一coordinator manual bytes一致；测试只删除自身唯一URI | `PASS`；exit=0；XML=`TESTS=1 FAILURES=0 ERRORS=0 SKIPPED=0` |
 | Shizuku shell AVD runtime | 用户在已连接Shizuku的Android 14 arm64 AVD从产品界面运行Debug Probe并提供完整typed report与event stream；命令/进程exit未提供 | process uid=2000、SELinux=`u:r:shell:s0`、primitive success、script/payload/finish skipped、cleanup success、diagnostic complete、product success=false | `PASS (USER-OBSERVED)`；literal=`uid=2000`、`domain=u:r:shell:s0\0`、`Diagnostic=PASS`、`Terminal=DIAGNOSTIC_COMPLETE`、`Product success=NO` |
@@ -1395,7 +1395,7 @@ round 3定点记录：`2026-11-05 | R4B v3 | R4B-03 CLOSED；总阻断=0 | 可�
 
 #### 沿革、动机与取代边界
 
-- 2026-11-05 用户先后裁定：日志系统必须是“一个日志中枢统一收集日志源，按时间排序，再统一分发到各个 sink”；`RunReport` 属于 Flow 结果，不是第二个日志源/子系统；控制方向只能是 `RunHostService` / `GhostlockUserService -> Flow.run(input)`，Flow 不调用任何 service。用户随后以“紧急修日志系统”批准本批立即实施。
+- 2026-11-05 用户先后裁定：日志系统必须是“一个日志中枢统一收集日志源，按时间排序，再统一分发到各个 sink”；`RunReport` 属于 Flow 结果，不是第二个日志源/子系统；控制方向只能是 `RunHostService` / `LSPrivilegeUserService -> Flow.run(input)`，Flow 不调用任何 service。用户随后以“紧急修日志系统”批准本批立即实施。
 - 活跃计划核对：不新建平行计划。本节直接并入唯一 active plan，取代 P-RUN-X-001/批次01 中“typed report 单独渲染 + event rows”及 P-LOG-IO-001/批次02 中 coordinator 将所有 RunHost event 硬投影为 Kotlin/Debug 的部分。P-LOG-IO-001/批次02 已简化的“一个 bounded channel + 一个 Android I/O worker + GLLOG1 唯一 byte contract”保持不变。
 - 紧急修复不恢复任何真攻击 backend，不改 profile/root-script/attack 协议，不增加 queue、drainer、monitor、executor 或第二份 report state machine。
 
@@ -1416,7 +1416,7 @@ RunCoordinator = 唯一应用日志中枢
         +--> diagnostics -----------> 同一 canonical snapshot
 ```
 
-`RunHostService` 与 `GhostlockUserService` 仍是 Flow 的 caller/transport owner；它们只准备不可变输入、调用 `Flow.run(input)`、转发 Flow 返回的 `RunReport`。Flow 仅依赖注入的 `RunLogEmitter`、纯数据 `FlowReportContext`与一个中立 `FlowTerminalClaim` port；不依赖 Binder、Android service、Compose 或 sink。
+`RunHostService` 与 `LSPrivilegeUserService` 仍是 Flow 的 caller/transport owner；它们只准备不可变输入、调用 `Flow.run(input)`、转发 Flow 返回的 `RunReport`。Flow 仅依赖注入的 `RunLogEmitter`、纯数据 `FlowReportContext`与一个中立 `FlowTerminalClaim` port；不依赖 Binder、Android service、Compose 或 sink。
 
 唯一 terminal/cancel 线性化点保留在现有 RunHost lifecycle owner：`FlowTerminalClaim.claim()` 在同一 state-machine lock 内执行 `RUNNING -> TERMINAL` 并返回 `cancelledBeforeClaim`；它只是 Flow input 的中立函数 port，不暴露/传入 service 对象。`FlowReportContext` 固定 `runCapability`、PRODUCT_ROOT 时的 `RootScriptExecutionPlan`、已有 `RootScriptArtifact` 与 result identity；Flow 得到 backend facts 后先 claim，再用 claim 的 cancellation 结果一次组合最终 `RunReport`。App/Shizuku 使用同一 input/完成函数，两个 service 不再自行组合 report。Flow 未捕获异常也由同一 Flow completion helper 产生 internal-failure facts、执行同一 claim 并组合 report，不复制第二状态机。
 
@@ -1448,8 +1448,8 @@ RunCoordinator = 唯一应用日志中枢
 | ADD/MOVE | `core/flow/RunReportComposer.kt` | 保留算法不变，改由 Flow package 拥有。 |
 | MODIFY domain/core | `domain/run/RunSessionState.kt`; `domain/run/RunLogDocumentFormatter.kt`; `core/flow/{Flow.kt,BackendFlowInput.kt,SequentialFlow.kt,FlowResult.kt}`; `core/run/RunCoordinator.kt` | canonical record/级别过滤、Flow report context+terminal claim、单中枢派生/分发。 |
 | MODIFY producers | `backend/backends/debugprobe/DebugProbeFlow.kt`; `backend/backends/lua/FlowLuaImpl.kt` | 直接发 log draft，返回 Flow-owned report；清除 proc NUL/其它非法控制字符。 |
-| MODIFY transport | `aidl/.../{IRunHostCallback,RunHostSnapshot}.aidl`; `backend/transport/{RunHostProtocol,RunHostSnapshot,RunHostService,RunHostProductPipeline,AppRunHostClient,ShizukuRunHostClient}.kt`; `shizuku/GhostlockUserService.kt`; `data/backend/BackendRunSessionAdapter.kt` | 两个 host/client 同构；唯一 claim；host 只调用/转运。 |
-| MODIFY app/data | `GhostLockApp.kt`; `AppContainer.kt`; `data/settings/SharedPreferencesOperationalPreferencesAdapter.kt`; `data/diagnostics/AndroidDiagnosticReportBuilder.kt` | 断开旧 singleton/file；threshold 由 run context 冻结；diagnostics 读 coordinator canonical bytes。本批不增 logcat sink；现有 Android system logcat capture 仅是外部诊断输入，不是 GhostLock 日志 owner。 |
+| MODIFY transport | `aidl/.../{IRunHostCallback,RunHostSnapshot}.aidl`; `backend/transport/{RunHostProtocol,RunHostSnapshot,RunHostService,RunHostProductPipeline,AppRunHostClient,ShizukuRunHostClient}.kt`; `shizuku/LSPrivilegeUserService.kt`; `data/backend/BackendRunSessionAdapter.kt` | 两个 host/client 同构；唯一 claim；host 只调用/转运。 |
+| MODIFY app/data | `LSPrivilegeApp.kt`; `AppContainer.kt`; `data/settings/SharedPreferencesOperationalPreferencesAdapter.kt`; `data/diagnostics/AndroidDiagnosticReportBuilder.kt` | 断开旧 singleton/file；threshold 由 run context 冻结；diagnostics 读 coordinator canonical bytes。本批不增 logcat sink；现有 Android system logcat capture 仅是外部诊断输入，不是 LSPrivilege 日志 owner。 |
 | MODIFY UI | `ui/screen/run/{RunUiState,RunPage}.kt`; `ui/viewmodel/RunViewModel.kt`; `res/values/strings.xml`; `res/values-zh-rCN/strings.xml` | 删除第二 report renderer/不再读 report labels，两皮肤共用 ANSI-aware record 渲染。 |
 | MODIFY tests | `test/.../core/flow/FlowRequestTest.kt`; `test/.../core/run/RunCoordinatorLogSinkTest.kt`; `test/.../domain/run/RunLogDocumentFormatterTest.kt`; `test/.../backend/transport/{RunHostProtocolTest,RunHostStateMachineTest,RunHostSnapshotContractTest,RunHostProductPipelineTest,RunHostSharedWireTest}.kt`; `androidTest/.../backend/transport/{RunHostTestFixtures,AppRunHostSmokeTest,ShizukuRunHostSmokeTest,RunHostCancellationTest,RunHostHostDeathTest,RunHostLifecycleTest}.kt`; `androidTest/.../architecture/UiBaselineFixtures.kt`; `androidTest/.../data/run/RunCoordinatorMediaStoreIntegrationTest.kt` | 迁移现有判据并补顺序、threshold、origin/level、SGR、Flow ownership、App/Shizuku parity。 |
 | MODIFY guard/docs | `tools/kotlin_architecture_d0.py`; `test/resources/architecture/*` 中由该 generator 命中的 current rows；`docs/plan/{backend-root-execution-unification-ledger.tsv,backend-root-execution-runhost-wire.md,backend-root-execution-unification-plan.md}`; `docs/development/full-process-uml.md`; `docs/plan/{MASTER-PLAN.md,REMAINING-PLAN.md,ROADMAP.md}` | 删除旧拓扑 authority，固定唯一新结构与 current pointer。 |
@@ -1595,7 +1595,7 @@ worker 对 staging journal 每个 sealed chunk 至多一次 `write(byte[])`，�
 
 - domain/core：`RunLogSink.kt -> RunLogJournal.kt`，修改`RunLogDocumentFormatter.kt`、`RunSessionState.kt`、`RunSessionPort.kt`、`RunBackendUseCase.kt`、`LogHub.kt`。
 - Android data/composition：`AndroidRunLogSinkFactory.kt -> AndroidRunLogJournalStore.kt`，修改`BackendRunSessionAdapter.kt`、`AndroidDiagnosticReportBuilder.kt`、`AppContainer.kt`。
-- wire：修改`RunHostProtocol.kt`、`RunHostLogCursor.kt`、`RunHostSnapshot.kt`、`RunHostService.kt`、`GhostlockUserService.kt`；AIDL shape保持不变。
+- wire：修改`RunHostProtocol.kt`、`RunHostLogCursor.kt`、`RunHostSnapshot.kt`、`RunHostService.kt`、`LSPrivilegeUserService.kt`；AIDL shape保持不变。
 - presentation：修改`RunViewModel.kt`、`RunUiState.kt`、`RunPage.kt`；不增加Paging依赖。
 - tests/gates/docs：只改ledger逐路径列出的现有/新增测试、Gradle exact count、architecture fixture、wire/UML和current plan projections。
 
@@ -1660,7 +1660,7 @@ end\tterminal_received=true
 
 上述代码框每个显示行实际都以单个LF结束，显示的`\t`表示文件中的TAB而不是反斜杠+t；真实文件按该顺序写入header、零或多条entry、terminal时的session/end，最后也有LF且不插入空行。`runId`/`backendKey`与message沿用唯一formatter的反斜杠、CR、LF、TAB转义（分别为`\\`、`\r`、`\n`、`\t`），允许既有受验证SGR原字节；其他内容不被重新解析。未接受run的手动分享沿用`run_id=-/generation=0/backend=-`及两条既有greeting的相同formatter，greeting的commitId固定为1、2且后续idle条目递增，避免让原有idle分享失效。活动期Barrier prefix可以没有session/end；close失败即使已经写入`terminal_received`也仍只是failed/partial sink产物，绝不把marker当持久化证明。formatter/unit、private sink与MediaStore parity都用同一逐字节authority。
 
-**exact source scope**：用户批准后，同批将存活的 `RunLogLevel/Origin/Draft/Record/Emitter`、`RunLogSink*`、`RunLogFormatConfig/DocumentIdentity/DocumentFormatter`、`RunLogMediaStoreGateway` 机械更名为相应 `Log*`；保留有运行域语义的 `RunHost*`、`RunSession*`、`RunReport`、`RunUi*`、`RunCancellationView`。4个日志源码文件和2个同名测试文件随符号更名，额外8个caller已加入ledger；定点只读复评（2026-11-06）无新增架构阻断。只按本计划同名 batch 的 v3 ledger 行实施：`LogSink.kt`、`LogDocumentFormatter.kt`、`LogRecord.kt`、`RunSessionState.kt`、`LogHub.kt`、`AndroidLogSinkFactory.kt`、`BackendRunSessionAdapter.kt`、`AndroidDiagnosticReportBuilder.kt`、`RunSessionPort.kt`、`RunBackendUseCase.kt`、`AppContainer.kt`、`RunHostProtocol.kt`、`RunHostLogCursor.kt`、`RunHostSnapshot.kt`、`RunHostService.kt`、`GhostlockUserService.kt`、`RunViewModel.kt`、`RunUiState.kt`、`RunPage.kt`，以及 ledger逐路径列出的现有测试、architecture fixture、wire/UML和当前进度文档。发现额外caller先补ledger并定点复审；本批不触碰真实攻击 backend。
+**exact source scope**：用户批准后，同批将存活的 `RunLogLevel/Origin/Draft/Record/Emitter`、`RunLogSink*`、`RunLogFormatConfig/DocumentIdentity/DocumentFormatter`、`RunLogMediaStoreGateway` 机械更名为相应 `Log*`；保留有运行域语义的 `RunHost*`、`RunSession*`、`RunReport`、`RunUi*`、`RunCancellationView`。4个日志源码文件和2个同名测试文件随符号更名，额外8个caller已加入ledger；定点只读复评（2026-11-06）无新增架构阻断。只按本计划同名 batch 的 v3 ledger 行实施：`LogSink.kt`、`LogDocumentFormatter.kt`、`LogRecord.kt`、`RunSessionState.kt`、`LogHub.kt`、`AndroidLogSinkFactory.kt`、`BackendRunSessionAdapter.kt`、`AndroidDiagnosticReportBuilder.kt`、`RunSessionPort.kt`、`RunBackendUseCase.kt`、`AppContainer.kt`、`RunHostProtocol.kt`、`RunHostLogCursor.kt`、`RunHostSnapshot.kt`、`RunHostService.kt`、`LSPrivilegeUserService.kt`、`RunViewModel.kt`、`RunUiState.kt`、`RunPage.kt`，以及 ledger逐路径列出的现有测试、architecture fixture、wire/UML和当前进度文档。发现额外caller先补ledger并定点复审；本批不触碰真实攻击 backend。
 
 **v3 design-critic沿革**：`2026-11-06 v3首轮 | 总判=仍需修订 | 阻断=3`；V3-01=跨run旧worker/clear/Barrier终结，V3-02=UI全量List复制，V3-03=GLLOG2字节语法。`2026-11-06 v3定点复评 | V3-01..03 CLOSED | 总判=可进入用户最终确认及production source gate | 阻断=0 | 重要=1`；V3-PERF-01要求把“旧row零复制”限定于snapshot/StateFlow/ViewModel并使用O(1)标量identity，本节已定点修订。此评审只有设计证据，不包含Gradle、AVD或>10 MiB运行PASS。
 
@@ -1816,7 +1816,7 @@ interface LogConnector : AutoCloseable {
 | 场景 | 必须观察 |
 |---|---|
 | registry/root | 每个 key恰有一个 definition；descriptor/runtime/ui均非空且同 root 可达；duplicate key fail-closed；runtime/UI entries均从同一snapshot即时派生且不形成第二membership/key authority；两个框架宿主入口只调用`runtime(key)`投影且不取得outer/UI对象；release PRODUCT_ROOT 可为0。 |
-| 层级边界 | `domain/backend` 无 Android/Compose/JNA/resource ID、presentation/config schema或catalog DTO；Flow factory与availability只在runtime；backend/data/core仍不能import UI且UI不能import实现层；除`RunHostService.kt`与`GhostlockUserService.kt`只调用`BackendRegistry.runtime(key)`的exact allowlist外，inner source import outer registry/definition均FAIL；两个例外只收到backend-owned runtime entry且不能调用UI/list/definition API，UI caller只收到UI-owned catalog。 |
+| 层级边界 | `domain/backend` 无 Android/Compose/JNA/resource ID、presentation/config schema或catalog DTO；Flow factory与availability只在runtime；backend/data/core仍不能import UI且UI不能import实现层；除`RunHostService.kt`与`LSPrivilegeUserService.kt`只调用`BackendRegistry.runtime(key)`的exact allowlist外，inner source import outer registry/definition均FAIL；两个例外只收到backend-owned runtime entry且不能调用UI/list/definition API，UI caller只收到UI-owned catalog。 |
 | UI | Material3/Miuix selector、Home状态与Backend页从同一 `BackendUiCatalog`/`BackendUi`取得本地化文案和项目Icons；Diagnose显示具名信息UI；Custom仍disabled且不伪装WebUI已实现。 |
 | 配置延后边界 | 新profile repository/manual schema/shared resolver/selected-backend JCS及Diagnose配置开关均保持ABSENT；现有diagnostic fixture与`LegacyProfileConverter.kt`行为不变。 |
 | cleanup | `BackendCarrierArtifact`、`PackagedBackendArtifactResolver`、`BackendPresentationFact`、generic configuration四变体、四个generic card、`BackendCatalogAdapter/Port/GetBackendCatalogUseCase/BackendRegistrySnapshot`与旧adapter/renderer命中0；无兼容 alias或等价carrier wrapper。 |
@@ -1849,9 +1849,9 @@ interface LogConnector : AutoCloseable {
 
 #### P-DIAG-NATIVE-001/批次01.2 直接方案、`LogHub` 与构造器加载边界
 
-具名 native caller 只有 `DiagnoseFlow`。直接方案只有 `DiagnoseJnaLibrary` 与 `DiagnoseNativeBinding` 两个 backend-private Kotlin 类型：前者只描述 JNA ordinary-C mapping，不含 singleton、`INSTANCE`、owner 或日志；后者是 concrete owner，构造时按常量名执行 `Native.load("ghostlock_diagnose", DiagnoseJnaLibrary::class.java)`，接收本次 `RunLogEmitter`，管理本次 native call 的 pipe/fd 与严格解码。DSO/process lifetime 不伪装成可 unload 资源；`DiagnoseNativeBinding.close()` 只终结它实际拥有的调用期资源。
+具名 native caller 只有 `DiagnoseFlow`。直接方案只有 `DiagnoseJnaLibrary` 与 `DiagnoseNativeBinding` 两个 backend-private Kotlin 类型：前者只描述 JNA ordinary-C mapping，不含 singleton、`INSTANCE`、owner 或日志；后者是 concrete owner，构造时按常量名执行 `Native.load("lsprivilege_diagnose", DiagnoseJnaLibrary::class.java)`，接收本次 `RunLogEmitter`，管理本次 native call 的 pipe/fd 与严格解码。DSO/process lifetime 不伪装成可 unload 资源；`DiagnoseNativeBinding.close()` 只终结它实际拥有的调用期资源。
 
-`Flow`公共接口保持`run(input)`与`stop()`，不增加initialize phase；`FlowLuaImpl`保持不动。`BackendDiagnose.flowFactory`调用`DiagnoseFlow()`，而`DiagnoseFlow`主构造器立即创建唯一`DiagnoseNativeBinding()`；binding构造器只执行常量名`Native.load("ghostlock_diagnose", DiagnoseJnaLibrary::class.java)`并保存immutable mapping，不创建fd/process/thread、不接收`RunLogEmitter`。JNA/link/load throwable直接离开Flow构造器，由两个RunHost prepare catch映射为`IO_FAILURE`并删除本次workspace。两个RunHost只改同一处提交顺序：先完整构造本地`candidate`，再在既有host lock内把`lifecycle.prepare()`与`prepared/snapshot`发布合成一个临界区；`start()`观察到PREPARED后取得的`prepared`因此必非空。
+`Flow`公共接口保持`run(input)`与`stop()`，不增加initialize phase；`FlowLuaImpl`保持不动。`BackendDiagnose.flowFactory`调用`DiagnoseFlow()`，而`DiagnoseFlow`主构造器立即创建唯一`DiagnoseNativeBinding()`；binding构造器只执行常量名`Native.load("lsprivilege_diagnose", DiagnoseJnaLibrary::class.java)`并保存immutable mapping，不创建fd/process/thread、不接收`RunLogEmitter`。JNA/link/load throwable直接离开Flow构造器，由两个RunHost prepare catch映射为`IO_FAILURE`并删除本次workspace。两个RunHost只改同一处提交顺序：先完整构造本地`candidate`，再在既有host lock内把`lifecycle.prepare()`与`prepared/snapshot`发布合成一个临界区；`start()`观察到PREPARED后取得的`prepared`因此必非空。
 
 Native日志注入不依赖构造器参数：第一项primitive step调用`binding.runProbe(logs = input.logs, nonce = ...)`，由binding在该方法内创建pipe、解码exact Native record并投递`RunLogEmitter`。因此binding同时管理native调用期生命周期与日志source adapter，但prepare-time load本身没有Flow emitter，也不伪造一条load日志。为保持unit test不触发真实Android loader，binding只增加internal构造入口接收一个已映射的`DiagnoseJnaLibrary`；production无参构造器仍是唯一`Native.load` literal，Flow不接收library name/path/loader lambda。
 
@@ -1859,7 +1859,7 @@ Native日志注入不依赖构造器参数：第一项primitive step调用`bindi
 
 应用侧把现有 `core/run/RunCoordinator.kt` 与类名机械改为 `core/run/LogHub.kt` / `LogHub`，并同步 caller/test名称；其已批准的 accepted-run slot、canonical document、threshold、单锁 total order、report-to-record projection 与 sink fan-out 责任不变，不拆出第二 coordinator/session/interface。`LogHub` 是唯一应用日志中枢；RunHost sequence只拒绝重复/逆序传输，pipe与shell decoder只是 source adapter，不排序、不持久化、不 fan-out。P-LOG-X-001/批次01 的既有历史记录继续保留当时名称，但 P-DIAG-NATIVE-001/批次01 current source、UML、KDoc 与 current pointers不得再把 `RunCoordinator` 写成日志中枢。
 
-此前 §9.8 为尚不存在的 Shizuku JNA consumer预设了“PFD staging + boot path”分支。本批仅验证更直接的同 APK 常量名候选：JNA AAR 与 `libghostlock_diagnose.so` 均由 AGP 合入 APK；binding不接收 Context、profile、环境变量或用户路径。Android JNA预期从 APK native-library set解析 `libjnidispatch.so`，随后按常量名解析项目 DSO；这只是待 runtime gate证实的候选，不在 source gate前写成已证明事实。App `:flowhost` 与 Shizuku UserService 两个实际 Flow execution domain必须分别在 debug/minified release AVD证明两次加载与 round-trip。任一域失败即该域 Diagnose FAIL并停批回设计；禁止临时 fallback、PFD staging或扩 RunHost wire。
+此前 §9.8 为尚不存在的 Shizuku JNA consumer预设了“PFD staging + boot path”分支。本批仅验证更直接的同 APK 常量名候选：JNA AAR 与 `liblsprivilege_diagnose.so` 均由 AGP 合入 APK；binding不接收 Context、profile、环境变量或用户路径。Android JNA预期从 APK native-library set解析 `libjnidispatch.so`，随后按常量名解析项目 DSO；这只是待 runtime gate证实的候选，不在 source gate前写成已证明事实。App `:flowhost` 与 Shizuku UserService 两个实际 Flow execution domain必须分别在 debug/minified release AVD证明两次加载与 round-trip。任一域失败即该域 Diagnose FAIL并停批回设计；禁止临时 fallback、PFD staging或扩 RunHost wire。
 
 本批不增加公共 `NativePort` interface、opaque handle、JNA callback、reader/collector thread、第二 queue、executor、动态 DSO registry、任意 path loader、host publish lock或第二日志中枢。native与shell各只产出一条远小于pipe容量的受控记录，因此同一 Flow在生产者返回后顺序 drain 即可，没必要为当前 caller制造并发机制。
 
@@ -1872,7 +1872,7 @@ flowchart TD
   CLIENT --> HOST[RunHost prepare calls plugin.createFlow]
   HOST --> FLOWCTOR[construct DiagnoseFlow]
   FLOWCTOR --> BIND[construct DiagnoseNativeBinding]
-  BIND --> LOAD[Native.load constant ghostlock_diagnose]
+  BIND --> LOAD[Native.load constant lsprivilege_diagnose]
   LOAD --> CANDIDATE[complete PreparedRun candidate]
   CANDIDATE --> COMMIT[host lock: lifecycle prepare plus prepared/snapshot publish]
   COMMIT --> PREPARED[RunHost prepared]
@@ -1880,7 +1880,7 @@ flowchart TD
   FLOW --> KLOG[Kotlin milestone log]
   FLOW --> JNA[DiagnoseJnaLibrary mapping]
   JNA --> DISPATCH[libjnidispatch.so from the same APK]
-  DISPATCH --> DSO[libghostlock_diagnose.so]
+  DISPATCH --> DSO[liblsprivilege_diagnose.so]
   DSO --> CPP[extern C wrapper to C++ implementation]
   CPP --> NPIPE[exactly one gl_log record to borrowed pipe fd]
   NPIPE --> NINGRESS[bounded drain and strict decode as origin Native]
@@ -1967,18 +1967,18 @@ constructor load属于RunHost prepare，不属于下表的Flow facts：成功才
 |---|---|---|
 | ADD | `app/src/main/cpp/backends/diagnose/CMakeLists.txt`; `app/src/main/cpp/backends/diagnose/api/diagnose_api.h`; `app/src/main/cpp/backends/diagnose/diagnose.cpp` | C++实现、ordinary C ABI、`gl_common`日志与单一shared target。 |
 | MODIFY | `app/src/main/cpp/backends/CMakeLists.txt`; `app/src/main/cpp/CMakeLists.txt` | 始终包含唯一非攻击 Diagnose DSO；manifest同时服务debug/release且列出ordinary exports。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/backend/backends/debugprobe/BackendDebugProbe.kt`; `app/src/main/kotlin/com/ghostlock/app/backend/backends/debugprobe/DebugProbeFlow.kt` | 删除debug-only名称与Kotlin-only fixture，不保留alias。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/BackendDiagnose.kt`; `app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlow.kt`; `app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt`; `app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt` | release可见spec、`SequentialFlow`两step、纯JNA mapping与constructor-load/lifecycle/log adapter。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/core/flow/SequentialFlow.kt` | `diagnosticOutcome(runs, cleanupFact)`消费唯一cleanup fact；公共Flow接口、Lua与两个RunHost不改。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/backend/registry/BackendRegistry.kt`; `app/src/main/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapter.kt` | `DIAGNOSE`无build-type分支；diagnostic artifact只输出一条exact Shell record后退出。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostService.kt`; `app/src/main/kotlin/com/ghostlock/app/shizuku/GhostlockUserService.kt` | 两端先完成constructor-load candidate，再在host lock内原子提交lifecycle与`prepared/snapshot`；factory/load失败不得残留PREPARED。 |
-| MOVE_REWRITE | `app/src/main/kotlin/com/ghostlock/app/core/run/RunCoordinator.kt` → `app/src/main/kotlin/com/ghostlock/app/core/run/LogHub.kt`; `app/src/test/kotlin/com/ghostlock/app/core/run/RunCoordinatorLogSinkTest.kt` → `app/src/test/kotlin/com/ghostlock/app/core/run/LogHubSinkTest.kt`; `app/src/androidTest/kotlin/com/ghostlock/app/data/run/RunCoordinatorMediaStoreIntegrationTest.kt` → `app/src/androidTest/kotlin/com/ghostlock/app/data/run/LogHubMediaStoreIntegrationTest.kt` | 机械命名收口，责任/锁/队列/ordering不变；无第二coordinator。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/AppContainer.kt`; `app/src/main/kotlin/com/ghostlock/app/data/backend/BackendRunSessionAdapter.kt`; `app/src/main/kotlin/com/ghostlock/app/domain/run/RunLogRecord.kt`; `app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostLogCursor.kt` | caller、字段、KDoc统一指向`LogHub`。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/debugprobe/BackendDebugProbe.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/debugprobe/DebugProbeFlow.kt` | 删除debug-only名称与Kotlin-only fixture，不保留alias。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/BackendDiagnose.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseFlow.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt` | release可见spec、`SequentialFlow`两step、纯JNA mapping与constructor-load/lifecycle/log adapter。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/SequentialFlow.kt` | `diagnosticOutcome(runs, cleanupFact)`消费唯一cleanup fact；公共Flow接口、Lua与两个RunHost不改。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/registry/BackendRegistry.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapter.kt` | `DIAGNOSE`无build-type分支；diagnostic artifact只输出一条exact Shell record后退出。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostService.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/shizuku/LSPrivilegeUserService.kt` | 两端先完成constructor-load candidate，再在host lock内原子提交lifecycle与`prepared/snapshot`；factory/load失败不得残留PREPARED。 |
+| MOVE_REWRITE | `app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunCoordinator.kt` → `app/src/main/kotlin/org/lsposed/lsprivilege/core/run/LogHub.kt`; `app/src/test/kotlin/org/lsposed/lsprivilege/core/run/RunCoordinatorLogSinkTest.kt` → `app/src/test/kotlin/org/lsposed/lsprivilege/core/run/LogHubSinkTest.kt`; `app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/RunCoordinatorMediaStoreIntegrationTest.kt` → `app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/LogHubMediaStoreIntegrationTest.kt` | 机械命名收口，责任/锁/队列/ordering不变；无第二coordinator。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/AppContainer.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendRunSessionAdapter.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunLogRecord.kt`; `app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostLogCursor.kt` | caller、字段、KDoc统一指向`LogHub`。 |
 | MODIFY | `app/build.gradle.kts`; `app/proguard-rules.pro`; `build.gradle.kts` | pinned `net.java.dev.jna:jna:5.19.1@aar`、release keep、debug/release merged-native union verifier、release XML task与root native gate。 |
 | ADD | `gradle/verification-metadata.xml`; `app/src/main/assets/third_party/jna/LICENSE`; `app/src/main/assets/third_party/jna/AL2.0`; `app/src/main/assets/third_party/jna/LGPL2.1`; `app/src/main/assets/third_party/jna/INVENTORY.txt` | strict dependency checksums；记录coordinate/upstream/Apache-2.0选择，并逐字打包JNA `5.19.1` source tag的LICENSE、AL2.0与LGPL2.1。Maven AAR实物只含classes、Android资源与各ABI `libjnidispatch.so`，不含许可正文或NOTICE；不创建空NOTICE。 |
 | ADD/MODIFY native tests | `tools/tests/diagnose_abi_test.cpp`; `tools/tests/CMakeLists.txt`; `tools/tests/native-test-disposition.tsv` | host C ABI的status/layout/init/mutation/nonce矩阵进入`nativeTestHost`且disposition exact。 |
-| ADD/MODIFY Kotlin tests | `app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt`; `app/src/test/kotlin/com/ghostlock/app/backend/registry/BackendRegistryTest.kt`; `app/src/test/kotlin/com/ghostlock/app/backend/transport/{RunHostProtocolTest,RunHostRequestValidationTest,RunHostSharedWireTest,RunHostStateMachineTest}.kt`; `app/src/androidTest/kotlin/com/ghostlock/app/backend/transport/{RunHostTestFixtures,AppRunHostSmokeTest,ShizukuRunHostSmokeTest}.kt`; `app/src/androidTest/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt`; `app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt` | constructor-load/prepare failure、prepare/start交错原子发布、两step/cancel/cleanup、registry、旧key零残留、C/JNA layout、App/Shizuku/runtime/release/log/handoff纵向判据。 |
-| MODIFY docs/guards | `README.md`; `README_ZH.md`; `app/src/main/kotlin/com/ghostlock/app/backend/README.md`; `tools/kotlin_architecture_d0.py`; `app/src/test/resources/architecture/kotlin-file-actions-v1.tsv`; `docs/development/introduction.md`; `docs/development/full-process-uml.md`; `docs/plan/backend-root-execution-runhost-wire.md`; `docs/plan/backend-root-execution-unification-ledger.tsv`; `docs/plan/backend-root-execution-unification-plan.md`; `docs/plan/MASTER-PLAN.md`; `docs/plan/REMAINING-PLAN.md`; `docs/plan/ROADMAP.md`; `docs/plan/developer-defined-tasks.md` | current图/名称/membership改为LogHub+Diagnose并保持根README双语；开发者清单只允许在实际完成后切换既有三个Diagnose checkbox，不改文字/增条目。 |
+| ADD/MODIFY Kotlin tests | `app/src/test/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseFlowTest.kt`; `app/src/test/kotlin/org/lsposed/lsprivilege/backend/registry/BackendRegistryTest.kt`; `app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/{RunHostProtocolTest,RunHostRequestValidationTest,RunHostSharedWireTest,RunHostStateMachineTest}.kt`; `app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/transport/{RunHostTestFixtures,AppRunHostSmokeTest,ShizukuRunHostSmokeTest}.kt`; `app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt`; `app/src/androidTest/kotlin/org/lsposed/lsprivilege/architecture/UiBaselineFixtures.kt` | constructor-load/prepare failure、prepare/start交错原子发布、两step/cancel/cleanup、registry、旧key零残留、C/JNA layout、App/Shizuku/runtime/release/log/handoff纵向判据。 |
+| MODIFY docs/guards | `README.md`; `README_ZH.md`; `app/src/main/kotlin/org/lsposed/lsprivilege/backend/README.md`; `tools/kotlin_architecture_d0.py`; `app/src/test/resources/architecture/kotlin-file-actions-v1.tsv`; `docs/development/introduction.md`; `docs/development/full-process-uml.md`; `docs/plan/backend-root-execution-runhost-wire.md`; `docs/plan/backend-root-execution-unification-ledger.tsv`; `docs/plan/backend-root-execution-unification-plan.md`; `docs/plan/MASTER-PLAN.md`; `docs/plan/REMAINING-PLAN.md`; `docs/plan/ROADMAP.md`; `docs/plan/developer-defined-tasks.md` | current图/名称/membership改为LogHub+Diagnose并保持根README双语；开发者清单只允许在实际完成后切换既有三个Diagnose checkbox，不改文字/增条目。 |
 
 发现新production caller或必须扩RunHost wire时先回到本节改ledger并重过critic；不得在实施中顺手加入library staging、公共native抽象或第二日志通路。
 
@@ -1991,10 +1991,10 @@ constructor load属于RunHost prepare，不属于下表的Flow facts：成功才
 | dependency/license | 分三次执行：`./gradlew --dependency-verification=strict :app:dependencies --configuration debugRuntimeClasspath --console=plain`；`./gradlew --dependency-verification=strict :app:dependencies --configuration releaseRuntimeClasspath --console=plain`；`./gradlew --dependency-verification=strict :app:verifyJnaDistribution --console=plain` | 两classpath各自只解析`net.java.dev.jna:jna:5.19.1@aar`；metadata checksum匹配；POM声明`LGPL-2.1-or-later`/`Apache-2.0`双许可；AAR含arm64`libjnidispatch.so`且不含LICENSE/LGPL2.1/NOTICE正文；APK assets与JNA `5.19.1` source tag逐字包含LICENSE/AL2.0/LGPL2.1；literal=`JNA_DISTRIBUTION=PASS VERSION=5.19.1 ABI=arm64-v8a LICENSE=3 NOTICE=ABSENT`。 |
 | Kotlin/unit/architecture | `./gradlew :app:testDebugUnitTest :app:testReleaseUnitTest :app:verifyDebugUnitTestXml :app:verifyReleaseUnitTestXml --console=plain`；`python3 tools/kotlin_architecture_d0.py verify --repo "$PWD" --fixtures app/src/test/resources/architecture` | XML四桶全量0 failure/error/skipped；`DEBUG-PROBE`、BuildConfig gate、`RunCoordinator` current symbol、JNI export、第二hub、自由path loader、公共`Flow.initialize`命中0；`Native.load`只命中`DiagnoseNativeBinding` production无参构造路径；literal含`D0_VERIFY=PASS ... UNCLASSIFIED=0`。 |
 | Native host | `./gradlew nativeTestHost --console=plain` | `diagnose_abi_test`进入CTest/disposition；null/version/size/reserved/status/result-unchanged、size/align/offset与五个raw-bit nonce全绿；literal=`NATIVE_TEST_HOST=PASS ... FAILED=0`。 |
-| Native debug/release | `./gradlew nativeBuildAndroid :app:assembleDebug :app:assembleRelease --console=plain` | root task实际依赖两个variant verifier；merged union精确含`libghostlock_diagnose.so`与AAR `libjnidispatch.so`；arm64 ELF；project DSO ordinary export exact且无`Java_*`/意外mangled；两DSO 16KiB alignment；literal分别含`NATIVE_ARTIFACTS=PASS VARIANT=debug COUNT=2`与`... VARIANT=release COUNT=2`。 |
+| Native debug/release | `./gradlew nativeBuildAndroid :app:assembleDebug :app:assembleRelease --console=plain` | root task实际依赖两个variant verifier；merged union精确含`liblsprivilege_diagnose.so`与AAR `libjnidispatch.so`；arm64 ELF；project DSO ordinary export exact且无`Java_*`/意外mangled；两DSO 16KiB alignment；literal分别含`NATIVE_ARTIFACTS=PASS VARIANT=debug COUNT=2`与`... VARIANT=release COUNT=2`。 |
 | C/JNA contract | arm64 instrumentation以`Long.MIN_VALUE/-1/0/1/Long.MAX_VALUE` nonce及wrong null/version/size/reserved输入 | JNA/C size/align/offset exact；合法nonce raw bits、uid、pid exact；非法输入返回固定status、result payload不变、fd/pointer不保留；prepare构造Flow时load exact一次，`run()`不重复load。 |
-| App `:flowhost` debug AVD | `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain`；`adb -s SERIAL install -r -t <debug.apk>`；`adb -s SERIAL install -r -t <androidTest.apk>`；`adb -s SERIAL shell am instrument -w -e class com.ghostlock.app.backend.backends.diagnose.DiagnoseJnaSmokeTest#appFlowHostRoundTrip com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner` | `Tests run: 1, Failures: 0`、instrumentation exit=0；Kotlin/Native/Shell三prefix进入同一LogHub；native/shell exact行各1；primitive/dispatch/cleanup=`SUCCESS`；terminal=`DIAGNOSTIC_COMPLETE`；product=false。 |
-| Shizuku debug AVD | 同一debug/test APK执行`adb -s SERIAL shell am instrument -w -e class com.ghostlock.app.backend.backends.diagnose.DiagnoseJnaSmokeTest#shizukuRoundTrip com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner` | `Tests run: 1, Failures: 0`、instrumentation exit=0；uid=2000/shell domain；constant-name候选在真实UserService成功；两DSO实际参与round-trip；无sequence inversion/drop；结果非产品root。 |
+| App `:flowhost` debug AVD | `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain`；`adb -s SERIAL install -r -t <debug.apk>`；`adb -s SERIAL install -r -t <androidTest.apk>`；`adb -s SERIAL shell am instrument -w -e class org.lsposed.lsprivilege.backend.backends.diagnose.DiagnoseJnaSmokeTest#appFlowHostRoundTrip org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner` | `Tests run: 1, Failures: 0`、instrumentation exit=0；Kotlin/Native/Shell三prefix进入同一LogHub；native/shell exact行各1；primitive/dispatch/cleanup=`SUCCESS`；terminal=`DIAGNOSTIC_COMPLETE`；product=false。 |
+| Shizuku debug AVD | 同一debug/test APK执行`adb -s SERIAL shell am instrument -w -e class org.lsposed.lsprivilege.backend.backends.diagnose.DiagnoseJnaSmokeTest#shizukuRoundTrip org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner` | `Tests run: 1, Failures: 0`、instrumentation exit=0；uid=2000/shell domain；constant-name候选在真实UserService成功；两DSO实际参与round-trip；无sequence inversion/drop；结果非产品root。 |
 | App/Shizuku minified release AVD | `./gradlew :app:assembleRelease --console=plain`；`adb -s SERIAL install -r -t <release.apk>`；从production UI分别选择App与Shizuku执行域运行唯一`DIAGNOSE`并导出同一LogHub文档 | install=`Success`；release UI中DIAGNOSE可选；两域各出现一次Native/Shell exact行与完整typed report；project/JNA mapping未被P-BACKEND-NATIVE-002/批次01裁剪；product success=`NO`。记录`getconf PAGE_SIZE=16384`、variant、execution domain、`libjnidispatch`角色与project DSO load/round-trip证据；任一缺失为NOT PASS。 |
 | failure/cancel | 两个RunHost均在Flow factory/load后才进入host-lock commit；source guard与prepare/start交错测试锁定顺序；binding internal mapped-library构造只服务host unit；decoder/process seam注入malformed/overflow native/shell bytes、native status非0、shell exit非0、各RUNNING取消时间点与cleanup failure | constructor load throwable→`IO_FAILURE`、不提交PREPARED、不进入RunReport/log、workspace删除且后续start不能进入RUNNING；成功commit后任何start观察到的`prepared`非空；其余exact映射到§P-DIAG-NATIVE-001/批次01.5四元组；drain到EOF后判错；无live fd/process/thread；无fallback/重试/第二路径；日志故障不创建产品success。production loader不增加missing/wrong DSO runtime seam或自由library name。 |
 
@@ -2002,9 +2002,9 @@ AVD只证明Diagnose机制与release包装，不证明任何CVE、root primitive
 
 2026-11-06首次minified-release production UI运行得到`RunHost rejected: IO_FAILURE`；同次logcat只观测到`libjnidispatch.so`加载，未观测到project DSO round-trip。根因是本批最初只keep `com.sun.jna.Native`与项目mapping，R8仍可改写JNA的reflection/JNI surface。按JNA上游Android ProGuard规则保留`com.sun.jna.*`及其派生mapping类型后，release重新构建、安装并从production UI运行成功，页面逐项显示`diagnose:native:roundtrip-ok`、`diagnose:shell:handoff-ok`、primitive/dispatch/cleanup SUCCESS、`DIAGNOSTIC_COMPLETE`和`Product success: NO`。
 
-同一天在`emulator-5556`（6.6.30、`PAGE_SIZE=4096`）启动真实Shizuku server并授权GhostLock后，debug exact class gate实际执行`shizukuRoundTrip`、`directJnaLayoutAndNonceRoundTrip`与`appFlowHostRoundTrip`，instrumentation输出`OK (3 tests)`、exit=0且`SKIPPED=0`。随后的minified-release production UI在Shizuku执行域也显示同一Native/Shell exact行与完整typed report；logcat证明UserService进程由uid 2000/`u:r:shell:s0`的`shizuku_server`启动、加载`libjnidispatch.so`并输出`GhostLockNative: diagnose:native:roundtrip-ok`。因此4 KiB App/Shizuku debug与release纵向均为PASS；该证据不得外推为16 KiB PASS。
+同一天在`emulator-5556`（6.6.30、`PAGE_SIZE=4096`）启动真实Shizuku server并授权LSPrivilege后，debug exact class gate实际执行`shizukuRoundTrip`、`directJnaLayoutAndNonceRoundTrip`与`appFlowHostRoundTrip`，instrumentation输出`OK (3 tests)`、exit=0且`SKIPPED=0`。随后的minified-release production UI在Shizuku执行域也显示同一Native/Shell exact行与完整typed report；logcat证明UserService进程由uid 2000/`u:r:shell:s0`的`shizuku_server`启动、加载`libjnidispatch.so`并输出`LSPrivilegeNative: diagnose:native:roundtrip-ok`。因此4 KiB App/Shizuku debug与release纵向均为PASS；该证据不得外推为16 KiB PASS。
 
-随后安装Android 15 `google_apis_ps16k/arm64-v8a` system image并新建`GhostLock_6_6_16K` AVD。`emulator-5558`实测`PAGE_SIZE=16384`、kernel=`6.6.30-android15-8-gdd9c02ccfe27-ab11987101`。同一debug exact class gate输出`OK (3 tests)`、exit=0且`SKIPPED=0`；minified-release production UI先后以App与Shizuku执行域运行Diagnose，两次均显示Native/Shell exact行、primitive/dispatch/cleanup SUCCESS、`DIAGNOSTIC_COMPLETE`与`Product success: NO`。Shizuku次logcat同时显示UserService加载`libjnidispatch.so`与`GhostLockNative: diagnose:native:roundtrip-ok`，活体domain为uid 2000/`u:r:shell:s0`。因此16 KiB App/Shizuku debug/release runtime也为PASS，V1关闭。
+随后安装Android 15 `google_apis_ps16k/arm64-v8a` system image并新建`LSPrivilege_6_6_16K` AVD。`emulator-5558`实测`PAGE_SIZE=16384`、kernel=`6.6.30-android15-8-gdd9c02ccfe27-ab11987101`。同一debug exact class gate输出`OK (3 tests)`、exit=0且`SKIPPED=0`；minified-release production UI先后以App与Shizuku执行域运行Diagnose，两次均显示Native/Shell exact行、primitive/dispatch/cleanup SUCCESS、`DIAGNOSTIC_COMPLETE`与`Product success: NO`。Shizuku次logcat同时显示UserService加载`libjnidispatch.so`与`LSPrivilegeNative: diagnose:native:roundtrip-ok`，活体domain为uid 2000/`u:r:shell:s0`。因此16 KiB App/Shizuku debug/release runtime也为PASS，V1关闭。
 
 #### P-DIAG-NATIVE-001/批次01.8 进度
 
@@ -2090,9 +2090,9 @@ AVD只证明Diagnose机制与release包装，不证明任何CVE、root primitive
 `DiagnoseSettings` 仍是 P-DIAG-NATIVE-001/批次02 的已冻结需求，但当前没有 stress UI、Flow snapshot 或 ABI consumer；本批不预建空 store。P-DIAG 实施时必须按 AGENTS §4 新增自己的具名 typed DataStore authority，不能回到 GLK profile，也不能把它塞进上述五个 app aggregate。
 
 1. **库与字节格式**：使用稳定版 `androidx.datastore:datastore:1.3.0` 与现有 `kotlinx.serialization-json`。一个最小 `KotlinxDataStoreSerializer<T>` 只做 immutable data class 的 JSON read/write 与注入的 domain validation；`encodeDefaults=true`、`ignoreUnknownKeys=false`、`explicitNulls=true`。不再写 version wrapper、canonical JCS、key mapper或兼容分支。
-2. **旧数据裁定**：不迁移开发期 `settings`、`ghostlock.log/attack/boot/privilege` SharedPreferences，也不导入 `files/definitions/payload-v3.json`/`finish-v3.json`。旧文件可留在安装数据中但没有 production reader/writer；不保留 importer、marker或双写。首次没有新 store 时直接使用 aggregate default。
+2. **旧数据裁定**：不迁移开发期 `settings`、`lsprivilege.log/attack/boot/privilege` SharedPreferences，也不导入 `files/definitions/payload-v3.json`/`finish-v3.json`。旧文件可留在安装数据中但没有 production reader/writer；不保留 importer、marker或双写。首次没有新 store 时直接使用 aggregate default。
 3. **默认与损坏语义**：UI、Operational、AppSelection 的 malformed store 经 DataStore corruption handler 记录一条 Android error 后原子替换为默认值；Payload/Finish malformed store不装 replacement handler，`read/save/preview/run`传播失败并 fail closed。Payload/Finish 保存前和读取后继续执行现有 identity/kind/shape/size domain validation，不再要求 canonical whitespace/key order。新 store 的 Finish default 精确包含 `finish-restore-selinux`，但显式 `FinishDefinition(items=emptyList())` 仍可用于 Diagnose/preview 的“无 Finish”输入。
-4. **进程 owner**：`GhostLockApp` 只在 `Application.getProcessName()==packageName` 时构造 `AppContainer`；`:flowhost` 与 Shizuku host 不构造任何 repository/DataStore。`AppContainer` 自身对错误进程 fail fast，RunHost 继续只消费已冻结 wire/file。
+4. **进程 owner**：`LSPrivilegeApp` 只在 `Application.getProcessName()==packageName` 时构造 `AppContainer`；`:flowhost` 与 Shizuku host 不构造任何 repository/DataStore。`AppContainer` 自身对错误进程 fail fast，RunHost 继续只消费已冻结 wire/file。
 5. **启动边界**：UI、Operational、AppSelection repository 各自只有一个 application-scoped read-only `StateFlow` 投影；`awaitInitial()` 先从真实 DataStore 读取并把该精确值写入投影，再返回。`AppContainer` 只有一个 application-scoped lazy `Deferred<Unit>` 初始化任务，所有 `initialize()` 调用等待同一任务，因此 Activity 重建或某个 caller 取消不会启动第二次读取或留下半初始化状态。该任务完成三个首次读取、恢复 backend stable key并刷新 privilege 后，`MainActivity` 才调用 `setContent`。非 corruption I/O 失败是终态：释放 splash、结束 Activity并记录错误，不用默认值继续，也不无限悬挂。首次非默认主题测试必须观察到 `setContent` 的第一份输入就是落盘值。
 6. **顺序与并发**：DataStore actor 是唯一 writer/顺序 owner。Settings/Operational/AppSelection 的命令只提交字段 transform，Payload/Finish 的编辑命令也在当前 authority 上按稳定 identity 做 transform，禁止从 `StateFlow.value` 生成会覆盖其它已提交字段的 stale full snapshot。repository 的 submit 是非阻塞 acceptance 边界并返回 `Deferred`；ViewModel 可立即更新页面 draft，但 committed 投影、跳页或选择成功只在 handle 成功后发布。第二次事件在第一次 save 未完成时仍须被 accepted 并进入同一 actor，测试必须证明第二次 Payload 编辑最终胜出。Payload preview 在 callback 尚未让出主线程时提交当前完整 editor，随后直接使用该 exact transaction handle 返回的 immutable `PayloadDefinition`；不得完成后再 live-read，Finish 始终是显式空值。Run action 同样在 callback 尚未让出主线程时，向 Payload、Finish、Operational 各自的同一 DataStore actor 排入具名 cutoff snapshot transaction/fence；等待并直接使用这三个 fence 返回的 immutable aggregate，再冻结 exact objects、组装 RunHost request。cutoff 后的新编辑排在 fence 后，只进入下一次 run。任一此前已记录失败或 fence 失败都 fail closed。该 fence 只是同一 actor 的线性化读取，不得把普通 `data.first()`叫作barrier，也不得增加第二writer queue、全局mutex、revision或跨store transaction。
 7. **字体引用**：Operational aggregate只保存 app-private 相对引用 `fonts/terminal-font.ttf`；picker先完整写入同目录临时文件并原子替换，再提交引用。Run/UI consumer在 `filesDir` 内解析并拒绝绝对路径或 traversal，不持久化 picker URI/绝对 path/font bytes。
@@ -2103,7 +2103,7 @@ AVD只证明Diagnose机制与release包装，不证明任何CVE、root primitive
 
 #### 实施后保留边界
 
-- `GhostLockApp` 已只在精确主进程构造 `AppContainer`；`:flowhost` 与 Shizuku host 不创建或打开上述 DataStore，未引入 multi-process DataStore。
+- `LSPrivilegeApp` 已只在精确主进程构造 `AppContainer`；`:flowhost` 与 Shizuku host 不创建或打开上述 DataStore，未引入 multi-process DataStore。
 - Payload/LKM/Finish script picker 当前只保存 URI 字符串，既没有 persistable grant，也没有 durable copy；在 artifact library 接通前它们仍不是可跨重启执行的输入。
 - `PreviewRootScriptPublisher` 当前每次创建 `files/root-script-preview/<UUID>` 后只返回路径，没有页面结束、下一次preview替换或启动清理；本批只把 `PreviewRootScriptUseCase` 改为 durable Payload-only 读取并对 Finish 零读取。GC 债由 `data/run PreviewRootScriptPublisher` 持有，首次实现重复/连续 preview 生命周期或页面关闭清理时触发偿还；不把“preview结束即清理”写成current事实。
 - `runhost/backend-state/<backendKey>` 当前无 consumer；它只是已存在的空 capability，不得被本批解释成已经批准的 backend persistence framework。
@@ -2269,16 +2269,16 @@ JNA以`Int`承载`uint32_t` raw bits、以`Long`承载`uint64_t` raw bits，以`
 固定位置不是一个跨 SELinux 域共享的设备绝对路径，而是唯一运行目录 authority 下的固定相对位置：
 
 ```text
-GHOSTLOCK_HOME/root-script/root-script.sh
+LSPRIVILEGE_HOME/root-script/root-script.sh
 ```
 
-App `:flowhost` 与 Shizuku UserService 各自仍拥有 fresh per-run workspace；被接受的 run 在进入 `Flow.run` 前把自己的 `workspace.root.absolutePath` 写为该进程当前 `GHOSTLOCK_HOME`。同一进程不得重叠运行两个 Flow；后续 service 实例只能在前一 handoff child 已同步 reap 且 run 已 terminal 后覆盖此值。prepare loser、未被接受的 candidate 与预览路径均不得写环境。`Os.setenv` 与 `Flow.run` 位于同一 RunHost failure boundary；设置失败必须经唯一 terminal claim 形成失败报告，不得留下 RUNNING 无 terminal。
+App `:flowhost` 与 Shizuku UserService 各自仍拥有 fresh per-run workspace；被接受的 run 在进入 `Flow.run` 前把自己的 `workspace.root.absolutePath` 写为该进程当前 `LSPRIVILEGE_HOME`。同一进程不得重叠运行两个 Flow；后续 service 实例只能在前一 handoff child 已同步 reap 且 run 已 terminal 后覆盖此值。prepare loser、未被接受的 candidate 与预览路径均不得写环境。`Os.setenv` 与 `Flow.run` 位于同一 RunHost failure boundary；设置失败必须经唯一 terminal claim 形成失败报告，不得留下 RUNNING 无 terminal。
 
 脚本固定以以下两个 ASCII 行开头：
 
 ```text
 #!/system/bin/sh
-# GHOSTLOCK_HANDOFF_V1
+# LSPRIVILEGE_HANDOFF_V1
 ```
 
 product `RootScriptRenderer` 与 diagnostic publisher 使用同一 marker 文本；现有 `root-result.glr1` 的 `GLR1` 是结果协议 magic，不替代脚本类型 marker。common 只提供：
@@ -2287,7 +2287,7 @@ product `RootScriptRenderer` 与 diagnostic publisher 使用同一 marker 文本
 int32_t run_handoff(void);
 ```
 
-`run_handoff` 只读 `GHOSTLOCK_HOME`，不接收 path、uid、计划、Payload、Finish 或日志对象；不扫描目录，不回退 `TMPDIR`、`/data/local/tmp` 或旧 `.ghostlock_root.sh`，不检查 uid。它用 `open/openat(..., O_NOFOLLOW)` 逐级打开 home、`root-script` 与 `root-script.sh`，在同一 script fd 上验证普通文件和 exact header；随后以 `posix_spawn` file-actions 把该 fd 复制到 child 固定 fd，并执行 `/system/bin/sh /proc/self/fd/<fd>`，避免验证后由 shell 重开路径。helper 不建立 queue、executor、callback、线程、取消协议或第二套 Payload/Finish 串行器；它只同步等待并 reap 自己创建的 shell child，child 自然继承调用进程的 uid/gid/capability/SELinux 上下文。
+`run_handoff` 只读 `LSPRIVILEGE_HOME`，不接收 path、uid、计划、Payload、Finish 或日志对象；不扫描目录，不回退 `TMPDIR`、`/data/local/tmp` 或旧 `.lsprivilege_root.sh`，不检查 uid。它用 `open/openat(..., O_NOFOLLOW)` 逐级打开 home、`root-script` 与 `root-script.sh`，在同一 script fd 上验证普通文件和 exact header；随后以 `posix_spawn` file-actions 把该 fd 复制到 child 固定 fd，并执行 `/system/bin/sh /proc/self/fd/<fd>`，避免验证后由 shell 重开路径。helper 不建立 queue、executor、callback、线程、取消协议或第二套 Payload/Finish 串行器；它只同步等待并 reap 自己创建的 shell child，child 自然继承调用进程的 uid/gid/capability/SELinux 上下文。
 
 返回合同冻结为：`0`＝观察到 shell child exit 0；`1..126` 与 `128..255`＝观察到对应 child exit；`127`＝`GL_HANDOFF_CHILD_EXIT_127_AMBIGUOUS`，只记录观察值，不宣称能区分脚本自身、shell 或 Android/Bionic child setup/exec 失败；独立负值分别表示 `HOME_MISSING`、`HOME_INVALID`、`OPEN_HOME`、`OPEN_DIRECTORY`、`OPEN_SCRIPT`、`SCRIPT_TYPE`、`SCRIPT_MAGIC`、`SPAWN_CALL`、`WAIT`、`CHILD_SIGNALED` 与 `INTERNAL`。signal 终止不得伪装成 `128 + signal`，父侧 `posix_spawn` 返回错误不得伪装成脚本 exit。
 
@@ -2309,7 +2309,7 @@ binding为一次call创建两条独立短pipe。native只在Native attach窗口�
 |---|---|---|
 | common native | 新增 `app/src/main/cpp/common/run_handoff.{h,c}`；修改 `app/src/main/cpp/common/CMakeLists.txt` | 无 path 参数、无 uid gate、无 fallback/scan；same-opened-fd magic 验证与 spawn/wait 返回合同进入 host CTest。 |
 | publisher | 修改 `RootScriptRenderer.kt`、`RootArtifactStagingAdapter.kt` 及其 tests | product/diagnostic 都发布固定 `root-script/root-script.sh` 与 exact marker；现有 artifact identity/result authority 保持。 |
-| RunHost | 修改 `RunHostService.kt`、`GhostlockUserService.kt` 及状态测试 | 只有 accepted running candidate 设置 `GHOSTLOCK_HOME`；setenv failure 取得 terminal；并发 prepare loser 不写；顺序 run 只能在前一 terminal 后覆盖。 |
+| RunHost | 修改 `RunHostService.kt`、`LSPrivilegeUserService.kt` 及状态测试 | 只有 accepted running candidate 设置 `LSPRIVILEGE_HOME`；setenv failure 取得 terminal；并发 prepare loser 不写；顺序 run 只能在前一 terminal 后覆盖。 |
 | core Flow facts | 修改 `FlowStep.kt`、`StepResult.kt`、`FlowStepRun.kt`、`SequentialFlow.kt` 与 focused tests | `produces`保留计划期fact owner；每项fact最多一个producer；一次physical step可exact交付primitive+dispatch，不增加backend-private缓存或伪projection step。 |
 | Diagnose native/JNA/Flow | 修改 Diagnose C ABI/implementation/CMake、JNA mapping/binding、`DiagnoseFlow.kt`、`BackendDiagnose.kt` 与 focused tests | 唯一JNA/native chain内部调用common handoff并返回两项phase fact；`diagnose-shell-handoff` step、Kotlin `ProcessBuilder`、active shell process与自由path seam命中0；Native/Shell独立pipe与origin各一次。 |
 | docs/guards | 修改 exact ledger、architecture guard、UML 与 current pointers | 唯一图显示 RunHost home binding -> JNA wrapper -> common locator -> shell fd execution -> LogHub；不恢复任何真实攻击 backend。 |
@@ -2318,7 +2318,7 @@ source gate 至少执行 current exact Kotlin unit/architecture gate、`nativeTe
 
 #### P-RUN-HANDOFF-001/批次01.5 进度
 
-- [x] HND-D0：核对唯一 active plan、现有 per-run workspace、publisher、Diagnose `ProcessBuilder` 与旧 `GHOSTLOCK_HOME/.ghostlock_root.sh` 事实；未建立平行计划。
+- [x] HND-D0：核对唯一 active plan、现有 per-run workspace、publisher、Diagnose `ProcessBuilder` 与旧 `LSPRIVILEGE_HOME/.lsprivilege_root.sh` 事实；未建立平行计划。
 - [x] HND-D1：五轮定点 design-critic 关闭 process-global single-writer、same-opened-fd、JVM fork、日志 fd、返回值歧义、Flow fact owner与ABI `HANDOFF_NOT_RUN` 阻断；最终总判“可批准进入实施 gate”，阻断数0。
 - [x] HND-D2：2026-11-06 用户以“批准并继续P-RUN-HANDOFF-001/批次01”批准本节 exact source scope、固定location/magic、单次native chain与typed multi-fact step合同；批准不外扩到开发者定义的 Payload/Finish 产品任务或任何真实攻击 backend。
 - [x] HND-I1：实现并接通 common locator/spawn、publisher marker、RunHost home binding、Flow fact owner与Diagnose单次JNA/native chain；同批current pointers、UML、guard与exact ledger已同步，真实攻击backend保持断开。
@@ -2326,7 +2326,7 @@ source gate 至少执行 current exact Kotlin unit/architecture gate、`nativeTe
 
 #### P-RUN-HANDOFF-001/批次01.6 design-critic 沿革
 
-- `2026-11-06 | handoff v1 | 总判=仍需修订 | 阻断=3 | GHOSTLOCK_HOME process-global写入时点；path验证后重开TOCTOU；ART/JNA进程fork后child不满足async-signal-safe且删除既有取消/reap owner`。
+- `2026-11-06 | handoff v1 | 总判=仍需修订 | 阻断=3 | LSPRIVILEGE_HOME process-global写入时点；path验证后重开TOCTOU；ART/JNA进程fork后child不满足async-signal-safe且删除既有取消/reap owner`。
 - `2026-11-06 | handoff v2 | 改用same-opened-fd + posix_spawn；accepted run单写home；Diagnose第二JNA operation与BEFORE_START_ONLY | 总判=仍需修订 | 阻断=1 | exit 127与spawn child setup/exec歧义未冻结`。
 - `2026-11-06 | handoff v3 | 127显式记为ambiguous；其余exit、signal与父侧错误分域；setenv失败终结及日志borrow闭合 | 总判=可批准进入实施 gate | 阻断=0`。
 - `2026-11-06 用户纠正 | handoff v4 | 删除Flow独立shell step；同一次native operation内部调用common handoff；一次physical step仍须分别交付primitive与dispatch fact`。
@@ -2406,7 +2406,7 @@ source gate 至少执行 current exact Kotlin unit/architecture gate、`nativeTe
 | sink failure authority | queue-full→open-fail、write→close-fail、flush→close-fail、normal finish后late emit、failure后late emit | `firstFailure`只第一次CAS成功且callback exact=1；后续失败不改kind；normal closed reject无warning；failure reject不产生第二warning；stream.close调用≤1且close抛错不重试 |
 | queue/order | 0、1、256 events；capacity-1、capacity、capacity+1；terminal同时到达；A/B并发event | canonical append、纯format、`tryEmit`在同一coordinator lock线性化；只有sink一个channel；输出commit order与snapshot byte-identical；producer只用nonblocking `trySend`；callback/poll/terminal不等待I/O |
 | formatter | 0/1/64 Payload、0/1/32 Finish；report absent/完整；全部RunTerminal；showTimestamp两值；空串、反斜杠、CR/LF/TAB、非ASCII | 成功文件UTF-8/LF/final LF且exact GLLOG1 row grammar/order/escaping；任意terminal的成功完成snapshot与streaming bytes exact equal；presentation-only export diagnostic不进入snapshot；失败文件是canonical byte prefix，provider故障时最后一行允许不完整 |
-| preferences storage normalization | 新安装/旧key absent；旧`auto_export=false`；`Download/custom`；空串；`foo`；`Download//ghostlock-log//x`；`.`/`..` segment | absent→`true + Download/ghostlock-log`；false保持false；合法Download path原样；空串或dot traversal→default；`foo`→`Download/foo`；重复slash→`Download/ghostlock-log/x`；不写第二key |
+| preferences storage normalization | 新安装/旧key absent；旧`auto_export=false`；`Download/custom`；空串；`foo`；`Download//lsprivilege-log//x`；`.`/`..` segment | absent→`true + Download/lsprivilege-log`；false保持false；合法Download path原样；空串或dot traversal→default；`foo`→`Download/foo`；重复slash→`Download/lsprivilege-log/x`；不写第二key |
 | directory picker | `primary:Download`、`primary:Download/custom`、`primary:`、`primary:Pictures`、`primary:Download/.`、`primary:Download/..` | 前两项返回true并写exact Downloads-relative path；其余返回false且保持此前path不变 |
 | MediaStore | insert/open/write/flush/close各失败；ACTIVE进程死亡；同秒两个不同 runId | open孤儿清理；partial可见；display name按 runId/generation唯一；无 `IS_PENDING` 隐藏 partial |
 | RunHost client ownership | 扫描`AppRunHostClient`与`ShizukuRunHostClient`的current source | 两client不得引用/构造`RunLogSink`、`RunLogSinkFactory`或`AndroidRunLogSinkFactory`；typed event/report统一进入同一个coordinator/formatter authority，不为测试标签增加第二transport seam |
@@ -2503,14 +2503,14 @@ P-RUN-CORE-001/批次01 的 automatic-export 部分已被用户纠正并重新�
 
 1. `backend/transport` 有 15 个文件，却同时包含 pure RunHost contract/state、AIDL codec、App/Shizuku client、Android Service、host staging/root-script preparation、通用 FD reader 与 caller-zero process carrier；它不是 concrete backend implementation。
 2. `backend.transport -> data.run -> backend.transport` 是直接 package 环；`core/run/RunInputFreezer.kt -> data.run.RootManagerArtifactResolver` 是 inner-ish core 对具体 Android adapter 的反向依赖。
-3. `RunHostService.kt` 与 `GhostlockUserService.kt` 分别复制 prepare/start/cancel/close、snapshot、log publication 与 terminal callback。Shizuku 实现的 16 个 override/private 方法名全部能在 App 实现中找到；这不是两个独立业务实现。
+3. `RunHostService.kt` 与 `LSPrivilegeUserService.kt` 分别复制 prepare/start/cancel/close、snapshot、log publication 与 terminal callback。Shizuku 实现的 16 个 override/private 方法名全部能在 App 实现中找到；这不是两个独立业务实现。
 4. `RunHostService.kt` 文件尾部拥有共享 wire encode/decode，Shizuku entrypoint 再跨 package import；共享 codec 被错误挂在 App framework class 上。
 5. `BackendRunSessionAdapter.kt` 位于 `data/backend`，实际实现 `domain.run.RunSessionPort`，并同时承担 admission、input freeze、AIDL request mapping、host selection、LogHub 与 Android share；owner 与名称都失真。
 6. `BackendProcessCarrier.kt`、`core/flow/FlowRequest.kt`、`backend/backends/lua/FlowLuaRequest.kt` 均无 production caller；前者只有自测，且全部真实攻击 backend 已断开。
 7. `ui/component/profile/**`、`ui/component/rebootlistpopup/**` 与 `ui/component/miuix/effect/**` 在包外 production/test/androidTest caller 都为 0；旧 component fixture 仍把它们视为必须保留，不能继续用旧 fixture 证明其必要性。
 8. UI 现有 `ui.screen <-> ui.viewmodel` 与 `ui.backend <-> ui.component <-> ui.kit` 包环；`ui/screen/module` 还是旧 KernelSU “module” 命名，不表达 Backend/Payload/Finish feature。
 9. `tools/kotlin_architecture_d0.py` 目前硬编码多处 `backend/transport` 路径与 host allowlist；当前 `D0_VERIFY=PASS` 只验证旧规则，没有检查上述环、`core -> data` 或 caller-zero protected package。
-10. 根 package 也混合了 framework、composition 与 presentation：`AppContainer.kt` 同时装配 backend/core/data/domain/UI，`AppViewModelFactory.kt` 属于 UI factory；Home、Run、Backend、Payload、Finish、Settings、ColorPalette 等页面又各自通过 `LocalContext -> GhostLockApp.container` 做 service location，形成 root/composition 对 UI 的依赖与 UI 对 root/container 的反向依赖。
+10. 根 package 也混合了 framework、composition 与 presentation：`AppContainer.kt` 同时装配 backend/core/data/domain/UI，`AppViewModelFactory.kt` 属于 UI factory；Home、Run、Backend、Payload、Finish、Settings、ColorPalette 等页面又各自通过 `LocalContext -> LSPrivilegeApp.container` 做 service location，形成 root/composition 对 UI 的依赖与 UI 对 root/container 的反向依赖。
 11. `BackendRunSessionAdapter.kt` 同时承担 admission、freeze、wire request、transport selection、LogHub 与 Android share；`RunHostProductPipeline.kt` 同时承担 product plan 映射、staging、root-script publish 与 workspace。批次02只把它们移出错误 owner，不把“移动目录”冒充职责拆分；二者由后续 `P-RUN-CORE-001/批次02` 具名承接。
 
 历史来源为 `64a56cd6 refactor(app): unify backend execution and run logging` 与后继 `f878ba08 refactor(run): finalize log hub and diagnose handoff`。前者把执行主干一次性放入按功能集合命名的 package，后者沿用该位置；这解释来源，但不使当前 owner 合理。
@@ -2545,14 +2545,14 @@ flowchart LR
 - `data/**` 持有跨 backend 复用的 Android/DataStore/file/PFD/Binder client/wire codec 等 outer adapter；它可以依赖 domain/core，但不得成为 backend membership authority。backend-private JNA binding 留在对应 concrete backend，只有出现多个 backend/application caller 的真实共享边界才提升到 `data`。
 - `backend/**` 只持有 backend API 与 concrete Diagnose/Custom implementation；通用 RunHost、日志 transport 与 Android Service 不再放入 backend。concrete backend 可以消费具名且跨 backend 复用的 outer adapter，例如 `data.log.FdLogConnector`；不得依赖 RunHost framework entry、AIDL host implementation、membership 或 UI。
 - `composition/**` 仍是唯一跨层装配与 backend membership owner。
-- `runhost/AppRunHostService` 与 `shizuku/GhostlockUserService` 是 Android/Shizuku framework entrypoint；它们可以在 framework 构造边界调用 `BackendRegistry.runtime(key)`，但不得拥有第二份 membership/UI catalog。
+- `runhost/AppRunHostService` 与 `shizuku/LSPrivilegeUserService` 是 Android/Shizuku framework entrypoint；它们可以在 framework 构造边界调用 `BackendRegistry.runtime(key)`，但不得拥有第二份 membership/UI catalog。
 - `ui/**` 只持有 presentation；按 feature 共置 Screen/ViewModel/UiState 可以消除 UI 内部环，不把所有 UI 文件改名为 `presentation`。
-- 根 package 只保留 Android framework entry（`GhostLockApp`）；`AppContainer` 归 composition owner，`AppViewModelFactory` 归 UI composition owner，页面不再各自向上 cast Application 取得 container。
+- 根 package 只保留 Android framework entry（`LSPrivilegeApp`）；`AppContainer` 归 composition owner，`AppViewModelFactory` 归 UI composition owner，页面不再各自向上 cast Application 取得 container。
 
 明确拒绝的过度设计：
 
 - 不新增 Gradle module、DI framework、第二 registry、兼容 alias、旧 package facade、动态 class lookup 或 schema/codegen；
-- 不移动 `app/src/main/aidl/com/ghostlock/app/run/**`，因为它已经是中立 same-APK wire namespace；
+- 不移动 `app/src/main/aidl/org/lsposed/lsprivilege/run/**`，因为它已经是中立 same-APK wire namespace；
 - 不批量删除所有 `RunHost` 前缀。`RunHostRequest/Snapshot/Code/State/Client` 与实际跨进程合同一致，继续保留；只改失真实现名；
 - 不在 package move 同批重写 state machine/lifecycle；App/Shizuku 去重作为下一单变量批次；
 - 不移动或修改 `LegacyProfileConverter.kt`、`ValueModel.kt`、native backend source、Payload/Finish data class 与 JNA ABI。
@@ -2583,11 +2583,11 @@ flowchart LR
 
 必须同批迁移的直接 caller/fixture：
 
-- `AppContainer.kt`、`AndroidManifest.xml`、`GhostlockUserService.kt`；
+- `AppContainer.kt`、`AndroidManifest.xml`、`LSPrivilegeUserService.kt`；
 - `data/run/AndroidRunWorkspace.kt`、`RootArtifactStagingAdapter.kt`；
 - `backend/backends/diagnose/jna/DiagnoseNativeBinding.kt`；
 - `app/src/test/kotlin/**/backend/transport`、`app/src/androidTest/kotlin/**/backend/transport`、`DiagnoseJnaSmokeTest.kt` 中对应 package/import；
-- `app/src/test/kotlin/com/ghostlock/app/core/run/LogConnectorTest.kt`、`app/src/androidTest/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapterTest.kt` 与 `data/backend/BackendRunSessionAdapterTest.kt`；
+- `app/src/test/kotlin/org/lsposed/lsprivilege/core/run/LogConnectorTest.kt`、`app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapterTest.kt` 与 `data/backend/BackendRunSessionAdapterTest.kt`；
 - `tools/kotlin_architecture_d0.py` 与 `kotlin-file-actions-v1.tsv`；`component-api-v1.tsv`与其 exact-count test 在inventory证明数值不变后保持冻结；
 - `backend/README.md` 只保留 backend 职责，新增 `runhost/README.md` 承接 current host/IPC 说明；
 - `introduction.md`、`full-process-uml.md`、本计划与 `backend-root-execution-runhost-wire.md` 的 current path 指针；
@@ -2597,8 +2597,8 @@ flowchart LR
 
 本批完成时：
 
-- `app/src/main/kotlin/com/ghostlock/app/backend/transport/` 与 `backend/launcher/` 必须不存在；
-- production/test/androidTest 中 `com.ghostlock.app.backend.transport` import/package 命中必须为 0；
+- `app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/` 与 `backend/launcher/` 必须不存在；
+- production/test/androidTest 中 `org.lsposed.lsprivilege.backend.transport` import/package 命中必须为 0；
 - `data.run -> backend.transport` 与 concrete backend → RunHost AIDL/host implementation 反向边为 0；
 - AIDL 文件集合、字段顺序、transaction ID、wire integer、state transition 与公开运行行为逐项不变；
 - 不保留 deprecated typealias、转发类或旧 class 名兼容层。
@@ -2667,7 +2667,7 @@ flowchart LR
   ANDDISPATCH --> FREEZE[data.run AndroidRunInputFreezer]
   ANDDISPATCH --> WIRE[data.runhost.wire RunHostRequestWireCodec]
   ANDDISPATCH --> CLIENTS[App or Shizuku RunHost client]
-  HOST[AppRunHostService or GhostlockUserService] --> PREP[data.runhost.host ProductRunPreparer]
+  HOST[AppRunHostService or LSPrivilegeUserService] --> PREP[data.runhost.host ProductRunPreparer]
   PREP --> PLAN[core.runhost ProductRootScriptPlanMapper]
   PREP --> PUB[data.rootscript RootScriptArtifactPublisher]
   PUB --> TEXT[core.rootscript RootScriptRenderer]
@@ -2764,10 +2764,10 @@ result reader 是预期物理/协议失败不抛出的总函数，只打开一�
 
 明确冻结：
 
-- `app/src/main/aidl/com/ghostlock/app/run/**` 的文件集合、method、field、transaction、integer、PFD owner语义；
+- `app/src/main/aidl/org/lsposed/lsprivilege/run/**` 的文件集合、method、field、transaction、integer、PFD owner语义；
 - `AppRunHostClient`、`ShizukuRunHostClient` 的 bind/timeout/requestClose 行为与 `RunHostLogConnector` 的terminal marker；
 - App/Shizuku 两套 framework entry 的 prepare/start/cancel/close/snapshot state machine；去重只属于 `P-RUN-X-001/批次03`；
-- JNA、native common handoff ABI、`GHOSTLOCK_HOME`、`root-script.sh`、`# GHOSTLOCK_HANDOFF_V1`、GLR1字段/顺序、mode与terminal priority；其中直接承载该合同的 Diagnose JNA/API、native handoff与`RunReportComposer`列为定点FREEZE，其余native/攻击路径因不在本批action ledger而禁止修改；
+- JNA、native common handoff ABI、`LSPRIVILEGE_HOME`、`root-script.sh`、`# LSPRIVILEGE_HANDOFF_V1`、GLR1字段/顺序、mode与terminal priority；其中直接承载该合同的 Diagnose JNA/API、native handoff与`RunReportComposer`列为定点FREEZE，其余native/攻击路径因不在本批action ledger而禁止修改；
 - Payload/Finish data class、DataStore、LogHub双流/sink顺序、BackendDefinition/Descriptor/UI；
 - 43499、43284、98260与所有真实攻击backend继续断开，`LegacyProfileConverter.kt`与`ValueModel.kt`不动。
 
@@ -2828,14 +2828,14 @@ Android/AVD：
 
 ##### 19.5.7 现状、目标与停止边界
 
-批次输入树中`AppRunHostService.kt`为479行、`GhostlockUserService.kt`为490行；两份文件各自拥有一套lock、`RunHostStateMachine`、coroutine scope、prepared candidate、callback/snapshot、cancellation、log sequence/drop计数，以及prepare/start/cancel/requestClose/Flow/log/terminal helper。对orchestration tail归一化比较得到284行完全相同，两个尾部的序列相似度为0.9311。App entry是Android `Service + inner IRunHost.Stub`，Shizuku entry本身是`IRunHost.Stub`；重复来自同一业务编排，而不是两个不同产品合同。批次完成后这两套owner已由本节三组件取代。
+批次输入树中`AppRunHostService.kt`为479行、`LSPrivilegeUserService.kt`为490行；两份文件各自拥有一套lock、`RunHostStateMachine`、coroutine scope、prepared candidate、callback/snapshot、cancellation、log sequence/drop计数，以及prepare/start/cancel/requestClose/Flow/log/terminal helper。对orchestration tail归一化比较得到284行完全相同，两个尾部的序列相似度为0.9311。App entry是Android `Service + inner IRunHost.Stub`，Shizuku entry本身是`IRunHost.Stub`；重复来自同一业务编排，而不是两个不同产品合同。批次完成后这两套owner已由本节三组件取代。
 
 本批唯一产品目标是让两条 framework 路径使用同一个 RunHost 会话编排 owner。AIDL、stable integer、状态转换、错误优先级、backend 投影、Flow、root-script、日志与终态 authority保持不变；current service 跨阶段捕获所有 `IllegalArgumentException` 并统一报 `ARTIFACT_INVALID` 的做法与现行 wire authority冲突，本批按 `ARTIFACT_INVALID / IO_FAILURE / INTERNAL_CONTRACT_FAILURE` 的既有阶段语义修复该实现漂移，并在测试中冻结可观察 code。
 
 1. `RunHostController` 是 lock、状态机、prepared candidate、callback、snapshot、cancellation、Flow worker 与 host-side log 计数的唯一 owner。
 2. `AndroidRunHostPreparationAdapter` 是 Android 进程域验证、workspace、PFD staging、product/diagnostic publication 与 fresh Flow materialization 的唯一 owner。
 3. `RunHostBinderEndpoint` 是 Parcel budget/decode、AIDL callback 映射、wire log/snapshot encode 与 descriptor duplication closure 的唯一 owner。
-4. `AppRunHostService` 与 `GhostlockUserService` 只保留各自真实 framework 构造、context/workspace 选择、六个一行 business-method delegate，以及各自本地的第七个 `destroy()` override。
+4. `AppRunHostService` 与 `LSPrivilegeUserService` 只保留各自真实 framework 构造、context/workspace 选择、六个一行 business-method delegate，以及各自本地的第七个 `destroy()` override。
 
 本批明确停止于 Host 去重：不改 backend package、UI/root composition、Diagnose stress/JNA/native/handoff、Payload/Finish、DataStore、真实 backend 接线或产品成功语义；不触碰 `developer-defined-tasks.md`。`BackendRegistry.kt` 按 current tree 冻结，本批不会整理其现有未提交差异。
 
@@ -2854,7 +2854,7 @@ B 是保持同一行为的最小可行分解，不为第三种 host、plugin 或
 ```mermaid
 flowchart LR
     APP[AppRunHostService<br/>Service bind + stopSelf] --> EP[RunHostBinderEndpoint<br/>AIDL/Parcel only]
-    SHI[GhostlockUserService<br/>kept constructors + System.exit] --> EP
+    SHI[LSPrivilegeUserService<br/>kept constructors + System.exit] --> EP
     APP --> PREP[AndroidRunHostPreparationAdapter<br/>APP role/workspace]
     SHI --> PREP2[AndroidRunHostPreparationAdapter<br/>SHIZUKU role/live context/workspace]
     EP --> CTL[RunHostController<br/>single orchestration owner]
@@ -3065,7 +3065,7 @@ Android workspace 由 adapter 的 private lease wrapper 暴露 `activateExecutio
 
 `AppRunHostService` 保留：Android `Service` 基类、private inner `IRunHost.Stub`、`onBind`、APP role、`applicationInfo.uid`、`AndroidRunWorkspace.createApp(this, ...)`、authorized `stopSelf()`，以及 Manifest 中 class/process/exported/stopWithTask 原值。
 
-`GhostlockUserService` 保留：class 本身继承 `IRunHost.Stub`、default constructor、`@Keep constructor(context)`、volatile live context、SHIZUKU_SHELL role、`AndroidRunWorkspace.createShizukuShell(packageName, ...)`、authorized `System.exit(0)`，以及 client 的固定 `SERVICE_CLASS` 字符串。两者的 `setCallback/prepare/start/getSnapshot/cancel/requestClose` 六个 business override 只是 endpoint delegate；各自第七个 `destroy()` 只查询 controller 授权，再分别执行 `stopSelf()` 或 `System.exit(0)`。endpoint 不得拥有 framework identity 或进程终结动作；不通过共同基类、反射或隐藏 framework identity 去重。
+`LSPrivilegeUserService` 保留：class 本身继承 `IRunHost.Stub`、default constructor、`@Keep constructor(context)`、volatile live context、SHIZUKU_SHELL role、`AndroidRunWorkspace.createShizukuShell(packageName, ...)`、authorized `System.exit(0)`，以及 client 的固定 `SERVICE_CLASS` 字符串。两者的 `setCallback/prepare/start/getSnapshot/cancel/requestClose` 六个 business override 只是 endpoint delegate；各自第七个 `destroy()` 只查询 controller 授权，再分别执行 `stopSelf()` 或 `System.exit(0)`。endpoint 不得拥有 framework identity 或进程终结动作；不通过共同基类、反射或隐藏 framework identity 去重。
 
 ##### 19.5.14 exact source ledger 与冻结边界
 
@@ -3122,20 +3122,20 @@ Android workspace 由 adapter 的 private lease wrapper 暴露 `activateExecutio
 
 > 状态（2026-11-17）：**完成**。用户明确要求实施并裁定为M级、无需独立design-critic；在类名完成后，用户纠正指出文件夹／package层级也必须直接表达执行权限。本节已将同一命名批收敛到最终对称结构，RunHost行为、owner与wire未改变。
 
-动机：`AppRunHostService`只表达“App入口”，`GhostlockUserService`只表达“Shizuku UserService”；仅把类改成`AppUidRunHostService`与`ShizukuShellRunHostService`后，`runhost/`与`shizuku/`仍是不对称且不完整表达执行域的叶目录。最终采用以下名称与路径：
+动机：`AppRunHostService`只表达“App入口”，`LSPrivilegeUserService`只表达“Shizuku UserService”；仅把类改成`AppUidRunHostService`与`ShizukuShellRunHostService`后，`runhost/`与`shizuku/`仍是不对称且不完整表达执行域的叶目录。最终采用以下名称与路径：
 
 | 批次前类／文件 | 最终类／文件 | 类名与叶目录共同表达的执行身份 |
 |---|---|---|
 | `runhost/AppRunHostService.kt` / `AppRunHostService` | `runhost/appuid/AppUidRunHostService.kt` / `AppUidRunHostService` | package application UID及其已验证SELinux app domain |
-| `shizuku/GhostlockUserService.kt` / `GhostlockUserService` | `runhost/shizukushell/ShizukuShellRunHostService.kt` / `ShizukuShellRunHostService` | Shizuku提供的shell UID 2000及`shell` SELinux domain |
+| `shizuku/LSPrivilegeUserService.kt` / `LSPrivilegeUserService` | `runhost/shizukushell/ShizukuShellRunHostService.kt` / `ShizukuShellRunHostService` | Shizuku提供的shell UID 2000及`shell` SELinux domain |
 
 结构选择：两个entry直接作为`runhost/`下的`appuid/`与`shizukushell/`对称叶目录；不再增加只有一层转发意义的`entry/`、兼容package、别名类或registry。`core/runhost`、`data/runhost/{client,host,wire}`继续表达职责层，不按权限域复制。
 
 最小改动范围：机械移动两个Kotlin文件并更新package声明，同步Android Manifest component、App显式Intent import、Shizuku `SERVICE_CLASS`、R8 keep class、current architecture guard/inventory、current README/UML/owner文档和进度投影。AIDL、七个business/framework method、`:flowhost`进程名、exported/stopWithTask、Shizuku constructor/keep要求、`RunHostRole`、UID/SELinux机械校验、workspace、controller/adapter/endpoint、状态/错误码/资源终结与产品成功语义全部保持不变。历史记录保留当时旧名，不批量重写。
 
-验证计划：中间package identity `com.ghostlock.app.runhost.AppUidRunHostService`与`com.ghostlock.app.shizuku.ShizukuShellRunHostService`在production、Manifest、R8和current guard中归零；运行architecture all、debug/release unit XML门、androidTest Kotlin compile、双variant Android build，并在6.6 AVD重跑App/Shizuku RunHost smoke。该M级命名批不触发design-critic，也不接入backend/UI/Diagnose后续实现。
+验证计划：中间package identity `org.lsposed.lsprivilege.runhost.AppUidRunHostService`与`org.lsposed.lsprivilege.shizuku.ShizukuShellRunHostService`在production、Manifest、R8和current guard中归零；运行architecture all、debug/release unit XML门、androidTest Kotlin compile、双variant Android build，并在6.6 AVD重跑App/Shizuku RunHost smoke。该M级命名批不触发design-critic，也不接入backend/UI/Diagnose后续实现。
 
-完成证据：最终production component为`com.ghostlock.app.runhost.appuid.AppUidRunHostService`与`com.ghostlock.app.runhost.shizukushell.ShizukuShellRunHostService`；两个中间qualified identity在production、Manifest、R8、architecture fixture与guard中命中均为0。architecture all exit=0，literal=`D0_VERIFY=PASS ARCH_VIOLATIONS=0 BACKEND_COMPOSITION_BOUNDARY=0 RUNHOST_OWNER_BOUNDARY=0 UNCLASSIFIED=0 FILE_ACTION_ROWS=604 KEEP_DRIFT=0`。`:app:verifyDebugUnitTestXml :app:verifyReleaseUnitTestXml :app:compileDebugAndroidTestKotlin nativeTestHost nativeBuildAndroid`最终exit=0，debug/release各`TOTAL=200 PASSED=200 FAILED=0 SKIPPED=0 UNKNOWN=0`，native=`TOTAL=31 PASSED=31`，literal=`BUILD SUCCESSFUL in 21s`；首次构建由既有ignored `build/app`内数千个带空格冲突副本阻断，定向删除可再生`build/app`后同命令通过，source改动为0。6.6/4 KiB AVD安装同树debug app/test APK，App与Shizuku两个exact smoke exit=0、literal=`OK (2 tests)`且无skip；logcat观测`starting service com.ghostlock.app/com.ghostlock.app.runhost.shizukushell.ShizukuShellRunHostService`。
+完成证据：最终production component为`org.lsposed.lsprivilege.runhost.appuid.AppUidRunHostService`与`org.lsposed.lsprivilege.runhost.shizukushell.ShizukuShellRunHostService`；两个中间qualified identity在production、Manifest、R8、architecture fixture与guard中命中均为0。architecture all exit=0，literal=`D0_VERIFY=PASS ARCH_VIOLATIONS=0 BACKEND_COMPOSITION_BOUNDARY=0 RUNHOST_OWNER_BOUNDARY=0 UNCLASSIFIED=0 FILE_ACTION_ROWS=604 KEEP_DRIFT=0`。`:app:verifyDebugUnitTestXml :app:verifyReleaseUnitTestXml :app:compileDebugAndroidTestKotlin nativeTestHost nativeBuildAndroid`最终exit=0，debug/release各`TOTAL=200 PASSED=200 FAILED=0 SKIPPED=0 UNKNOWN=0`，native=`TOTAL=31 PASSED=31`，literal=`BUILD SUCCESSFUL in 21s`；首次构建由既有ignored `build/app`内数千个带空格冲突副本阻断，定向删除可再生`build/app`后同命令通过，source改动为0。6.6/4 KiB AVD安装同树debug app/test APK，App与Shizuku两个exact smoke exit=0、literal=`OK (2 tests)`且无skip；logcat观测`starting service org.lsposed.lsprivilege/org.lsposed.lsprivilege.runhost.shizukushell.ShizukuShellRunHostService`。
 
 <a id="p-backend-core-001-batch-02"></a>
 
@@ -3203,7 +3203,7 @@ architecture 不另造平行脚本：扩展现有 `backend-composition-boundary`
 
 `FlowLuaRequest.kt` 直接删除，不创建替代类；未来 frontend 只在出现真实 consumer 且另获批准时消费现有 `LuaFlowInput`。五个非移动 Kotlin caller只改 import：`BackendDefinition.kt`、`BackendRegistry.kt`、`DiagnoseBackendDefinition.kt`、`CustomBackendDefinition.kt` 与 `BackendUiTest.kt`。
 
-`app/proguard-rules.pro` 中 `DiagnoseJnaLibrary` 及 nested Structure keep 必须随新 FQN 改为 `com.ghostlock.app.backend.diagnose.jna.*`。没有 Manifest、AIDL、Gradle source-set、`Class.forName`、native header/symbol或DSO-name引用旧 package；`Native.load("ghostlock_diagnose", DiagnoseJnaLibrary::class.java)` 的逻辑名与 ordinary-C `gl_diagnose_run` 不变。由于 package-qualified keep 是 release runtime 合同，debug compile 不能单独关闭本批。
+`app/proguard-rules.pro` 中 `DiagnoseJnaLibrary` 及 nested Structure keep 必须随新 FQN 改为 `org.lsposed.lsprivilege.backend.diagnose.jna.*`。没有 Manifest、AIDL、Gradle source-set、`Class.forName`、native header/symbol或DSO-name引用旧 package；`Native.load("lsprivilege_diagnose", DiagnoseJnaLibrary::class.java)` 的逻辑名与 ordinary-C `gl_diagnose_run` 不变。由于 package-qualified keep 是 release runtime 合同，debug compile 不能单独关闭本批。
 
 ##### 19.5.21 数据、控制、兼容与失败语义
 
@@ -3228,7 +3228,7 @@ package FQN 不是已批准的持久化/wire/public ABI；仓库也没有反射�
 | architecture | `python3 tools/kotlin_architecture_d0.py verify --repo . --fixtures app/src/test/resources/architecture --section all` | `D0_VERIFY=PASS`、`ARCH_VIOLATIONS=0`、`BACKEND_COMPOSITION_BOUNDARY=0`、`BACKEND_RETIRED_CONTRACT=0`、`UNCLASSIFIED=0`；输入仍为604行时 `FILE_ACTION_ROWS=615`。 |
 | Kotlin / Android source | `./gradlew :app:verifyDebugUnitTestXml :app:verifyReleaseUnitTestXml :app:compileDebugAndroidTestKotlin --console=plain` | debug/release fresh XML四桶 failure/error/skipped/unknown全0；androidTest compile通过。 |
 | native / variants | `./gradlew nativeTestHost nativeBuildAndroid --console=plain` | host native全绿；debug/release两个variant构建通过，不外推为新的ELF/ABI/JNI精确核验。 |
-| debug 6.6 AVD | 安装同树debug app/test APK，exact运行 `com.ghostlock.app.backend.diagnose.DiagnoseJnaSmokeTest` 与 `com.ghostlock.app.ui.backend.BackendUiTest` | 分别`OK (3 tests)`与`OK (4 tests)`、skip=0；App/direct-JNA/Shizuku与Custom readiness都经过新FQN。 |
+| debug 6.6 AVD | 安装同树debug app/test APK，exact运行 `org.lsposed.lsprivilege.backend.diagnose.DiagnoseJnaSmokeTest` 与 `org.lsposed.lsprivilege.ui.backend.BackendUiTest` | 分别`OK (3 tests)`与`OK (4 tests)`、skip=0；App/direct-JNA/Shizuku与Custom readiness都经过新FQN。 |
 | minified release 6.6 AVD | 安装同树release APK，从production UI以App与Shizuku执行域各运行一次DIAGNOSE | 两域均出现唯一Native/Shell exact行、primitive/dispatch/cleanup SUCCESS、`DIAGNOSTIC_COMPLETE`、`Product success: NO`；新R8 keep实际生效。 |
 | frozen / 产品 | 核对39个FREEZE相对批次输入；root/carrier/PRODUCT_ROOT保持原门 | `FROZEN_CONTRACT=PASS/DRIFT=0/MISSING=0`；真实process-kill、root、carrier、PRODUCT_ROOT、automatic-export真实设备与最终验收仍为`NOT_RUN`。 |
 
@@ -3237,7 +3237,7 @@ package FQN 不是已批准的持久化/wire/public ABI；仓库也没有反射�
 ##### 19.5.24 实时 checkbox
 
 - [x] BPK-D0：核对唯一active plan、current backend树、直接caller、R8 identity、`FlowLuaRequest`历史与caller-zero、guard/fixture后继约束；最终owner候选为`api/diagnose/custom`。
-- [x] BPK-D1：作者按 `ghostlock-author-self-check` 核对真实caller、JNA/R8运行identity、历史后继分类、失败／验证判据与exact scope；初始68行机械检查为`11/1/17/39`且路径／target无重复、source/freeze无缺失，critic指出focused guard test漏项后按原条件补为69行`11/1/18/39`并重新核对。
+- [x] BPK-D1：作者按 `lsprivilege-author-self-check` 核对真实caller、JNA/R8运行identity、历史后继分类、失败／验证判据与exact scope；初始68行机械检查为`11/1/17/39`且路径／target无重复、source/freeze无缺失，critic指出focused guard test漏项后按原条件补为69行`11/1/18/39`并重新核对。
 - [x] BPK-D2：非作者design-critic首轮总判阻断1；`BPK-GUARD-01`要求把current `tools/tests/test_kotlin_architecture_d0.py`纳入MODIFY并冻结四类negative/successor覆盖及exact unittest命令。该项被明确授权由Lead按原条件机械核对；69行ledger、验证矩阵与三份投影已同步，未改变关闭条件或改写历史集合，故该阻断机械关闭，当前阻断0，可进入用户批准gate。未把debug替代release或M级机械说法当作批准。
 - [x] BPK-D3：用户在批准旧 69 行前改变目标为完整 BackendPackage 插件化；本 gate 以“未批准、被取代”关闭，不产生 production 授权。
 - [x] BPK-I1：取消；旧 11 move、1 delete、18 modify、39 freeze 不执行，由 `P-BACKEND-X-002` 后续获批批次重新生成范围。
@@ -3260,7 +3260,7 @@ current `BackendDefinition`、`BackendRuntime`、`Flow`、`BackendUi` 都是 sam
 
 1. 一个 `.glbackend` 是**完整可执行 backend 包**：包含共享 `BackendDefinition` API 的具体实现、实现所需的私有 Java/Kotlin 依赖、`.so`、可执行文件、profile/data、图标／本地化／静态 UI 资产；包内没有需要宿主猜测的隐式文件。
 2. `DIAGNOSE` 与当前 disabled `CUSTOM` 都生成第一方签名 `.glbackend`，随 base APK 作为 asset 交付，再走与外部包相同的安装、catalog、冻结、传输、装载和终结通路；main DEX、静态 registry 与普通 APK `lib/` 不再保留可旁路执行的内置实现。
-3. `APP` 精确表示 GhostLock package application UID 下的隔离 RunHost 进程；独立插件 APK 的 UID 不满足该语义，因此不安装／bind 插件 APK。`SHIZUKU_SHELL` 仍表示 shell UID/domain。两域都由 GhostLock RunHost 装载同一已冻结包版本。
+3. `APP` 精确表示 LSPrivilege package application UID 下的隔离 RunHost 进程；独立插件 APK 的 UID 不满足该语义，因此不安装／bind 插件 APK。`SHIZUKU_SHELL` 仍表示 shell UID/domain。两域都由 LSPrivilege RunHost 装载同一已冻结包版本。
 4. Shizuku／SAF／ADB 只可作为导入时的字节运输入口。运行时只读 app-private catalog 对象或通过本次 request 传入的精确 PFD，不依赖 ADB、外部共享目录、原始导入 URI 或 Shizuku 文件路径。
 
 本决策当前只冻结跨版本模型、authority、生命周期和后续批次顺序。按“近细远粗”，用户认可本决策后才为 `P-BACKEND-X-002/批次01` 生成逐文件 ledger 与 exact 命令；本决策本身不授权新 module、AIDL、Gradle、Kotlin、Java、C/C++ 或资源实现。后续第三方导入管理、WebUI 和真实攻击 backend 迁移只登记目标与重访触发，不在本轮预造接口或逐符号清单。
@@ -3308,9 +3308,9 @@ pending transaction 使用同根随机目录；所有 entry 校验、写入、`f
 v1 是 strict ZIP 容器，固定 top-level 语义如下；目录不表示每项必需，manifest 才是精确清单：
 
 ~~~text
-META-INF/ghostlock/backend.json
-META-INF/ghostlock/publisher.ed25519.pub
-META-INF/ghostlock/signature.ed25519
+META-INF/lsprivilege/backend.json
+META-INF/lsprivilege/publisher.ed25519.pub
+META-INF/lsprivilege/signature.ed25519
 code/backend.jar
 native/<abi>/*.so
 executable/<abi>/*
@@ -3331,7 +3331,7 @@ ui/webroot/**
 
 ###### 19.5.29 公开 API 与跨版本兼容
 
-新建独立共享 module `:backend-api`，其 binary namespace 固定为 Java-only 的 `com.ghostlock.backend.api.v1`。宿主以 `implementation` 持有唯一 API classes，内置／外部插件只以 `compileOnly` 编译；package verifier 在 entry load 前枚举 DEX class definitions与type/method/field references，拒绝包内定义 `com.ghostlock.backend.api.*`、定义／引用`com.ghostlock.app.*`、伪造Java/Android platform或其它protected namespace，避免 API shadowing 与对宿主内部类的偶然链接。
+新建独立共享 module `:backend-api`，其 binary namespace 固定为 Java-only 的 `org.lsposed.lsprivilege.backend.api.v1`。宿主以 `implementation` 持有唯一 API classes，内置／外部插件只以 `compileOnly` 编译；package verifier 在 entry load 前枚举 DEX class definitions与type/method/field references，拒绝包内定义 `org.lsposed.lsprivilege.backend.api.*`、定义／引用`org.lsposed.lsprivilege.*`、伪造Java/Android platform或其它protected namespace，避免 API shadowing 与对宿主内部类的偶然链接。
 
 manifest 的 `entryClass` **直接实现共享 `BackendDefinition`**，不再增加 `BackendPluginEntry` 转发层。共享合同保持与现有概念最短对应：
 
@@ -3344,7 +3344,7 @@ BackendRun.run(request) / requestStop() / cleanup()
 
 manifest 是 static definition 的唯一 authority；shared `BackendDefinition` 不再用 `descriptor()`镜像同一份身份／权限字段。宿主只从已验签manifest构造一次shared `BackendDescriptor`并传入`attach`，插件不能靠返回另一份descriptor提高capability、改变domain或selection。current Kotlin `BackendDefinition(descriptor, runtime, ui)` 与 internal `BackendRuntime` 不能原样搬进共享 module：`ui` 指向 Compose/resource ID，runtime 返回宿主 `Flow`，二者都会把 app 内部重构锁成插件 ABI。迁移时保留 `BackendDefinition`、`BackendDescriptor`、`BackendRuntime` 这些准确概念名，但将其重塑为上述 public Java 合同；presentation 也来自同一 signed manifest metadata，宿主内部另有 adapter 把 shared runtime/run 接到现有 `Flow`/report。
 
-公开面只允许 Java interface/final DTO、primitive、bounded `String`/`byte[]`、不可变 list/map、具名 logger/cancellation/state-store 与 ownership 明确的 duplicated-FD handle。禁止暴露 Kotlin `Flow`/coroutine、Compose、JNA type、Android `Context`/resource ID、host-private path、AIDL Parcel、C++/STL object 或宿主 singleton。插件可用 Kotlin 或其它 JVM 语言实现，但必须自行打包并重定位私有 runtime/dependency；不能偶然消费 GhostLock APK 已含依赖。
+公开面只允许 Java interface/final DTO、primitive、bounded `String`/`byte[]`、不可变 list/map、具名 logger/cancellation/state-store 与 ownership 明确的 duplicated-FD handle。禁止暴露 Kotlin `Flow`/coroutine、Compose、JNA type、Android `Context`/resource ID、host-private path、AIDL Parcel、C++/STL object 或宿主 singleton。插件可用 Kotlin 或其它 JVM 语言实现，但必须自行打包并重定位私有 runtime/dependency；不能偶然消费 LSPrivilege APK 已含依赖。
 
 v1 生命周期固定为：RunHost 验证／staging → 从signed manifest构造shared `BackendDescriptor` → 建 classloader → 精确 load `entryClass`并验证其实现 shared `BackendDefinition` → public no-arg construction → `attach(host, descriptor)`取得 shared `BackendRuntime` → `availability()`／`createRun()` → one-shot `run()`／`requestStop()` → `cleanup()`。`<clinit>`/constructor 仍可能执行任意代码，因此只在 disposable RunHost、攻击 primitive 开始前发生；attach 前不得给予 run artifact/state-store handle。load/attach 超时只能通过终止这个尚未开始攻击的 RunHost 回收，不能在攻击开始后沿用 generic kill。
 
@@ -3358,7 +3358,7 @@ v1 生命周期固定为：RunHost 验证／staging → 从signed manifest构造
 | Java API `apiMajor/minApiLevel/targetApiLevel` | `apiMajor` 必须被宿主显式支持；`minApiLevel <= hostApiLevel`；`targetApiLevel`选择已文档化的兼容 adapter，不是 maximum。安全／完整性规则不因旧 target 放宽。 |
 | required/optional capability IDs | required 必须是 host capability subset；optional 由 entry 查询后自行降级，不能靠版本号猜能力。 |
 | private native/JNI | 属包私有实现，不是 host ABI；package 自带全部 `.so` 与依赖并声明 ABI/load order。若未来新增 host-native ABI，必须分配独立版本并按 KernelSU 式低层 UAPI 精确相等，不复用 Java API 的宽松 target 语义。 |
-| RunHost wire protocol | GhostLock 内部协议，随 app 两端一起发布；不暴露给插件，不作为 package API。 |
+| RunHost wire protocol | LSPrivilege 内部协议，随 app 两端一起发布；不暴露给插件，不作为 package API。 |
 
 该分层参考 [LSPosed modern API](https://github.com/LSPosed/LSPosed/wiki/Develop-Xposed-Modules-Using-Modern-Xposed-API) 的“显式 entry + `minApiVersion`/`targetApiVersion` + capability/作用域声明”思路，以及 KernelSU 的[显式 UAPI version](https://github.com/tiann/KernelSU/blob/main/uapi/supercall.h)、[kernel/userspace equality check](https://github.com/tiann/KernelSU/blob/main/userspace/ksud/src/ksucalls.rs)和[module identity/update](https://github.com/tiann/KernelSU/blob/main/website/docs/guide/module.md?plain=1)思路；不复制两者的包格式、权限模型或 API。第一版支持窗口在 `批次01` exact design 冻结；淘汰的 API level 必须返回 `PLUGIN_API_UNSUPPORTED`，禁止静默 fallback 到另一版本、另一 signer 或 same-APK implementation。
 
@@ -3366,9 +3366,9 @@ v1 生命周期固定为：RunHost 验证／staging → 从signed manifest构造
 
 每个 RunHost 只装载一个已冻结 package version，并在 authorized close 后退出进程；不在同一进程切换版本、不跨包引用、不依赖 `dlclose` 或 class unloading。
 
-- v1的plugin loader明确使用 Android public [`DelegateLastClassLoader(dexPath, librarySearchPath, parent)`](https://developer.android.com/reference/dalvik/system/DelegateLastClassLoader)：`dexPath`只含该run已验明且只读的`code/backend.jar`，`librarySearchPath`只含该domain/ABI已验明的单一RunHost-owned native staging目录，parent是只向boot/platform与`com.ghostlock.backend.api.v1`委派的restricted API parent；`com.ghostlock.app.*`显式拒绝。API 31最低版本高于该public constructor的API 27起点，不使用隐藏的`Runtime.load(..., ClassLoader)`。JNA、LuaJ、Kotlin runtime等作为当前唯一插件的私有code component由plugin loader定义，不消费host版本。不同 signer/package 不共享 static、classloader 或 native namespace；任何跨边界对象仍只能使用shared Java API type。
-- Android libcore 的 [`System.load*`/`Runtime.load0`](https://android.googlesource.com/platform/libcore/+/master/ojluni/src/main/java/java/lang/Runtime.java#895) 是caller-sensitive并把调用类的classloader交给native loader；v1禁止GhostLock host class或shared API default method替插件调用它。所有实际native load必须在由上述plugin loader定义的类的方法体／静态初始化器中发生：entry的`attach`可同步进入package-private native bootstrap，JNA则必须由plugin-private `com.sun.jna.Native`发起dispatcher与目标库装载。manifest的load group/order只列宿主必须staging和plugin必须按序触发的top-level logical library；每个root的`DT_NEEDED` closure必须是同一manifest、同一domain/ABI目录中的declared component或平台allowlist，禁止未声明绝对dependency与跨目录fallback。`JNI_OnLoad`因此与发起调用的plugin classloader绑定；任何load、dependency、symbol或`JNI_OnLoad`失败都在primitive前映射为`NATIVE_LOAD_FAILED`，终止未开始攻击的disposable RunHost并删除未publish workspace，不换host namespace重试。
-- JNA builtin固定`jna.nounpack=true`并禁止classpath extraction、download、host `java.library.path` fallback与任意临时目录；`libjnidispatch.so`和`libghostlock_diagnose.so`都必须位于该loader唯一`librarySearchPath`且由manifest列出。若instrumentation不能证明当前JNA版本遵守这个caller/namespace合同，批次01必须改为同package、同plugin-loader发起的direct JNI，不能退回host-wide JNA。DEX scan/classloader只防误链接与普通越界，native或主动反射的恶意代码仍按信任边界处理，不宣称安全沙箱。
+- v1的plugin loader明确使用 Android public [`DelegateLastClassLoader(dexPath, librarySearchPath, parent)`](https://developer.android.com/reference/dalvik/system/DelegateLastClassLoader)：`dexPath`只含该run已验明且只读的`code/backend.jar`，`librarySearchPath`只含该domain/ABI已验明的单一RunHost-owned native staging目录，parent是只向boot/platform与`org.lsposed.lsprivilege.backend.api.v1`委派的restricted API parent；`org.lsposed.lsprivilege.*`显式拒绝。API 31最低版本高于该public constructor的API 27起点，不使用隐藏的`Runtime.load(..., ClassLoader)`。JNA、LuaJ、Kotlin runtime等作为当前唯一插件的私有code component由plugin loader定义，不消费host版本。不同 signer/package 不共享 static、classloader 或 native namespace；任何跨边界对象仍只能使用shared Java API type。
+- Android libcore 的 [`System.load*`/`Runtime.load0`](https://android.googlesource.com/platform/libcore/+/master/ojluni/src/main/java/java/lang/Runtime.java#895) 是caller-sensitive并把调用类的classloader交给native loader；v1禁止LSPrivilege host class或shared API default method替插件调用它。所有实际native load必须在由上述plugin loader定义的类的方法体／静态初始化器中发生：entry的`attach`可同步进入package-private native bootstrap，JNA则必须由plugin-private `com.sun.jna.Native`发起dispatcher与目标库装载。manifest的load group/order只列宿主必须staging和plugin必须按序触发的top-level logical library；每个root的`DT_NEEDED` closure必须是同一manifest、同一domain/ABI目录中的declared component或平台allowlist，禁止未声明绝对dependency与跨目录fallback。`JNI_OnLoad`因此与发起调用的plugin classloader绑定；任何load、dependency、symbol或`JNI_OnLoad`失败都在primitive前映射为`NATIVE_LOAD_FAILED`，终止未开始攻击的disposable RunHost并删除未publish workspace，不换host namespace重试。
+- JNA builtin固定`jna.nounpack=true`并禁止classpath extraction、download、host `java.library.path` fallback与任意临时目录；`libjnidispatch.so`和`liblsprivilege_diagnose.so`都必须位于该loader唯一`librarySearchPath`且由manifest列出。若instrumentation不能证明当前JNA版本遵守这个caller/namespace合同，批次01必须改为同package、同plugin-loader发起的direct JNI，不能退回host-wide JNA。DEX scan/classloader只防误链接与普通越界，native或主动反射的恶意代码仍按信任边界处理，不宣称安全沙箱。
 - manifest声明的native closure在建classloader前验证ABI、execution domain、ELF class/machine、`DT_NEEDED`、segment/page alignment、load order与每项digest；API 37 readonly规则在目录第一次对loader可见前完成。host API不暴露任意路径；受信plugin正常路径只能从唯一native search directory解析declared component。具备完整RunHost权限的恶意插件仍可直接调用平台API尝试装载其它可达库，这属于上一节明确的信任边界，不能用verifier/guard冒充沙箱。
 - App-UID service 不能只 `stopSelf()` 后等待系统决定何时杀进程；Shizuku 也不能在未授权时直接 exit。两者都必须等 controller terminal ownership、backend cleanup、日志 drain、snapshot readback、RunHost workspace/FD owner release 与 in-flight quiescence 后，才由 framework entry 安排进程退出。攻击阶段 held-state 不明、cleanup 未完成或 abort policy 不允许时，不用 prepare-time timeout 的 generic kill 冒充安全停止。
 - close handshake固定为：client读到terminal snapshot并完成log drain → `requestClose`使controller释放run workspace/owner并确认quiescent → RunHost framework写入并`fsync` durable `SAFE_CLOSED` → `destroy`只在framework authorization成立时安排process exit → client观察binder/process death且catalog reaper取得guard独占锁 → main-side事务最后关闭durable run record并释放package lease。main在任一点崩溃都由同一record/journal/guard恢复，不能只靠旧client callback；不能在terminal callback到达时提前删除package object，也不能为等待process death反过来阻塞RunHost内部cleanup owner。
@@ -3417,7 +3417,7 @@ signed manifest 的 `backendId`、selection/abort policy、execution domains、r
 
 1. 共享 Java `:backend-api` module、strict package verifier/packager、immutable installer/catalog、builtin asset seeder 与 exact package lease；
 2. RunHost identity/component wire、两域 staging/classloader/native loader、public-run→internal-Flow adapter、authorized process exit；
-3. `DIAGNOSE` 移出 main DEX 与普通 APK native graph，作为第一方 signed package运行；其 JNA classes、`libjnidispatch.so` 与 `libghostlock_diagnose.so` 都是package-private component，不消费host JNA。plugin `DelegateLastClassLoader`以该run唯一native staging目录作为`librarySearchPath`，实际`System.load*`只从plugin-defined JNA/bootstrap class发起；批次01须以`jna.nounpack=true`禁止classpath自行extract/download dispatcher、host path与temp fallback，只能绑定manifest已列、RunHost已验证的read-only component。若当前JNA装载机制无法满足caller/linker-namespace合同，则同批用package-private direct JNI替代，不能退回host-wide JNA或未列临时库；
+3. `DIAGNOSE` 移出 main DEX 与普通 APK native graph，作为第一方 signed package运行；其 JNA classes、`libjnidispatch.so` 与 `liblsprivilege_diagnose.so` 都是package-private component，不消费host JNA。plugin `DelegateLastClassLoader`以该run唯一native staging目录作为`librarySearchPath`，实际`System.load*`只从plugin-defined JNA/bootstrap class发起；批次01须以`jna.nounpack=true`禁止classpath自行extract/download dispatcher、host path与temp fallback，只能绑定manifest已列、RunHost已验证的read-only component。若当前JNA装载机制无法满足caller/linker-namespace合同，则同批用package-private direct JNI替代，不能退回host-wide JNA或未列临时库；
 4. 当前 disabled `CUSTOM` 同样作为 first-party package，保留 disabled policy与现有 Lua operation catalog语义；LuaJ 等依赖属于 package private，main app 不保留 static implementation；
 5. catalog 接管 selection/UI/runtime membership 后删除 `BackendRegistry`、两个 same-APK definition、specific Compose backend UI 与 static runtime lookup；generic host UI只呈现manifest facts；
 6. instrumentation-only external fixture的entry class必须不存在于base APK，用它证明真正 DCL、protected namespace拒绝、API min/target/capability矩阵及App/Shizuku两域一致。
@@ -3468,8 +3468,8 @@ Android [Dynamic Code Loading安全规则](https://developer.android.com/privacy
 ###### 19.5.36 实时 checkbox
 
 - [x] BXP-D0：读取共享对话并核current same-APK definition/registry、RunHost request/preparation、input freezer、App/Shizuku framework entry、Flow/report、UI与Gradle模块现状；确认旧69行move不能满足新目标。用户随后把公开边界进一步收敛为共享 `BackendDefinition` 等合同，设计已取消额外 entry wrapper，改为 `entryClass` 直接实现 shared Java API。
-- [x] BXP-D1：作者按 `ghostlock-author-self-check` 沿 `AppContainer/RunSessionCoordinator → RunDispatch/freezer → AIDL/PFD → AndroidRunHostPreparationAdapter → Flow/report → authorized destroy` 核调用链；修正额外entry wrapper、manifest/`descriptor()`双authority、catalog update半lease竞态、静态registry snapshot授权、host依赖碰撞、任意native-load过度承诺与同major abstract-method兼容缺口。shared `BackendDefinition.attach(host, host-derived descriptor)`、原子version lease、main-process零DCL及攻击前后不同kill语义现已在原设计闭合。
-- [x] BXP-D2：非作者 `ghostlock-design-critic` 首轮提出 `BXP-LEASE-01`、`BXP-NATIVE-01` 两个阻断；定点复审确认native项关闭，并把lease项仅余的guard-until-process-death与write-ahead marker条件明确授权Lead机械核对。候选按原条件逐字落实且补对应crash门，未更换机制／证据，两个阻断均关闭，当前阻断0。
+- [x] BXP-D1：作者按 `lsprivilege-author-self-check` 沿 `AppContainer/RunSessionCoordinator → RunDispatch/freezer → AIDL/PFD → AndroidRunHostPreparationAdapter → Flow/report → authorized destroy` 核调用链；修正额外entry wrapper、manifest/`descriptor()`双authority、catalog update半lease竞态、静态registry snapshot授权、host依赖碰撞、任意native-load过度承诺与同major abstract-method兼容缺口。shared `BackendDefinition.attach(host, host-derived descriptor)`、原子version lease、main-process零DCL及攻击前后不同kill语义现已在原设计闭合。
+- [x] BXP-D2：非作者 `lsprivilege-design-critic` 首轮提出 `BXP-LEASE-01`、`BXP-NATIVE-01` 两个阻断；定点复审确认native项关闭，并把lease项仅余的guard-until-process-death与write-ahead marker条件明确授权Lead机械核对。候选按原条件逐字落实且补对应crash门，未更换机制／证据，两个阻断均关闭，当前阻断0。
 - [x] BXP-D3：取消；决策01从未获用户认可，已在批准前被决策02取代，不产生production授权。
 - [x] BXP-B1：取消；未生成决策01的批次01 exact ledger或新production scope。
 - [x] BXP-I1：取消；production implementation从未获准、从未开始。
@@ -3509,7 +3509,7 @@ package 内 component 共享同一次签名、升级、回滚与激活。更新�
 
 ###### 19.5.39 共享 API、Document/Artifact 与 Host capability registry
 
-共享边界候选为一个小型 Java-only `:plugin:api`；宿主持有唯一 API classes，code-bearing 插件按 compile-only 合同实现。静态 `SUPPLY` provider 可以只有 signed metadata 与 data/blob，不因统一安装模型被迫增加 entry code。本轮冻结module、`com.ghostlock.plugin.api.v1` binary namespace及“所有跨插件可调用对象必须实现共享 capability contract”这一二进制边界，但不冻结method或DTO字段：
+共享边界候选为一个小型 Java-only `:plugin:api`；宿主持有唯一 API classes，code-bearing 插件按 compile-only 合同实现。静态 `SUPPLY` provider 可以只有 signed metadata 与 data/blob，不因统一安装模型被迫增加 entry code。本轮冻结module、`org.lsposed.lsprivilege.plugin.api.v1` binary namespace及“所有跨插件可调用对象必须实现共享 capability contract”这一二进制边界，但不冻结method或DTO字段：
 
 ~~~text
 BackendDefinition  -> 消费 Host 已解析并冻结的输入，执行一次 backend run
@@ -3557,7 +3557,7 @@ runtime注册顺序与边界冻结如下，exact Java method留批次01：
 1. Host先验证graph中每个exact object、domain、ABI与API，再按依赖拓扑装载provider；entry只能通过Host给它的`CapabilityRegistrar`注册manifest已声明且contract/API/scope相符的export，未声明、重复、错contract或错scope立即使prepare失败。
 2. consumer获得的`CapabilityLookup`只看见resolved graph已经绑定给它的slot；不能列举全部对象、按packageId临时加载、取得registry可写引用，或绕过用户／policy选择重解依赖。所有跨package调用以及所有打算复用于未来custom的跨component调用都必须经该lookup；同一component内部未导出的私有helper仍可普通调用，不强迫每个method经过registry。
 3. 有资源／状态的能力注册factory而不是活动singleton。默认能力实例按一次run／一次consumer lease创建；例如当前`DiagnoseNativeBinding`仍由Diagnose插件Kotlin实现、声明native并发起load/call，但以共享contract的native-chain capability factory注册，`DiagnoseFlow`也从lookup取得fresh handle，不再直接构造一个只对自己可见的binding。registry只拥有lease计数与关闭顺序：正常`Flow.cleanup`归还handle，registry恰好一次调用provider实现的close；若consumer异常未归还，RunHost终结路径按依赖逆序调用同一close。pipe/native资源怎么终止仍由插件handle实现，不能再由Flow和registry各直接close一次；这条通用lease关闭也不宣称真实攻击已安全终结、不改写unknown held-state。对象不得跨run缓存。
-4. Host自身可在保留的`host.*` capability namespace提供插件所需的flow orchestration、log、artifact/input access、cancellation与result/report adapter；插件只能依赖`:plugin:api`里的稳定contract，不能导入`com.ghostlock.app.core.flow.*`等Host实现类。插件提供的native primitive、transformer或其他flow operation使用publisher/package命名空间。Host capability与plugin capability走同一lookup／scope规则，但Host服务不伪装成installed package。
+4. Host自身可在保留的`host.*` capability namespace提供插件所需的flow orchestration、log、artifact/input access、cancellation与result/report adapter；插件只能依赖`:plugin:api`里的稳定contract，不能导入`org.lsposed.lsprivilege.core.flow.*`等Host实现类。插件提供的native primitive、transformer或其他flow operation使用publisher/package命名空间。Host capability与plugin capability走同一lookup／scope规则，但Host服务不伪装成installed package。
 5. 注册“供custom调用”只意味着该export具备shared contract并能被未来custom package声明为dependency；不等于所有注册对象自动暴露给用户脚本。未来custom package必须作为独立code-bearing component经过正常trust/domain准入，并只收到其manifest所需的filtered lookup；若它再把某operation开放给非可信脚本，必须服从该export的custom-callable声明与Host policy，不能恢复任意reflection、constructor、native symbol/address或JVM object bridge。
 
 这套registry取代current same-APK `BackendRegistry`成员表和disabled CUSTOM专用的`LuaOperationCatalog`，不是与两者并存的第三套表。批次01以Diagnose自用的native-chain capability闭合“声明→解析→注册→lookup→run-scoped release”的真实纵向；未来custom只增加一个普通consumer package，不要求重做Host依赖模型，也不因custom尚未实现阻断批次01。
@@ -3621,9 +3621,9 @@ flowchart LR
 依赖方向有五条硬边界：
 
 1. `:app` 只以 `implementation(project(":plugin:api"))`取得共享 API classes，并消费`:plugin:core`的Android target；禁止 `implementation(project(":plugin:packages:diagnose"))`、AAR file dependency或任何会把插件实现／JNA／native library重新合并进main DEX与普通APK `lib/`的路径。
-2. `:plugin:core`的`commonMain`只可引用Kotlin common stdlib、KMP版本的`kotlinx.serialization`／`kotlinx-coroutines-core`与经preflight锁定的`i18n4k-core`／`i18n4k-cldr-plural-rules`；`i18n4k`必须被GhostLock `I18nRegistry`薄封装，只复用message parser／formatter与CLDR plural rules。catalog storage、bundle namespace、locale order、fallback及atomic generation仍由GhostLock拥有；不得使用i18n4k codegen／generated `MessageBundle`作为plugin registry，也不得依赖其global `i18n4k` config或带进程期无界parse cache的singleton convenience path。任何第三方类型不得进入Java plugin ABI、presentation model或caller。禁止`java.*`、`android.*`、`:plugin:api`、filesystem、Parcel/PFD、classloader、JNA或Host singleton。它的canonical Document／manifest model是磁盘格式与工具输入的可移植语义投影；`:plugin:api`的Java `PluginDocument`是运行时ABI投影，`:app`的单一`PluginDocumentAdapter`做无磁盘中转的一对一重建并触发Java ABI自身边界校验，两者不得各自持久化或形成两个catalog authority。
-3. `:plugin:packages:diagnose` 只在`androidMain`以 `compileOnly(project(":plugin:api"))`编译共享合同；唯一Android target必须显式调用`withHostTest {}`创建`androidHostTest` compilation，并在`androidHostTest.dependencies`以test-only `implementation(project(":plugin:api"))`补齐测试JVM运行时API。该test edge只属于host-test configuration，不得进入`main.runtimeDependencyFiles`、D8 program input或`.glplugin`。禁止依赖`:app`或`:plugin:core`、导入`com.ghostlock.app.*`、或把共享API/core classes打入插件code payload。插件私有Kotlin runtime、JNA classes与`libjnidispatch.so`由该package自己的main runtime dependency closure携带，不借用Host版本。
-4. `plugin/native-source/common`只是插件子系统的C/C++**源码**authority，不是Gradle module、plugin component、可安装package、运行时共享DSO或Host native owner。`gl_log`已有Diagnose与43284源码consumer，因此保留一处源码而不复制；`run_handoff`等被某package选用时也只作为源码／object输入静态并入该package自己的private DSO。任何`.so`、native export、JNA/JNI declaration、load/call/close与资源生命周期都必须由具体`plugin/packages/<package-id>`拥有；不得产出`libghostlock_common.so`、跨package动态链接公共DSO或由Host代持handle。批次01把当前common源码从`app/src/main/cpp/common`迁到这里并同步桌面CTest／`tools/tests/CMakeLists.txt`引用，同时更新43284 `SOURCE-MANIFEST.json`中的旧路径并保持hash/provenance语义，不复制第二份；桌面CTest只是源码合同验证consumer，不是Android Host owner。仍断开的43499／43284／98260源码保持原位，直到各自迁移批次，不借本批移动真实攻击实现。
+2. `:plugin:core`的`commonMain`只可引用Kotlin common stdlib、KMP版本的`kotlinx.serialization`／`kotlinx-coroutines-core`与经preflight锁定的`i18n4k-core`／`i18n4k-cldr-plural-rules`；`i18n4k`必须被LSPrivilege `I18nRegistry`薄封装，只复用message parser／formatter与CLDR plural rules。catalog storage、bundle namespace、locale order、fallback及atomic generation仍由LSPrivilege拥有；不得使用i18n4k codegen／generated `MessageBundle`作为plugin registry，也不得依赖其global `i18n4k` config或带进程期无界parse cache的singleton convenience path。任何第三方类型不得进入Java plugin ABI、presentation model或caller。禁止`java.*`、`android.*`、`:plugin:api`、filesystem、Parcel/PFD、classloader、JNA或Host singleton。它的canonical Document／manifest model是磁盘格式与工具输入的可移植语义投影；`:plugin:api`的Java `PluginDocument`是运行时ABI投影，`:app`的单一`PluginDocumentAdapter`做无磁盘中转的一对一重建并触发Java ABI自身边界校验，两者不得各自持久化或形成两个catalog authority。
+3. `:plugin:packages:diagnose` 只在`androidMain`以 `compileOnly(project(":plugin:api"))`编译共享合同；唯一Android target必须显式调用`withHostTest {}`创建`androidHostTest` compilation，并在`androidHostTest.dependencies`以test-only `implementation(project(":plugin:api"))`补齐测试JVM运行时API。该test edge只属于host-test configuration，不得进入`main.runtimeDependencyFiles`、D8 program input或`.glplugin`。禁止依赖`:app`或`:plugin:core`、导入`org.lsposed.lsprivilege.*`、或把共享API/core classes打入插件code payload。插件私有Kotlin runtime、JNA classes与`libjnidispatch.so`由该package自己的main runtime dependency closure携带，不借用Host版本。
+4. `plugin/native-source/common`只是插件子系统的C/C++**源码**authority，不是Gradle module、plugin component、可安装package、运行时共享DSO或Host native owner。`gl_log`已有Diagnose与43284源码consumer，因此保留一处源码而不复制；`run_handoff`等被某package选用时也只作为源码／object输入静态并入该package自己的private DSO。任何`.so`、native export、JNA/JNI declaration、load/call/close与资源生命周期都必须由具体`plugin/packages/<package-id>`拥有；不得产出`liblsprivilege_common.so`、跨package动态链接公共DSO或由Host代持handle。批次01把当前common源码从`app/src/main/cpp/common`迁到这里并同步桌面CTest／`tools/tests/CMakeLists.txt`引用，同时更新43284 `SOURCE-MANIFEST.json`中的旧路径并保持hash/provenance语义，不复制第二份；桌面CTest只是源码合同验证consumer，不是Android Host owner。仍断开的43499／43284／98260源码保持原位，直到各自迁移批次，不借本批移动真实攻击实现。
 5. Host-side archive verifier、immutable installer、catalog persistence、seeder、generic UI、RunHost loader与runtime capability registry实现仍属于`:app`；只有platform-neutral declaration/index/Document codec与dependency resolver下沉`:plugin:core`。`:app`在cutover后不得拥有C/C++ compilation、`externalNativeBuild`、JNA/JNI declaration、project `.so`、APK普通`lib/`中的plugin native、`System.load*`／`dlopen`调用或native handle生命周期；Host只验证manifest/digest/ABI、只读staging并把package-private native目录配置给该插件classloader。插件只能引用`:plugin:api`中的registrar/lookup/contract，不能依赖`:plugin:core`或Host registry实现。current `BackendDefinition(descriptor, runtime, ui)`不能整类搬入`:plugin:api`：共享 Java `BackendDefinition`只表达plugin runtime合同，Compose／Android resource UI仍由Host metadata adapter拥有。
 
 ###### 19.5.40.1 首批 module 配置
@@ -3631,10 +3631,10 @@ flowchart LR
 | project／目录 | plugin与目标 | 允许依赖与产物 | 明确禁止 |
 |---|---|---|---|
 | root／`settings.gradle.kts`、root `build.gradle.kts`、wrapper、`gradle.properties` | KMP实施前先把工具链收敛到官方兼容交集Gradle 9.5.0／AGP 9.3.1／Kotlin 2.4.20；声明`org.jetbrains.kotlin.multiplatform`与`com.android.kotlin.multiplatform.library`，沿用同版本`org.jetbrains.kotlin.plugin.serialization`；统一Android SDK／minSdk／targetSdk／NDK值与`i18n4kVersion=0.11.2`；只include`:app`、`:plugin:api`、`:plugin:core`、`:plugin:packages:diagnose`四个叶project并保留`nativeBuildAndroid`聚合入口；`:plugin`与`:plugin:packages`不增加build script或产物职责 | 版本单变量preflight先证明current app configuration/debug+release gates仍成立，再落KMP source；cutover module gate再证明锁定i18n4k core/CLDR在Android/JVM target与minified Host成立；遵守当前Gradle默认，每个叶project的输出位于自己的`<projectDir>/build/`，root任务输出才位于root `build/` | 在现有Gradle 9.8.1／AGP 9.4.1上强行使用超出Kotlin 2.4.20官方兼容上界的KMP组合、第二套wrapper、第i18n engine／silent fallback、shell build、按ABI复制project、把producer task输出当未声明raw file读取 |
-| `:plugin:api`／`plugin/api/` | `java-library`；Java source-only；binary namespace固定为`com.ghostlock.plugin.api.v1`；JDK 21 toolchain、Java 17 classfile target | 无Android／Kotlin/runtime依赖；包含definition、capability key/contract、registrar/lookup、operation/value handle及必要DTO；输出JAR只作为Host implementation与插件compile-only输入 | `Context`、Compose、AIDL、JNA、coroutine／Kotlin type、Host registry实现、Host path/singleton及插件私有实现 |
-| `:plugin:core`／`plugin/core/` | `org.jetbrains.kotlin.multiplatform` + `com.android.kotlin.multiplatform.library` + `org.jetbrains.kotlin.plugin.serialization`；targets=`android`与`jvm`；namespace固定为`com.ghostlock.plugin.core`；实现只在`commonMain`，`commonTest`由JVM实际执行且Android artifact由App集成门消费 | common KMP serialization/coroutines runtime；锁定`i18n4k 0.11.2` core + CLDR plural rules，只通过内部adapter解析／格式化已验证message；canonical manifest/index/Document tree、declaration index、resolved graph、纯dependency resolver、不含Compose／Android类型的settings model与唯一`I18nRegistry`；不发布独立用户工具 | 第二i18n registry、i18n4k global config／codegen／generated bundle registry／unbounded singleton parse cache、第三方i18n类型泄漏、动态plugin ABI、Android `R`／`@StringRes`、Compose function/type、Android storage／URI／PFD、DEX/ELF verifier、classloader、JNA/native、PC CLI或UI |
+| `:plugin:api`／`plugin/api/` | `java-library`；Java source-only；binary namespace固定为`org.lsposed.lsprivilege.plugin.api.v1`；JDK 21 toolchain、Java 17 classfile target | 无Android／Kotlin/runtime依赖；包含definition、capability key/contract、registrar/lookup、operation/value handle及必要DTO；输出JAR只作为Host implementation与插件compile-only输入 | `Context`、Compose、AIDL、JNA、coroutine／Kotlin type、Host registry实现、Host path/singleton及插件私有实现 |
+| `:plugin:core`／`plugin/core/` | `org.jetbrains.kotlin.multiplatform` + `com.android.kotlin.multiplatform.library` + `org.jetbrains.kotlin.plugin.serialization`；targets=`android`与`jvm`；namespace固定为`org.lsposed.lsprivilege.plugin.core`；实现只在`commonMain`，`commonTest`由JVM实际执行且Android artifact由App集成门消费 | common KMP serialization/coroutines runtime；锁定`i18n4k 0.11.2` core + CLDR plural rules，只通过内部adapter解析／格式化已验证message；canonical manifest/index/Document tree、declaration index、resolved graph、纯dependency resolver、不含Compose／Android类型的settings model与唯一`I18nRegistry`；不发布独立用户工具 | 第二i18n registry、i18n4k global config／codegen／generated bundle registry／unbounded singleton parse cache、第三方i18n类型泄漏、动态plugin ABI、Android `R`／`@StringRes`、Compose function/type、Android storage／URI／PFD、DEX/ELF verifier、classloader、JNA/native、PC CLI或UI |
 | `plugin/native-source/common/`（非Gradle project） | 单一C/C++源码authority；只由具体package的Gradle-CMake task或桌面contract test显式选取源码，不形成独立target产物 | 当前共享`gl_log`／`run_handoff`与冻结但未编译的crypto源码；被选中的对象静态进入consumer package的private DSO | 共享`.so`、Host／`:app` native input、独立runtime component、跨package native ABI、自动把无consumer源码编入任一package |
-| `:plugin:packages:diagnose`／`plugin/packages/diagnose/` | `org.jetbrains.kotlin.multiplatform` + `com.android.kotlin.multiplatform.library`，只声明`android` target并用AGP 8.12+的`kotlin { android { withHostTest {} ... } }`显式创建host-test compilation；`androidMain`放Kotlin/JNA实现与CMake input，`androidHostTest`放module tests，`commonMain/resources/glplugin`放platform-neutral package source；namespace固定为`com.ghostlock.plugin.diagnose`；当前native ABI仅`arm64-v8a` | `androidMain.dependencies { compileOnly(project(":plugin:api")); implementation(private JNA) }`；`androidHostTest.dependencies { implementation(project(":plugin:api")); implementation(test runtime) }`且test edge不得进入main/package closure；raw `presentation/settings.json`及`i18n/{en,zh}.json`与Document／license同属canonical archive，catalog仅含数据而不打包i18n library；Gradle-CMake raw-DSO task只产本package DSO；single Android library main compilation输入一个canonical `.glplugin` | deprecated `androidLibrary {}`、`externalNativeBuild`、build type/flavor假设、Android resource UI、plugin-authored `@Composable`／Compose ABI、插件私自携i18n runtime、AIDL、`:app`／`:plugin:core`依赖、普通Maven/AAR发布给Host、虚构JVM backend variant、fat multi-ABI archive |
+| `:plugin:packages:diagnose`／`plugin/packages/diagnose/` | `org.jetbrains.kotlin.multiplatform` + `com.android.kotlin.multiplatform.library`，只声明`android` target并用AGP 8.12+的`kotlin { android { withHostTest {} ... } }`显式创建host-test compilation；`androidMain`放Kotlin/JNA实现与CMake input，`androidHostTest`放module tests，`commonMain/resources/glplugin`放platform-neutral package source；namespace固定为`org.lsposed.lsprivilege.plugin.diagnose`；当前native ABI仅`arm64-v8a` | `androidMain.dependencies { compileOnly(project(":plugin:api")); implementation(private JNA) }`；`androidHostTest.dependencies { implementation(project(":plugin:api")); implementation(test runtime) }`且test edge不得进入main/package closure；raw `presentation/settings.json`及`i18n/{en,zh}.json`与Document／license同属canonical archive，catalog仅含数据而不打包i18n library；Gradle-CMake raw-DSO task只产本package DSO；single Android library main compilation输入一个canonical `.glplugin` | deprecated `androidLibrary {}`、`externalNativeBuild`、build type/flavor假设、Android resource UI、plugin-authored `@Composable`／Compose ABI、插件私自携i18n runtime、AIDL、`:app`／`:plugin:core`依赖、普通Maven/AAR发布给Host、虚构JVM backend variant、fat multi-ABI archive |
 | `:app`／`app/` | 现有Android application；Host catalog persistence／RunHost registry runtime／generated builtin asset consumer；Diagnose迁出后删除app-owned native build graph；Activity、Service、AIDL、Binder、PFD与classloader保持Android source set | `implementation(:plugin:api)`与`:plugin:core` Android target；通过non-classpath artifact configuration消费`.glplugin`；Host以自己的Compose／Material／Miuix组件渲染authenticated generic settings tree，App UI与plugin UI均只向`:plugin:core` `I18nRegistry`提交typed `bundleIdentity + key + arguments`；debug/release APK都消费同一canonical plugin archive并只做验证／staging | 把application改成KMP library、并列App `Res.string`与plugin catalog resolver、plugin text映射为Android `R.string`／`@StringRes Int`、plugin自由声明／抢占App或另一publisher的bundle identity、执行plugin Compose／WebView、任何C/C++／JNA/JNI／project `.so`／`externalNativeBuild`／Host `System.load*`或native handle owner、LuaJ与Diagnose／CUSTOM实现依赖、main-process plugin object registry、手写builtin index、从producer源码目录直接取文件 |
 
 current SDK authority `compileSdk=37.2`、`minSdk=31`、`targetSdk=37`、`ndkVersion=30.0.16248370`在实施时从`:app`局部常量上移为root Gradle property，`:app`及两个KMP Android targets只读取这一处；KMP Android target通过AGP公开`compileSdk { version = release(37) { minorApiLevel = 2 } }`而不是丢弃minor API，AGP／Kotlin plugin版本继续由root `plugins` block拥有。JNA版本仍是Diagnose package的私有依赖，不再是`:app`变量。`:plugin:api`用Java 17 classfile避免把Host的Kotlin／Android实现版本变成公开ABI，但构建仍使用项目现有JDK 21 toolchain。
@@ -3645,21 +3645,21 @@ current SDK authority `compileSdk=37.2`、`minSdk=31`、`targetSdk=37`、`ndkVer
 
 首批只发布一个由release编译输入形成的`android-arm64-v8a` canonical archive，app debug与release都嵌入同一组字节和digest；debug AAR若因module测试产生，只是中间物，不能成为第二builtin release。插件code首批用D8生成DEX而不另启R8／obfuscation pipeline，避免Host release shrinker跨archive处理插件；需要缩减体积时在有实测包体数据后作为producer优化重访，不能以Host classpath共享私有runtime代替。
 
-因为插件DEX在Host R8分析图之外却按编译期FQN/member descriptor链接`:plugin:api`，`:app`的release shrinker是shared API二进制保留的唯一owner：`com.ghostlock.plugin.api.v1`中插件可见的class name、所有外部可调用constructor/method/field及其descriptor types都不得remove、rename或repackage。具体keep rule／annotation和逐成员surface在批次01 exact API后生成，但不得把保留责任推给插件、让每个包自带API classes或关闭整个app优化。minified release必须静态核对该surface仍为原名／原descriptor，且plugin payload不重复携带API classes，再复用既定App/Shizuku load/run smoke；不扩成远期ABI或设备矩阵。
+因为插件DEX在Host R8分析图之外却按编译期FQN/member descriptor链接`:plugin:api`，`:app`的release shrinker是shared API二进制保留的唯一owner：`org.lsposed.lsprivilege.plugin.api.v1`中插件可见的class name、所有外部可调用constructor/method/field及其descriptor types都不得remove、rename或repackage。具体keep rule／annotation和逐成员surface在批次01 exact API后生成，但不得把保留责任推给插件、让每个包自带API classes或关闭整个app优化。minified release必须静态核对该surface仍为原名／原descriptor，且plugin payload不重复携带API classes，再复用既定App/Shizuku load/run smoke；不扩成远期ABI或设备矩阵。
 
 ###### 19.5.40.2 构建数据流与稳定入口
 
 首批构建只增加五个稳定入口，不预造通用convention plugin：
 
 1. `KMP_TOOLCHAIN_PREFLIGHT`先只把wrapper／AGP切到§19.5.40.1的支持交集，运行current app configuration、debug/release unit producer与Android build入口；未通过即停止，尚不创建KMP module或迁移source。它只证明pin后的current app/toolchain仍成立，不能证明尚未创建的KMP target、`androidHostTest` compilation或package producer；后三者由cutover后的module gate证明。该preflight是同批build-system前置判据，不是第二长期构建路径，也不要求把当前超界组合保留为fallback。
-2. `:plugin:packages:diagnose:buildDiagnoseNativeArm64`在同一KMP package project内用Gradle/JVM API及root单一NDK/CMake tool authority编译`src/androidMain/cpp`与`plugin/native-source/common`，只输出raw `libghostlock_diagnose.so`到该module的`build/`。Android-KMP target不配置`externalNativeBuild`，DSO不进入中间AAR；任务不是独立Gradle module、shell脚本或Host native broker。
+2. `:plugin:packages:diagnose:buildDiagnoseNativeArm64`在同一KMP package project内用Gradle/JVM API及root单一NDK/CMake tool authority编译`src/androidMain/cpp`与`plugin/native-source/common`，只输出raw `liblsprivilege_diagnose.so`到该module的`build/`。Android-KMP target不配置`externalNativeBuild`，DSO不进入中间AAR；任务不是独立Gradle module、shell脚本或Host native broker。
 3. `:plugin:packages:diagnose:packageGlPlugin`以该module唯一Android target `main` compilation的公开`KotlinCompilation.output.classesDirs`、公开`runtimeDependencyFiles`、上述arm64 DSO、`src/commonMain/resources/glplugin` manifest/data/license输入组成一个Gradle Provider闭包；对runtime closure只用Gradle公开artifact view展开JAR／AAR classes与选中ABI的私有native payload，不按名称抓取Kotlin／AGP内部task或中间目录。任务使用Android SDK/AGP提供的D8与JVM/Gradle文件API生成code payload、收集package-private native/data，再输出一个canonical `.glplugin`。`:plugin:api` JAR由独立compile-only configuration只作为D8 library/classpath输入，不是program input，runtime closure不得含它；protected namespace检查再证明API classes没有进入payload。任务执行构造所必需的存在性、重复项、路径、digest及protected namespace边界检查；完整安装信任与runtime兼容判定仍由Host verifier拥有，不能把build task变成第二runtime verifier。
 4. producer通过专用non-classpath outgoing configuration发布上述archive。`:app`用对应resolvable configuration消费artifact；不以跨project `dependsOn(":plugin:packages:diagnose:...")`或raw `File`偷偷建立顺序，也不让Gradle把AAR／transitive dependency加入Host classpath。
 5. `:app:prepareDebugBuiltinPlugins`与`:app:prepareReleaseBuiltinPlugins`从同一resolved archive生成各variant的asset目录和builtin index；index从archive实物重新读取identity／digest生成，不维护手写副本。任务output以Android Components generated-assets API接入variant，确保producer关系由Provider携带。现有root `nativeBuildAndroid`继续只表示debug/release Android variant实际构建；因为两个app variant的generated-assets输入依赖canonical package artifact，它会自然构建插件package，不新增“全ABI/JNA inventory全部精确通过”之类宽门。单独调试producer时运行`packageGlPlugin`即可。
 
-这条接线采用Gradle官方建议的[outgoing artifact依赖而非跨project task硬连](https://docs.gradle.org/current/userguide/multi_project_builds.html#sec:depending_on_artifacts)，并用AGP公开的[`addGeneratedSourceDirectory`](https://developer.android.com/reference/tools/gradle-api/9.3/com/android/build/api/variant/SourceDirectories#addGeneratedSourceDirectory(org.gradle.api.tasks.TaskProvider,kotlin.Function1))传递generated-assets task关系。Android-KMP library output只作为可枚举的中间输入，不成为GhostLock分发格式或Host dependency；实施批必须从公开[`KotlinMultiplatformAndroidCompilation`](https://developer.android.com/reference/tools/gradle-api/9.3/com/android/build/api/dsl/KotlinMultiplatformAndroidCompilation)／`KotlinCompilation` output及Gradle artifact API取得classes与runtime artifacts，不从网页示例臆造internal AGP task名。KMP可行性与限制依据为Android官方[`com.android.kotlin.multiplatform.library`迁移说明](https://developer.android.com/kotlin/multiplatform/plugin)、Kotlin官方[版本兼容表](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)与[source-set hierarchy限制](https://kotlinlang.org/docs/multiplatform/multiplatform-hierarchy.html)。
+这条接线采用Gradle官方建议的[outgoing artifact依赖而非跨project task硬连](https://docs.gradle.org/current/userguide/multi_project_builds.html#sec:depending_on_artifacts)，并用AGP公开的[`addGeneratedSourceDirectory`](https://developer.android.com/reference/tools/gradle-api/9.3/com/android/build/api/variant/SourceDirectories#addGeneratedSourceDirectory(org.gradle.api.tasks.TaskProvider,kotlin.Function1))传递generated-assets task关系。Android-KMP library output只作为可枚举的中间输入，不成为LSPrivilege分发格式或Host dependency；实施批必须从公开[`KotlinMultiplatformAndroidCompilation`](https://developer.android.com/reference/tools/gradle-api/9.3/com/android/build/api/dsl/KotlinMultiplatformAndroidCompilation)／`KotlinCompilation` output及Gradle artifact API取得classes与runtime artifacts，不从网页示例臆造internal AGP task名。KMP可行性与限制依据为Android官方[`com.android.kotlin.multiplatform.library`迁移说明](https://developer.android.com/kotlin/multiplatform/plugin)、Kotlin官方[版本兼容表](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)与[source-set hierarchy限制](https://kotlinlang.org/docs/multiplatform/multiplatform-hierarchy.html)。
 
-APK最终只出现`assets/ghostlock/plugins/index.json`与index列出的`.glplugin`；`libghostlock_diagnose.so`、`libjnidispatch.so`及Diagnose implementation class不得作为普通APK `lib/`／main DEX条目再次出现。AAR、DEX、解包目录与index中间物都只是`build/`产物，不能提交源码仓。APK asset仍只是seed输入，不因Gradle产物边成为第二runtime authority。
+APK最终只出现`assets/lsprivilege/plugins/index.json`与index列出的`.glplugin`；`liblsprivilege_diagnose.so`、`libjnidispatch.so`及Diagnose implementation class不得作为普通APK `lib/`／main DEX条目再次出现。AAR、DEX、解包目录与index中间物都只是`build/`产物，不能提交源码仓。APK asset仍只是seed输入，不因Gradle产物边成为第二runtime authority。
 
 ###### 19.5.40.3 源码、构建输出与测试文件层次
 
@@ -3674,20 +3674,20 @@ APK最终只出现`assets/ghostlock/plugins/index.json`与index列出的`.glplug
 ~~~text
 app/                                                # batch01 transitional Gradle :app Android Host shell; P-UI后改为app子系统组织根
   build.gradle.kts
-  src/main/kotlin/com/ghostlock/app/
+  src/main/kotlin/org/lsposed/lsprivilege/
     data/plugin/                                    # Android archive verifier/installer/catalog/seeder persistence owner
     data/runhost/plugin/                            # exact staging, classloader, registrar/lookup registry runtime
     data/runhost/                                   # wire/preparation and Host adapter
     ui/backend/                                     # generic manifest/catalog presentation
-  src/androidTest/kotlin/com/ghostlock/app/plugin/  # black-box seed/load/run/failure tests
-  build/generated/builtinPlugins/{debug,release}/assets/ghostlock/plugins/
+  src/androidTest/kotlin/org/lsposed/lsprivilege/plugin/  # black-box seed/load/run/failure tests
+  build/generated/builtinPlugins/{debug,release}/assets/lsprivilege/plugins/
     index.json
     <canonical>.glplugin
 
 plugin/                                             # one plugin-subsystem root; no build.gradle.kts here
   api/                                              # Gradle :plugin:api
     build.gradle.kts
-    src/main/java/com/ghostlock/plugin/api/v1/
+    src/main/java/org/lsposed/lsprivilege/plugin/api/v1/
       definition/                                   # backend/provider entry contracts
       capability/                                   # key, contract, registrar, filtered lookup, scope/handle
       model/                                        # Document/Artifact/Blob and bounded wire-neutral DTO
@@ -3695,7 +3695,7 @@ plugin/                                             # one plugin-subsystem root;
     build/...                                       # generated; ignored
   core/                                             # Gradle :plugin:core
     build.gradle.kts                                # KMP: android + jvm
-    src/commonMain/kotlin/com/ghostlock/plugin/core/
+    src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/
       model/                                        # canonical manifest/index/Document/catalog/graph values
       format/                                       # strict bounded decoders; no filesystem or Android
       resolution/                                   # declaration index + deterministic dependency resolver
@@ -3712,7 +3712,7 @@ plugin/                                             # one plugin-subsystem root;
     diagnose/                                       # Gradle :plugin:packages:diagnose
       build.gradle.kts                              # KMP Android target + Gradle-CMake + packageGlPlugin
       src/androidMain/AndroidManifest.xml
-      src/androidMain/kotlin/com/ghostlock/plugin/diagnose/
+      src/androidMain/kotlin/org/lsposed/lsprivilege/plugin/diagnose/
         backend/                                    # BackendDefinition implementation + run logic
         capability/                                 # native-chain export/factory + shared-contract adapter
         nativebinding/                              # private JNA declaration/load/call/resource owner
@@ -3729,12 +3729,12 @@ plugin/                                             # one plugin-subsystem root;
       src/androidHostTest/kotlin/...                # plugin behavior with test API runtime
       build/                                        # all entries generated and ignored
         <task-owned-native-output>/arm64-v8a/
-          libghostlock_diagnose.so                  # Gradle-CMake output, never source
+          liblsprivilege_diagnose.so                  # Gradle-CMake output, never source
         <task-owned-package-staging>/android-arm64-v8a/
           manifest.json                             # generated from declaration + payload facts
           classes.dex
           lib/arm64-v8a/
-            libghostlock_diagnose.so
+            liblsprivilege_diagnose.so
             libjnidispatch.so
           data/diagnose-profile.json
           licenses/jna/...
@@ -3748,16 +3748,16 @@ build/                                              # root Gradle/native/aggrega
 plugin/packages/diagnose/src/androidMain/cpp/**/*.{c,cc,cpp,h,hpp}
   + plugin/native-source/common/**/*.{c,cc,cpp,h,hpp}（仅显式选中的共享源码）
     -> :plugin:packages:diagnose:buildDiagnoseNativeArm64
-    -> plugin/packages/diagnose/build/<task-owned-native-output>/arm64-v8a/libghostlock_diagnose.so
+    -> plugin/packages/diagnose/build/<task-owned-native-output>/arm64-v8a/liblsprivilege_diagnose.so
     -> plugin/packages/diagnose/build/<task-owned-package-staging>/android-arm64-v8a/lib/arm64-v8a/
     -> plugin/packages/diagnose/build/outputs/glplugin/<canonical>.glplugin
-    -> app/build/generated/builtinPlugins/{debug,release}/assets/ghostlock/plugins/<canonical>.glplugin
+    -> app/build/generated/builtinPlugins/{debug,release}/assets/lsprivilege/plugins/<canonical>.glplugin
     -> Host verifier/install 后的 app-private immutable object 与 per-run staging
 ~~~
 
 `plugin/native-source/common/`同样只含C/C++源码，不含`.so`；它是多个package可显式选择的源码authority，不能代替每个package自己的`src/<target>Main/cpp/`。Diagnose的`diagnose.cpp`、API header与package CMake入口全部属于Diagnose源码目录，只有确有多consumer的`gl_log`等源码从共享authority取用并静态编入该package DSO。
 
-KO不属于首批，但后继规则现在可以明确而不冻结具体任务名：若toolchain／provider从源码构建kernel module，Kbuild／C／header等输入归对应package的source tree，`.ko`只能落入该module的`build/`并由package producer收入`.glplugin`；若消费已有预建KO，它是具provenance与digest的resolved binary input而不是`src/**`，其cache／vendor位置留给KO批次按真实producer确定；用户选择的自定义KO则是运行时`IMPORT` provider输入，既不是repository source，也不是GhostLock构建输出。current `app/src/main/cpp/backends/43284glued/{ko,m0/ko}/*.ko`是尚未迁移的legacy预建二进制输入，批次01继续冻结且不冒充目标布局；§19.5.42 KO批次必须把它们移出production source tree并由预建artifact resolver或真实toolchain producer承接，同时保留既有hash/provenance，不能把旧目录原样搬进新plugin的`src/**`。
+KO不属于首批，但后继规则现在可以明确而不冻结具体任务名：若toolchain／provider从源码构建kernel module，Kbuild／C／header等输入归对应package的source tree，`.ko`只能落入该module的`build/`并由package producer收入`.glplugin`；若消费已有预建KO，它是具provenance与digest的resolved binary input而不是`src/**`，其cache／vendor位置留给KO批次按真实producer确定；用户选择的自定义KO则是运行时`IMPORT` provider输入，既不是repository source，也不是LSPrivilege构建输出。current `app/src/main/cpp/backends/43284glued/{ko,m0/ko}/*.ko`是尚未迁移的legacy预建二进制输入，批次01继续冻结且不冒充目标布局；§19.5.42 KO批次必须把它们移出production source tree并由预建artifact resolver或真实toolchain producer承接，同时保留既有hash/provenance，不能把旧目录原样搬进新plugin的`src/**`。
 
 current `app/.../composition/backend/BackendDefinition.kt`不是共享API源文件；cutover时由`:plugin:api`的新Java合同与Host adapter取代。current `core/flow`也不整包变成跨classloader继承ABI：必要的纯Java request/result/handle合同进入`:plugin:api`，可复用的orchestration仍由`:app`通过`host.flow.*` capability提供，backend-private组合逻辑留在package；尤其不让插件继承Host Kotlin `SequentialFlow`或导入其实现类。current app内platform-neutral plugin identity/declaration/graph/strict Document tree与resolver由`:plugin:core`的`commonMain`承接；Android immutable storage、URI/PFD、archive/DEX/ELF验证、seeder、classloader和runtime registry不因文件移动下沉。current `app/.../backend/backends/diagnose/**`、Diagnose native源码和JNA许可移动到Diagnose KMP package的`androidMain`／`commonMain/resources` owner；`DiagnoseNativeBinding`保持私有实现并由同包capability factory构造，`DiagnoseFlow`改从filtered lookup取得该run-scoped contract，而不是继续直接`DiagnoseNativeBinding()`；cleanup只归还registry lease，由provider close实现恰好一次释放binding资源。现有直接导入这些class的app instrumentation改为只经catalog／RunHost观察，因为Host测试若还能链接implementation，就不能证明插件真正离开main graph。`DiagnoseBackendUi`不进入插件module；Host用同一signed metadata做generic projection。当前disabled `CUSTOM`／Lua不是已交付能力，不塞进Diagnose package，也不能在cutover后继续作为第二static registry／main-DEX backend：批次01从compiled product删除其definition、runtime/UI、`LuaOperationCatalog`与`:app`的LuaJ依赖；未来custom作为独立package消费同一capability registry，不再发明私有operation目录或反射bridge。
 
@@ -3806,7 +3806,7 @@ code-bearing component 的插件自有 Kotlin 实现是该 component 的 native 
 
 ###### 19.5.41.2 初次安装后的 builtin seed 初始化
 
-Android 的 APK 安装事务不会回调 GhostLock 执行初始化代码，因此“初次安装时初始化”精确定义为：**安装完成后第一次启动应用主进程时，在发布首个可运行 catalog snapshot 之前，由唯一 main-process seed owner 把 APK asset reconcile 到同一 installed catalog**。UI 可以先进入“插件初始化中”，但 catalog 未 `READY` 时不得解析 backend/provider selection、不得向任一 RunHost 发出 prepare/run；任何可能早于普通Activity路径创建且会读取插件catalog、selection或启动run的main-process provider／receiver也必须服从同一barrier，纯文件、Shizuku权限等无关provider不被插件readiness无条件阻塞。RunHost 本身不读取 APK asset、不承担seed，也不能绕过主进程 readiness barrier。
+Android 的 APK 安装事务不会回调 LSPrivilege 执行初始化代码，因此“初次安装时初始化”精确定义为：**安装完成后第一次启动应用主进程时，在发布首个可运行 catalog snapshot 之前，由唯一 main-process seed owner 把 APK asset reconcile 到同一 installed catalog**。UI 可以先进入“插件初始化中”，但 catalog 未 `READY` 时不得解析 backend/provider selection、不得向任一 RunHost 发出 prepare/run；任何可能早于普通Activity路径创建且会读取插件catalog、selection或启动run的main-process provider／receiver也必须服从同一barrier，纯文件、Shizuku权限等无关provider不被插件readiness无条件阻塞。RunHost 本身不读取 APK asset、不承担seed，也不能绕过主进程 readiness barrier。
 
 构建产物须在 APK 中携带由该 APK 发布身份保护的 generated builtin index。index只列出本 APK 内置 package 的稳定逻辑身份、可用物理variant、manifest/payload digest及Host拥有的初始seed policy；它是seeder的受信输入与reconcile依据，不是第二份runtime registry、active pointer或插件自报的激活权威。index到稳定first-party publisher identity的具体密码学绑定仍由批次01 exact design冻结。
 
@@ -3864,7 +3864,7 @@ builtin/imported边界的适用验证也按批次展开：批次01至少覆盖cl
 | 跨版本 API/UAPI | [libxposed API](https://libxposed.github.io/api/io/github/libxposed/api/package-summary.html) 与 [KernelSU module guide](https://github.com/tiann/KernelSU/blob/main/website/docs/guide/module.md) | 首个 public API exact design及以后发生低层破坏性变化 |
 | strict ZIP 与签名 primitive | 项目已有 Apache Commons Compress；Android JCA或Tink仅作候选 | 首个 archive verifier exact design，按体积、minSdk和威胁模型选型 |
 
-没有一个上述框架同时满足 GhostLock 的 shared API、Document/Artifact、native payload、App/Shizuku RunHost、攻击资源终结和设备判据，因此本草案不批准直接采用完整第三方插件 runtime。也不预先拒绝其局部库；选型只在对应批次比较直接方案、依赖成本与验证边界。
+没有一个上述框架同时满足 LSPrivilege 的 shared API、Document/Artifact、native payload、App/Shizuku RunHost、攻击资源终结和设备判据，因此本草案不批准直接采用完整第三方插件 runtime。也不预先拒绝其局部库；选型只在对应批次比较直接方案、依赖成本与验证边界。
 
 ###### 19.5.45 本草案刻意不进一步设计的项目
 
@@ -3897,8 +3897,8 @@ builtin/imported边界的适用验证也按批次展开：批次01至少覆盖cl
 ###### 19.5.46 实时 checkbox
 
 - [x] BXP2-D0：用户纠正“终态与首批混在一起、验证广度过大”，并要求把最小方案和远期规划写入草案；决策01以未批准／未实施被取代。
-- [x] BXP2-D1：作者按 `ghostlock-author-self-check` 核对43499/98260 profile、43284 KO、自定义输入、extractor/PC与多架构调用场景；改为两类 component、一跳 input capability、ARM64/universal 首批与按声明分层验证，没有把远期未实现项列为当前阻断。
-- [x] BXP2-D2：非作者 `ghostlock-design-critic` 只读审核确认可进入用户认可gate、阻断0；远期未实现、门未运行与未做exact batch design没有被误作当前阻断，覆盖边界已在上文记录。
+- [x] BXP2-D1：作者按 `lsprivilege-author-self-check` 核对43499/98260 profile、43284 KO、自定义输入、extractor/PC与多架构调用场景；改为两类 component、一跳 input capability、ARM64/universal 首批与按声明分层验证，没有把远期未实现项列为当前阻断。
+- [x] BXP2-D2：非作者 `lsprivilege-design-critic` 只读审核确认可进入用户认可gate、阻断0；远期未实现、门未运行与未做exact batch design没有被误作当前阻断，覆盖边界已在上文记录。
 - [x] BXP2-D2R：同一非作者critic定点确认plugin-owned Kotlin native load/call owner、manifest authority、caller classloader/native namespace可行性与批次01可验证性成立，阻断0；未受影响部分未重审。
 - [x] BXP2-D2S：同一非作者critic定点确认builtin/imported provenance、identity去重、trust admission、seed／selection／卸载／rollback与单一runtime authority成立，阻断0；未受影响部分未重审。
 - [x] BXP2-D2T：同一非作者critic定点确认首次主进程启动、唯一seed owner、同一verifier/installer、catalog readiness、幂等与崩溃可恢复性成立，阻断／重要／建议均为0；exact storage／scheduler与远程更新未被扩大为当前阻断。
@@ -3921,7 +3921,7 @@ builtin/imported边界的适用验证也按批次展开：批次01至少覆盖cl
 
 ###### 19.5.47 批次目标、当前 caller 与不扩项边界
 
-本批只交付一条可独立验收的 benign vertical：一个 canonical `android-arm64-v8a` `.glplugin` 原子包内含 `DIAGNOSE` backend、一个无entry的静态`SUPPLY` input provider、一个有entry的native service provider、private Kotlin/JNA/runtime closure、`libghostlock_diagnose.so`、`libjnidispatch.so`、一个 profile-v3 `PluginDocument`、一个plugin-owned generic settings／information element tree、与App builtin bundle使用同一schema／resolver的`en`／`zh` i18n catalogs与许可文件；APK 只把该 archive 当 builtin seed。三个component同包、同签名／版本／variant／classloader，但各自声明独立export／require；这样本批真实证明“组包不等于职责合并”，又不制造第二个package/classloader。首次主进程启动把它经同一 verifier／immutable installer写入catalog，main process从catalog生成declaration index、resolved graph、并将已验证bundle原子注册到唯一`I18nRegistry`，App／Shizuku RunHost再从同一graph装载、注册、执行、逆序关闭。current `DIAGNOSE`的`DIAGNOSTIC_ONLY`、`BEFORE_START_ONLY`、App／Shizuku两域、ordinary-C `gl_diagnose_run`、Native／Shell日志、handoff与`Product success: NO`语义必须保留。
+本批只交付一条可独立验收的 benign vertical：一个 canonical `android-arm64-v8a` `.glplugin` 原子包内含 `DIAGNOSE` backend、一个无entry的静态`SUPPLY` input provider、一个有entry的native service provider、private Kotlin/JNA/runtime closure、`liblsprivilege_diagnose.so`、`libjnidispatch.so`、一个 profile-v3 `PluginDocument`、一个plugin-owned generic settings／information element tree、与App builtin bundle使用同一schema／resolver的`en`／`zh` i18n catalogs与许可文件；APK 只把该 archive 当 builtin seed。三个component同包、同签名／版本／variant／classloader，但各自声明独立export／require；这样本批真实证明“组包不等于职责合并”，又不制造第二个package/classloader。首次主进程启动把它经同一 verifier／immutable installer写入catalog，main process从catalog生成declaration index、resolved graph、并将已验证bundle原子注册到唯一`I18nRegistry`，App／Shizuku RunHost再从同一graph装载、注册、执行、逆序关闭。current `DIAGNOSE`的`DIAGNOSTIC_ONLY`、`BEFORE_START_ONLY`、App／Shizuku两域、ordinary-C `gl_diagnose_run`、Native／Shell日志、handoff与`Product success: NO`语义必须保留。
 
 current caller说明了为什么这不是package移动批：
 
@@ -3935,7 +3935,7 @@ current caller说明了为什么这不是package移动批：
 
 ###### 19.5.48 `:plugin:api` v1 exact Java ABI
 
-`:plugin:api`继续使用唯一binary namespace `com.ghostlock.plugin.api.v1`，Java 17 classfile、Java-only、无Android／Kotlin／coroutine／JNA／AIDL／Compose依赖。Host classloader拥有这些class；plugin DEX不得含其副本。下表是首批全部declared public/protected type/member的唯一binary oracle；除`Object/Throwable`继承member与Java enum编译器强制生成的`values()/valueOf()`外，未列出的public/protected constructor、method或field一律不允许。除标准JDK collection／`Optional`外，所有参数和返回类型均来自`java.*`或该namespace：
+`:plugin:api`继续使用唯一binary namespace `org.lsposed.lsprivilege.plugin.api.v1`，Java 17 classfile、Java-only、无Android／Kotlin／coroutine／JNA／AIDL／Compose依赖。Host classloader拥有这些class；plugin DEX不得含其副本。下表是首批全部declared public/protected type/member的唯一binary oracle；除`Object/Throwable`继承member与Java enum编译器强制生成的`values()/valueOf()`外，未列出的public/protected constructor、method或field一律不允许。除标准JDK collection／`Optional`外，所有参数和返回类型均来自`java.*`或该namespace：
 
 | package／type | exact v1 contract |
 |---|---|
@@ -3982,7 +3982,7 @@ entry constructor、`ProviderDefinition.register`和factory对象构造必须是
 
 v1兼容规则采用“major namespace + additive capability”而不是猜版本：同一v1既有interface不得新增abstract method、改变descriptor、删除／重命名member或改变既有enum语义；可选新能力使用新interface／新capability key与manifest requirement。Host minor向后兼容旧plugin，plugin声明`minHostApiMinor`；破坏性变化进入`api.v2`，未来Host可并存v1/v2 adapter但不得让一个classloader混用两套同名API。capability自身用`apiMajor/apiMinor`，requirement表达同major和`minMinor`，不以package version猜feature，也不通过reflection probe兼容。
 
-首批`PluginDocument`真实输入为`type="ghostlock.profile"`、`schemaVersion=3`、root含`backend_key="DIAGNOSE"`与`schema_version=3`；磁盘JSON先由`:plugin:core`的`commonMain`中`CanonicalPluginDocument/CanonicalDocumentValue`严格解码，Android Host再由唯一`PluginDocumentAdapter`直接重建上述Java ABI对象，不落临时conf、不把JSON DTO交给backend。这里两种类型服务不同边界：KMP canonical model是可序列化／未来extractor可直接产生的跨平台数据模型，Java `PluginDocument`是动态插件调用ABI且不持久化；字段、limit和错误语义须由同一contract test逐项等价，禁止各自演化为两个schema authority。反向序列化plugin、extractor接线与blob handle仍按真实consumer后继增加，不因KMP目录提前标成已交付。
+首批`PluginDocument`真实输入为`type="lsprivilege.profile"`、`schemaVersion=3`、root含`backend_key="DIAGNOSE"`与`schema_version=3`；磁盘JSON先由`:plugin:core`的`commonMain`中`CanonicalPluginDocument/CanonicalDocumentValue`严格解码，Android Host再由唯一`PluginDocumentAdapter`直接重建上述Java ABI对象，不落临时conf、不把JSON DTO交给backend。这里两种类型服务不同边界：KMP canonical model是可序列化／未来extractor可直接产生的跨平台数据模型，Java `PluginDocument`是动态插件调用ABI且不持久化；字段、limit和错误语义须由同一contract test逐项等价，禁止各自演化为两个schema authority。反向序列化plugin、extractor接线与blob handle仍按真实consumer后继增加，不因KMP目录提前标成已交付。
 
 ###### 19.5.49 `.glplugin` v1 archive、manifest 与 builtin index
 
@@ -3991,7 +3991,7 @@ v1兼容规则采用“major namespace + additive capability”而不是猜版�
 ~~~text
 manifest.json
 classes.dex
-lib/arm64-v8a/libghostlock_diagnose.so
+lib/arm64-v8a/liblsprivilege_diagnose.so
 lib/arm64-v8a/libjnidispatch.so
 data/diagnose-profile.json
 presentation/settings.json
@@ -4009,12 +4009,12 @@ v1 code-bearing archive恰有一个raw `classes.dex`；D8若输出multidex则pro
 | field | 本批值／规则 |
 |---|---|
 | `formatMajor/formatMinor` | `1/0`；未知major或高于Host的minor在code load前拒绝。 |
-| `publisherId/packageId/versionCode/versionName` | `com.ghostlock.firstparty`／`com.ghostlock.diagnose`／root single version authority／`2.0.12`；versionCode为正`long`，versionName只展示。 |
+| `publisherId/packageId/versionCode/versionName` | `org.lsposed.lsprivilege.firstparty`／`org.lsposed.lsprivilege.diagnose`／root single version authority／`2.0.12`；versionCode为正`long`，versionName只展示。 |
 | `variant/hostApi/minAndroidSdk` | `android-arm64-v8a`；`hostApiMajor=1,minHostApiMinor=0`；`minAndroidSdk=31`。variant按实际RunHost process ABI，不按target ISA/KMI。 |
 | `payloads` | 上述DEX、两个DSO、Document、settings presentation、两个locale catalog和四个notice的exact bytes/digest/kind。native项另含`abi/elfMachine/soname/logicalLoadName/ownerComponent/neededLibraries[]`；producer从最终ELF生成exact needed set，Host核对实际`DT_NEEDED`且只允许同包SONAME或固定Android platform allow-set，但不据此替plugin决定加载顺序。manifest自身不自签digest。 |
 | `components` | exactly一个`BACKEND`和两个`PROVIDER`；component id分别`diagnose.backend`、`diagnose.input`、`diagnose.native`，domain均为`APP`、`SHIZUKU_SHELL`。 |
 
-backend component的`entryClass`固定`com.ghostlock.plugin.diagnose.backend.DiagnoseBackendDefinition`；backend metadata固定`key=DIAGNOSE`、`selectionPolicy=SELECTABLE`、`abortPolicy=BEFORE_START_ONLY`、`runCapability=DIAGNOSTIC_ONLY`。presentation只保存`categoryTextKey`、`displayNameTextKey`、`settingsEntry=presentation/settings.json`与`icon=BUG_REPORT`；i18n声明只保存`defaultLocale=en`与`catalogEntries={en:i18n/en.json,zh:i18n/zh.json}`，**没有可由package填写的bundle id字段**。settings tree只能以`SELF + textKey`声明现有两项只读info；verifier完成index／manifest／publisher trust核对后，把`SELF`解析为`PLUGIN(publisherId=com.ghostlock.firstparty,packageId=com.ghostlock.diagnose)`，v1拒绝plugin数据编码`HOST_APP`或引用另一package。Host只按allowlisted generic schema渲染自己的Compose／Material／Miuix element，并和App UI一样只调用`I18nRegistry.resolve(bundleIdentity,key,args)`；不执行plugin `@Composable`、Android／Compose resource id、WebView或任意UI code。
+backend component的`entryClass`固定`org.lsposed.lsprivilege.plugin.diagnose.backend.DiagnoseBackendDefinition`；backend metadata固定`key=DIAGNOSE`、`selectionPolicy=SELECTABLE`、`abortPolicy=BEFORE_START_ONLY`、`runCapability=DIAGNOSTIC_ONLY`。presentation只保存`categoryTextKey`、`displayNameTextKey`、`settingsEntry=presentation/settings.json`与`icon=BUG_REPORT`；i18n声明只保存`defaultLocale=en`与`catalogEntries={en:i18n/en.json,zh:i18n/zh.json}`，**没有可由package填写的bundle id字段**。settings tree只能以`SELF + textKey`声明现有两项只读info；verifier完成index／manifest／publisher trust核对后，把`SELF`解析为`PLUGIN(publisherId=org.lsposed.lsprivilege.firstparty,packageId=org.lsposed.lsprivilege.diagnose)`，v1拒绝plugin数据编码`HOST_APP`或引用另一package。Host只按allowlisted generic schema渲染自己的Compose／Material／Miuix element，并和App UI一样只调用`I18nRegistry.resolve(bundleIdentity,key,args)`；不执行plugin `@Composable`、Android／Compose resource id、WebView或任意UI code。
 
 ###### 19.5.47.1 跨平台 i18n 与 plugin settings presentation
 
@@ -4023,7 +4023,7 @@ backend component的`entryClass`固定`com.ghostlock.plugin.diagnose.backend.Dia
 1. **App builtin bundle**：§P-UI-CORE-001迁移时将文案放入`:app:shared/src/commonMain/composeResources/files/i18n/app/<bcp47>.json`，Compose Multiplatform只负责把这些raw bytes携带到Android／Desktop；启动时通过同一catalog decoder注册为不可卸载的`HOST_APP`。这个identity只由Host bootstrap构造，不能出现在`.glplugin` schema或package mutation API。shared UI不再直接调用`Res.string`／`stringResource`，`Res`只继续承载图标、字体等非动态文本资源以及上述raw catalog bytes。
 2. **Plugin bundle**：`.glplugin`是在Host编译后安装的原子对象，不能加入Compose Multiplatform的build-time generated accessor；它携带authenticated `presentation/settings.json`与`i18n/<bcp47>.json`，但不携带自由bundle identity。verifier先校验payload digest、`publisherId/packageId`、trust admission与default完整性，再派生`PLUGIN(publisherId,packageId)`；同packageId／不同publisher因此是不同bundle，任一plugin都不能覆盖`HOST_APP`或另一publisher。`PluginCatalogCoordinator`是唯一registry mutation caller：它从下一份authenticated active-catalog snapshot整体构造plugin bundle map，并以expected registry generation原子发布；同logical package更新替换自己的bundle，卸载只在expected active exact object／generation仍匹配时移除自己的bundle，stale或跨owner replace/remove一律fail closed。builtin Diagnose通过seeder走同一verifier／installer／coordinator路径，不因来自APK asset获得第二资源通道。
 
-Compose Multiplatform官方资源库仍用于跨平台打包与读取raw app bundle，但它的字符串accessor在构建时生成，无法让安装后才出现的package动态增加`Res.string`；这是需要runtime registry的原因，不是放弃跨平台库。库选型不自造message-format／plural引擎：[Compose Multiplatform resources](https://kotlinlang.org/docs/multiplatform/compose-multiplatform-resources-usage.html)、[moko-resources](https://github.com/icerockdev/moko-resources)与[Libres](https://github.com/Skeptick/libres)的主路径都是build-time accessor；[Lyricist](https://github.com/adrielcafe/lyricist)可驱动Compose重组，但core只持有构造时的`Map<LanguageTag,T>`，不直接管理package install／uninstall与任意runtime key；[Tolgee Mobile SDK](https://github.com/tolgee/tolgee-mobile-kotlin-sdk)包含CDN／OTA产品栈且官方仍以Android fully supported为主，不适合作为离线plugin catalog authority。当前选用[i18n4k 0.11.2](https://github.com/comahe-de/i18n4k)的KMP message parser／formatter与独立CLDR plural-rules artifact，但不采用它的codegen、index-based generated bundle registry或global locale config：GhostLock verifier在bundle注册时以strict parse把bounded messages编译进该registry generation私有的不可变snapshot，并构造只含allowlisted formatter与CLDR cardinal／ordinal rules的内部format context；replace／remove后旧snapshot按普通引用生命周期释放，不写入进程期无界singleton cache。i18n4k上游自述API尚未稳定，因此版本固定为`0.11.2`、其parse tree／formatter类型只留在facade内部、不让plugin自带runtime，并在toolchain preflight验证Android/JVM target、strict parse、named arguments、CLDR cardinal／ordinal、snapshot替换后的可回收性、裁剪和license inventory。若公开API或行为不兼容则停在设计门重选库，不复制上游源码或悄然扩展为自研i18n引擎。
+Compose Multiplatform官方资源库仍用于跨平台打包与读取raw app bundle，但它的字符串accessor在构建时生成，无法让安装后才出现的package动态增加`Res.string`；这是需要runtime registry的原因，不是放弃跨平台库。库选型不自造message-format／plural引擎：[Compose Multiplatform resources](https://kotlinlang.org/docs/multiplatform/compose-multiplatform-resources-usage.html)、[moko-resources](https://github.com/icerockdev/moko-resources)与[Libres](https://github.com/Skeptick/libres)的主路径都是build-time accessor；[Lyricist](https://github.com/adrielcafe/lyricist)可驱动Compose重组，但core只持有构造时的`Map<LanguageTag,T>`，不直接管理package install／uninstall与任意runtime key；[Tolgee Mobile SDK](https://github.com/tolgee/tolgee-mobile-kotlin-sdk)包含CDN／OTA产品栈且官方仍以Android fully supported为主，不适合作为离线plugin catalog authority。当前选用[i18n4k 0.11.2](https://github.com/comahe-de/i18n4k)的KMP message parser／formatter与独立CLDR plural-rules artifact，但不采用它的codegen、index-based generated bundle registry或global locale config：LSPrivilege verifier在bundle注册时以strict parse把bounded messages编译进该registry generation私有的不可变snapshot，并构造只含allowlisted formatter与CLDR cardinal／ordinal rules的内部format context；replace／remove后旧snapshot按普通引用生命周期释放，不写入进程期无界singleton cache。i18n4k上游自述API尚未稳定，因此版本固定为`0.11.2`、其parse tree／formatter类型只留在facade内部、不让plugin自带runtime，并在toolchain preflight验证Android/JVM target、strict parse、named arguments、CLDR cardinal／ordinal、snapshot替换后的可回收性、裁剪和license inventory。若公开API或行为不兼容则停在设计门重选库，不复制上游源码或悄然扩展为自研i18n引擎。
 
 `I18nRegistry` snapshot固定包含`activeLocales`、`generation`与`bundles[I18nBundleIdentity]`；`SYSTEM`读取platform adapter给出的ordered BCP-47 locale list，显式用户选择形成只含该canonical tag的单项list。lookup先构造一个保持首次出现顺序的去重候选序列：依`activeLocales`优先级，对每个locale依次追加exact → language-script（存在时）→ language；**所有请求locale的候选都耗尽后**，才把该bundle自己的`defaultLocale`追加一次。解析某个key时沿该序列查找，catalog不存在或非default catalog缺key就继续下一个候选，不得因首个系统locale不支持而提前进default；最终仍缺失属于已被verifier禁止的default不完整状态。例：`[fr-CA,zh-Hans]`、bundle具有`zh`及default `en`时必须命中`zh`而不是`en`。每个bundle都使用同一bounded JSON schema与i18n4k message syntax；不回退到App或另一plugin的同名key。default catalog必须完整覆盖该bundle公开引用的每个key。typed `bundleIdentity + key`是完整身份，不建立无namespace的全局key表；plugin数据中的`SELF`只在验证后绑定自己的`PLUGIN(authenticatedPublisherId,authenticatedPackageId)`。
 
@@ -4031,15 +4031,15 @@ App与plugin Compose端只看一个`LocalI18n`，它观察上述snapshot；切�
 
 v1 settings presentation是**plugin-owned declaration、Host-owned Compose rendering**：plugin决定page element顺序、语义kind、icon token及title／summary text key，Host的共享renderer决定Material／Miuix外观、无障碍、RTL、字体、窗口布局和platform action adapter。首批只冻结current真实consumer所需的`SECTION`／`READ_ONLY` element，不预建toggle、enum、text field、可执行button、visibility expression或第二settings store；首个真实editable backend到来时，必须把value owner、validation、持久化、run-cutoff snapshot与卸载／升级语义同批设计后再增加element kind。这样“插件有自己的设置页Compose元素”成立，但Compose compiler signature、`Modifier`、`Painter`、`StringResource`、Kotlin metadata与Material／Miuix实现都不会进入Java plugin ABI。
 
-catalog值只承载bounded Unicode message data，不执行HTML／Markdown、Android span、资源间代码引用或脚本，也不把`PluginException.detail`直接当用户文案。参数与plural不再由GhostLock发明第二套DSL，而是由facade在注册时strict parse并委托i18n4k formatter／CLDR rules；解析失败、unknown formatter、超深嵌套、参数名／类型签名与default catalog不一致都在整bundle提交前拒绝。首批Diagnose只有plain text caller，但current App已有17个format-argument字符串，因此共用formatter是现实迁移需求，不是无caller的远期框架。
+catalog值只承载bounded Unicode message data，不执行HTML／Markdown、Android span、资源间代码引用或脚本，也不把`PluginException.detail`直接当用户文案。参数与plural不再由LSPrivilege发明第二套DSL，而是由facade在注册时strict parse并委托i18n4k formatter／CLDR rules；解析失败、unknown formatter、超深嵌套、参数名／类型签名与default catalog不一致都在整bundle提交前拒绝。首批Diagnose只有plain text caller，但current App已有17个format-argument字符串，因此共用formatter是现实迁移需求，不是无caller的远期框架。
 
-`diagnose.input`没有`entryClass`，operation只有`SUPPLY`，导出input `profile`：capability=`ghostlock.profile`、schemaVersion=`3`、entry=`data/diagnose-profile.json`。Host验证并解析该immutable Document，不为静态数据实例化Java entry。
+`diagnose.input`没有`entryClass`，operation只有`SUPPLY`，导出input `profile`：capability=`lsprivilege.profile`、schemaVersion=`3`、entry=`data/diagnose-profile.json`。Host验证并解析该immutable Document，不为静态数据实例化Java entry。
 
-`diagnose.native`的`entryClass`固定`com.ghostlock.plugin.diagnose.provider.DiagnoseNativeProviderDefinition`，导出service `native-chain`：capability=`com.ghostlock.diagnose.native-chain`、api=`1.0`、scope=`RUN`、contract token=`DIAGNOSE_NATIVE_CHAIN`。该component不伪装`SUPPLY`数据operation；它只注册一个run-scoped factory。
+`diagnose.native`的`entryClass`固定`org.lsposed.lsprivilege.plugin.diagnose.provider.DiagnoseNativeProviderDefinition`，导出service `native-chain`：capability=`org.lsposed.lsprivilege.diagnose.native-chain`、api=`1.0`、scope=`RUN`、contract token=`DIAGNOSE_NATIVE_CHAIN`。该component不伪装`SUPPLY`数据operation；它只注册一个run-scoped factory。
 
 backend required slots固定为`profile`（input，schema `[3,4)`）与`native-chain`（service，API major 1/minor 0）；resolver分别绑定`diagnose.input/profile`与`diagnose.native/native-chain`。backend必须实际读取profile并验证`backend_key=DIAGNOSE`后才打开／调用native-chain，因此两条binding都不是死演示；backend代码只按自己的slot查询，不按package/component实现类寻址。runtime registration必须与signed service export逐项相等；static input不执行provider code即可建立。
 
-APK generated `assets/ghostlock/plugins/index.json`的v1字段为`indexMajor/indexMinor`与`packages[]`；每项固定`assetPath/publisherId/packageId/versionCode/variant/archiveByteCount/archiveSha256/manifestSha256/requiredSeed/enabledComponentIds/initialBackendKey`。index由`:app` generated-assets task从canonical archive实物生成，不手写identity/digest；debug/release嵌入同一archive bytes。Host source中的`BuiltinTrustPolicy`固定publisher=`com.ghostlock.firstparty`和允许的package/component／initial policy，故index／manifest不能自行认领first-party身份或自激活。
+APK generated `assets/lsprivilege/plugins/index.json`的v1字段为`indexMajor/indexMinor`与`packages[]`；每项固定`assetPath/publisherId/packageId/versionCode/variant/archiveByteCount/archiveSha256/manifestSha256/requiredSeed/enabledComponentIds/initialBackendKey`。index由`:app` generated-assets task从canonical archive实物生成，不手写identity/digest；debug/release嵌入同一archive bytes。Host source中的`BuiltinTrustPolicy`固定publisher=`org.lsposed.lsprivilege.firstparty`和允许的package/component／initial policy，故index／manifest不能自行认领first-party身份或自激活。
 
 批次01的authenticated metadata绑定不引入尚无外部caller的第二签名格式：Android已验证当前APK签名，index是该APK签名覆盖的asset；seeder读取platform提供的self package signing-certificate lineage digest，把`APK_SELF + signer lineage + raw index digest`记录为builtin provenance，并要求index、manifest与Host `BuiltinTrustPolicy`逐项一致。stable logical publisher来自Host policy而不是证书字符串；因此debug／release可携带同一archive。批次02第一次接受独立文件时再为同一publisher引入独立package signature／pin和rotation规则；没有该准入的外部archive在批次01一律不接受。
 
@@ -4048,7 +4048,7 @@ APK generated `assets/ghostlock/plugins/index.json`的v1字段为`indexMajor/ind
 唯一持久owner位于main process，目录固定为：
 
 ~~~text
-noBackupFilesDir/ghostlock-plugin/v1/
+noBackupFilesDir/lsprivilege-plugin/v1/
   pending/<uuid>/package.glplugin
   objects/sha256/<archiveSha256>/package.glplugin
   catalog-v1.json
@@ -4086,9 +4086,9 @@ prepare失败映射固定为：wire grammar／graph形状=`INVALID_REQUEST`，�
 
 ###### 19.5.52 RunHost loader、registry、native owner与两域进程终结
 
-RunHost必须在任何plugin class初始化前完成整图structural／identity／digest／API／ABI／domain／binding验证，并用`Process.is64Bit()`加`Os.uname().machine == "aarch64"`确认本进程实际是AArch64 64-bit；只看设备ABI列表不算通过。每个package在既有per-run workspace下使用`plugin/<packageOrdinal>-<archiveSha256前16位>/{code/classes.dex,lib/arm64-v8a,data}`，先写临时普通文件、核digest，再在首次class load前把文件设为只读并把目录设为只读可搜索；App沿既有`noBackupFilesDir/runhost`，shell沿既有`/data/local/tmp/<package>-runhost`，不创建第二workspace root。每个package／每run一个classloader，packages之间无parent-child链；首批使用Android公开[`DelegateLastClassLoader`](https://developer.android.com/reference/dalvik/system/DelegateLastClassLoader)的`(rawDexPath,nativeSearchPath,parent)`构造（minSdk 31已覆盖），而不是parent-first [`DexClassLoader`](https://developer.android.com/reference/dalvik/system/DexClassLoader)：boot classpath优先、package private DEX优先、最后只向`PluginApiParentClassLoader`请求`com.ghostlock.plugin.api.v1.*`。API parent只向boot/platform开放`java.*`／`javax.*`／`android.*`／`dalvik.*`，向Host app loader开放shared API，并拒绝`com.ghostlock.app.*`及其它Host implementation；verifier同时拒绝plugin DEX定义platform／shared API／Host namespace。这不是恶意code sandbox，但能避免无意链接与shared API副本；SELinux、W^X或linker拒绝上述两域任一路径时本批停止回设计，不增加fallback目录。
+RunHost必须在任何plugin class初始化前完成整图structural／identity／digest／API／ABI／domain／binding验证，并用`Process.is64Bit()`加`Os.uname().machine == "aarch64"`确认本进程实际是AArch64 64-bit；只看设备ABI列表不算通过。每个package在既有per-run workspace下使用`plugin/<packageOrdinal>-<archiveSha256前16位>/{code/classes.dex,lib/arm64-v8a,data}`，先写临时普通文件、核digest，再在首次class load前把文件设为只读并把目录设为只读可搜索；App沿既有`noBackupFilesDir/runhost`，shell沿既有`/data/local/tmp/<package>-runhost`，不创建第二workspace root。每个package／每run一个classloader，packages之间无parent-child链；首批使用Android公开[`DelegateLastClassLoader`](https://developer.android.com/reference/dalvik/system/DelegateLastClassLoader)的`(rawDexPath,nativeSearchPath,parent)`构造（minSdk 31已覆盖），而不是parent-first [`DexClassLoader`](https://developer.android.com/reference/dalvik/system/DexClassLoader)：boot classpath优先、package private DEX优先、最后只向`PluginApiParentClassLoader`请求`org.lsposed.lsprivilege.plugin.api.v1.*`。API parent只向boot/platform开放`java.*`／`javax.*`／`android.*`／`dalvik.*`，向Host app loader开放shared API，并拒绝`org.lsposed.lsprivilege.*`及其它Host implementation；verifier同时拒绝plugin DEX定义platform／shared API／Host namespace。这不是恶意code sandbox，但能避免无意链接与shared API副本；SELinux、W^X或linker拒绝上述两域任一路径时本批停止回设计，不增加fallback目录。
 
-classloader的唯一`librarySearchPath`指向该package native目录。Host从不调用`System.load*`、`Native.load`、`dlopen`或解释library load order。拓扑顺序先把`diagnose.input`注册为Host-owned immutable Document，再加载`diagnose.native`的public无参`ProviderDefinition`并用manifest-filtered registrar注册`native-chain` factory，最后加载`diagnose.backend`。创建backend run时lookup先读取Document、再打开fresh native-chain lease；provider handle在首次引用JNA `Native`前设置`jna.nounpack=true`与`jna.noclasspath=true`，然后由plugin class调用`Native.load("ghostlock_diagnose", DiagnoseJnaLibrary.class, options)`，其中`Library.OPTION_CLASSLOADER`显式为`DiagnoseJnaLibrary.class.getClassLoader()`。JNA 5.19.1在Android失败分支会从其自身class调用`System.loadLibrary`，而`OPTION_CLASSLOADER`默认也取mapping interface loader；因此预期`jnidispatch`与target DSO都从plugin loader的唯一native search path解析，但这仍必须由两域runtime smoke证明，不能仅凭源码记PASS（[JNA NativeLibrary 5.19.1](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/NativeLibrary.java)、[JNA Library 5.19.1](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/Library.java)）。Host在每次entry／factory／facade调用期间临时把TCCL切到对应package loader并在`finally`恢复；provider在调用前断言entry、handle、binding、JNA `Native`与JNA mapping的defining loader均为package loader。JNA unpack/temp与Host APK fallback必须关闭；缺少／篡改／错ABI的任一DSO均在prepare失败。Host只检查entry／handle实现loader、search path与allow-set，不取得private binding。
+classloader的唯一`librarySearchPath`指向该package native目录。Host从不调用`System.load*`、`Native.load`、`dlopen`或解释library load order。拓扑顺序先把`diagnose.input`注册为Host-owned immutable Document，再加载`diagnose.native`的public无参`ProviderDefinition`并用manifest-filtered registrar注册`native-chain` factory，最后加载`diagnose.backend`。创建backend run时lookup先读取Document、再打开fresh native-chain lease；provider handle在首次引用JNA `Native`前设置`jna.nounpack=true`与`jna.noclasspath=true`，然后由plugin class调用`Native.load("lsprivilege_diagnose", DiagnoseJnaLibrary.class, options)`，其中`Library.OPTION_CLASSLOADER`显式为`DiagnoseJnaLibrary.class.getClassLoader()`。JNA 5.19.1在Android失败分支会从其自身class调用`System.loadLibrary`，而`OPTION_CLASSLOADER`默认也取mapping interface loader；因此预期`jnidispatch`与target DSO都从plugin loader的唯一native search path解析，但这仍必须由两域runtime smoke证明，不能仅凭源码记PASS（[JNA NativeLibrary 5.19.1](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/NativeLibrary.java)、[JNA Library 5.19.1](https://github.com/java-native-access/jna/blob/5.19.1/src/com/sun/jna/Library.java)）。Host在每次entry／factory／facade调用期间临时把TCCL切到对应package loader并在`finally`恢复；provider在调用前断言entry、handle、binding、JNA `Native`与JNA mapping的defining loader均为package loader。JNA unpack/temp与Host APK fallback必须关闭；缺少／篡改／错ABI的任一DSO均在prepare失败。Host只检查entry／handle实现loader、search path与allow-set，不取得private binding。
 
 `RuntimeCapabilityRegistry`只接受当前graph声明的service export；register缺失、未声明、重复、wrong contract／scope或factory classloader不匹配立即失败。每个consumer得到只含自己的slot的lookup；`CapabilityContract`必须是Host API loader定义的`CapabilityContracts` singleton，不能由plugin按类名构造。lease open登记依赖序和owner，facade为每次调用登记active-call；close先拒绝新调用、等待active call与并发stop离开，再恰好一次调用provider handle close。normal consumer close或Host fallback进入同一个atomic state；static Document直接由Host注册为value，不实例化provider来读取。
 
@@ -4158,7 +4158,7 @@ source owner迁移遵守：
 | 层 | exact gate／判据 | 当前状态 |
 |---|---|---|
 | KMP toolchain preflight | 在任何source move前仅将wrapper/AGP改为Gradle 9.5.0／AGP 9.3.1、Kotlin保持2.4.20；fresh运行current `help`、app debug/release unit producer及`nativeBuildAndroid`，只核pin后的current app configuration、既有variant/generated-assets与产品入口仍成立。此时KMP module尚不存在，故不得声称已证明KMP target／host-test／package producer；失败则停在build-system设计门，不继续KMP cutover或保留双工具链 | `NOT_RUN` |
-| API／KMP／module unit | fresh full `:plugin:api` Java tests、`:plugin:core:jvmTest`与Diagnose显式创建的`androidHostTest`／canonical package producer；先断言唯一Android target的host-test compilation/task确实存在并执行，test runtime含`:plugin:api`，同时main `runtimeDependencyFiles`、D8 program inputs与`.glplugin`均不含API副本或任何host-test dependency。以§19.5.48 inventory为独立oracle逐member核public descriptor/generic/throws、constructor与无额外public surface；common tests覆盖manifest/index/Document limits、resolver、settings schema，以及App fixture bundle与Diagnose bundle经同一`I18nRegistry`的exact／language-script／language／bundle-default fallback、namespace isolation、default-key／argument-signature完整性、BCP-47／预算拒绝、原子replace/remove、locale变更及message／plural formatting。identity cases固定`HOST_APP`不可由plugin编码／替换／删除、两个publisher使用相同packageId仍隔离、同owner update原子替换、stale／cross-owner remove拒绝；locale cases固定`[fr-CA,zh-Hans] + {zh,en(default)}`命中`zh`、跨locale候选去重且全部请求locale耗尽后才用default。并核心证明i18n4k strict parser／immutable format context／CLDR cardinal+ordinal在Android/JVM两target成立，invalid pattern／unknown formatter整bundle拒绝，old generation可释放，global config／singleton cache／generated bundle及第三方类型均未成为GhostLock合同或状态owner。`PluginDocumentAdapterTest`逐树核canonical KMP model→Java ABI值／异常等价；module tests覆盖lookup/fresh lease、open/create抛出前callee rollback，以及Diagnose status/uid/pid/nonce/two-log/每类handoff/execute throw/illegal result/cleanup的两stage+outcome组合。所有实际producer读取本轮结构化结果且failure/error/skip/unknown=0 | `NOT_RUN` |
+| API／KMP／module unit | fresh full `:plugin:api` Java tests、`:plugin:core:jvmTest`与Diagnose显式创建的`androidHostTest`／canonical package producer；先断言唯一Android target的host-test compilation/task确实存在并执行，test runtime含`:plugin:api`，同时main `runtimeDependencyFiles`、D8 program inputs与`.glplugin`均不含API副本或任何host-test dependency。以§19.5.48 inventory为独立oracle逐member核public descriptor/generic/throws、constructor与无额外public surface；common tests覆盖manifest/index/Document limits、resolver、settings schema，以及App fixture bundle与Diagnose bundle经同一`I18nRegistry`的exact／language-script／language／bundle-default fallback、namespace isolation、default-key／argument-signature完整性、BCP-47／预算拒绝、原子replace/remove、locale变更及message／plural formatting。identity cases固定`HOST_APP`不可由plugin编码／替换／删除、两个publisher使用相同packageId仍隔离、同owner update原子替换、stale／cross-owner remove拒绝；locale cases固定`[fr-CA,zh-Hans] + {zh,en(default)}`命中`zh`、跨locale候选去重且全部请求locale耗尽后才用default。并核心证明i18n4k strict parser／immutable format context／CLDR cardinal+ordinal在Android/JVM两target成立，invalid pattern／unknown formatter整bundle拒绝，old generation可释放，global config／singleton cache／generated bundle及第三方类型均未成为LSPrivilege合同或状态owner。`PluginDocumentAdapterTest`逐树核canonical KMP model→Java ABI值／异常等价；module tests覆盖lookup/fresh lease、open/create抛出前callee rollback，以及Diagnose status/uid/pid/nonce/two-log/每类handoff/execute throw/illegal result/cleanup的两stage+outcome组合。所有实际producer读取本轮结构化结果且failure/error/skip/unknown=0 | `NOT_RUN` |
 | Host unit | app debug/release full XML；verifier duplicate/traversal/symlink/unlisted/limit/digest/API/ABI/domain，额外bundle id字段／plugin编码`HOST_APP`或external package ref须拒绝并证明identity只从authenticated `publisherId/packageId`派生；catalog两个crash window、READY／reseed／selection，同owner update与expected exact object卸载、stale／cross-owner removal fail closed；resolver missing/optional/duplicate/cycle/ambiguous/filtered lookup，provider `publishedArtifactId`与ordinary/Payload/Finish id冲突前置拒绝，wire PFD/fingerprint，prepare/execute exception表、部分native-load taint、全部controller异常窗口exactly-once close，以及App callback death/onUnbind的`exitCommitted→拒绝新调用→process-kill hook`顺序 | `NOT_RUN` |
 | source guard | 扩展现有`tools/kotlin_architecture_d0.py`及其focused Python tests；app→plugin impl、plugin→app/core、API→Android/Kotlin/Compose、`plugin/core/commonMain`→Java/Android/Host/filesystem/Compose、plugin presentation→`R.string`／`@StringRes`／Composable、本批新增或迁移的plugin settings/presentation caller→直接`Res.string`／并列locale resolver、plugin manifest/settings→自由bundle string／`HOST_APP`／external package ref、i18n4k type→`:plugin:api`／presentation／app caller、i18n4k global config／codegen／generated `MessageBundle`／`MessageFormatterDefault` singleton→production caller、`:app` C/C++／externalNativeBuild／JNA/JNI／`System.load*`／native handle owner、Host classpath/native fallback、第二plugin或i18n registry、旧static runtime caller、old `app/src/main/cpp/common` authority均为0；唯一允许的第三方parser／format context／CLDR formatter引用收窄在`plugin/core/i18n`内部adapter，KMP `androidMain/androidHostTest/commonMain/resources`与历史inventory正确supersede。current其余41个Android `R.string`的全App迁移门仍属§P-UI-CORE-001，不伪装为本plugin批已清零 | `NOT_RUN` |
 | desktop native contract | `nativeTestHost`从`plugin/native-source/common`与plugin Diagnose exact source执行现有contract；证明源码可在开发机测试，不把该编译误作Android Host产品依赖；不恢复已删除的JNA distribution／全ELF verifier | `NOT_RUN` |
@@ -4192,7 +4192,7 @@ AVD只把格式负例的一个代表场景做到entry前拒绝，其余archive/r
 - [x] BXP2-B1-KMP-LAYOUT-01：按用户纠正把三个插件叶module从仓库根平铺改为统一`plugin/`子树及嵌套Gradle path；`:plugin`／`:plugin:packages`仅作组织父project，各叶module继续使用自己的`build/`。未增加具source／产物职责的叶module、产物、依赖边、owner、生命周期、失败语义或门禁，不重开实质设计审查。
 - [x] BXP2-B1-NATIVE-OWNER-D：按用户纠正明确plugin包含core；`plugin/native-source`只是一处不产共享DSO的源码authority，具体package独占DSO／native entry／load-call-close，`:app`目标态的C/C++编译、JNA/JNI、project `.so`、`System.load*`与native handle owner均为0；228行scope不变，增量作者自检完成。
 - [x] BXP2-B1-NATIVE-OWNER-C：同一非作者critic定点确认plugin包含core、source-only common不构成Host/native runtime owner、具体package独占private DSO与load/call/close、`:app`构建及产物零native边界成立；阻断0／重要0／建议0，原KMP finding未重开。
-- [x] BXP2-B1-I18N-D：按用户纠正将“App `Res`／plugin resolver”双体系收口为唯一KMP `I18nRegistry`：App builtin raw catalog、builtin plugin与imported plugin使用同一schema／typed `bundleIdentity+key`／locale state／fallback／message formatter，Compose只观察同一`LocalI18n`。选用`i18n4k 0.11.2`只作薄facade后的strict parser／formatter与CLDR plural依赖；catalog snapshot／locale／fallback仍由GhostLock拥有，不使用其global config、codegen、generated bundle registry或无界singleton cache，也不把不稳定API暴露给plugin／caller。ledger增为240行（ADD 93／MOVE_REWRITE 22／MODIFY 85／DELETE 16／FREEZE 24）。Java ABI、Gradle module、native owner与run lifecycle不变，增量作者自检完成。
+- [x] BXP2-B1-I18N-D：按用户纠正将“App `Res`／plugin resolver”双体系收口为唯一KMP `I18nRegistry`：App builtin raw catalog、builtin plugin与imported plugin使用同一schema／typed `bundleIdentity+key`／locale state／fallback／message formatter，Compose只观察同一`LocalI18n`。选用`i18n4k 0.11.2`只作薄facade后的strict parser／formatter与CLDR plural依赖；catalog snapshot／locale／fallback仍由LSPrivilege拥有，不使用其global config、codegen、generated bundle registry或无界singleton cache，也不把不稳定API暴露给plugin／caller。ledger增为240行（ADD 93／MOVE_REWRITE 22／MODIFY 85／DELETE 16／FREEZE 24）。Java ABI、Gradle module、native owner与run lifecycle不变，增量作者自检完成。
 - [x] BXP2-B1-I18N-ID-01：critic指出自由字符串bundle id未绑定authenticated `publisherId+packageId`；修订删除plugin可声明bundle id，改为typed `HOST_APP`／`PLUGIN(publisherId,packageId)`与coordinator-owned compare-and-swap generation，同一critic定点复审确认identity不可伪造、same-owner replace及stale／cross-owner remove边界成立，`CLOSED`。
 - [x] BXP2-B1-I18N-FALLBACK-01：按critic原条件机械冻结ordered active locale候选：逐locale exact→language-script→language并去重，全部请求locale耗尽后才追加bundle default一次；补`[fr-CA,zh-Hans]`必须命中`zh`及去重／最终default unit判据，未改成“只看首locale”或其它语义。
 - [x] BXP2-B1-I18N-C：同一非作者critic定点复审确认`BXP2-B1-I18N-ID-01=CLOSED`，并确认Lead按原条件机械关闭`BXP2-B1-I18N-FALLBACK-01`有效；最终阻断0／重要0／建议0，可以进入用户production批准gate。
@@ -4415,11 +4415,11 @@ Custom不再是带一组预声明filtered dependency的普通backend。每次Cus
 
 ###### 19.5.68 现状与基线
 
-设计基线固定为branch=`dev`、HEAD=`4996d25cee32794e0631a8401104820f253ca95b`，并以2026-11-19工作树中已经形成但尚未提交的`P-RUN-X-001/批次03-04` owner拆分为真实调用者；不得退回旧`AppRunHostService`／`GhostlockUserService`或抹除他人改动。本批Explore得到的直接事实为：
+设计基线固定为branch=`dev`、HEAD=`4996d25cee32794e0631a8401104820f253ca95b`，并以2026-11-19工作树中已经形成但尚未提交的`P-RUN-X-001/批次03-04` owner拆分为真实调用者；不得退回旧`AppRunHostService`／`LSPrivilegeUserService`或抹除他人改动。本批Explore得到的直接事实为：
 
-1. `settings.gradle.kts`目前只含`:app`；`:app`同时编译Diagnose Kotlin、JNA mapping、C/C++，直接依赖JNA AAR并把`libghostlock_diagnose.so`放入普通APK native graph。Host因而仍是backend code/native的build与runtime owner。
+1. `settings.gradle.kts`目前只含`:app`；`:app`同时编译Diagnose Kotlin、JNA mapping、C/C++，直接依赖JNA AAR并把`liblsprivilege_diagnose.so`放入普通APK native graph。Host因而仍是backend code/native的build与runtime owner。
 2. `BackendRegistry`是same-APK静态membership；main `AppContainer`、App RunHost与Shizuku RunHost分别直接读取它。`BackendDefinition`还把descriptor、runtime和Android Compose UI绑在同一个outer object，不能表示独立安装的exact package。
-3. `DiagnoseFlow → DiagnoseNativeBinding → Native.load("ghostlock_diagnose", …)`已经证明真实JNA／native／shell handoff链，但这些实现都位于`:app` classloader；`DiagnoseNativeBinding.close()`只关闭pipe，不也不能证明DSO卸载。
+3. `DiagnoseFlow → DiagnoseNativeBinding → Native.load("lsprivilege_diagnose", …)`已经证明真实JNA／native／shell handoff链，但这些实现都位于`:app` classloader；`DiagnoseNativeBinding.close()`只关闭pipe，不也不能证明DSO卸载。
 4. current typed wire只有`backendKey/profile/payload/finish/artifacts`，Diagnose仍被迫生成并运输一个它不消费的profile-v3临时文件；RunHost没有exact package object identity或archive PFD。
 5. 两个client在终态后调用`requestClose()`，但没有调用现有AIDL `destroy()`。App service的`destroy()`即使被调用也只`stopSelf()`；该动作不等于`:flowhost`进程死亡，故不能作为classloader／DSO版本切换边界。Shizuku虽为每run unique process suffix，当前client同样没有完成“请求销毁→观察binder death”握手；B1沿用Shizuku对`daemon(false)`的client-death合同，不另建Host watchdog。
 6. main process已经只在`AppContainer.initialize()`完成后展示UI，可以把builtin seed置于这一唯一初始化链，而不在`Application.onCreate()`同步做文件I/O。catalog失败必须返回可展示的`FAILED`状态，不能让splash永久等待。
@@ -4488,7 +4488,7 @@ app/                           :app Android application + Host/RunHost
 
 依赖固定为：`:app implementation(:plugin:api, :plugin:core)`；`:plugin:core`只引入与current App同版的KMP `kotlinx-serialization-json:1.12.0`；`:plugin:packages:diagnose compileOnly(:plugin:api)`并私有依赖JNA AAR与Kotlin runtime。App只通过一个variant-aware outgoing artifact configuration消费Diagnose唯一builtin `.glplugin.zip`，debug/release App不各自重建plugin object，也不建立`implementation`／`runtimeOnly` Diagnose project edge。ZIP字节无需canonical或reproducible；唯一producer只保证两个App variant消费同一已构建artifact。`:plugin:core`不依赖`:app`或Diagnose；`:plugin:api`不依赖Kotlin、Android、JNA、coroutine、serialization、Compose或其它project。
 
-**`:plugin:api` revision 1全部public surface**位于`com.ghostlock.plugin.api.v1`。除Java编译器生成的enum `values/valueOf`、`Object/Throwable`继承member外，未列出的public/protected type、constructor、method和field均拒绝；所有interface在v1内不得新增abstract method，新增能力用新interface，破坏性变化进`api.v2`：
+**`:plugin:api` revision 1全部public surface**位于`org.lsposed.lsprivilege.plugin.api.v1`。除Java编译器生成的enum `values/valueOf`、`Object/Throwable`继承member外，未列出的public/protected type、constructor、method和field均拒绝；所有interface在v1内不得新增abstract method，新增能力用新interface，破坏性变化进`api.v2`：
 
 | type | exact public contract |
 |---|---|
@@ -4513,7 +4513,7 @@ app/                           :app Android application + Host/RunHost
 ~~~text
 manifest.json
 code/classes.dex
-lib/arm64-v8a/libghostlock_diagnose.so
+lib/arm64-v8a/liblsprivilege_diagnose.so
 lib/arm64-v8a/libjnidispatch.so
 licenses/jna/LICENSE
 licenses/jna/AL2.0
@@ -4521,27 +4521,27 @@ licenses/jna/LGPL2.1
 licenses/jna/INVENTORY.txt
 ~~~
 
-`publisherId/packageId/component id/variant/logicalLoadName`使用`[a-z0-9][a-z0-9._-]{0,95}`；`backendKey`保留现行`BackendDescriptor` grammar `[A-Za-z0-9][A-Za-z0-9._:-]{0,95}`，因此`DIAGNOSE`合法且不被误套小写plugin-id规则；`versionName`必须为1..128 UTF-8 bytes的single-line printable文本；entry class为`<=240` UTF-8 bytes的合法Java binary name，本批固定在`com.ghostlock.plugin.diagnose.*`且exact值仍由component字段给出（不从`packageId`字符串猜Java namespace）；entry path同样`<=240` UTF-8 bytes。
+`publisherId/packageId/component id/variant/logicalLoadName`使用`[a-z0-9][a-z0-9._-]{0,95}`；`backendKey`保留现行`BackendDescriptor` grammar `[A-Za-z0-9][A-Za-z0-9._:-]{0,95}`，因此`DIAGNOSE`合法且不被误套小写plugin-id规则；`versionName`必须为1..128 UTF-8 bytes的single-line printable文本；entry class为`<=240` UTF-8 bytes的合法Java binary name，本批固定在`org.lsposed.lsprivilege.plugin.diagnose.*`且exact值仍由component字段给出（不从`packageId`字符串猜Java namespace）；entry path同样`<=240` UTF-8 bytes。
 
-DEX采用Android惯例路径：必须有`code/classes.dex`，可继续有连续编号的`code/classes2.dex`、`code/classes3.dex`……，加载顺序按数字而非字符串排序；不接受`classes1.dex`、编号空洞或其它位置的DEX。producer／archive verifier扫描全部DEX定义，拒绝跨DEX重复class以及`com.ghostlock.plugin.api.v1.*`、`com.ghostlock.app.*`、`java.*`、`javax.*`、`android.*`、`dalvik.*`、`libcore.*`定义；Kotlin runtime与`com.sun.jna.*`是本包刻意携带的private implementation，不在该拒绝集。两个ELF必须为AArch64、64-bit、16 KiB load-aligned且实际`DT_NEEDED`与manifest一致；唯一platform needed allow-set为`libc.so/libdl.so/liblog.so/libm.so`，其它needed SONAME必须指向同archive声明的native library。project DSO必须实际含`SONAME=libghostlock_diagnose.so`；JNA 5.19.1 arm64 `libjnidispatch.so`的已核实ELF没有`DT_SONAME`，其manifest `soname`必须为null且verifier必须观察到实物亦缺省，不得伪造SONAME。本批不把这一窄allow-set扩成全工程通用ELF框架。
+DEX采用Android惯例路径：必须有`code/classes.dex`，可继续有连续编号的`code/classes2.dex`、`code/classes3.dex`……，加载顺序按数字而非字符串排序；不接受`classes1.dex`、编号空洞或其它位置的DEX。producer／archive verifier扫描全部DEX定义，拒绝跨DEX重复class以及`org.lsposed.lsprivilege.plugin.api.v1.*`、`org.lsposed.lsprivilege.*`、`java.*`、`javax.*`、`android.*`、`dalvik.*`、`libcore.*`定义；Kotlin runtime与`com.sun.jna.*`是本包刻意携带的private implementation，不在该拒绝集。两个ELF必须为AArch64、64-bit、16 KiB load-aligned且实际`DT_NEEDED`与manifest一致；唯一platform needed allow-set为`libc.so/libdl.so/liblog.so/libm.so`，其它needed SONAME必须指向同archive声明的native library。project DSO必须实际含`SONAME=liblsprivilege_diagnose.so`；JNA 5.19.1 arm64 `libjnidispatch.so`的已核实ELF没有`DT_SONAME`，其manifest `soname`必须为null且verifier必须观察到实物亦缺省，不得伪造SONAME。本批不把这一窄allow-set扩成全工程通用ELF框架。
 
 source `manifest-source.json`只允许人工填写identity、compatibility、component和native library声明；Gradle producer从最终DEX／ELF／notice bytes派生统一`files[]`哈希表并生成archive内manifest。exact字段为：
 
 | field | 本批值／规则 |
 |---|---|
 | `formatMajor/formatMinor` | `1/0`；unknown major或高于Host支持的minor拒绝。 |
-| `publisherId/packageId/versionCode/versionName` | `com.ghostlock.firstparty`／`com.ghostlock.diagnose`／独立正整数plugin version／展示字符串；同version不同semantic content root是冲突，同root的不同ZIP打包等价。 |
+| `publisherId/packageId/versionCode/versionName` | `org.lsposed.lsprivilege.firstparty`／`org.lsposed.lsprivilege.diagnose`／独立正整数plugin version／展示字符串；同version不同semantic content root是冲突，同root的不同ZIP打包等价。 |
 | `variant/minAndroidSdk` | `android-arm64-v8a`／`31`；按RunHost ABI而非kernel target ISA。 |
 | `hostApiMajor/minHostApiMinor` | `1/0`；不以App版本猜ABI。 |
 | `files[]` | `manifest.json`与directory entry之外每个regular file的一对一`path/sha256`；不区分DEX／native／license，不记录byteCount；`sha256`为64位lowercase hex。未列文件、漏列文件、重复path或hash mismatch均拒绝。 |
 | `nativeLibraries[]` | 每个native file的一对一`path/abi/elfClass/elfMachine/soname?/logicalLoadName/neededLibraries`；`path`必须引用一个`files[]`项，nullable `soname`必须与ELF实物有无`DT_SONAME`逐字一致；非native文件没有伪`kind`或空native字段。 |
-| `components[]` | exactly一个`kind=BACKEND,id=diagnose.backend`；`backendKey=DIAGNOSE`、`entryContract=diagnostic-v1`、`entryClass=com.ghostlock.plugin.diagnose.DiagnoseEntryPoint`、`selectionPolicy=SELECTABLE`、`abortPolicy=BEFORE_START_ONLY`、`executionDomains=[APP,SHIZUKU_SHELL]`、`runCapability=DIAGNOSTIC_ONLY`。 |
+| `components[]` | exactly一个`kind=BACKEND,id=diagnose.backend`；`backendKey=DIAGNOSE`、`entryContract=diagnostic-v1`、`entryClass=org.lsposed.lsprivilege.plugin.diagnose.DiagnoseEntryPoint`、`selectionPolicy=SELECTABLE`、`abortPolicy=BEFORE_START_ONLY`、`executionDomains=[APP,SHIZUKU_SHELL]`、`runCapability=DIAGNOSTIC_ONLY`。 |
 
 manifest 1.0拒绝unknown field、duplicate JSON key、float/NaN、负数、未列regular file与regular file漏列。`PluginMetadataCodec`只有一条strict decode路径：在typed decode前做同codec内部的duplicate-member syntax检查，再以unknown-key fail-closed的`kotlinx-serialization-json`解码；这不是第二份schema或第二identity authority。source JSON可使用普通whitespace和任意object field order，不再要求source bytes等于canonical encoder输出，也不要求archive entry排序。
 
-decode后的typed manifest按语义规范化：`files`／`nativeLibraries`按path、`components`按id、`neededLibraries`及其它set-like字段逐字排序并拒绝semantic duplicate；再用format-owned canonical encoder只在内存中编码normalized model。`pluginContentSha256 = SHA-256(UTF-8("GhostLockPluginContent/1") || 0x00 || normalizedManifestBytes)`；该值不写回manifest，避免自引用。由于normalized manifest已经包含每个regular file的SHA-256，content root同时绑定package metadata和全部文件内容，但完全不绑定ZIP entry顺序、timestamp、压缩方法／级别或comment。整包ZIP bytes不计算、不存储、不比较SHA-256；同一内容解压后重新压缩仍得到同一`pluginContentSha256`。本批没有`providers`、`requirements`、`exports`、`presentation`、`i18n`或Custom字段；后继真实consumer通过format minor或新component contract增加，不在首批放空数组冒充支持。
+decode后的typed manifest按语义规范化：`files`／`nativeLibraries`按path、`components`按id、`neededLibraries`及其它set-like字段逐字排序并拒绝semantic duplicate；再用format-owned canonical encoder只在内存中编码normalized model。`pluginContentSha256 = SHA-256(UTF-8("LSPrivilegePluginContent/1") || 0x00 || normalizedManifestBytes)`；该值不写回manifest，避免自引用。由于normalized manifest已经包含每个regular file的SHA-256，content root同时绑定package metadata和全部文件内容，但完全不绑定ZIP entry顺序、timestamp、压缩方法／级别或comment。整包ZIP bytes不计算、不存储、不比较SHA-256；同一内容解压后重新压缩仍得到同一`pluginContentSha256`。本批没有`providers`、`requirements`、`exports`、`presentation`、`i18n`或Custom字段；后继真实consumer通过format minor或新component contract增加，不在首批放空数组冒充支持。
 
-**builtin index与catalog**：APK generated asset固定为`assets/ghostlock-plugins/builtin-index.json`和`assets/ghostlock-plugins/objects/<pluginContentSha256>.glplugin.zip`。index schema为`schemaMajor/schemaMinor=1/0`、`records[]`和`defaultBackendKey`；B1 `records`恰好一个，字段只含`publisherId/packageId/versionCode/variant/assetPath/pluginContentSha256`，并指定`defaultBackendKey=DIAGNOSE`。index不得携带archive byteCount／archive SHA-256／manifest byte SHA-256、entry class、component runtime object或文件系统安装path；asset重验后的identity与semantic content root必须逐字段等于index。index与其content root由当前APK签名认证，不是可从外部替换的self-signature；future imported package的publisher signature／trust admission仍留给真实import批。
+**builtin index与catalog**：APK generated asset固定为`assets/lsprivilege-plugins/builtin-index.json`和`assets/lsprivilege-plugins/objects/<pluginContentSha256>.glplugin.zip`。index schema为`schemaMajor/schemaMinor=1/0`、`records[]`和`defaultBackendKey`；B1 `records`恰好一个，字段只含`publisherId/packageId/versionCode/variant/assetPath/pluginContentSha256`，并指定`defaultBackendKey=DIAGNOSE`。index不得携带archive byteCount／archive SHA-256／manifest byte SHA-256、entry class、component runtime object或文件系统安装path；asset重验后的identity与semantic content root必须逐字段等于index。index与其content root由当前APK签名认证，不是可从外部替换的self-signature；future imported package的publisher signature／trust admission仍留给真实import批。
 
 main process唯一物理catalog位于`noBackupFilesDir/plugin-catalog/`：`objects/sha256/<pluginContentSha256>.glplugin.zip`是0400 immutable object，`catalog.json`由`AtomicFile`提交，`staging/`只含当次未发布临时物。catalog snapshot只保存schema revision、单调catalog revision，以及按`(publisherId,packageId,variant)`唯一排序的active exact records；每条record保存semantic content root、`BUILTIN_SEED(apkVersionCode,indexSha256)` provenance、enabled／removable policy和validated manifest projection，不保存ZIP byte hash／byteCount、class、entry instance、PFD或runtime handle。B1 seeder只产生一个Diagnose record，但catalog不被错误建模成“全局只能装一个包”；这只是已知多package需求的membership容器，不提前加入provider依赖图。
 
@@ -4566,25 +4566,25 @@ UI不再用显示层补一个选择结果。`BackendUiCatalog.selectedEntry()`�
 | MODIFY | `app/build.gradle.kts` | 加`:plugin:api/:plugin:core`、把同一verified plugin outgoing artifact接入debug/release generated asset；删除JNA coordinate、`:app` `externalNativeBuild`与Diagnose native packaging；普通APK `lib/`不再含project/JNA DSO。 |
 | MODIFY | `app/proguard-rules.pro` | 删除Host JNA/Diagnose keep，增加shared API exact keep；不按entry class字符串为Host保留plugin implementation。 |
 | ADD | `plugin/api/build.gradle.kts` | Java library、Java 17、无第三方／project runtime dependency。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/PluginApi.java` | revision常量。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/PluginFailureCode.java` | closed failure enum。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/PluginException.java` | bounded checked exception。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/DiagnosticBackendEntryPoint.java` | resource-free entry factory contract。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/DiagnosticBackendRun.java` | blocking execute＋close contract。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/DiagnosticRunContext.java` | identity/process/cancel/log窄Host service。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/DiagnosticRunResult.java` | two-stage result envelope。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/PluginStageResult.java` | exhaustive tuple validation。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/PluginStageState.java` | closed state enum。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/PluginResultReason.java` | closed reason enum。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/PluginExitKind.java` | closed exit enum。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/PluginLogOrigin.java` | closed origin enum。 |
-| ADD | `plugin/api/src/main/java/com/ghostlock/plugin/api/v1/PluginLogLevel.java` | closed level enum。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/PluginApi.java` | revision常量。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/PluginFailureCode.java` | closed failure enum。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/PluginException.java` | bounded checked exception。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/DiagnosticBackendEntryPoint.java` | resource-free entry factory contract。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/DiagnosticBackendRun.java` | blocking execute＋close contract。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/DiagnosticRunContext.java` | identity/process/cancel/log窄Host service。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/DiagnosticRunResult.java` | two-stage result envelope。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/PluginStageResult.java` | exhaustive tuple validation。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/PluginStageState.java` | closed state enum。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/PluginResultReason.java` | closed reason enum。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/PluginExitKind.java` | closed exit enum。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/PluginLogOrigin.java` | closed origin enum。 |
+| ADD | `plugin/api/src/main/java/org/lsposed/lsprivilege/plugin/api/v1/PluginLogLevel.java` | closed level enum。 |
 | ADD | `plugin/core/build.gradle.kts` | pure KMP commonMain/commonTest＋Android library/JVM targets；只用同版Kotlin serialization plugin与`kotlinx-serialization-json:1.12.0`，无AIDL、native、Compose或App依赖。 |
-| ADD | `plugin/core/src/commonMain/kotlin/com/ghostlock/plugin/core/PluginIdentity.kt` | package／component identity与semantic `pluginContentSha256` typed value／grammar；不定义ZIP byte identity。 |
-| ADD | `plugin/core/src/commonMain/kotlin/com/ghostlock/plugin/core/PluginPackageManifest.kt` | exact format-1.0 immutable model。 |
-| ADD | `plugin/core/src/commonMain/kotlin/com/ghostlock/plugin/core/BuiltinPluginIndex.kt` | APK builtin index exact identity／asset／semantic content root／explicit default纯模型。 |
-| ADD | `plugin/core/src/commonMain/kotlin/com/ghostlock/plugin/core/PluginMetadataCodec.kt` | manifest/index/catalog共用的duplicate-aware strict typed JSON decode；允许source whitespace／field order，只对normalized typed semantics内部canonical encode并计算content root。 |
-| ADD | `plugin/core/src/commonMain/kotlin/com/ghostlock/plugin/core/PluginCatalogSnapshot.kt` | 以semantic content root引用object的多record catalog／provenance／READY projection纯模型；没有dependency graph。 |
+| ADD | `plugin/core/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginIdentity.kt` | package／component identity与semantic `pluginContentSha256` typed value／grammar；不定义ZIP byte identity。 |
+| ADD | `plugin/core/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginPackageManifest.kt` | exact format-1.0 immutable model。 |
+| ADD | `plugin/core/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/BuiltinPluginIndex.kt` | APK builtin index exact identity／asset／semantic content root／explicit default纯模型。 |
+| ADD | `plugin/core/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginMetadataCodec.kt` | manifest/index/catalog共用的duplicate-aware strict typed JSON decode；允许source whitespace／field order，只对normalized typed semantics内部canonical encode并计算content root。 |
+| ADD | `plugin/core/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginCatalogSnapshot.kt` | 以semantic content root引用object的多record catalog／provenance／READY projection纯模型；没有dependency graph。 |
 | ADD | `plugin/packages/diagnose/build.gradle.kts` | Android library＋package-owned CMake/JNA；main只`compileOnly(:plugin:api)`，unit test另`testImplementation(:plugin:api)`且producer inputs显式排除test/API；debug/release compilation仍供本module测试，但只有标准`release` compilation的classes/runtime dependency closure与arm64 native进入D8/verified `.glplugin.zip`，发布唯一`glPluginElements` outgoing artifact；允许D8 multidex，禁止两个App build type各产一份同version不同content-root object。 |
 | ADD | `plugin/packages/diagnose/src/main/AndroidManifest.xml` | 标准Android library所需的空manifest；不声明component、permission、provider或Host入口。 |
 | ADD | `plugin/packages/diagnose/src/main/plugin/manifest-source.json` | 只保存人工identity／compatibility／component／native声明；producer为所有构建产物和notice生成统一`files[]` SHA-256表，不保存ZIP byte hash／size。 |
@@ -4592,11 +4592,11 @@ UI不再用显示层补一个选择结果。`BackendUiCatalog.selectedEntry()`�
 | MOVE_REWRITE | `app/src/main/assets/third_party/jna/LICENSE` → `plugin/packages/diagnose/src/main/plugin/licenses/jna/LICENSE` | 复用现有JNA redistribution notice单一source。 |
 | MOVE_REWRITE | `app/src/main/assets/third_party/jna/AL2.0` → `plugin/packages/diagnose/src/main/plugin/licenses/jna/AL2.0` | 复用现有JNA Apache-2.0 text单一source。 |
 | MOVE_REWRITE | `app/src/main/assets/third_party/jna/LGPL2.1` → `plugin/packages/diagnose/src/main/plugin/licenses/jna/LGPL2.1` | 复用现有JNA LGPL-2.1 text单一source。 |
-| ADD | `plugin/packages/diagnose/src/main/kotlin/com/ghostlock/plugin/diagnose/DiagnoseEntryPoint.kt` | shared API entry；不注册同包service。 |
-| ADD | `plugin/packages/diagnose/src/main/kotlin/com/ghostlock/plugin/diagnose/DiagnoseRun.kt` | current raw native facts→两个stage的唯一plugin-side映射。 |
-| ADD | `plugin/packages/diagnose/src/main/kotlin/com/ghostlock/plugin/diagnose/DiagnoseJnaLibrary.kt` | private JNA mapping。 |
-| ADD | `plugin/packages/diagnose/src/main/kotlin/com/ghostlock/plugin/diagnose/DiagnoseNativeBinding.kt` | plugin-owned JNA load/call/pipe/close；设置JNA classloader选项。 |
-| ADD | `plugin/packages/diagnose/src/main/kotlin/com/ghostlock/plugin/diagnose/PluginPipeLogCollector.kt` | Android PFD读取与exact Native/Shell log校验，不依赖Host `FdLogConnector`实现类。 |
+| ADD | `plugin/packages/diagnose/src/main/kotlin/org/lsposed/lsprivilege/plugin/diagnose/DiagnoseEntryPoint.kt` | shared API entry；不注册同包service。 |
+| ADD | `plugin/packages/diagnose/src/main/kotlin/org/lsposed/lsprivilege/plugin/diagnose/DiagnoseRun.kt` | current raw native facts→两个stage的唯一plugin-side映射。 |
+| ADD | `plugin/packages/diagnose/src/main/kotlin/org/lsposed/lsprivilege/plugin/diagnose/DiagnoseJnaLibrary.kt` | private JNA mapping。 |
+| ADD | `plugin/packages/diagnose/src/main/kotlin/org/lsposed/lsprivilege/plugin/diagnose/DiagnoseNativeBinding.kt` | plugin-owned JNA load/call/pipe/close；设置JNA classloader选项。 |
+| ADD | `plugin/packages/diagnose/src/main/kotlin/org/lsposed/lsprivilege/plugin/diagnose/PluginPipeLogCollector.kt` | Android PFD读取与exact Native/Shell log校验，不依赖Host `FdLogConnector`实现类。 |
 | MOVE_REWRITE | `app/src/main/cpp/backends/diagnose/CMakeLists.txt` → `plugin/packages/diagnose/src/main/cpp/CMakeLists.txt` | package独占DSO producer并直接编入source-only common object。 |
 | MOVE_REWRITE | `app/src/main/cpp/backends/diagnose/diagnose.cpp` → `plugin/packages/diagnose/src/main/cpp/diagnose.cpp` | package-owned native implementation。 |
 | MOVE_REWRITE | `app/src/main/cpp/backends/diagnose/api/diagnose_api.h` → `plugin/packages/diagnose/src/main/cpp/api/diagnose_api.h` | 同release private C ABI。 |
@@ -4612,64 +4612,64 @@ UI不再用显示层补一个选择结果。`BackendUiCatalog.selectedEntry()`�
 | DELETE | `app/src/main/cpp/CMakeLists.txt` | App不再有native build入口。 |
 | DELETE | `app/src/main/cpp/backends/CMakeLists.txt` | App不再聚合backend native target。 |
 | DELETE | `app/src/main/cpp/common/CMakeLists.txt` | common runtime target owner转为package source-only authority；未迁移的AES/HMAC source继续冻结且不进App build。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/core/plugin/PluginCatalogState.kt` | `INITIALIZING/READY/FAILED` UI/domain状态，不含Android path。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifier.kt` | 普通ZIP结构／entry CRC、逐文件SHA-256、semantic content root、multidex class定义／header与ELF窄验证；main／RunHost复用，流式读取且无格式级固定容量上限。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidPluginCatalogStore.kt` | app-private immutable objects＋AtomicFile catalog唯一storage owner。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/data/plugin/BuiltinPluginSeeder.kt` | index admission、幂等install／upgrade与explicit default key。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/data/plugin/PluginObjectSource.kt` | main-only exact object open/PFD lease；不暴露path给core或UI。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/composition/plugin/PluginCatalogCoordinator.kt` | application-scoped bootstrap与单一StateFlow snapshot。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjection.kt` | 每个catalog READY generation一次生成key→`ResolvedBackendProjection(descriptor, exact PluginObjectRef)`；UI只取descriptor，run cutoff取同一object ref。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendPresentationRegistry.kt` | 只按已存在catalog key选择Host UI adapter；不能新增membership或runtime。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendUi.kt` | 注释与entry owner改为catalog descriptor＋Host presentation；类型不跨classloader。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendUiCatalog.kt` | 读取唯一catalog snapshot/state；`selectedEntry()`只解析exact persisted selection，删除first-entry fallback并向现有UI投影bounded catalog failure。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/ui/backend/DiagnoseBackendUi.kt` | 保持现有Android文案／Compose内容，只改为presentation adapter。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/ui/screen/module/BackendPageUiState.kt` | `selectedKey/selectedIndex`改为nullable并携带nullable catalog failure；null不映射为index 0。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/PathViewModel.kt` | 从同一catalog state生成READY／FAILED及exact selection页面状态；不得用空字符串或第一项代替未选择。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/ui/screen/module/BackendPage.kt` | 两套skin在null selection时显示“未选择后端”且不标中任何row；FAILED显示reason并禁run，不加入synthetic option。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/ui/component/material/SegmentedList.kt` | 现有`SegmentedDropdownItem`接受nullable selected index；null时不coerce到0、不画check，选择回调和其它caller语义不变。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/HomeViewModel.kt` | 主页status card区分exact selected backend、未选择与catalog FAILED；失败reason可见，现有非ready导航仍只去路径页。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/core/plugin/PluginCatalogState.kt` | `INITIALIZING/READY/FAILED` UI/domain状态，不含Android path。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifier.kt` | 普通ZIP结构／entry CRC、逐文件SHA-256、semantic content root、multidex class定义／header与ELF窄验证；main／RunHost复用，流式读取且无格式级固定容量上限。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginCatalogStore.kt` | app-private immutable objects＋AtomicFile catalog唯一storage owner。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/BuiltinPluginSeeder.kt` | index admission、幂等install／upgrade与explicit default key。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/PluginObjectSource.kt` | main-only exact object open/PFD lease；不暴露path给core或UI。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/composition/plugin/PluginCatalogCoordinator.kt` | application-scoped bootstrap与单一StateFlow snapshot。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendCatalogProjection.kt` | 每个catalog READY generation一次生成key→`ResolvedBackendProjection(descriptor, exact PluginObjectRef)`；UI只取descriptor，run cutoff取同一object ref。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendPresentationRegistry.kt` | 只按已存在catalog key选择Host UI adapter；不能新增membership或runtime。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendUi.kt` | 注释与entry owner改为catalog descriptor＋Host presentation；类型不跨classloader。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendUiCatalog.kt` | 读取唯一catalog snapshot/state；`selectedEntry()`只解析exact persisted selection，删除first-entry fallback并向现有UI投影bounded catalog failure。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/DiagnoseBackendUi.kt` | 保持现有Android文案／Compose内容，只改为presentation adapter。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/BackendPageUiState.kt` | `selectedKey/selectedIndex`改为nullable并携带nullable catalog failure；null不映射为index 0。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/PathViewModel.kt` | 从同一catalog state生成READY／FAILED及exact selection页面状态；不得用空字符串或第一项代替未选择。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/BackendPage.kt` | 两套skin在null selection时显示“未选择后端”且不标中任何row；FAILED显示reason并禁run，不加入synthetic option。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/component/material/SegmentedList.kt` | 现有`SegmentedDropdownItem`接受nullable selected index；null时不coerce到0、不画check，选择回调和其它caller语义不变。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/HomeViewModel.kt` | 主页status card区分exact selected backend、未选择与catalog FAILED；失败reason可见，现有非ready导航仍只去路径页。 |
 | MODIFY | `app/src/main/res/values/strings.xml`; `app/src/main/res/values-zh-rCN/strings.xml` | 复用`backend_run_no_backend`，只补catalog FAILED的本地化format文案；不提前迁移统一i18n。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/ui/backend/CustomBackendUi.kt` | 删除未安装却混入backend membership的disabled placeholder；Custom真实批次再由catalog恢复。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendDefinition.kt` | 不再存在same-APK outer definition。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendRegistry.kt` | installed membership唯一改为catalog。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/composition/backend/DiagnoseBackendDefinition.kt` | descriptor来自authenticated manifest。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/composition/backend/CustomBackendDefinition.kt` | 不再用假definition预占Custom。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendRuntime.kt` | RunHost runtime由plugin loader构造，不保留平行same-APK factory。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/backend/backends/lua/CustomBackendRuntime.kt` | 删除无真实Custom consumer的inert runtime。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseBackendRuntime.kt` | 被plugin entry取代。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlow.kt` | backend语义迁入plugin `DiagnoseRun`，Host只保留generic adapter。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt` | JNA mapping离开Host。 |
-| DELETE | `app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt` | native owner离开Host。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/backend/README.md` | 重写为catalog、Host presentation与plugin run边界。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendDescriptor.kt` | 注释从same-APK registry改为authenticated catalog projection；字段语义不扩张。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendAvailability.kt` | readiness owner改为catalog/compatibility projection，不允许执行plugin probe。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/domain/settings/AppSelection.kt` | 加selection state并冻结有效组合。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/settings/DataStoreAppSelectionRepository.kt` | legacy missing-state migration、corruption→NEEDS_USER_CHOICE、严格验证。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/backend/BackendSessionStore.kt` | explicit default只用于fresh；删除列表首项fallback。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/backend/BackendSelectionAdapter.kt` | 读取catalog snapshot而非构造期静态registry list。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/core/run/RunInputCutoff.kt` | 和Payload／Finish同时冻结accepted READY view的exact `PluginObjectRef`；不保存path、PFD或catalog service。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/core/run/RunSessionCoordinator.kt` | admission按selected key只读一次READY `BackendCatalogView`，把descriptor／object ref同时带入cutoff；删除constructor-time list与currentSpec首项fallback。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/AppContainer.kt` | 注入catalog store/seeder/coordinator/object source；bootstrap先于selection restore；main不加载plugin code。 |
-| MODIFY | `app/src/main/aidl/com/ghostlock/app/run/RunHostRequest.aidl` | 在`backendKey`后按`ParcelFileDescriptor pluginArchiveFd`、`String pluginContentSha256`顺序直接加两个必需字段；不传ZIP byteCount／ZIP byte hash、不建新parcel、不重复manifest identity；其余字段顺序及现有`profileArtifactId`形状不变。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostRequest.kt` | 加normalized semantic content root与fingerprint；现有profile验证不变。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/domain/run/FrozenRunInput.kt` | 加exact semantic content root／opaque source token；profile仍为现有必需字段。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/run/AndroidFrozenRunInputLease.kt` | 同时拥有archive master PFD并恰好一次close/duplicate。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunInputFreezer.kt` | 从cutoff的exact catalog object打开plugin master PFD并交给同一lease；Diagnose profile fixture流程本批保持。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostRequestWireCodec.kt` | 映射现有request上的archive PFD＋semantic content root两个字段，并在中途失败时关闭已dup的archive/artifact PFD。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpoint.kt` | parcel budget/model通过后一次dup archive／ordinary artifact descriptors；所有decode/materialize拒绝窗口交给同一owned holder逆序close。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunWorkspace.kt` | 在同一per-run root增加`plugin/` staging child并捕获root device/inode/uid；保留retention判据，删除前no-follow复核边界、把需遍历的0500目录暂改0700后逆序unlink，不新增第二workspace root。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/data/runhost/plugin/PluginApiParentClassLoader.kt` | parent只开放boot/platform与Host-owned shared API。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/data/runhost/plugin/RunHostPluginLoader.kt` | reverify、0400 extract、DelegateLastClassLoader；以`Class.forName(entry,false,loader)`不初始化地核entry namespace／defining loader／shared API interface，通过后才实例化。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/data/runhost/plugin/PluginRunResourceOwner.kt` | one-shot run／classloader taint／idempotent close owner。 |
-| ADD | `app/src/main/kotlin/com/ghostlock/app/data/runhost/plugin/PluginBackendFlow.kt` | shared API result→现有`BackendRunFacts`的唯一Host adapter。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/runhost/host/AndroidRunHostPreparationAdapter.kt` | 删除`resolveRuntime`；按role验证并用loader创建plugin Flow。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostController.kt` | candidate增加idempotent execution lease；所有prepare loser／pre-start cancel／close窗口先终结lease再删workspace。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt` | 删除BackendRegistry；callback death／onUnbind／authorized destroy汇入exitCommitted并物理kill PID。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/runhost/shizukushell/ShizukuShellRunHostService.kt` | 删除BackendRegistry；同一loader；authorized destroy安排进程退出；client death完全沿用`daemon(false)`合同，不另建callback-death/watchdog状态机。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AppRunHostClient.kt` | terminal/rejection后执行close→destroy→unbind→等待binder death；超时quarantine。仅internal constructor可注入默认no-op的“bind后callback前／terminal drain后close前”测试latch，production constructor不可见且不改变业务协议。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/runhost/client/ShizukuRunHostClient.kt` | 与App同一teardown判据；不能只依赖unbind flag；复用同样仅internal、默认no-op的两个device-test latch。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AndroidRunHostDispatchAdapter.kt` | request lease关闭plugin archive PFD；teardown未验证不返回Completed。 |
-| MODIFY | `app/src/main/kotlin/com/ghostlock/app/runhost/README.md` | 记录catalog不进RunHost、exact object重验、plugin-owned native与one-shot kill。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/CustomBackendUi.kt` | 删除未安装却混入backend membership的disabled placeholder；Custom真实批次再由catalog恢复。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendDefinition.kt` | 不再存在same-APK outer definition。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendRegistry.kt` | installed membership唯一改为catalog。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/DiagnoseBackendDefinition.kt` | descriptor来自authenticated manifest。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/CustomBackendDefinition.kt` | 不再用假definition预占Custom。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendRuntime.kt` | RunHost runtime由plugin loader构造，不保留平行same-APK factory。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/lua/CustomBackendRuntime.kt` | 删除无真实Custom consumer的inert runtime。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseBackendRuntime.kt` | 被plugin entry取代。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseFlow.kt` | backend语义迁入plugin `DiagnoseRun`，Host只保留generic adapter。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt` | JNA mapping离开Host。 |
+| DELETE | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt` | native owner离开Host。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/backend/README.md` | 重写为catalog、Host presentation与plugin run边界。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendDescriptor.kt` | 注释从same-APK registry改为authenticated catalog projection；字段语义不扩张。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendAvailability.kt` | readiness owner改为catalog/compatibility projection，不允许执行plugin probe。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/AppSelection.kt` | 加selection state并冻结有效组合。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/settings/DataStoreAppSelectionRepository.kt` | legacy missing-state migration、corruption→NEEDS_USER_CHOICE、严格验证。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStore.kt` | explicit default只用于fresh；删除列表首项fallback。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendSelectionAdapter.kt` | 读取catalog snapshot而非构造期静态registry list。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunInputCutoff.kt` | 和Payload／Finish同时冻结accepted READY view的exact `PluginObjectRef`；不保存path、PFD或catalog service。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunSessionCoordinator.kt` | admission按selected key只读一次READY `BackendCatalogView`，把descriptor／object ref同时带入cutoff；删除constructor-time list与currentSpec首项fallback。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/AppContainer.kt` | 注入catalog store/seeder/coordinator/object source；bootstrap先于selection restore；main不加载plugin code。 |
+| MODIFY | `app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostRequest.aidl` | 在`backendKey`后按`ParcelFileDescriptor pluginArchiveFd`、`String pluginContentSha256`顺序直接加两个必需字段；不传ZIP byteCount／ZIP byte hash、不建新parcel、不重复manifest identity；其余字段顺序及现有`profileArtifactId`形状不变。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostRequest.kt` | 加normalized semantic content root与fingerprint；现有profile验证不变。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/FrozenRunInput.kt` | 加exact semantic content root／opaque source token；profile仍为现有必需字段。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLease.kt` | 同时拥有archive master PFD并恰好一次close/duplicate。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunInputFreezer.kt` | 从cutoff的exact catalog object打开plugin master PFD并交给同一lease；Diagnose profile fixture流程本批保持。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostRequestWireCodec.kt` | 映射现有request上的archive PFD＋semantic content root两个字段，并在中途失败时关闭已dup的archive/artifact PFD。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpoint.kt` | parcel budget/model通过后一次dup archive／ordinary artifact descriptors；所有decode/materialize拒绝窗口交给同一owned holder逆序close。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunWorkspace.kt` | 在同一per-run root增加`plugin/` staging child并捕获root device/inode/uid；保留retention判据，删除前no-follow复核边界、把需遍历的0500目录暂改0700后逆序unlink，不新增第二workspace root。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginApiParentClassLoader.kt` | parent只开放boot/platform与Host-owned shared API。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/RunHostPluginLoader.kt` | reverify、0400 extract、DelegateLastClassLoader；以`Class.forName(entry,false,loader)`不初始化地核entry namespace／defining loader／shared API interface，通过后才实例化。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginRunResourceOwner.kt` | one-shot run／classloader taint／idempotent close owner。 |
+| ADD | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginBackendFlow.kt` | shared API result→现有`BackendRunFacts`的唯一Host adapter。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/host/AndroidRunHostPreparationAdapter.kt` | 删除`resolveRuntime`；按role验证并用loader创建plugin Flow。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostController.kt` | candidate增加idempotent execution lease；所有prepare loser／pre-start cancel／close窗口先终结lease再删workspace。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt` | 删除BackendRegistry；callback death／onUnbind／authorized destroy汇入exitCommitted并物理kill PID。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/runhost/shizukushell/ShizukuShellRunHostService.kt` | 删除BackendRegistry；同一loader；authorized destroy安排进程退出；client death完全沿用`daemon(false)`合同，不另建callback-death/watchdog状态机。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AppRunHostClient.kt` | terminal/rejection后执行close→destroy→unbind→等待binder death；超时quarantine。仅internal constructor可注入默认no-op的“bind后callback前／terminal drain后close前”测试latch，production constructor不可见且不改变业务协议。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/ShizukuRunHostClient.kt` | 与App同一teardown判据；不能只依赖unbind flag；复用同样仅internal、默认no-op的两个device-test latch。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AndroidRunHostDispatchAdapter.kt` | request lease关闭plugin archive PFD；teardown未验证不返回Completed。 |
+| MODIFY | `app/src/main/kotlin/org/lsposed/lsprivilege/runhost/README.md` | 记录catalog不进RunHost、exact object重验、plugin-owned native与one-shot kill。 |
 | MODIFY | `docs/development/full-process-uml.md` | 只在implementation切换真实owner同批把已实现链改为catalog→PFD→loader→plugin；设计阶段不先冒充现状。 |
 | MODIFY | `docs/development/introduction.md` | implementation验收后把current authority从static definition／App-owned JNA/native更新为catalog／plugin-owned chain，保留原Diagnose历史证据的当时边界。 |
 | MODIFY | `docs/plan/backend-root-execution-runhost-wire.md` | 同步现行RunHost wire authority的archive PFD＋semantic content root两个字段、PFD owner／fingerprint和不变的profile/business method边界，不新建平行wire文档。 |
@@ -4680,37 +4680,37 @@ UI不再用显示层补一个选择结果。`BackendUiCatalog.selectedEntry()`�
 
 | action | path | exact coverage |
 |---|---|---|
-| ADD | `plugin/api/src/test/java/com/ghostlock/plugin/api/v1/PluginApiSurfaceTest.java` | 逐type/member/descriptor/throws与无额外public surface。 |
-| ADD | `plugin/core/src/commonTest/kotlin/com/ghostlock/plugin/core/PluginMetadataCodecTest.kt` | strict JSON unknown／duplicate拒绝；whitespace／field order接受；files/native引用；同语义source产生同root，manifest语义变化产生不同root。 |
-| ADD | `plugin/core/src/commonTest/kotlin/com/ghostlock/plugin/core/PluginCatalogSnapshotTest.kt` | active records唯一键、同version同content-root等价／不同root冲突、稳定排序与provenance invariants；不测试未实现的dependency semantics。 |
-| MOVE_REWRITE | `app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt` → `plugin/packages/diagnose/src/test/kotlin/com/ghostlock/plugin/diagnose/DiagnoseRunTest.kt` | 保留全部native/raw→stage/outcome组合；用private binding seam，不依赖Host Flow class。 |
-| ADD | `app/src/test/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifierTest.kt` | ordinary ZIP重排／timestamp／压缩变化仍同root；directory entry、CRC／文件内容变化但hash未更新、path、multidex顺序／重复class／forbidden namespace、ELF与content-root negative matrix；不写固定容量边界测试。 |
-| ADD | `app/src/test/kotlin/com/ghostlock/app/data/plugin/AndroidPluginCatalogStoreTest.kt` | content-root object-before-catalog、fsync/chmod/reopen重验、AtomicFile commit、orphan、corruption、同root不同ZIP packing复用现有object与只读PFD open边界。 |
-| ADD | `app/src/test/kotlin/com/ghostlock/app/data/plugin/BuiltinPluginSeederTest.kt` | clean install、restart、upgrade、same-version same-root repack等价／different-root冲突、crash/orphan、catalog corruption。 |
-| MOVE_REWRITE | `app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendDefinitionTest.kt` → `app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt` | catalog是唯一membership；重复backend key/component fail closed；Host presentation不能创造backend。 |
-| MODIFY | `app/src/test/kotlin/com/ghostlock/app/AppContainerInitializationTest.kt` | builtin seed→catalog READY/FAILED→selection restore的唯一初始化顺序；失败不让splash永久等待。 |
-| MODIFY | `app/src/test/kotlin/com/ghostlock/app/core/run/RunSessionCoordinatorTest.kt` | start只读一次terminal READY view，selected key无first fallback，cutoff冻结descriptor同源exact object；B1同一application lifetime没有post-READY catalog mutation。 |
-| MODIFY | `app/src/test/kotlin/com/ghostlock/app/data/settings/DataStoreAppSelectionRepositoryTest.kt`; `app/src/test/kotlin/com/ghostlock/app/data/settings/KotlinxDataStoreSerializerTest.kt` | FRESH/SELECTED/NEEDS_USER_CHOICE合法组合、legacy missing-state迁移、corruption fail-closed。 |
-| MODIFY | `app/src/test/kotlin/com/ghostlock/app/data/backend/BackendSessionStoreAuthorityTest.kt`; `app/src/test/kotlin/com/ghostlock/app/data/backend/BackendSessionStoreLegacySelectionTest.kt`; `app/src/test/kotlin/com/ghostlock/app/ui/backend/BackendUiCatalogTest.kt` | explicit builtin default只用于fresh；missing/disabled/incompatible key进user choice，UI不以presentation或list order创造membership。 |
-| ADD | `app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/PathViewModelTest.kt` | READY无选择保持nullable index且只有显式成功选择才变SELECTED；FAILED reason可见且options为空，无synthetic row。 |
-| ADD | `app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/HomeViewModelTest.kt` | 主页分别投影exact selection、未选择与catalog FAILED reason；后两者均not-ready且不伪造backend identity。 |
-| MODIFY | `app/src/test/kotlin/com/ghostlock/app/data/run/AndroidRunInputFreezerTest.kt` | Diagnose exact package PFD／metadata与现有profile fixture同时冻结；PRODUCT_ROOT profile保持。 |
-| MODIFY | `app/src/test/kotlin/com/ghostlock/app/data/run/AndroidFrozenRunInputLeaseTest.kt`; `app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidFrozenRunInputLeaseDeviceTest.kt` | plugin master PFD与ordinary artifacts的dup/close恰好一次；device上验read-only regular file与pread offset不变。 |
-| ADD | `app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidRunWorkspaceTest.kt` | 真文件mode覆盖完整0500 package tree、partial extraction混合目录、normal close删除及retained terminal不chmod／不删除；owner/inode/symlink边界失败保留证据并返回false。 |
-| MODIFY | `app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/RunHostRequestWireCodecTest.kt` | plugin PFD＋semantic content root ownership／fingerprint、wire无ZIP size/hash、现有profile与failure close。 |
-| MODIFY | `app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostRequestValidationTest.kt`; `app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/RunHostSharedWireTest.kt`; `app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpointTest.kt` | semantic content-root grammar／fingerprint、actual Parcel budget、null/writable/`O_PATH`/nonregular PFD、partial-dup close与App/Shizuku共用同一model；断言wire没有ZIP byteCount／byte hash。 |
-| MODIFY | `app/src/test/kotlin/com/ghostlock/app/core/runhost/ProductRootScriptPlanMapperTest.kt`; `app/src/test/kotlin/com/ghostlock/app/data/runhost/host/ProductRunPreparerTest.kt` | 为现有product request补exact plugin metadata，并证明plugin handoff不改profile/Payload/Finish/root-script语义。 |
-| MODIFY | `app/src/test/kotlin/com/ghostlock/app/data/runhost/host/AndroidRunHostPreparationAdapterTest.kt` | archive→verified manifest→domain/API/ABI→load/createRun顺序、partial extraction／classload／createRun failure cleanup与无BackendRegistry。 |
-| MODIFY | `app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostControllerTest.kt` | execution lease在全部拒绝／cancel／launch／normal／close窗口恰好一次终结，且总在workspace cleanup之前；retained terminal仍不删除。 |
-| ADD | `app/src/test/kotlin/com/ghostlock/app/data/runhost/plugin/PluginBackendFlowTest.kt` | DTO/exception/cleanup/outcome与classloader边界。 |
-| MODIFY | `app/src/androidTest/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt` | 改为从builtin asset→catalog→RunHost DCL的App／Shizuku smoke，不再直接import binding。 |
-| ADD | `app/src/androidTest/kotlin/com/ghostlock/app/data/plugin/BuiltinPluginBootstrapTest.kt` | first install/restart/upgrade/FAILED UI gate与0400 installed object。 |
-| MODIFY | `app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostTestFixtures.kt` | 每个真Binder request同时拥有verified builtin `.glplugin.zip` PFD／content root与现有profile artifact；fixture close不泄漏descriptor。 |
-| MODIFY | `app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/AppRunHostSmokeTest.kt`; `app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/ShizukuRunHostSmokeTest.kt` | terminal只有在typed result、log drain及expected binder death都完成后才返回；同时核plugin/JNA DSO来自per-run extracted path。 |
-| MODIFY | `app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt` | 区分terminal前unexpected death与terminal后expected death；覆盖teardown failure/quarantine，fake binding不能把unbind冒充death。 |
-| ADD | `app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/PluginRunHostProcessLifecycleTest.kt` | 连续run、prepare reject、teardown timeout／迟到death均观察PID与quarantine；另含一个专供外部shell gate触发的“bind后自杀main instrumentation process”case，预期instrumentation连接中断而非JUnit PASS。 |
-| MODIFY | `app/src/androidTest/kotlin/com/ghostlock/app/ui/backend/BackendUiTest.kt` | membership改从catalog projection读取；删除Custom placeholder/runtime断言，并核双skin下无选择不标中首项、catalog FAILED reason可见。 |
-| MODIFY | `app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt` | 用catalog-backed Diagnose presentation构造READY、无选择与FAILED fixture，删除对static `BackendRegistry`与Custom placeholder的compile-time依赖；不重写未触及页面。 |
+| ADD | `plugin/api/src/test/java/org/lsposed/lsprivilege/plugin/api/v1/PluginApiSurfaceTest.java` | 逐type/member/descriptor/throws与无额外public surface。 |
+| ADD | `plugin/core/src/commonTest/kotlin/org/lsposed/lsprivilege/plugin/core/PluginMetadataCodecTest.kt` | strict JSON unknown／duplicate拒绝；whitespace／field order接受；files/native引用；同语义source产生同root，manifest语义变化产生不同root。 |
+| ADD | `plugin/core/src/commonTest/kotlin/org/lsposed/lsprivilege/plugin/core/PluginCatalogSnapshotTest.kt` | active records唯一键、同version同content-root等价／不同root冲突、稳定排序与provenance invariants；不测试未实现的dependency semantics。 |
+| MOVE_REWRITE | `app/src/test/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseFlowTest.kt` → `plugin/packages/diagnose/src/test/kotlin/org/lsposed/lsprivilege/plugin/diagnose/DiagnoseRunTest.kt` | 保留全部native/raw→stage/outcome组合；用private binding seam，不依赖Host Flow class。 |
+| ADD | `app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifierTest.kt` | ordinary ZIP重排／timestamp／压缩变化仍同root；directory entry、CRC／文件内容变化但hash未更新、path、multidex顺序／重复class／forbidden namespace、ELF与content-root negative matrix；不写固定容量边界测试。 |
+| ADD | `app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginCatalogStoreTest.kt` | content-root object-before-catalog、fsync/chmod/reopen重验、AtomicFile commit、orphan、corruption、同root不同ZIP packing复用现有object与只读PFD open边界。 |
+| ADD | `app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/BuiltinPluginSeederTest.kt` | clean install、restart、upgrade、same-version same-root repack等价／different-root冲突、crash/orphan、catalog corruption。 |
+| MOVE_REWRITE | `app/src/test/kotlin/org/lsposed/lsprivilege/composition/backend/BackendDefinitionTest.kt` → `app/src/test/kotlin/org/lsposed/lsprivilege/composition/backend/BackendCatalogProjectionTest.kt` | catalog是唯一membership；重复backend key/component fail closed；Host presentation不能创造backend。 |
+| MODIFY | `app/src/test/kotlin/org/lsposed/lsprivilege/AppContainerInitializationTest.kt` | builtin seed→catalog READY/FAILED→selection restore的唯一初始化顺序；失败不让splash永久等待。 |
+| MODIFY | `app/src/test/kotlin/org/lsposed/lsprivilege/core/run/RunSessionCoordinatorTest.kt` | start只读一次terminal READY view，selected key无first fallback，cutoff冻结descriptor同源exact object；B1同一application lifetime没有post-READY catalog mutation。 |
+| MODIFY | `app/src/test/kotlin/org/lsposed/lsprivilege/data/settings/DataStoreAppSelectionRepositoryTest.kt`; `app/src/test/kotlin/org/lsposed/lsprivilege/data/settings/KotlinxDataStoreSerializerTest.kt` | FRESH/SELECTED/NEEDS_USER_CHOICE合法组合、legacy missing-state迁移、corruption fail-closed。 |
+| MODIFY | `app/src/test/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStoreAuthorityTest.kt`; `app/src/test/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStoreLegacySelectionTest.kt`; `app/src/test/kotlin/org/lsposed/lsprivilege/ui/backend/BackendUiCatalogTest.kt` | explicit builtin default只用于fresh；missing/disabled/incompatible key进user choice，UI不以presentation或list order创造membership。 |
+| ADD | `app/src/test/kotlin/org/lsposed/lsprivilege/ui/viewmodel/PathViewModelTest.kt` | READY无选择保持nullable index且只有显式成功选择才变SELECTED；FAILED reason可见且options为空，无synthetic row。 |
+| ADD | `app/src/test/kotlin/org/lsposed/lsprivilege/ui/viewmodel/HomeViewModelTest.kt` | 主页分别投影exact selection、未选择与catalog FAILED reason；后两者均not-ready且不伪造backend identity。 |
+| MODIFY | `app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunInputFreezerTest.kt` | Diagnose exact package PFD／metadata与现有profile fixture同时冻结；PRODUCT_ROOT profile保持。 |
+| MODIFY | `app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLeaseTest.kt`; `app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLeaseDeviceTest.kt` | plugin master PFD与ordinary artifacts的dup/close恰好一次；device上验read-only regular file与pread offset不变。 |
+| ADD | `app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunWorkspaceTest.kt` | 真文件mode覆盖完整0500 package tree、partial extraction混合目录、normal close删除及retained terminal不chmod／不删除；owner/inode/symlink边界失败保留证据并返回false。 |
+| MODIFY | `app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostRequestWireCodecTest.kt` | plugin PFD＋semantic content root ownership／fingerprint、wire无ZIP size/hash、现有profile与failure close。 |
+| MODIFY | `app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostRequestValidationTest.kt`; `app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostSharedWireTest.kt`; `app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpointTest.kt` | semantic content-root grammar／fingerprint、actual Parcel budget、null/writable/`O_PATH`/nonregular PFD、partial-dup close与App/Shizuku共用同一model；断言wire没有ZIP byteCount／byte hash。 |
+| MODIFY | `app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/ProductRootScriptPlanMapperTest.kt`; `app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/ProductRunPreparerTest.kt` | 为现有product request补exact plugin metadata，并证明plugin handoff不改profile/Payload/Finish/root-script语义。 |
+| MODIFY | `app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/AndroidRunHostPreparationAdapterTest.kt` | archive→verified manifest→domain/API/ABI→load/createRun顺序、partial extraction／classload／createRun failure cleanup与无BackendRegistry。 |
+| MODIFY | `app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostControllerTest.kt` | execution lease在全部拒绝／cancel／launch／normal／close窗口恰好一次终结，且总在workspace cleanup之前；retained terminal仍不删除。 |
+| ADD | `app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginBackendFlowTest.kt` | DTO/exception/cleanup/outcome与classloader边界。 |
+| MODIFY | `app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt` | 改为从builtin asset→catalog→RunHost DCL的App／Shizuku smoke，不再直接import binding。 |
+| ADD | `app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/plugin/BuiltinPluginBootstrapTest.kt` | first install/restart/upgrade/FAILED UI gate与0400 installed object。 |
+| MODIFY | `app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostTestFixtures.kt` | 每个真Binder request同时拥有verified builtin `.glplugin.zip` PFD／content root与现有profile artifact；fixture close不泄漏descriptor。 |
+| MODIFY | `app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/AppRunHostSmokeTest.kt`; `app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/ShizukuRunHostSmokeTest.kt` | terminal只有在typed result、log drain及expected binder death都完成后才返回；同时核plugin/JNA DSO来自per-run extracted path。 |
+| MODIFY | `app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostHostDeathTest.kt` | 区分terminal前unexpected death与terminal后expected death；覆盖teardown failure/quarantine，fake binding不能把unbind冒充death。 |
+| ADD | `app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/PluginRunHostProcessLifecycleTest.kt` | 连续run、prepare reject、teardown timeout／迟到death均观察PID与quarantine；另含一个专供外部shell gate触发的“bind后自杀main instrumentation process”case，预期instrumentation连接中断而非JUnit PASS。 |
+| MODIFY | `app/src/androidTest/kotlin/org/lsposed/lsprivilege/ui/backend/BackendUiTest.kt` | membership改从catalog projection读取；删除Custom placeholder/runtime断言，并核双skin下无选择不标中首项、catalog FAILED reason可见。 |
+| MODIFY | `app/src/androidTest/kotlin/org/lsposed/lsprivilege/architecture/UiBaselineFixtures.kt` | 用catalog-backed Diagnose presentation构造READY、无选择与FAILED fixture，删除对static `BackendRegistry`与Custom placeholder的compile-time依赖；不重写未触及页面。 |
 | MODIFY | `tools/kotlin_architecture_d0.py` | 核Host零Diagnose/JNA/native owner、唯一catalog caller、API namespace与module dependency direction。 |
 | MODIFY | `tools/tests/test_kotlin_architecture_d0.py` | 对应guard正负fixture。 |
 | MODIFY | `app/src/test/resources/architecture/kotlin-file-actions-v1.tsv` | 只追加本批实际Kotlin action；不得复制旧240行插件ledger。 |
@@ -4767,9 +4767,9 @@ RunHost在复制前只校验request grammar／fingerprint、read-only regular PF
 
 workspace cleanup只有现有`AndroidRunWorkspace`一个物理owner。workspace创建时捕获root的`st_dev/st_ino/st_uid`；cleanup只能在`PluginRunResourceOwner` execution lease终结且现有terminal retention判据决定“不保留”后开始，retained terminal完全不chmod也不删除。删除使用no-follow walk：先以`lstat/fstat`复核root仍是所捕获的ordinary directory及owner，再对每个将遍历的directory（含完整0500 package tree与partial extraction留下的混合mode目录）复核owner／device／inode／非symlink边界，并仅把该directory暂改owner-only `0700`；0400 archive／DEX／DSO无需改mode。随后按已记录entry的逆序再次no-follow复核并unlink，最后删root。materialize、classload或`createRun`任一失败以及normal close都汇入这一路径；复核、chmod或unlink任何一步失败即返回false并保留剩余证据，不把cleanup写成成功。这样只修复0500目录不可删的现有缺口，不增加第二cleanup journal、retry worker或rollback机制。
 
-classloader固定为公开`DelegateLastClassLoader(dexPath,nativeSearchPath,parent)`，其中`dexPath`按`classes.dex, classes2.dex, ...`数字顺序连接；boot classpath先于plugin，plugin DEX先于filtered parent。`PluginApiParentClassLoader`只把`com.ghostlock.plugin.api.v1.*`委托给Host API loader，其余Host implementation namespace拒绝；plugin DEX自身携带Kotlin runtime和JNA Java classes。verified package门负责在全部DEX中禁止shared API／Host／platform定义及重复class；RunHost再以`Class.forName(entryClass,false,packageLoader)`得到未初始化的entry class，核它的名称在package namespace、defining loader正是package loader且可转为Host-owned `DiagnosticBackendEntryPoint`。误打shared API副本会在load前的DEX扫描拒绝；若仍在type check失败，不运行constructor或static initializer，该已load DEX的进程标为tainted并物理终止。
+classloader固定为公开`DelegateLastClassLoader(dexPath,nativeSearchPath,parent)`，其中`dexPath`按`classes.dex, classes2.dex, ...`数字顺序连接；boot classpath先于plugin，plugin DEX先于filtered parent。`PluginApiParentClassLoader`只把`org.lsposed.lsprivilege.plugin.api.v1.*`委托给Host API loader，其余Host implementation namespace拒绝；plugin DEX自身携带Kotlin runtime和JNA Java classes。verified package门负责在全部DEX中禁止shared API／Host／platform定义及重复class；RunHost再以`Class.forName(entryClass,false,packageLoader)`得到未初始化的entry class，核它的名称在package namespace、defining loader正是package loader且可转为Host-owned `DiagnosticBackendEntryPoint`。误打shared API副本会在load前的DEX扫描拒绝；若仍在type check失败，不运行constructor或static initializer，该已load DEX的进程标为tainted并物理终止。
 
-Host在任何plugin class initialization前完成archive、verified manifest、API、SDK、ABI、domain、capability与entry type检查，并在第一次`loadClass`前标记process `pluginTainted=true`。entry、`createRun`、`execute`、`close`期间临时把TCCL设为package loader并在`finally`恢复。插件的`DiagnoseNativeBinding`在首次触及JNA `Native`前设置`jna.nounpack=true`／`jna.noclasspath=true`；JNA 5.19.1自己的[加载说明](https://raw.githubusercontent.com/java-native-access/jna/5.19.1/src/com/sun/jna/Native.java#L77-L90)表明这两项禁止class-path临时解包，Android仍由JNA／ART的`System.loadLibrary`从调用类所属loader的native search path解析`jnidispatch`，故不能误设会禁掉该必要路径的`jna.nosys=true`。binding再以mapping interface的plugin classloader作为`Library.OPTION_CLASSLOADER`，由plugin代码调用`Native.load("ghostlock_diagnose", …)`；JNA在Android的[target library fallback](https://raw.githubusercontent.com/java-native-access/jna/5.19.1/src/com/sun/jna/NativeLibrary.java#L217-L224)同样会走`System.loadLibrary`。Host不import JNA、不调用`System.load*`／`dlopen`、不读取symbol、不持有mapping／pointer／native handle。App与Shizuku gate必须读取目标RunHost自己的`/proc/self/maps`或等价PID maps，证明`libjnidispatch.so`与`libghostlock_diagnose.so`都来自本run extracted `lib/arm64-v8a/`，且没有APK普通`lib/`、JNA temp或system同名fallback；源码推理本身不记兼容PASS。
+Host在任何plugin class initialization前完成archive、verified manifest、API、SDK、ABI、domain、capability与entry type检查，并在第一次`loadClass`前标记process `pluginTainted=true`。entry、`createRun`、`execute`、`close`期间临时把TCCL设为package loader并在`finally`恢复。插件的`DiagnoseNativeBinding`在首次触及JNA `Native`前设置`jna.nounpack=true`／`jna.noclasspath=true`；JNA 5.19.1自己的[加载说明](https://raw.githubusercontent.com/java-native-access/jna/5.19.1/src/com/sun/jna/Native.java#L77-L90)表明这两项禁止class-path临时解包，Android仍由JNA／ART的`System.loadLibrary`从调用类所属loader的native search path解析`jnidispatch`，故不能误设会禁掉该必要路径的`jna.nosys=true`。binding再以mapping interface的plugin classloader作为`Library.OPTION_CLASSLOADER`，由plugin代码调用`Native.load("lsprivilege_diagnose", …)`；JNA在Android的[target library fallback](https://raw.githubusercontent.com/java-native-access/jna/5.19.1/src/com/sun/jna/NativeLibrary.java#L217-L224)同样会走`System.loadLibrary`。Host不import JNA、不调用`System.load*`／`dlopen`、不读取symbol、不持有mapping／pointer／native handle。App与Shizuku gate必须读取目标RunHost自己的`/proc/self/maps`或等价PID maps，证明`libjnidispatch.so`与`liblsprivilege_diagnose.so`都来自本run extracted `lib/arm64-v8a/`，且没有APK普通`lib/`、JNA temp或system同名fallback；源码推理本身不记兼容PASS。
 
 App域workspace位于app-private目录；Shizuku域沿现有owner使用shell-owned `/data/local/tmp/<package>-runhost` 0700随机run目录。后者只能防其它UID与意外路径替换，不能声称隔离同为shell UID的并发peer；取得Shizuku／ADB shell的同UID主体本来就具有等价执行权。本批威胁模型是APK-authenticated builtin content、传输／stale／路径替换和Host UI隔离，不是对恶意shell peer做沙箱。即便如此，Shizuku loader仍须用`O_EXCL|O_NOFOLLOW`、0400重开、load前最后一次inode／逐文件SHA-256／content-root核对并在one-shot PID内立即加载；若未来要把不受信任imported code送入shell域，trust与同UID TOCTOU必须在该批重新审查，不能外推B1结论。
 
@@ -4787,7 +4787,7 @@ App域workspace位于app-private目录；Shizuku域沿现有owner使用shell-own
 
 1. client在terminal或prepare rejection后先完成log drain，再调用`requestClose`。只有`OK/ALREADY_APPLIED`保留原terminal／rejection；其它code改为transport `INTERNAL_CONTRACT_FAILURE`，但仍释放binding让host-side `onUnbind`收口。client在调用`destroy()`前登记并保留binder `DeathRecipient`，调用现有AIDL `destroy()`后释放binding。
 2. App service的callback binder death、`onUnbind`、authorized `destroy()`和`onDestroy`汇入process-local atomic `exitCommitted`。一旦提交，所有新business调用只返回`HOST_DIED`；service在当前Binder transaction返回后安排`Process.killProcess(Process.myPid())`，`stopSelf()`只作framework清理而不是死亡证据。
-3. Shizuku UserService继续每run unique process suffix并完全沿用[`daemon(false)`的client-death合同](https://github.com/RikkaApps/Shizuku-API/blob/master/api/src/main/java/rikka/shizuku/Shizuku.java#L3063-L3079)；GhostLock不再为同一事件增加service-side callback-death／registration watchdog。正常收尾只由authorized reserved `destroy()`在当前transaction返回后安排`System.exit(0)`，随后client unbind移除service。
+3. Shizuku UserService继续每run unique process suffix并完全沿用[`daemon(false)`的client-death合同](https://github.com/RikkaApps/Shizuku-API/blob/master/api/src/main/java/rikka/shizuku/Shizuku.java#L3063-L3079)；LSPrivilege不再为同一事件增加service-side callback-death／registration watchdog。正常收尾只由authorized reserved `destroy()`在当前transaction返回后安排`System.exit(0)`，随后client unbind移除service。
 4. 正常terminal／rejection收尾时两域都必须观察目标business binder death，不能把`unbindService`／`unbindUserService(remove=true)`本身记为完成。
 5. client最多等待5秒expected binder death。death callback必须区分两态：terminal／rejection收口开始前的death仍是unexpected `HOST_DIED`；收口开始后的death只完成独立的expected-death awaiter，不能反向把已经收到的terminal改成`HOST_DIED`。未观察到death时本次最终结果为transport `INTERNAL_CONTRACT_FAILURE`而非Completed，并把该application-scoped client置于quarantine；quarantine只在原binder death后解除，禁止把新run送入可能仍持有旧classloader／DSO的host。
 6. main死亡时，App由`onUnbind`／callback binder death收口，Shizuku无论callback是否注册都由`daemon(false)`合同收口；两者都不伪造plugin close、cleanup成功或安全回滚。正常client coroutine取消必须释放binding；Shizuku不在Host内复制第三方已承诺的client-death owner。
@@ -4851,7 +4851,7 @@ App域workspace位于app-private目录；Shizuku域沿现有owner使用shell-own
 | native host contracts | `./gradlew nativeTestHost --console=plain` | 搬迁后的`gl_log/run_handoff/diagnose_api`当前host contract全量通过；source-only 43284没有进入产品build | `NOT_RUN` |
 | Android build | `./gradlew nativeBuildAndroid --console=plain`，其现行说明同批改为“verified plugin native/package + debug/release App总入口” | leaf package只产一份Diagnose DSO与`.glplugin.zip`，两个App variant消费同一package artifact与content root；任务不再意味着`:app`持有native/JNA distribution | `NOT_RUN` |
 | plugin ZIP package | `:plugin:packages:diagnose:verifyGlPluginZip` | ZIP结构／CRC、strict semantic manifest、全部files hash、multidex、ELF和license通过；把同一内容用不同entry order／timestamp／compression重打包后ZIP bytes可不同但content root必须相同；任一文件内容或manifest语义变化必须改变root或因hash不符被拒绝；debug/release APK index都指向该content root，不要求reproducible ZIP bytes | `NOT_RUN` |
-| APK boundary | `:app:verifyDebugBuiltinPluginBoundary`与`:app:verifyReleaseBuiltinPluginBoundary` | APK asset/index各恰一个匹配archive；App DEX无`com.ghostlock.plugin.diagnose`／JNA，普通APK `lib/`无`libghostlock_diagnose.so`／`libjnidispatch.so`；plugin DEX无API／Host classes；App classpath无Diagnose project runtime edge | `NOT_RUN` |
+| APK boundary | `:app:verifyDebugBuiltinPluginBoundary`与`:app:verifyReleaseBuiltinPluginBoundary` | APK asset/index各恰一个匹配archive；App DEX无`org.lsposed.lsprivilege.plugin.diagnose`／JNA，普通APK `lib/`无`liblsprivilege_diagnose.so`／`libjnidispatch.so`；plugin DEX无API／Host classes；App classpath无Diagnose project runtime edge | `NOT_RUN` |
 | assemble／AIDL | `./gradlew :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest --console=plain`并核generated AIDL schema | 两variant和test APK成功；AIDL只新增archive PFD＋semantic content root两个字段且没有ZIP byteCount／byte hash，profile形状与现有business method set都不变 | `NOT_RUN` |
 | Android bootstrap | 6.6 arm64 AVD fresh install、same-APK restart、模拟higher plugin version upgrade与corrupt/index mismatch negative instrumentation | fresh显式选择DIAGNOSE；restart不重复安装；upgrade object-before-catalog原子；无选择不高亮第一项；FAILED reason在路径页和主页可见且无synthetic membership；run NOT_READY；installed/archive/extracted DCL文件mode符合0400/0500，normal／partial failure cleanup可删除完整0500 tree而retained terminal不改mode | `NOT_RUN` |
 | App／Shizuku DCL smoke | 同一current-tree app/test APK分别执行pluginized Diagnose App和Shizuku exact class，并采集main及目标RunHost maps | 两域均从catalog asset→PFD→RunHost loader→plugin JNA/DSO，status/uid/pid/nonce/双log/handoff/cleanup与diagnostic PASS保持；两个DSO只映射本run extracted path，main PID从未映射plugin/JNA DSO | `NOT_RUN` |
@@ -4919,7 +4919,7 @@ ZIP格式差异critic记录（2026-11-20）：同一非作者critic只读复审�
 app/                                             # application subsystem root; no build.gradle.kts in target state
   shared/                                       # Gradle :app:shared; KMP Android + JVM library
     build.gradle.kts                            # Kotlin Multiplatform + Android-KMP library + Compose Multiplatform
-    src/commonMain/kotlin/com/ghostlock/app/
+    src/commonMain/kotlin/org/lsposed/lsprivilege/
       presentation/                             # platform-neutral state, intents, presenter/store contracts
       ui/                                       # shared App root, navigation, screens, components, Material/Miuix themes
       platform/                                 # narrow ports only; no Android Context/Activity/PFD/Shizuku
@@ -4935,14 +4935,14 @@ app/                                             # application subsystem root; n
     build.gradle.kts
     src/main/AndroidManifest.xml
     src/main/aidl/                              # Binder/RunHost wire remains Android-owned
-    src/main/kotlin/com/ghostlock/app/android/
-      GhostLockAndroidApplication.kt
-      MainActivity.kt                           # only calls shared GhostLockApp composable with Android adapters
+    src/main/kotlin/org/lsposed/lsprivilege/android/
+      LSPrivilegeAndroidApplication.kt
+      MainActivity.kt                           # only calls shared LSPrivilegeApp composable with Android adapters
       composition/                              # Android DataStore, SAF/URI, Shizuku, RunHost, plugin install/load
   desktop/                                      # Gradle :app:desktop; future Kotlin/JVM Compose application
     build.gradle.kts
-    src/main/kotlin/com/ghostlock/app/desktop/
-      Main.kt                                   # Window/application entry; calls the same shared GhostLockApp
+    src/main/kotlin/org/lsposed/lsprivilege/desktop/
+      Main.kt                                   # Window/application entry; calls the same shared LSPrivilegeApp
       composition/                              # desktop filesystem, chooser, process/plugin-host adapters
 ~~~
 
@@ -4954,7 +4954,7 @@ App可见文案不再建立一个与plugin并行的静态资源authority。`:app
 
 “同一套UI”冻结为同一个`commonMain` composable tree、navigation/presentation state、Material/Miuix theme、字符串／图标资源和用户action合同；不是复制一份desktop screens，也不是要求两个平台具有相同系统能力。Android的root执行、Shizuku、SAF、安装权限和真实设备状态由`:app:android`实现窄port；desktop的文件选择、filesystem、process／toolchain与窗口行为由`:app:desktop`实现。shared UI按Host capability/readiness渲染可用、不可用或未实现状态，不散布`if (desktop)`并且不让PC伪装能运行Android-only backend。
 
-current source侦查基线为`app/src/main/kotlin/com/ghostlock/app/ui`共133个Kotlin文件，其中至少35个直接引用Android／Activity／Context／`LocalContext`／Lifecycle等平台面，故不能机械整目录搬入`commonMain`；须逐真实caller把纯Compose UI、state与action移入shared，把系统调用留在platform adapter。资源侧目前只有Android `values/strings.xml`与`values-zh-rCN/strings.xml`，build又把locale filter固定为`en`／`zh-rCN`；默认catalog约793项、中文约418项，按name机械比较有375个default key没有中文对应，41个UI Kotlin文件仍直接引用Android `R.string`／`androidx.compose.ui.res.stringResource`。这些数字只是迁移基线，不把缺少翻译本身冒充代码错误；exact P-UI批须验证default key完整、已提供翻译的placeholder/plural签名、unsupported locale fallback、`zh`／`zh-Hans`／`zh-Hant`和RTL布局，并把Android resource ID从shared presentation model清零。current Miuix 0.9.4的`miuix-ui`、`miuix-nav`、`miuix-icons`、`miuix-preference`与`miuix-blur` Gradle metadata均发布desktop variant，证明共用视觉栈有可行入口，但不替代实际desktop compile、交互与目视证据。
+current source侦查基线为`app/src/main/kotlin/org/lsposed/lsprivilege/ui`共133个Kotlin文件，其中至少35个直接引用Android／Activity／Context／`LocalContext`／Lifecycle等平台面，故不能机械整目录搬入`commonMain`；须逐真实caller把纯Compose UI、state与action移入shared，把系统调用留在platform adapter。资源侧目前只有Android `values/strings.xml`与`values-zh-rCN/strings.xml`，build又把locale filter固定为`en`／`zh-rCN`；默认catalog约793项、中文约418项，按name机械比较有375个default key没有中文对应，41个UI Kotlin文件仍直接引用Android `R.string`／`androidx.compose.ui.res.stringResource`。这些数字只是迁移基线，不把缺少翻译本身冒充代码错误；exact P-UI批须验证default key完整、已提供翻译的placeholder/plural签名、unsupported locale fallback、`zh`／`zh-Hans`／`zh-Hant`和RTL布局，并把Android resource ID从shared presentation model清零。current Miuix 0.9.4的`miuix-ui`、`miuix-nav`、`miuix-icons`、`miuix-preference`与`miuix-blur` Gradle metadata均发布desktop variant，证明共用视觉栈有可行入口，但不替代实际desktop compile、交互与目视证据。
 
 原有UI收口需求继续作为该批输入而不是独立并行迁移：
 
@@ -4962,7 +4962,7 @@ current source侦查基线为`app/src/main/kotlin/com/ghostlock/app/ui`共133个
 - `ui/screen/module` 归为 Backend/Payload/Finish feature；Screen、presentation state与action按feature共置或以中立model单向连接，消除 `ui.screen <-> ui.viewmodel`及Android lifecycle类型进入common；
 - `BackendStatusTone` 移入中立status-card/UI model owner，消除component对backend UI的反向依赖；UI kit可以依赖component，component不反向依赖kit/backend；
 - current `BackendUi.categoryLabelRes/displayNameRes`、`BackendUiCatalog.text(Int)`、`BackendStatusCard`等`@StringRes Int` presentation合同统一改为`I18nTextRef`；App文案用保留的`HOST_APP`，plugin文案用从authenticated `publisherId+packageId`派生的`PLUGIN(...)`，两者经同一registry／active locale／format engine解析，但不按同名key跨bundle fallback；
-- current Android `Application`类`GhostLockApp`迁入`:app:android`并改名为`GhostLockAndroidApplication`；`:app:shared`以`GhostLockApp`作为唯一共享Composable根，由Android Activity与desktop `main()`共同调用，不再让Application与UI根同名。`AppContainer`拆为platform composition owner，Home、Run、Backend、Payload、Finish、Settings、ColorPalette不再各自`LocalContext -> GhostLockApp.container`；
+- current Android `Application`类`LSPrivilegeApp`迁入`:app:android`并改名为`LSPrivilegeAndroidApplication`；`:app:shared`以`LSPrivilegeApp`作为唯一共享Composable根，由Android Activity与desktop `main()`共同调用，不再让Application与UI根同名。`AppContainer`拆为platform composition owner，Home、Run、Backend、Payload、Finish、Settings、ColorPalette不再各自`LocalContext -> LSPrivilegeApp.container`；
 - 最终结构门要求platform composition↔shared UI service-locator环为0；不新增DI framework、全局singleton或第二catalog。Material/Miuix外观、字符串、多语言、语义icon与页面路由保持，并分别执行shared common/JVM tests、Android UI fixture/目视及真实desktop window交互门；任何一端未运行不得写成共享UI已交付。
 
 本结构不会让同一个`.glplugin.zip`代码payload自动跨平台：Android package仍可含DEX／Android DSO，desktop package以后按JVM JAR/classes与desktop native variant另行设计；PC首批可以只消费Document、extractor、toolchain或data provider。共享app UI只复用presentation，不取消plugin package的Host runtime／ABI选择。

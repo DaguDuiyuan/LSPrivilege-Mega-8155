@@ -39,7 +39,7 @@
 ```mermaid
 stateDiagram-v2
   [*] --> ParseCli
-  ParseCli --> ReadProfile : --ghostlock-app-call / --load-prebuilt-profile
+  ParseCli --> ReadProfile : --lsprivilege-app-call / --load-prebuilt-profile
   ParseCli --> Rejected : 参数非法
   ReadProfile --> Rejected : 非 map 根 / schema != 3
   ReadProfile --> Framed : frame_v3 成功 (schema == 3)
@@ -146,7 +146,7 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
   [*] --> Probe
-  Probe --> Ready : 标记可见（/data/local/tmp/.ghostlock_lkm_ok）或 /dev/dfm0 + /proc/modules 可见
+  Probe --> Ready : 标记可见（/data/local/tmp/.lsprivilege_lkm_ok）或 /dev/dfm0 + /proc/modules 可见
   Probe --> NotReady : 明确不可用（标记缺失且非权限问题）
   Probe --> Unavailable : 不可观测（app 域读 /proc/version、/dev/dfm0 被拒）
   Ready --> Run : 执行终端交接

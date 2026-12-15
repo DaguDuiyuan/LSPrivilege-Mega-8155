@@ -1,6 +1,6 @@
 # 5f184760 → 本仓库 Kotlin 的移植清单
 
-参照实现：`ghostlock-app-ref@5f184760`。它的代码继承自旧线 `6f7ded87`（5f184760 本身是纯文档提交）。
+参照实现：`lsprivilege-app-ref@5f184760`。它的代码继承自旧线 `6f7ded87`（5f184760 本身是纯文档提交）。
 本表是“全面替换”的执行清单：每条给出参照位置、我们的现状、批次与状态。
 
 ## 已完成
@@ -8,7 +8,7 @@
 | 项 | 参照位置 | 我们的落点 | 提交 |
 |---|---|---|---|
 | 终点无条件恢复钩子 | `steps/chain.cpp:350-362` | `steps::restore_hook` + JNI `restoreHook` + probe 的 finally | `3ba29e38` / `31d91b2b` |
-| wait 用可读备用标记 | `real_ops.cpp:408-414` | `.ghostlock_lkm_ok` / `.ghostlock_lkm_fail` | `155d5e4a` |
+| wait 用可读备用标记 | `real_ops.cpp:408-414` | `.lsprivilege_lkm_ok` / `.lsprivilege_lkm_fail` | `155d5e4a` |
 | wait 预算 15000 | `state.hpp:29-31` | `budgetMs = 15000` | `155d5e4a` |
 | 面与门同容量 | `execution_binding.cpp` 门/面表 | `kMaxSurfaces = 8` | `6ac5583a` |
 | 模块镜像用已验证那份 | 参照的 bundled ko | `/data/local/tmp/helper.ko` | `0ebbf6d5` |

@@ -14,9 +14,9 @@
 ```text
 lkmBuild（新 Gradle 任务）：
   1. 解析 KDIR：环境变量 GL_KDIR → 否则 local.properties 的 kdir → 否则抛 GradleException 并写明怎么设（与 NDK 那句同风格）；
-  2. 调 kbuild：make -C <KDIR> M=tools/lkm/ghostlock ARCH=arm64 LLVM=1 modules
+  2. 调 kbuild：make -C <KDIR> M=tools/lkm/lsprivilege ARCH=arm64 LLVM=1 modules
      （LLVM=1 用 NDK 的 clang；NDK 路径照 build.gradle.kts 的现有解析拿）
-  3. 收集产物 ghostlock.ko → 拷进仓库内 build/ → 日志打**字节数与 sha256**（退役树基准：12304 字节）；
+  3. 收集产物 lsprivilege.ko → 拷进仓库内 build/ → 日志打**字节数与 sha256**（退役树基准：12304 字节）；
   4. lkmKmiManifest（可选）：生成 KMI manifest —— 这正是 app/build.gradle.kts:243 那句过时提示要指向的东西。
 ```
 

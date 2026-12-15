@@ -76,28 +76,28 @@ skb_send_size = order3_size * 2
 ```text
 build 0 warnings
 python3 tools/important_flatten.py \
-  build/native/baseline-20261021/libghostlock43499.so \
-  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43499.so \
+  build/native/baseline-20261021/liblsprivilege43499.so \
+  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43499.so \
   --parent run_exploit --helper exploit_prelude --helper run_phase1_probe \
   --helper run_w1_stage --helper run_vr_tag_clear --helper run_w3_attempts \
   --helper run_w2_w3_chain --helper run_post_root
 
 python3 tools/important_flatten.py \
-  build/native/baseline-20261021/libghostlock43499.so \
-  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43499.so \
+  build/native/baseline-20261021/liblsprivilege43499.so \
+  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43499.so \
   --parent do_tcp_fake_lock_route --helper tcp_route_alloc \
   --helper tcp_route_start_puncher --helper tcp_route_attempt --helper tcp_route_cleanup
 
 python3 tools/important_flatten.py \
-  build/native/baseline-20261021/libghostlock43499.so \
-  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43499.so \
+  build/native/baseline-20261021/liblsprivilege43499.so \
+  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43499.so \
   --parent do_pselect_fake_lock_route --helper pselect_route_setup \
   --helper pselect_route_wait --helper pselect_route_finish \
   --helper pselect_route_setup_cleanup --ignore-symbol close
 
 python3 tools/important_flatten.py \
-  build/native/baseline-20261021/libghostlock43499.so \
-  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43499.so \
+  build/native/baseline-20261021/liblsprivilege43499.so \
+  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43499.so \
   --parent prepare_kernel_page --helper prepare_reset \
   --helper prepare_spray_contexts --helper prepare_leak_children \
   --helper prepare_wait_collisions --helper prepare_leak_mm \

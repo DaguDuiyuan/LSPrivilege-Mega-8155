@@ -37,7 +37,7 @@
 
 **Kotlin/UI**
 
-- 删除 fallback 选择器与其 UI 状态（`GhostlockViewModel` 的 `profileFallback` 等）；
+- 删除 fallback 选择器与其 UI 状态（`LSPrivilegeViewModel` 的 `profileFallback` 等）；
 - 新增「**推荐方案 / 备选方案**」选择器：推荐由设备事实 + profile 几何计算（单一决策点，靠近 `ExecutionModeMapping`）；
 - 只把用户选定的组合写入 wire（`selection.steps`）；
 

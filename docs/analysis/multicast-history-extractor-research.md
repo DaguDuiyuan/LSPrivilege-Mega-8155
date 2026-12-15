@@ -194,7 +194,7 @@ clean=1/1
 child uid=0
 ~~~
 
-Select (from JoinChang/ghostlock-oneplus logic):
+Select (from JoinChang's OnePlus adaptation logic):
 
 ~~~
 waiter global_word = PSELECT_SHIFT + waiter_word must be in user-controlled words
@@ -218,5 +218,5 @@ no empty FakePage; no step=40 default
 - `docs/analysis/known-bugs-2026-09-26-multicast.md`
 - `docs/analysis/remove-multicast-resident-plan.md`
 - `docs/analysis/device-gates/A2-1-20261003-multicast-direct-pass.md`
-- `https://github.com/JoinChang/ghostlock-oneplus` README + `src/core/fops.c`
+- JoinChang's OnePlus adaptation README + `src/core/fops.c`
 - `docs/analysis/avd-43499-kernel-ranchu-20261020.conf`

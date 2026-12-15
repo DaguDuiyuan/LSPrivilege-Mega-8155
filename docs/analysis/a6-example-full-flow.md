@@ -6,7 +6,7 @@
 ## §1 整份 profile（一个资产档的样子）
 
 ```hocon
-ghostlock {
+lsprivilege {
   schema_version = 3
   release = "6.1.138-android14-11-gEXAMPLExxxxxx"      # 虚拟 uname -r
   kernel_major = 6
@@ -61,9 +61,9 @@ ghostlock {
   backend.cve_2026_43499.execution.race {
     setup_settle_us = 50000, w3_attempts = 3, route_wait_ms = 1000
   }
-  lkm  { path = "/data/local/tmp/ghostlock.ko", mode = "default" }
-  tmp  { ko_path = "/data/local/tmp/ghostlock.ko" }
-  paths { diag = "/data/local/tmp/ghostlock-diag.txt" }
+  lkm  { path = "/data/local/tmp/lsprivilege.ko", mode = "default" }
+  tmp  { ko_path = "/data/local/tmp/lsprivilege.ko" }
+  paths { diag = "/data/local/tmp/lsprivilege-diag.txt" }
 }
 ```
 
@@ -84,7 +84,7 @@ ghostlock {
 ## §3 三个一眼看懂的设计点
 
 1. **脚本只在 root 前跑一次**：第 4/6 步里**没有任何 Lua**（`writeop` 由 C++ 按冻结条目执行；**收尾命令属 ③ 段**，同样无 Lua）。
-2. **数值不落在 C++**：50000 us、w3_attempts=3、/data/local/tmp/ghostlock.ko、偏移量**全在数据面**，脚本用 cfg.* 读；改配置 = 改 HOCON，不改代码。
+2. **数值不落在 C++**：50000 us、w3_attempts=3、/data/local/tmp/lsprivilege.ko、偏移量**全在数据面**，脚本用 cfg.* 读；改配置 = 改 HOCON，不改代码。
 3. **收尾是声明式**：on_success/always/on_failure 三个块 = 旧 root_cmd 模板 + always + 内核兜底 的取代物；**内核兜底仍在 C++**（脚本异常也不影响它）。
 
 ## §4 本例用到的暴露面（与表一一对应）

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GhostLock AVB guard: baseline / check / alert / repair for AVB-verified content.
+# LSPrivilege AVB guard: baseline / check / alert / repair for AVB-verified content.
 #
 # Usage:
 #   avb_guard.sh baseline <serial> <outdir> [--baseline-out FILE] [--skip LIST]
@@ -66,7 +66,7 @@ STATE_PARTS="metadata misc"
 
 BASELINE_DIR_DEFAULT="$SCRIPT_DIR/baselines"
 # Durable, repo-external backup root: must NOT live under build/ (gradle clean wipes it).
-BACKUP_ROOT_DEFAULT="${GHOSTLOCK_BACKUP_DIR:-/Users/nickji/Documents/Program/Analysis/ghostlock-device-backup}"
+BACKUP_ROOT_DEFAULT="${LSPRIVILEGE_BACKUP_DIR:-/Users/nickji/Documents/Program/Analysis/lsprivilege-device-backup}"
 REPORT_DIR_DEFAULT="$REPO_ROOT/build/device-backup/avb-guard-reports"
 ALERT_DIR_DEFAULT="$REPO_ROOT/build/device-backup/avb-guard-alerts"
 GUARD_LOG_DEFAULT="$REPO_ROOT/build/device-backup/avb-guard.log"
@@ -225,7 +225,7 @@ cmd_baseline() {
 
   local tmp="$outdir/avb-baseline.tsv.part"
   {
-    printf '# ghostlock avb_guard baseline v1 (TSV, columns below)\n'
+    printf '# lsprivilege avb_guard baseline v1 (TSV, columns below)\n'
     printf '# serial=%s\n' "$serial"
     printf '# date=%s\n' "$(now_iso)"
     printf '# image_dir=%s\n' "$image_dir"
@@ -308,7 +308,7 @@ do_check() {
 
   report() { printf '%s\n' "$*" | tee -a "$G_REPORT"; }
 
-  report "# ghostlock avb_guard check"
+  report "# lsprivilege avb_guard check"
   report "# serial=$G_SERIAL baseline=$G_BASELINE date=$(now_iso) dry_run=$G_DRY_RUN"
   if [ "$G_DRY_RUN" -eq 1 ]; then
     report "# mode=dry-run image_dir=$G_IMAGE_DIR"
@@ -431,7 +431,7 @@ do_alert() {
   ts=$(date -u +%Y%m%dT%H%M%SZ)
   file="$dir/ALERT-$ts.txt"
   {
-    printf 'GhostLock AVB Guard alert\n'
+    printf 'LSPrivilege AVB Guard alert\n'
     printf 'time=%s\n' "$(now_iso)"
     printf 'host=%s user=%s\n' "$(hostname)" "${USER:-unknown}"
     printf 'message=%s\n' "$msg"
@@ -448,7 +448,7 @@ do_alert() {
   local gui=0
 
   if [ "${ALERT_NO_NOTIFY:-0}" -ne 1 ] && command -v osascript >/dev/null 2>&1; then
-    if osascript -e "display notification \"$msg_esc\" with title \"GhostLock AVB Guard\"" >/dev/null 2>&1; then
+    if osascript -e "display notification \"$msg_esc\" with title \"LSPrivilege AVB Guard\"" >/dev/null 2>&1; then
       gui=1
     fi
   fi
@@ -456,14 +456,14 @@ do_alert() {
   if { [ "$interactive" -eq 1 ] || [ "${ALERT_FORCE_DIALOG:-0}" -eq 1 ]; } \
      && [ "${ALERT_NO_DIALOG:-0}" -ne 1 ] && command -v osascript >/dev/null 2>&1; then
     log "showing blocking dialog (click 已了解 to continue)"
-    if osascript -e "display dialog \"$msg_esc\" buttons {\"已了解\"} default button 1 with title \"GhostLock AVB Guard\" with icon caution" >/dev/null 2>&1; then
+    if osascript -e "display dialog \"$msg_esc\" buttons {\"已了解\"} default button 1 with title \"LSPrivilege AVB Guard\" with icon caution" >/dev/null 2>&1; then
       gui=1
     fi
   fi
 
   if { [ "$interactive" -eq 1 ] || [ "${ALERT_FORCE_DIALOG:-0}" -eq 1 ]; } \
      && [ "${ALERT_NO_SAY:-0}" -ne 1 ] && command -v say >/dev/null 2>&1; then
-    say "GhostLock AVB guard alert. $msg" >/dev/null 2>&1 || true
+    say "LSPrivilege AVB guard alert. $msg" >/dev/null 2>&1 || true
   fi
 
   printf 'ALERT_FILE=%s\n' "$file"
@@ -697,19 +697,19 @@ cmd_repair() {
       printf 'REPAIR_RESULT=CONSISTENT rounds=%s report=%s\n' "$round" "$G_REPORT"
       log_persist "repair serial=$G_SERIAL baseline=$G_BASELINE result=consistent rounds=$round"
       if [ "$round" -gt 1 ]; then
-        cmd_alert "GhostLock AVB guard: content restored to baseline after $round round(s)." --outdir "$alert_dir" || true
+        cmd_alert "LSPrivilege AVB guard: content restored to baseline after $round round(s)." --outdir "$alert_dir" || true
       fi
       exit 0
     fi
 
-    cmd_alert "GhostLock AVB guard: AVB content mismatch on $G_SERIAL after repair round $round/$MAX_ROUNDS (see $G_REPORT)" --outdir "$alert_dir" || true
+    cmd_alert "LSPrivilege AVB guard: AVB content mismatch on $G_SERIAL after repair round $round/$MAX_ROUNDS (see $G_REPORT)" --outdir "$alert_dir" || true
     round=$((round + 1))
   done
 
   log "repair EXHAUSTED after $MAX_ROUNDS rounds: manual intervention required"
-  cmd_alert "GhostLock AVB guard: repair exhausted after $MAX_ROUNDS rounds on $G_SERIAL; MANUAL INTERVENTION required. Evidence: $outdir" --outdir "$alert_dir" || true
+  cmd_alert "LSPrivilege AVB guard: repair exhausted after $MAX_ROUNDS rounds on $G_SERIAL; MANUAL INTERVENTION required. Evidence: $outdir" --outdir "$alert_dir" || true
   cat >"$outdir/REPAIR-MANUAL-$TS.txt" <<EOF
-GhostLock AVB guard: manual intervention required
+LSPrivilege AVB guard: manual intervention required
 serial=$G_SERIAL
 baseline=$G_BASELINE
 image_dir=$G_IMAGE_DIR
@@ -848,7 +848,7 @@ cmd_files_baseline() {
 
   local tmp="$outdir/files-baseline.tsv.part"
   {
-    printf '# ghostlock files baseline v1 (TSV, columns below)\n'
+    printf '# lsprivilege files baseline v1 (TSV, columns below)\n'
     printf '# serial=%s\n' "$serial"
     printf '# date=%s\n' "$(now_iso)"
     printf '# columns=path\tclass\tstatus\tsize\tsha256\tsource\n'
@@ -867,7 +867,7 @@ cmd_files_baseline() {
     printf '# scope=%s\n' "$targets"
   } >"$tmp"
   : >"$report"
-  printf '# ghostlock files baseline serial=%s date=%s dry_run=%s\n' "$serial" "$(now_iso)" "$dry" >>"$report"
+  printf '# lsprivilege files baseline serial=%s date=%s dry_run=%s\n' "$serial" "$(now_iso)" "$dry" >>"$report"
 
   local total=0 oks=0 absents=0 errs=0 probe sz sha status src
   for spec in $targets; do
@@ -940,7 +940,7 @@ cmd_files_check() {
   : >"$report"; : >"$faillist"
   emit() { printf '%s\n' "$*" | tee -a "$report"; }
 
-  emit "# ghostlock files check"
+  emit "# lsprivilege files check"
   emit "# serial=$serial baseline=$baseline date=$(now_iso) dry_run=$dry strict_errors=$strict"
   emit "#"
 
@@ -1026,7 +1026,7 @@ cmd_verity_status() {
   : >"$report"
   emit() { printf '%s\n' "$*" | tee -a "$report"; }
 
-  emit "# ghostlock verity-status serial=$serial date=$(now_iso) dry_run=$dry"
+  emit "# lsprivilege verity-status serial=$serial date=$(now_iso) dry_run=$dry"
   if [ "$dry" -eq 1 ]; then
     emit "# mode=dry-run (no device contact)"
     emit "# RESULT=SKIPPED"
@@ -1108,7 +1108,7 @@ EOF2
     printf 'VERITY_RESULT=ERROR\n'
     if [ "$no_alert" -ne 1 ]; then
       ALERT_DIR="$outdir/alerts"
-      do_alert "GhostLock AVB guard: dm-verity error on $serial (state_E=$e_count dmesg_error_lines=$verr). Report: $report" || true
+      do_alert "LSPrivilege AVB guard: dm-verity error on $serial (state_E=$e_count dmesg_error_lines=$verr). Report: $report" || true
     fi
   fi
   log_persist "verity-status serial=$serial rc=$rc report=$report"
@@ -1156,7 +1156,7 @@ cmd_avb_verify() {
   : >"$report"
   emit() { printf '%s\n' "$*" | tee -a "$report"; }
   local slot_disp="$slot"; [ -n "$slot_disp" ] || slot_disp="auto"
-  emit "# ghostlock avb-verify outdir=$outdir slot=$slot_disp date=$(now_iso) verify=$run_verify"
+  emit "# lsprivilege avb-verify outdir=$outdir slot=$slot_disp date=$(now_iso) verify=$run_verify"
   emit "# avbtool=$tool"
 
   local vb rslt rc=0
@@ -1250,7 +1250,7 @@ cmd_check_all() {
   fi
   [ -n "$slot" ] || slot=$(baseline_slot "$partition_baseline")
 
-  emit "# ghostlock check-all serial=$serial outdir=$outdir date=$(now_iso) dry_run=$dry"
+  emit "# lsprivilege check-all serial=$serial outdir=$outdir date=$(now_iso) dry_run=$dry"
   emit "# partition_baseline=$partition_baseline"
   emit "# files_baseline=$files_baseline image_dir=$image_dir slot=$slot"
 

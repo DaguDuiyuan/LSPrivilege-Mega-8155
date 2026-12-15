@@ -7,7 +7,7 @@
 
 | 图 | 章节 | 一句话改什么 |
 |---|---|---|
-| IPO | §1 | wire 增「脚本**插入段**以 `bin` 承载（≤64 KB）」；native 增「**攻击前落盘 `GHOSTLOCK_HOME`（0600）**」；Kotlin 只产字节 + sha256 |
+| IPO | §1 | wire 增「脚本**插入段**以 `bin` 承载（≤64 KB）」；native 增「**攻击前落盘 `LSPRIVILEGE_HOME`（0600）**」；Kotlin 只产字节 + sha256 |
 | 顶层状态机 | §2.1 | **去掉 terminal 维度**（→ step 执行器）；gate = **`Refused` 10 类具名**（`dirty` 不入 gate） |
 | Route 状态机 | §2.5 | 选路输入改「**条目 route 值**」；`RouteResultCode` 不变 |
 | Kotlin 配置/运行状态机 | §2.7 | 导入流标为「**展示不拦截**」（L2）；预检置灰 ≠ 权威 |

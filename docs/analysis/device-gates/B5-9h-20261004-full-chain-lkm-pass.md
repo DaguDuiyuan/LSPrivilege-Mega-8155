@@ -6,13 +6,13 @@
 ## 路径
 
 `DevCve43284Activity`（debug APK，Shizuku uid=2000）→ 原生 staged runner：
-`--run-cve-2026-43284 /data/local/tmp/ghostlock.ko /vendor/lib64/libbinderdebug.so --stage=<s>`，
-其中 `ghostlock.ko` 是**我们自建的可审计模块**（12304 B，sha256 `d557fe11…`，DDK android13-5.15 构建）。
+`--run-cve-2026-43284 /data/local/tmp/lsprivilege.ko /vendor/lib64/libbinderdebug.so --stage=<s>`，
+其中 `lsprivilege.ko` 是**我们自建的可审计模块**（12304 B，sha256 `d557fe11…`，DDK android13-5.15 构建）。
 
 ## 步骤 1：`--stage=write` PASS
 
 ```
-GLK_STATUS run.module path=/data/local/tmp/ghostlock.ko bytes=12304 wrote=1 verified=1 ko_vermagic=original
+GLK_STATUS run.module path=/data/local/tmp/lsprivilege.ko bytes=12304 wrote=1 verified=1 ko_vermagic=original
 GLK_STATUS run.chain written=769 verified=769 rolled_back=0 cleanup=1 journal_overflow=1 rollback_incomplete=0 \
           crash_dump=1 hook_planned=1 hook_armed=1 hook=0 hook_restored=0 hook_error=None
 GLK_STATUS run.cve_2026_43284 ok error=None
@@ -47,7 +47,7 @@ $ grep -c kernelsu /proc/modules
 1. **页缓存写**：`.ko` → `/vendor/lib64/libbinderdebug.so`（769 块）；splicehelper → `/apex/com.android.runtime/bin/crash_dump64`（patch #1）。
 2. **hook**：`/system/lib64/libc++.so` 的 `_ZNSt3__113basic_ostream…6sentryC1ERS3_`（`0xb70a8`，跳过 `bti c` 后在 `0xb70ac` 打补丁；`payload_max=2520`、shellcode 480 B）。
 3. **trigger**：double-fork 让 init 命中 hook → shellcode 以 `u:r:vendor_modprobe:s0` exec `/vendor/bin/insmod /vendor/lib64/libbinderdebug.so`。
-4. **我们的 LKM**：kprobe 取 `kallsyms_lookup_name` → 置 `selinux_state` permissive → `call_usermodehelper` 执行 `/data/local/tmp/.ghostlock_lkm_cmd.sh`（ksud 发现 + KMI 解析 + `ksud late-load --kmi android13-5.15 --allow-shell` + 轮询 marker）→ **收尾把 SELinux 恢复 enforcing** → 返回 `-E2BIG` 自卸载。
+4. **我们的 LKM**：kprobe 取 `kallsyms_lookup_name` → 置 `selinux_state` permissive → `call_usermodehelper` 执行 `/data/local/tmp/.lsprivilege_lkm_cmd.sh`（ksud 发现 + KMI 解析 + `ksud late-load --kmi android13-5.15 --allow-shell` + 轮询 marker）→ **收尾把 SELinux 恢复 enforcing** → 返回 `-E2BIG` 自卸载。
 5. **结果**：KernelSU 模块加载、`su` 可用、SELinux 回到 Enforcing。
 
 ## 判定意义

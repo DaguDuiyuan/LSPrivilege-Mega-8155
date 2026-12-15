@@ -186,7 +186,7 @@
 ## 已完成本批：[P-RUN-HANDOFF-001/批次01：common 固定位置 handoff](20261121-1301-backend-root-execution-unification-plan.md#p-run-handoff-001)
 
 - [x] HND-D0/D1/D2：唯一active plan、固定位置/marker、same-opened fd、单次native chain、multi-fact owner与用户批准均已关闭；JNA同版发布接口按用户纠正删除version、size、reserved、layout/header检查及旧兼容分支。
-- [x] HND-I1：common `run_handoff()`、product/diagnostic publisher、两端accepted-start `GHOSTLOCK_HOME`、Flow multi-fact、唯一`gl_diagnose_run`、双pipe binding、单step Diagnose、source guard、exact ledger与current UML已接通；真实攻击backend零改动且保持断开。
+- [x] HND-I1：common `run_handoff()`、product/diagnostic publisher、两端accepted-start `LSPRIVILEGE_HOME`、Flow multi-fact、唯一`gl_diagnose_run`、双pipe binding、单step Diagnose、source guard、exact ledger与current UML已接通；真实攻击backend零改动且保持断开。
 - [x] HND-V1：`nativeTestContractsHost`=`3/3`、Flow/Diagnose/root-script聚焦unit=`19/19`、debug/release exact unit各`111/111`、`nativeTestHost`=`31/0`、architecture=`ARCH_VIOLATIONS=0`、clean后`nativeBuildAndroid`双variant/JNA distribution PASS；6.6 4 KiB/16 KiB AVD的App/direct-JNA/Shizuku full exact class各为`OK (3 tests)`且无skip。
 
 ## 已完成本批：[P-LOG-X-001/批次02：全流式双流与独立 sink 积压](20261121-1301-backend-root-execution-unification-plan.md#p-log-x-001-batch-02)
@@ -236,7 +236,7 @@
 
 ## 随后：偿还 P-RUN-IO-001/批次01 至 P-LOG-X-001/批次01（原批次范围） evidence debt
 
-- [x] R2-H1 Android发布纠错已在`GhostLock_6_6`完成：kernel 6.6.30，Payload Save成功，App未崩溃，published script/result mode与无temp残留符合合同；只关闭SELinux hard-link故障，不代表下项完整矩阵通过。
+- [x] R2-H1 Android发布纠错已在`LSPrivilege_6_6`完成：kernel 6.6.30，Payload Save成功，App未崩溃，published script/result mode与无temp残留符合合同；只关闭SELinux hard-link故障，不代表下项完整矩阵通过。
 - [x] 执行 P-RUN-IO-001/批次01 root-script fault matrix 与 ordinary-file identity/staging matrix；host=`31/31`、6.6 AVD=`3/3`、architecture=`D0_VERIFY=PASS ARCH_VIOLATIONS=0`，三个命令均exit 0；真实carrier设备门仍单独保持`NOT_RUN`。
 - [x] P-RUN-X-001/批次01 Kotlin compile、debug/release exact unit各`111/111`、typed App/Shizuku正常transport/runtime已由P-RUN-HANDOFF-001/批次01 current-tree证据覆盖；4 KiB/16 KiB AVD的App/direct-JNA/Shizuku full exact class各为`OK (3 tests)`。
 - [x] P-RUN-X-001/批次03在6.6 AVD同一exact命令补齐`RunHostLifecycleTest`、`RunHostCancellationTest`、`RunHostHostDeathTest`，并与App/Shizuku smoke合计返回`OK (5 tests)`、exit=0；这关闭专属class欠账，不外推为真实process-kill。
@@ -257,7 +257,7 @@ automatic export 不在“已完成删除”清单；P-LOG-IO-001/批次02 负�
 
 ## 已完成：[P-DIAG-NATIVE-001/批次01：Diagnose native/JNA/shell纵向](20261121-1301-backend-root-execution-unification-plan.md#p-diag-native-001-batch-01)
 
-- [x] R6-I1：固定JNA 5.19.1与许可资产，加入真实`libghostlock_diagnose.so`、ordinary-C ABI、host contract test及debug/release双variant artifact verifier。
+- [x] R6-I1：固定JNA 5.19.1与许可资产，加入真实`liblsprivilege_diagnose.so`、ordinary-C ABI、host contract test及debug/release双variant artifact verifier。
 - [x] R6-I2：以release-visible `DIAGNOSE`替换`DEBUG-PROBE`，完成constructor-load candidate的原子PREPARED发布、`SequentialFlow`两step、Native/Shell日志与handoff shell全链路；6.6/4 KiB AVD上的App production adapter→LogHub纵向已输出`OK (1 test)`。
 - [x] R6-I3：完成`LogHub`机械改名、current docs/UML与三份进度投影的唯一authority收口。
 - [x] R6-V1：debug/release 34 files/102 tests、native host/Android均已PASS；6.6/4 KiB与6.6/16 KiB AVD的debug exact class gate都以`OK (3 tests)`/`SKIPPED=0`覆盖App/direct-JNA/Shizuku，两个page size下的App与Shizuku minified-release production UI也均已PASS。AVD Diagnose PASS只证明诊断纵向，不证明root或CVE。

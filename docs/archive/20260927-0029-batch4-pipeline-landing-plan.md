@@ -78,8 +78,8 @@ flowchart LR
 | 项 | 命令 | 预期 |
 |---|---|---|
 | host | `make -C src native-host-tests` | 通过 |
-| 构建/静态 | `make -B -C src ghostlock`、`make -C src lint-tidy` | 零告警、0 findings |
-| 反汇编 | `python3 tools/cmp_disasm.py <上一片候选> build/native/ghostlock` | P1/P3：8 函数 PASS；P2：差异逐条复核 |
+| 构建/静态 | `make -B -C src lsprivilege`、`make -C src lint-tidy` | 零告警、0 findings |
+| 反汇编 | `python3 tools/cmp_disasm.py <上一片候选> build/native/lsprivilege` | P1/P3：8 函数 PASS；P2：差异逐条复核 |
 | 真机 | 冷机、固定 CPU 对、multicast、KernelSU 未加载 | P2 后复跑并归档 |
 
 ## 实现记录（2026-09-24）
@@ -87,7 +87,7 @@ flowchart LR
 - 用户确认：**`ExploitProcedure` 完全退场**（接受符号变化），P1–P3 **合并为一次落地**（P2 的终态决定 P1
   接线形状，避免引入即弃的中间形态）。
 - 候选 `bd35b7012151e4b445e6e1e16da4660c6186ede5918f769e0a36a8e1e449a34d`；
-  基线 `fed6b7cf…`（由提交 `722230a` worktree 重建复现，另存 `/private/tmp/ghostlock-b4-pipeline-base`）。
+  基线 `fed6b7cf…`（由提交 `722230a` worktree 重建复现，另存 `/private/tmp/lsprivilege-b4-pipeline-base`）。
 - 结构：
   - `session/stage_types.hpp`（新）：`StageResult` / `VictimRound` / `VictimChain` /
     `write_stage_verify_fn`，自退役过程类迁出，backend/frontend/pipeline 共用；

@@ -1,9 +1,9 @@
-schema: ghostlock
+schema: lsprivilege
 context: |
   Write in Chinese; keep OpenSpec structural headings and SHALL/MUST keywords.
   Read AGENTS.md and docs/development/documentation-standards.md#planning-tool-authority by task.
   Preserve existing approved design anchors, semantic identifiers and device gates.
-  CDA supports author design; ghostlock-author-self-check and independent ghostlock-design-critic keep their original roles.
+  CDA supports author design; lsprivilege-author-self-check and independent lsprivilege-design-critic keep their original roles.
   Beads owns tasks and evidence. Do not generate tasks.md or duplicate progress checkboxes.
 operations:
   apply:

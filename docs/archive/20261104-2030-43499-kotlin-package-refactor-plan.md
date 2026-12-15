@@ -26,19 +26,19 @@ The Kotlin tree mixes generic execution, 43499 kt-step, 43499 legacy, 43284 page
 
 ## 2. Target package tree
 
-    com.ghostlock.app.core.steps              # generic StepEngine/StepId/OpsInvoker
-    com.ghostlock.app.core.engine             # generic ExecutionEngine
+    org.lsposed.lsprivilege.core.steps              # generic StepEngine/StepId/OpsInvoker
+    org.lsposed.lsprivilege.core.engine             # generic ExecutionEngine
 
-    com.ghostlock.app.jni.glgeneral            # final owner of general discovery JNI
+    org.lsposed.lsprivilege.jni.glgeneral            # final owner of general discovery JNI
       NativeDiscoverJni (create/discover/close)
       DiscoveryHandle (opaque Long, owned by glgeneral port)
 
-    com.ghostlock.app.glgeneral.discovery      # generic libghostlock_general.so discovery
+    org.lsposed.lsprivilege.glgeneral.discovery      # generic liblsprivilege_general.so discovery
       DiscoveryParams/Result/Codec
       NativeDiscoverPort (imports jni.glgeneral only)
       # no 43499 page/alias/route types, no NativeDiscover43499Port
 
-    com.ghostlock.app.jni.cve43499             # sole owner of 43499 external JNI objects
+    org.lsposed.lsprivilege.jni.cve43499             # sole owner of 43499 external JNI objects
       NativeAttemptJni
       NativePrepareJni
       NativeDiscoverJni (until phase 6)
@@ -47,7 +47,7 @@ The Kotlin tree mixes generic execution, 43499 kt-step, 43499 legacy, 43284 page
       NativeSelectStackLanding43499Jni (stub)
       NativeTcpZerocopyLanding43499Jni (stub)
 
-    com.ghostlock.app.backend.cve43499
+    org.lsposed.lsprivilege.backend.cve43499
       ktstep.run
         Cve43499RunEngine
         Cve43499StepPlan
@@ -80,13 +80,13 @@ The Kotlin tree mixes generic execution, 43499 kt-step, 43499 legacy, 43284 page
         KotlinPiActors/KotlinPiRace/PiActorsKernelRoute/PiProbeRunner
       # no legacy package in production; kernelmemory/Native43499/Assembled move to legacy test source set only
 
-    com.ghostlock.app.backend.cve43284
+    org.lsposed.lsprivilege.backend.cve43284
       pagecache
         PageCacheEngine
         stage/*
         write/*
 
-    com.ghostlock.app.backend.common
+    org.lsposed.lsprivilege.backend.common
       EngineLog
 
 ## 3. Rename table
@@ -148,16 +148,16 @@ Native class names keep the backend suffix:
 
 ## 3a. JNI ABI policy (must be explicit)
 
-Existing JNI classes live in engine.ktstep and their C++ symbols are `Java_com_ghostlock_app_engine_ktstep_*`. Moving them silently changes the ABI. The refactor therefore has a dedicated JNI phase:
+Existing JNI classes live in engine.ktstep and their C++ symbols are `Java_com_lsprivilege_app_engine_ktstep_*`. Moving them silently changes the ABI. The refactor therefore has a dedicated JNI phase:
 
-- stable facade package for 43499 JNI: `com.ghostlock.app.jni.cve43499`;
+- stable facade package for 43499 JNI: `org.lsposed.lsprivilege.jni.cve43499`;
 - classes moved there: NativeAttemptJni, NativePrepareJni, NativeDiscoverJni (until glgeneral move), NativeSyscalls43499Jni, new NativeMulticastLanding43499Jni;
-- C++ symbols updated in the same phase: old prefix `Java_com_ghostlock_app_engine_ktstep_` -> new `Java_com_ghostlock_app_jni_cve43499_`;
+- C++ symbols updated in the same phase: old prefix `Java_com_lsprivilege_app_engine_ktstep_` -> new `Java_com_lsprivilege_app_jni_cve43499_`;
 - temporary forwarding symbols for one release/batch, removed after AVD load tests and nm gates pass;
 - `nm` required/forbidden lists and Android load tests updated in the same batch;
 - no phase may claim package-only/no-behavior while changing JNI class packages.
 
-Generic discovery JNI (`NativeDiscoverJni`) final owner is `com.ghostlock.app.jni.glgeneral`; phase 6 moves it there with C++ symbol prefix `Java_com_ghostlock_app_jni_glgeneral_NativeDiscoverJni_`, a forwarding window, nm update and Android load test. Until phase 6 it stays in `jni.cve43499`.
+Generic discovery JNI (`NativeDiscoverJni`) final owner is `org.lsposed.lsprivilege.jni.glgeneral`; phase 6 moves it there with C++ symbol prefix `Java_com_lsprivilege_app_jni_glgeneral_NativeDiscoverJni_`, a forwarding window, nm update and Android load test. Until phase 6 it stays in `jni.cve43499`.
 
 ## 3b. Generic discovery contract
 
@@ -206,8 +206,8 @@ Each split is its own phase; no file may contain both an external object and a b
 The generic discovery JNI needs a handle API that does not exist today. This is new native behavior and lands as a separate batch **before phase 6, while NativeDiscoverJni is still in jni.cve43499**:
 
 - C++ `native_discover_session_43499.cpp` owns a small session object; `create()` returns a positive handle (0 on failure); `discover(handle, params)` runs; `close(handle)` destroys; invalid/0/closed handle returns a named error; close is idempotent.
-- Interim symbols: `Java_com_ghostlock_app_jni_cve43499_NativeDiscoverJni_create/discover/close` (because the Kotlin class is still in jni.cve43499 until phase 6). Phase 6 moves them to `...jni_glgeneral...` with a forwarding window.
-- C++ TU is added to ktstep_android_core and exported by gl43499native for the interim; phase 6 moves it to glgeneral_core/libghostlock_general.so.
+- Interim symbols: `Java_com_lsprivilege_app_jni_cve43499_NativeDiscoverJni_create/discover/close` (because the Kotlin class is still in jni.cve43499 until phase 6). Phase 6 moves them to `...jni_glgeneral...` with a forwarding window.
+- C++ TU is added to ktstep_android_core and exported by gl43499native for the interim; phase 6 moves it to glgeneral_core/liblsprivilege_general.so.
 - Android lifecycle tests: create -> discover -> close -> close, invalid handle, closed handle, malformed params; nm/load test for all three symbols.
 - The Kotlin glgeneral port never borrows `NativeAttemptJni`; the 43499 adapter never creates a handle.
 - This batch has its own gate; the package refactor does not claim no-behavior for it.
@@ -215,10 +215,10 @@ The generic discovery JNI needs a handle API that does not exist today. This is 
 ## 3e. Final glgeneral target contract
 
 - `glgeneral_core` STATIC sources: `steps/discovery_runner.cpp`, `platform/native_discover_session.cpp`, `platform/native_discover_common.cpp` (renamed from native_discover_43499.cpp). Links common_core/memory_core; snitch_setup.cpp is in common_core, not duplicated.
-- `libghostlock_general.so` SHARED sources: `boundary/jni/native_discover_jni.cpp`; links glgeneral_core, common_core, log.
-- Interim before phase 6: `native_discover_session_43499.cpp` stays in `ktstep_android_core` and `native_discover_jni.cpp` stays in `gl43499native`; final phase 6 moves/renames to `native_discover_session.cpp` in `glgeneral_core` and `libghostlock_general.so`. No source appears in both targets at one time; configure assertion covers this.
-- APK: `libghostlock_general.so` is always packaged; `prepareGhostlockJniLibs` copies it; `verifyJniLibs` requires it and `nm -D libghostlock_general.so` requires `Java_com_ghostlock_app_jni_glgeneral_NativeDiscoverJni_create/discover/close`, forbids 43499 route/access symbols.
-- Kotlin: `jni.glgeneral.NativeDiscoverJni.LIBRARY = "ghostlock_general"`; `NativeDiscoverPort` loads it. Final test `jni.glgeneral.NativeDiscoverJniGlgeneralLifecycleTest` is Android instrumented, package `com.ghostlock.app.jni.glgeneral`, runs after phase 6, loads `System.loadLibrary("ghostlock_general")`.
+- `liblsprivilege_general.so` SHARED sources: `boundary/jni/native_discover_jni.cpp`; links glgeneral_core, common_core, log.
+- Interim before phase 6: `native_discover_session_43499.cpp` stays in `ktstep_android_core` and `native_discover_jni.cpp` stays in `gl43499native`; final phase 6 moves/renames to `native_discover_session.cpp` in `glgeneral_core` and `liblsprivilege_general.so`. No source appears in both targets at one time; configure assertion covers this.
+- APK: `liblsprivilege_general.so` is always packaged; `prepareLSPrivilegeJniLibs` copies it; `verifyJniLibs` requires it and `nm -D liblsprivilege_general.so` requires `Java_com_lsprivilege_app_jni_glgeneral_NativeDiscoverJni_create/discover/close`, forbids 43499 route/access symbols.
+- Kotlin: `jni.glgeneral.NativeDiscoverJni.LIBRARY = "lsprivilege_general"`; `NativeDiscoverPort` loads it. Final test `jni.glgeneral.NativeDiscoverJniGlgeneralLifecycleTest` is Android instrumented, package `org.lsposed.lsprivilege.jni.glgeneral`, runs after phase 6, loads `System.loadLibrary("lsprivilege_general")`.
 
 ## 4. Package dependency rules
 
@@ -233,7 +233,7 @@ The generic discovery JNI needs a handle API that does not exist today. This is 
 
 ## 5. Migration phases
 
-1. JNI facade ABI phase: move 43499 JNI objects to com.ghostlock.app.jni.cve43499, update C++ Java_ symbols, add temporary forwarding symbols, update nm/Android load tests. This is an ABI change, not no-behavior.
+1. JNI facade ABI phase: move 43499 JNI objects to org.lsposed.lsprivilege.jni.cve43499, update C++ Java_ symbols, add temporary forwarding symbols, update nm/Android load tests. This is an ABI change, not no-behavior.
 2. Mechanical backend package moves for non-JNI engine.ktstep files to backend.cve43499.ktstep.*; keep NativeDiscover in 43499 until phase 6.
 3. Rename types in the table; update tests in the same batch.
 4. Move 43499 legacy classes to backend.cve43499.legacy and exclude from production source set; move tests to legacy source set.
@@ -255,10 +255,10 @@ The generic discovery JNI needs a handle API that does not exist today. This is 
 - 43499 tests move with their package: DiscoverProcessorTest -> cve43499.ktstep.discovery; KtStepEngineTest/NativeAttemptCodecTest -> run/native; KernelLayoutTest/KernelCredentialTest/FutexWordBridgeTest -> layout; KtVictimFlowTest/ProcessVictim* -> victim; KotlinPi*/Pi* -> diagnostics; ProductionBoundaryTest updated to new invariants; EngineLogTest -> backend.common; K3PageFixtureTest -> diagnostics.
 - 43284 pagecache tests move to backend.cve43284.pagecache; expected count per phase recorded in the batch gate.
 - Support/fakes: FakeKernelSyscalls -> backend.cve43499.ktstep.native test; FakeKernelRoute -> route test; FakeVictimProbe -> victim test; KernelSyscallsTest -> native test; NativeAttemptCodecTest -> native test; discovery codec/adapter tests -> glgeneral/backend discovery tests; Cve43499DiscoverFactsTest + Cve43499DiscoverProcessorTest reproduce alias/page; Android NativeDiscoverJniLifecycleTest covers create/discover/close/idempotent/invalid/closed. ProductionBoundaryTest updated to final JNI packages and absence of Native43499/Assembled.
-- Host facts/processor tests: app/src/test/kotlin/com/ghostlock/app/backend/cve43499/ktstep/discovery/Cve43499DiscoverFactsTest.kt and Cve43499DiscoverProcessorTest.kt, link ktstep_host_core; assertions equal current aliasDelta/pageBase/fakeTask/fakeLock/waiterWord for a synthetic facts record. Android JNI lifecycle has two tests: interim `jni.cve43499.NativeDiscoverJniCve43499LifecycleTest` (loads gl43499native, asserts Java_com_ghostlock_app_jni_cve43499_NativeDiscoverJni_create/discover/close), final `jni.glgeneral.NativeDiscoverJniGlgeneralLifecycleTest` (loads ghostlock_general, asserts Java_com_ghostlock_app_jni_glgeneral_NativeDiscoverJni_*); both cover create/discover/close/idempotent/invalid/closed.
+- Host facts/processor tests: app/src/test/kotlin/org/lsposed/lsprivilege/backend/cve43499/ktstep/discovery/Cve43499DiscoverFactsTest.kt and Cve43499DiscoverProcessorTest.kt, link ktstep_host_core; assertions equal current aliasDelta/pageBase/fakeTask/fakeLock/waiterWord for a synthetic facts record. Android JNI lifecycle has two tests: interim `jni.cve43499.NativeDiscoverJniCve43499LifecycleTest` (loads gl43499native, asserts Java_com_lsprivilege_app_jni_cve43499_NativeDiscoverJni_create/discover/close), final `jni.glgeneral.NativeDiscoverJniGlgeneralLifecycleTest` (loads lsprivilege_general, asserts Java_com_lsprivilege_app_jni_glgeneral_NativeDiscoverJni_*); both cover create/discover/close/idempotent/invalid/closed.
 - JNI symbol/package test: map each external class to required Java_ prefix (jni.cve43499, glgeneral.discovery) and fail on mismatch; deliberate wrong-package fixture must fail.
 - Encode every §4 edge: no ktstep.* -> legacy, no cve43284 -> cve43499, no glgeneral -> cve43499, no core -> backend/glgeneral, backend.ktstep.native/route -> jni.cve43499, glgeneral.discovery -> jni.glgeneral, jni.* -> core only, no jni.* -> backend/glgeneral. Add one negative fixture per edge.
-- Legacy JNI exclusion: production host/Android source sets exclude Native43499/Assembled43499 and libghostlock43499; the legacy43499/test source set may contain/reference them. Symbol checks forbid Java_com_ghostlock_app_jni_cve43499_Native43499_ in gl43499native/ghostlock_jni.
+- Legacy JNI exclusion: production host/Android source sets exclude Native43499/Assembled43499 and liblsprivilege43499; the legacy43499/test source set may contain/reference them. Symbol checks forbid Java_com_lsprivilege_app_jni_cve43499_Native43499_ in gl43499native/lsprivilege_jni.
 - Run full JVM/Android suites and record counts.
 
 ## 7. Risks / rollback

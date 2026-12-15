@@ -35,8 +35,8 @@ flatten S2 11/11 PASS
 flatten S3 4/4 PASS（ignore close）
 flatten S4 17/17 PASS
 
-ghostlock43499 b/B = 0
-ghostlock43284 b/B = 0
+lsprivilege43499 b/B = 0
+lsprivilege43284 b/B = 0
 ```
 
 活跃源码中已无 `usleep(<数字>)`；`fops 2.c` 为未编译重复文件。

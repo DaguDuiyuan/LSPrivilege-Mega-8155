@@ -170,7 +170,7 @@ ctest --test-dir build/cmake/host -R include_firewall --output-on-failure
 | make -C core check | nativeBuildHost + nativeTestHost | 构建退出码 0；ctest 全量；-Wall/-Wextra/-Wconversion 零告警 |
 | make -C core android | nativeBuildAndroid | NDK 构建退出码 0；零告警 |
 
-当前树无 core/Makefile；Gradle 为正式入口。B1 新增 include_firewall_test，B1/B2 每批跑 ctest -R include_firewall；B6 全量回归。marker 扫描命令：rg -n '/data/local/tmp/\.gl_|DfrootExperiment|ghostlock_lkm_|/dev/df' app/src/main core/src，期望 0；AttackFlowGuardTest 新增 .gl_、ghostlock_lkm_、/dev/df 禁用串。
+当前树无 core/Makefile；Gradle 为正式入口。B1 新增 include_firewall_test，B1/B2 每批跑 ctest -R include_firewall；B6 全量回归。marker 扫描命令：rg -n '/data/local/tmp/\.gl_|DfrootExperiment|lsprivilege_lkm_|/dev/df' app/src/main core/src，期望 0；AttackFlowGuardTest 新增 .gl_、lsprivilege_lkm_、/dev/df 禁用串。
 
 ## 8. 测试
 
@@ -178,7 +178,7 @@ ctest --test-dir build/cmake/host -R include_firewall --output-on-failure
 - JNI：符号/参数/错误 stage；
 - Kotlin：fake access、Helper/Module/Hook 中途失败、取消、cleanup 幂等；
 - 防火墙：纯库不含 jni.h/kernel_access/boundary；
-- marker：/data/local/tmp/.gl_、DfrootExperiment、旧 ghostlock_lkm_*、/dev/df 探针为 0；更新 AttackFlowGuardTest；
+- marker：/data/local/tmp/.gl_、DfrootExperiment、旧 lsprivilege_lkm_*、/dev/df 探针为 0；更新 AttackFlowGuardTest；
 - 43499：编译 + 单测回归；
 - 设备：冷机、固定 CPU、单 route、KernelSU 未加载。
 

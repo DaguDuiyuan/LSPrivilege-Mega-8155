@@ -5,8 +5,8 @@
 > - 来源：调研任务（用户直接指令），2026-10-06。
 > - 写范围：**仅新增本文件**。未改动 `app/src/main/**`、`app/src/test/**`、`app/build.gradle.kts`、`profile-core/**`、`core/src/**`；未跑 Gradle。
 > - 证据基线（行号仅作定位提示，这些文件正被其他 writer 修改）：
->   - `app/src/main/kotlin/com/ghostlock/app/ui/GhostlockUI.kt` @ `4e0ff25a174c7d7ee95528b8bba401a0e5b9c002`
->   - `app/src/main/kotlin/com/ghostlock/app/ui/AdvancedUI.kt` @ `d34b42d4d05b533367ed9bc9803aaeaeb7176a43`
+>   - `app/src/main/kotlin/org/lsposed/lsprivilege/ui/LSPrivilegeUI.kt` @ `4e0ff25a174c7d7ee95528b8bba401a0e5b9c002`
+>   - `app/src/main/kotlin/org/lsposed/lsprivilege/ui/AdvancedUI.kt` @ `d34b42d4d05b533367ed9bc9803aaeaeb7176a43`
 >   - Miuix **0.9.4** 源码（从本机 Gradle 缓存 `~/.gradle/caches/modules-2/files-2.1/top.yukonga.miuix.kmp/**-0.9.4-sources.jar` 解出，下称「Miuix 源码」）⇒ 与 `app/build.gradle.kts` 声明的 `0.9.4` **同版本**，是本次调研的一手证据。
 > - 术语：**组（group）** = 视觉上连成一块的一串行；**组内位置** = 首项 / 中间项 / 末项 / 单项。
 
@@ -121,9 +121,9 @@ Row(
 **R2.3（强制）** 需要**新的**间距时，加到本项目自己的 token 层，而不是就地写 dp。推荐形态（与 Compose 官方 CompositionLocal 机制一致，[CompositionLocal 指南](https://developer.android.com/develop/ui/compose/compositionlocal)）：
 
 ```kotlin
-// 建议新增：app/src/main/kotlin/com/ghostlock/app/ui/theme/GhostlockSpacing.kt（尚未创建）
+// 建议新增：app/src/main/kotlin/org/lsposed/lsprivilege/ui/theme/LSPrivilegeSpacing.kt（尚未创建）
 @Immutable
-data class GhostlockSpacing(
+data class LSPrivilegeSpacing(
     val pageHorizontal: Dp,
     val sectionGap: Dp,
     val itemHorizontal: Dp,
@@ -131,9 +131,9 @@ data class GhostlockSpacing(
 
 // 只用固定值的 token 用 staticCompositionLocalOf（官方：static 版不追踪读取、性能更好；
 // 值会频繁变化才用 compositionLocalOf）
-val LocalSpacing = staticCompositionLocalOf { GhostlockSpacing(...) }
+val LocalSpacing = staticCompositionLocalOf { LSPrivilegeSpacing(...) }
 
-// 提供方：MiuixTheme 内部（GhostlockApp 已是 MiuixTheme 的调用点）
+// 提供方：MiuixTheme 内部（LSPrivilegeApp 已是 MiuixTheme 的调用点）
 MiuixTheme(colors = ...) {
     CompositionLocalProvider(LocalSpacing provides spacing) { ... }
 }
@@ -160,7 +160,7 @@ Miuix 依据：`MiuixIndication` 的实现是 `drawRect(color, alpha, size = siz
 
 ### R4 守卫：把「禁止手调间距」做成可失败的检查
 
-**R4.1（强制）** 新增一个**源码扫描守卫测试**（建议 `app/src/test/kotlin/com/ghostlock/app/ui/UiDimensionHardcodeTest.kt`），仿 `CombinationTokenHardcodeTest.kt`（本仓已有同型守卫，「豁免必须被使用，stale 即 FAIL」）：
+**R4.1（强制）** 新增一个**源码扫描守卫测试**（建议 `app/src/test/kotlin/org/lsposed/lsprivilege/ui/UiDimensionHardcodeTest.kt`），仿 `CombinationTokenHardcodeTest.kt`（本仓已有同型守卫，「豁免必须被使用，stale 即 FAIL」）：
 
 - 扫描 `app/src/main/kotlin/**/ui/**`（token 文件与必要的绘制例外进白名单）；
 - 正则匹配 `[0-9]+.dp` / `[0-9]+.sp`；
@@ -256,7 +256,7 @@ Miuix 依据：`MiuixIndication` 的实现是 `drawRect(color, alpha, size = siz
 | 下拉行横向内边距 | `DropdownDefaults.InsideHorizontalPadding` | `20.dp` |
 | 分隔线粗细 | `DividerDefaults.Thickness` | `0.75.dp` |
 | 字色 / 文字样式 | `MiuixTheme.colorScheme.*` / `MiuixTheme.textStyles.*` | CompositionLocal 提供 |
-| **本项目自有间距（缺失，需新建）** | 建议 `GhostlockSpacing` + `LocalSpacing`（`staticCompositionLocalOf`） | 见 R2.3 |
+| **本项目自有间距（缺失，需新建）** | 建议 `LSPrivilegeSpacing` + `LocalSpacing`（`staticCompositionLocalOf`） | 见 R2.3 |
 
 ### 4.3 「执行组合」菜单的推荐骨架（建议，未实施）
 
@@ -286,23 +286,23 @@ item(key = "group:" + group.backend + "|" + (group.route ?: "-")) {
 
 ## 5. 本项目当前违规点清单
 
-> 基线：`GhostlockUI.kt` @ `4e0ff25a…`、`AdvancedUI.kt` @ `d34b42d4…`。**文件正被其他 writer 修改**，行号可能已漂移，请以符号名定位。
+> 基线：`LSPrivilegeUI.kt` @ `4e0ff25a…`、`AdvancedUI.kt` @ `d34b42d4…`。**文件正被其他 writer 修改**，行号可能已漂移，请以符号名定位。
 
 ### 5.1 形状类（直接对应用户报告 1）
 
 | # | 位置 | 违规 | 后果 | 最小改法 |
 | --- | --- | --- | --- | --- |
-| V1 | `GhostlockUI.kt` `ExecutionCombinationDialog`（L568 起；`LazyColumn` L586；`itemsIndexed` L596；**`Card {` L607 只包一个 `RadioButtonPreference` L608**） | **一行一个 `Card`** ⇒ 每一行都是独立的 16dp 四角圆角容器 | 组的末项「上下全圆角」（用户报告的现象）；相邻行两个圆角相接 ⇒ 相接处出现**异常间隙** | 把 `itemsIndexed(group.leaves)` 换成**每组一个 `item` + 一个 `Card` 包 `group.leaves.forEach`**（见 §4.3） |
+| V1 | `LSPrivilegeUI.kt` `ExecutionCombinationDialog`（L568 起；`LazyColumn` L586；`itemsIndexed` L596；**`Card {` L607 只包一个 `RadioButtonPreference` L608**） | **一行一个 `Card`** ⇒ 每一行都是独立的 16dp 四角圆角容器 | 组的末项「上下全圆角」（用户报告的现象）；相邻行两个圆角相接 ⇒ 相接处出现**异常间隙** | 把 `itemsIndexed(group.leaves)` 换成**每组一个 `item` + 一个 `Card` 包 `group.leaves.forEach`**（见 §4.3） |
 | V2 | `AdvancedUI.kt` `BuiltinProfileRow`（L924-L939，`Card(modifier.fillMaxWidth())` L931） | 一行一个 `Card` + 外层用 `Modifier.preferencePageItem()` 逐行分隔（L913 等调用点） | 每个内置 profile 都是独立圆角块；连续多行时同样出现「圆角缺口」式间隙 | 若这些行在视觉上属于同一组：改为**组 `Card`**；若确实每组只有一行，则保持现状但**间距改走 token** |
 
 ### 5.2 间距类（直接对应用户报告 2）
 
-统计（脚本实测，`[0-9]+ .dp` / `[0-9]+ .sp` 字面量，`app/src/main/kotlin/com/ghostlock/app/ui/`）：
+统计（脚本实测，`[0-9]+ .dp` / `[0-9]+ .sp` 字面量，`app/src/main/kotlin/org/lsposed/lsprivilege/ui/`）：
 
 | 文件 | `.dp` 字面量 | `.sp` 字面量 | `Spacer(` 次数 |
 | --- | --- | --- | --- |
 | `AdvancedUI.kt` | 42 | 6 | 9 |
-| `GhostlockUI.kt` | 36 | 6 | 5 |
+| `LSPrivilegeUI.kt` | 36 | 6 | 5 |
 | `PayloadSettingsUI.kt` | 29 | 0 | 1 |
 | `PluginSettingsUI.kt` | 19 | 0 | 1 |
 | `PluginDetailUI.kt` | 17 | 0 | 0 |
@@ -313,14 +313,14 @@ item(key = "group:" + group.backend + "|" + (group.route ?: "-")) {
 
 | # | 位置 | 违规 | 最小改法 |
 | --- | --- | --- | --- |
-| V3 | `GhostlockUI.kt` `pageContentPadding`（L504） | `top = 8.dp, bottom = 12.dp, horizontalMin = 12.dp`、`800.dp` 全是字面量，且把「最大内容宽」写死在 UI | 三个默认值 + `800.dp` 提为 token（`GhostlockSpacing.pageHorizontal / maxContentWidth`） |
-| V4 | `GhostlockUI.kt` L908 / L937 `Card(modifier = modifier.padding(top = 12.dp))` | 分组间距手写 | 换成 `GhostlockSpacing.sectionGap`（或让相邻 `Card` 由统一容器用 `Arrangement.spacedBy` 排列） |
-| V5 | `GhostlockUI.kt` 弹窗内 `.padding(top = 16.dp)`（L694/L724/L753）、`Spacer(Modifier.width(12.dp))`（L701/L731/L762/L796） | 弹窗按钮排布手写间距 | 用 `Row(horizontalArrangement = Arrangement.spacedBy(token))` 去掉 `Spacer` |
-| V6 | `GhostlockUI.kt` L665 `.padding(bottom = 12.dp)`（LIST 弹窗逐项） | 逐项手写底距 | 由 `LazyColumn(verticalArrangement = Arrangement.spacedBy(token))` 承担 |
-| V7 | `GhostlockUI.kt` `ActivationStatusCard` L1061-L1062 `offset(x = 27.dp, y = 31.dp)` / `size(110.dp)` | 装饰图标用魔数定位 | 该图标是**纯装饰**：建议改为布局内（`Box` + `Alignment`）表达，或把尺寸/偏移收进 token；否则这是唯一无法用「自动排版」表达的例外，必须显式豁免并注明理由 |
-| V8 | `GhostlockUI.kt` L1072 附近 `Spacer(Modifier.height(1.dp))` | 用 1dp Spacer 当行距 | 用 `Text` 自带行距 / `Arrangement.spacedBy(token)` |
+| V3 | `LSPrivilegeUI.kt` `pageContentPadding`（L504） | `top = 8.dp, bottom = 12.dp, horizontalMin = 12.dp`、`800.dp` 全是字面量，且把「最大内容宽」写死在 UI | 三个默认值 + `800.dp` 提为 token（`LSPrivilegeSpacing.pageHorizontal / maxContentWidth`） |
+| V4 | `LSPrivilegeUI.kt` L908 / L937 `Card(modifier = modifier.padding(top = 12.dp))` | 分组间距手写 | 换成 `LSPrivilegeSpacing.sectionGap`（或让相邻 `Card` 由统一容器用 `Arrangement.spacedBy` 排列） |
+| V5 | `LSPrivilegeUI.kt` 弹窗内 `.padding(top = 16.dp)`（L694/L724/L753）、`Spacer(Modifier.width(12.dp))`（L701/L731/L762/L796） | 弹窗按钮排布手写间距 | 用 `Row(horizontalArrangement = Arrangement.spacedBy(token))` 去掉 `Spacer` |
+| V6 | `LSPrivilegeUI.kt` L665 `.padding(bottom = 12.dp)`（LIST 弹窗逐项） | 逐项手写底距 | 由 `LazyColumn(verticalArrangement = Arrangement.spacedBy(token))` 承担 |
+| V7 | `LSPrivilegeUI.kt` `ActivationStatusCard` L1061-L1062 `offset(x = 27.dp, y = 31.dp)` / `size(110.dp)` | 装饰图标用魔数定位 | 该图标是**纯装饰**：建议改为布局内（`Box` + `Alignment`）表达，或把尺寸/偏移收进 token；否则这是唯一无法用「自动排版」表达的例外，必须显式豁免并注明理由 |
+| V8 | `LSPrivilegeUI.kt` L1072 附近 `Spacer(Modifier.height(1.dp))` | 用 1dp Spacer 当行距 | 用 `Text` 自带行距 / `Arrangement.spacedBy(token)` |
 | V9 | `AdvancedUI.kt` L917 `Spacer(Modifier.height(24.dp).navigationBarsPadding())` | 底部留白手写 | 用 `Scaffold` 的 `contentPadding` / `WindowInsets` + token |
-| V10 | 全 UI：`fontSize = 22.sp / 15.sp / 14.sp`（如 `GhostlockUI.kt` `ActivationStatusCard`、`CombinationSelector`） | 字号手写，绕过 `MiuixTheme.textStyles` | 改用 `MiuixTheme.textStyles.*`（Miuix 已提供 CompositionLocal 化的字体 token） |
+| V10 | 全 UI：`fontSize = 22.sp / 15.sp / 14.sp`（如 `LSPrivilegeUI.kt` `ActivationStatusCard`、`CombinationSelector`） | 字号手写，绕过 `MiuixTheme.textStyles` | 改用 `MiuixTheme.textStyles.*`（Miuix 已提供 CompositionLocal 化的字体 token） |
 
 ---
 
@@ -335,7 +335,7 @@ item(key = "group:" + group.backend + "|" + (group.route ?: "-")) {
 | N5 | `padding(horizontal = 24.dp)` / `Spacer(Modifier.height(12.dp))` / `size(110.dp)` / `fontSize = 22.sp` | 手写基本数据；无法随主题/密度/无障碍缩放统一调整；同一意图在多处出现不同数值 | 组件默认值 → Miuix `XxxDefaults` → 本项目 `LocalSpacing` token；字体用 `MiuixTheme.textStyles` |
 | N6 | `Spacer(Modifier.width(12.dp))` 放在 `Row` 中间做按钮间距 | 用「占位符」表达布局意图，删除/新增元素时要成对维护 | `Row(horizontalArrangement = Arrangement.spacedBy(token))` |
 | N7 | 「因为 KernelSU 是这么写的，所以我们也写 dp」 | **前提不成立**：KernelSU 的 Miuix 界面自己就手写 dp（实测 `HomeMiuix.kt` 30 处、`ModuleMiuix.kt` 69 处、`SuperUserMiuix.kt` 36 处） | 移植**骨架与样式**（Card 包行、用 `XxxDefaults`、用 `MiuixTheme`），但**不移植它的手写 dp**；间距由本项目 token 层承担 |
-| N8 | 把 spacing token 放进 `MaterialTheme` 扩展 | 本项目依赖里**没有** `androidx.compose.material3`（只有 `foundation`、`material-icons-extended`），且 M3 的 `MaterialTheme` 也不含 spacing | 自带 `GhostlockSpacing` + `staticCompositionLocalOf`，挂在 `MiuixTheme` 内侧 |
+| N8 | 把 spacing token 放进 `MaterialTheme` 扩展 | 本项目依赖里**没有** `androidx.compose.material3`（只有 `foundation`、`material-icons-extended`），且 M3 的 `MaterialTheme` 也不含 spacing | 自带 `LSPrivilegeSpacing` + `staticCompositionLocalOf`，挂在 `MiuixTheme` 内侧 |
 
 ---
 

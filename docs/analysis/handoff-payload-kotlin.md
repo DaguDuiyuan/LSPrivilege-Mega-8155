@@ -30,7 +30,7 @@ data class ScriptTrustView(val author: String?, val source: String?, val sha256:
 ```
 
 - **失败语义**：`build()` **不抛异常**；不可满足 ⇒ `PlanOutcome.Rejected(reasons, path, index)`（与 native gate 同名同义、同序）。
-- **`GateMirror` 快照来源（K-7）**：沿用 `kernelSnapshot` 先例（`GhostlockViewModel.kt:152`，消费 `:209`/`:265`）；不新增探测。
+- **`GateMirror` 快照来源（K-7）**：沿用 `kernelSnapshot` 先例（`LSPrivilegeViewModel.kt:152`，消费 `:209`/`:265`）；不新增探测。
 - `GateMirror` 只做**预检镜像**；权威 = native `plan_gate`（b1b2 §B1.2）。
 
 ## 2. sections 多 owner（R8 相容）
@@ -68,7 +68,7 @@ queue = [
 ## 4. 脚本上 wire（内联 + presence-gated + 落盘归 native）
 
 - 脚本正文**内联为 `bin`**（>256 B 必须走 `bin`；单脚本 ≤64 KB；其余键仍拒 `bin`）；**presence-gated**：无脚本时**逐字节与今天一致**。
-- **K-9 收敛**：**App 只产字节 + sha256，不落盘**；**native 在攻击前**把脚本体写到 `GHOSTLOCK_HOME` 固定路径（**0600**）后再交执行面。`.sh` 模板通道 = **合成在 App、落盘在 native**。
+- **K-9 收敛**：**App 只产字节 + sha256，不落盘**；**native 在攻击前**把脚本体写到 `LSPRIVILEGE_HOME` 固定路径（**0600**）后再交执行面。`.sh` 模板通道 = **合成在 App、落盘在 native**。
 - **配置快照与脚本落盘分工**：`HoconWriter`/配置快照**仍属 Kotlin**（走既有导出路径）；脚本落盘**只在 native**（跨进程可见性由 native 保证）。
 
 ## 5. 导入通道
@@ -92,7 +92,7 @@ queue = [
 
 - **golden 口径（R4）**：**无脚本用例逐字节不变（58 份保）**；**含脚本用例新增 golden**（`native-doc-golden-v3.sha256` 58 行无脚本条目，已核 `grep -i script` = 0）。
 - **对拍名单（含新增 5 类）**：`FieldLabelsManifestAgreementTest`、`ManifestWidthCrossModuleTest`、`ControllerInternalsTest`、`StepQueueEquivalence`/`StepQueueAssetMigrationTest`、`MergedQueueCarriageTest`/`QueueWireCarriageTest`（profile-core 侧）。
-- **预置脚本存放位置（设计）**：`app/src/main/assets/payload/`（当前 assets 仅有 `profile/`）；运行时由 **native** 落盘到 `GHOSTLOCK_HOME`。
+- **预置脚本存放位置（设计）**：`app/src/main/assets/payload/`（当前 assets 仅有 `profile/`）；运行时由 **native** 落盘到 `LSPRIVILEGE_HOME`。
 - **导出集合边界**：只覆盖 **App 预置脚本**；**用户导入脚本不进** `exportProfiles` 基线集合（避免把用户内容写进冻结物）。
 
 ## 9. 词汇对照（ADR-0006 → 执行器）

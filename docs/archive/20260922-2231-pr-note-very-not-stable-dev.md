@@ -27,7 +27,7 @@
 
 ## 与上游行为对齐（U01）
 
-- KernelSnitch range-end 截断与 direct-map 末端测量（`.ghostlock_iomem` 缓存、`in_direct_map()` 越界拒绝）
+- KernelSnitch range-end 截断与 direct-map 末端测量（`.lsprivilege_iomem` 缓存、`in_direct_map()` 越界拒绝）
 - compact value/leaf 统一编码、arm-target 一致性校验、W1 页面字节过滤
 - W3 probe 失败退休 child（不再猜测方向盲写）、每次运行独立 KernelSU 日志路径、TCP 尝试上限与可恢复失败日志
 - `SLIDE_*` direct-map task alias（`U01-D`）

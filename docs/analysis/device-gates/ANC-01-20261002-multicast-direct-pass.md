@@ -1,7 +1,7 @@
 # ANC-01 真机门禁：vr.ko guard 与 multicast 重复投毒（multicast_waiter，direct）— PASS
 
 对应提交 `a329df60`（`test(app): cover the new builtin in the legacy migration fixture`，即 PR
-`vr-guard-pr` 的代码 tip；其后的 `docs:` 提交不影响二进制）。候选二进制 `build/native/ghostlock`
+`vr-guard-pr` 的代码 tip；其后的 `docs:` 提交不影响二进制）。候选二进制 `build/native/lsprivilege`
 SHA-256 `7d85c26b0ffe93b257f4e0a751f51201b1a0226557c7c40a229ff7a3b98c7abb`
 （md5 `02f2be01155bcb3603c77d00a58ded1c`）。设备端 profile md5 `3dea70aa29a9abc2878f32c96e9b68eb`
 = 内置 `6.1.145-android14-11-maybe-dirty` 的导出文档，仅把 `execution.recommended_cpus` 改为配方
@@ -11,7 +11,7 @@ SHA-256 `7d85c26b0ffe93b257f4e0a751f51201b1a0226557c7c40a229ff7a3b98c7abb`
 
 - 型号 V2307A / PD2307（iQOO 12，12GB）；`uname -r` = `6.1.145-android14-11-maybe-dirty`；
   `ro.build.version.incremental` = `compiler260820121504`。
-- 入口：CLI，`GHOSTLOCK_HOME=/data/local/tmp ./ghostlock-pr --load-prebuilt-profile pr-profile.bin`；
+- 入口：CLI，`LSPRIVILEGE_HOME=/data/local/tmp ./lsprivilege-pr --load-prebuilt-profile pr-profile.bin`；
   route = multicast_waiter（来自 profile）；CPU 对 4/5（来自 profile）；KernelSU 未加载的冷启动、
   锁屏未解锁；运行起步 `boot_ms=78753`（≈79s 的低噪声窗口，见「尝试统计」）。
 - 环境注记：
@@ -19,7 +19,7 @@ SHA-256 `7d85c26b0ffe93b257f4e0a751f51201b1a0226557c7c40a229ff7a3b98c7abb`
     `files/ksud`（`ksud 3.3.0 (uapi: 2)`，含 android14-6.1 模块）推送至 `/data/local/tmp/ksud`
     —— 与套件 README 的手动步骤同路径。
   - 本机在开机时会清空 `/data/local/tmp`，因此文件每次 boot 后重新推送。
-  - `.ghostlock_iomem` 为本机 12GB 的实测存档（`ghostlock-analysis/share/ghostlock_iomem`，
+  - `.lsprivilege_iomem` 为本机 12GB 的实测存档（`lsprivilege-analysis/share/lsprivilege_iomem`，
     release 戳一致；12 个 System RAM bank，span 42 GiB → `direct_map_end=ffffff8a7ffff000`，
     被 native 采纳）。
 
@@ -47,7 +47,7 @@ PASS。完整运行（`fast_run2.stdout.log`）的关键行：
 [+] KernelSU ready
 ```
 
-设备侧根脚本日志（`/data/local/tmp/.ghostlock_ksu.log`）：
+设备侧根脚本日志（`/data/local/tmp/.lsprivilege_ksu.log`）：
 
 ```
 [*] root script start uid=0 euid=0
@@ -81,7 +81,7 @@ PASS。完整运行（`fast_run2.stdout.log`）的关键行：
 
 - 本地留存：`gate-logs/fast_run2.stdout.log`（成功全程）、`fast_run1.stdout.log`（W1b 失败）、
   `cache_run1..2 / run1 / run_loop1..3.stdout.log`（240s 窗口的失败尝试）。
-- 设备侧：`/data/local/tmp/.ghostlock_ksu.log`（上引）、`/data/local/tmp/.ghostlock_root.sh`。
+- 设备侧：`/data/local/tmp/.lsprivilege_ksu.log`（上引）、`/data/local/tmp/.lsprivilege_root.sh`。
 - `--dump-kernel-log` 证据包（已拉取至 `gate-logs/glk-debug/`）：`kernel-info.txt`
   （uname//proc/version//proc/cmdline/selinux=Enforcing）、`kernel-dmesg.log`（shell 无 dmesg 权限）、
   `pstore/`（空）、`iomem.txt`、`ksu.log`。

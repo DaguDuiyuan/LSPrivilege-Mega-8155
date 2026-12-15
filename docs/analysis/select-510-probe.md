@@ -124,7 +124,7 @@ prepare_wait_leak_child()
 ### 早期 run_main_route_threads 试验
 
 ```text
-GHOSTLOCK_TCP_ROUTE=0
+LSPRIVILEGE_TCP_ROUTE=0
 consumer/owner/waiter 一起启动时设备 reboot，未取得日志
 ```
 

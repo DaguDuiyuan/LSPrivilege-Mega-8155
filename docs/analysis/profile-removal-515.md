@@ -10,7 +10,7 @@
 - 43499 CMake 移除 `offsets_json.c`，定义 `GLK_NO_KNOWN_OFFSETS=1`。
 - `glk43499_handle_create_default()` 改用 `glk43499_fixed_config_515()`；
   `init_cpu_config` / `set_runtime_home` 已删除。
-- 不再读取 `GHOSTLOCK_CORE` / `GHOSTLOCK_CONSUMER_CORE` / `GHOSTLOCK_HOME` / `TMPDIR`。
+- 不再读取 `LSPRIVILEGE_CORE` / `LSPRIVILEGE_CONSUMER_CORE` / `LSPRIVILEGE_HOME` / `TMPDIR`。
 
 ## 二进制结果
 

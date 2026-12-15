@@ -78,7 +78,7 @@
 2. **plugin 侧 sink 绑定**：AGENTS 原话 =「`execution_binding.cpp` 的 sink 绑定」被注释；实测 = `core/src/plugin/host.hpp:94` 的注释**明确指向** `backend/cve_2026_43284/execution_binding.cpp (sink binding)`，且 `host.hpp:81` 写明「no sink; the residency window therefore dispatches nothing」⇒ **结论：一致（定位成立）** —— **sink 绑定在 43284 backend 侧**（`core/src/backend/cve_2026_43284/execution_binding.cpp`），plugin 侧（`plugin/host.*`）**不持有 sink**，仅通过该后端文件绑定；**是否修订 AGENTS ⇒ 建议补一句定位**（待裁）。
 3. **payload 相关测试**：AGENTS 原话 =「相关测试」被注释；实测 = `core/src/tests/profile_entry_test.cpp:80` 有 **`USER DIRECTIVE 2026-10-05: payload paused -> the payload …`**（即**确有被注释的 payload 用例**）；`core/src/tests/glkv3_codec_test.cpp:46/114/163-165` 的 payload 只是 **wire 字段名（blob→payload，Bin 类型）**，与 payload **owner** 无关 ⇒ **结论：部分相符**（payload owner 用例确有注释：`profile_entry_test.cpp:80`；其余 6 个文件里的 payload 字样多与 owner 无关）。
 
-- 相关文件：`app/src/main/kotlin/com/ghostlock/app/ui/AdvancedUI.kt`、`GhostlockUI.kt`、`GhostlockViewModel.kt`、`PayloadSettingsUI.kt`、`PluginDetailUI.kt`、`PluginCheckReport.kt`；
+- 相关文件：`app/src/main/kotlin/org/lsposed/lsprivilege/ui/AdvancedUI.kt`、`LSPrivilegeUI.kt`、`LSPrivilegeViewModel.kt`、`PayloadSettingsUI.kt`、`PluginDetailUI.kt`、`PluginCheckReport.kt`；
 - **待补**：两个入口（插件 / payload 档位）**被隐藏的确切 file:line** 与隐藏方式（注释 / 条件屏蔽）⇒ 下一窗口；**本包不改 `app/**`** ✗。
 
 ### 2.2c Makefile 的 55 行注释分类（2026-10-06 实测，逐类）
@@ -95,8 +95,8 @@
 
 ### 2.3 UI 侧隐藏点（**已定位 file:line**）
 
-- **payload 档位入口**：`app/src/main/kotlin/com/ghostlock/app/ui/GhostlockUI.kt:174` —— `val payloadVisible: Boolean = false`（**默认 false ⇒ 入口隐藏**）；渲染点 = 同文件 `:335`（`if (state.payloadVisible) { … }`）；
-- **插件详情入口**：`GhostlockUI.kt:172` —— `val pluginDetail: PluginDetailState? = null`（默认 null ⇒ 无详情页可入）；相关路径 `:275`/`:276`（`onOpenPluginDetail`/`onClosePluginDetail`）、`:317`（`PluginDetail` screen）、`:332`（面包屑）、`:379`（路由分支）；
+- **payload 档位入口**：`app/src/main/kotlin/org/lsposed/lsprivilege/ui/LSPrivilegeUI.kt:174` —— `val payloadVisible: Boolean = false`（**默认 false ⇒ 入口隐藏**）；渲染点 = 同文件 `:335`（`if (state.payloadVisible) { … }`）；
+- **插件详情入口**：`LSPrivilegeUI.kt:172` —— `val pluginDetail: PluginDetailState? = null`（默认 null ⇒ 无详情页可入）；相关路径 `:275`/`:276`（`onOpenPluginDetail`/`onClosePluginDetail`）、`:317`（`PluginDetail` screen）、`:332`（面包屑）、`:379`（路由分支）；
 - **结论**：**两个入口的隐藏点是 UI 状态默认值**（`payloadVisible=false`、`pluginDetail=null`），**不是注释** ⇒ 恢复动作 = **恢复默认值/接线**（而 native 侧是撤注释）⇒ **两条恢复路径不同，§5 步骤需分别写** ✓（本包不改 `app/**` ✗）。
 
 
@@ -139,8 +139,8 @@
 | T1 | `core/src/tests/profile_entry_test.cpp:80`（被注释用例） | **不在**（测试面） | 恢复用例不改变生产二进制 | 不需要 |
 | T2 | `core/Makefile:367-373` + `:379-381`（`plugin_host_test`） | **不在**（构建面） | 仅恢复测试目标登记与编译命令行 | 不需要 |
 | T3 | `core/Makefile:386-387+`（`plugin_window_wiring_test`） | **不在**（构建面） | 同上 | 不需要 |
-| U1 | `app/src/main/kotlin/com/ghostlock/app/ui/GhostlockUI.kt:174`（`payloadVisible=false`） | **不在**（UI 状态默认值） | 仅控制入口可见性；不改变已发射文档 | 不需要 |
-| U2 | `app/src/main/kotlin/com/ghostlock/app/ui/GhostlockUI.kt:172`（`pluginDetail=null`） | **不在**（UI 状态默认值） | 同上 | 不需要 |
+| U1 | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/LSPrivilegeUI.kt:174`（`payloadVisible=false`） | **不在**（UI 状态默认值） | 仅控制入口可见性；不改变已发射文档 | 不需要 |
+| U2 | `app/src/main/kotlin/org/lsposed/lsprivilege/ui/LSPrivilegeUI.kt:172`（`pluginDetail=null`） | **不在**（UI 状态默认值） | 同上 | 不需要 |
 
 **小结**：**4 条落攻击路径 ⇒ 必须真机门禁（N1–N4）**；**5 条不需**（T1–T3 构建/测试面、U1–U2 UI 默认值）。
 
@@ -172,7 +172,7 @@
 - `--plugin-probe` 在 AGENTS 中标记为**冻结保留**（§九 例外 2）⇒ 解冻时是否恢复该入口 ⇒ 待裁
 ## 10 建议的 AGENTS 修订（**本包不改 AGENTS** ✗；逐条 = 原话 → 实测 → 建议新表述；待 Lead 裁后单独派）
 
-1. **插件/payload 冻结描述**：原话 =「插件的运行时接线 … 以及 payload owner … 全部字面注释」；实测 = **成立**，但**未点明 UI 侧不是注释**；建议新表述 =「native 侧按**字面注释**冻结；**UI 侧为状态默认值**（`GhostlockUI.kt:174` 的 `payloadVisible=false`、`:172` 的 `pluginDetail=null`）⇒ **解冻 = 撤注释 + 恢复默认值/接线**（两类动作）」。
+1. **插件/payload 冻结描述**：原话 =「插件的运行时接线 … 以及 payload owner … 全部字面注释」；实测 = **成立**，但**未点明 UI 侧不是注释**；建议新表述 =「native 侧按**字面注释**冻结；**UI 侧为状态默认值**（`LSPrivilegeUI.kt:174` 的 `payloadVisible=false`、`:172` 的 `pluginDetail=null`）⇒ **解冻 = 撤注释 + 恢复默认值/接线**（两类动作）」。
 2. **sink 绑定定位**：原话 =「`execution_binding.cpp` 的 sink 绑定」；实测 = 该文件是 **`core/src/backend/cve_2026_43284/execution_binding.cpp`**（plugin 侧 `core/src/plugin/host.hpp:94` 明确指向它，`:81` 写「no sink … dispatches nothing」）；建议新表述 = 补一句「**sink 绑定归属 43284 backend**（`backend/cve_2026_43284/execution_binding.cpp`），plugin 侧不持有 sink」。
 3. **payload 测试**：原话 =「相关测试 … 字面注释」；实测 = **部分相符**（`core/src/tests/profile_entry_test.cpp:80` 确有被注释的 payload 用例；其余含 payload 字样的测试多为 **wire 字段名 `blob.payload`（Bin）**，与 owner 无关）；建议新表述 = 点名「`profile_entry_test.cpp:80` 的 payload owner 用例被注释」，避免后人按关键词误判。
 4. **manifest 8 行（已查明，AGENTS 表述准确 ✓ 无需修订）**：实测 `git show ca968a5a^:profile-core/src/main/resources/profile-manifest-v3.tsv | grep -c payload` = **9**，其中 **8 条为 payload owner 行**（`payload.exec.command` / `exec.sha256` / `ko.<i>.path` / `ko.<i>.sha256` / `ko.count` / `script.path` / `script.sha256` / `tier`）+ **1 条 route 字段** `…tcp_zerocopy.payload_delta` ⇒ **AGENTS 的「manifest 8 行」= 8 条 owner 行，准确** ✓；沿革 = 由 **`74db3594`** 加入、由 **`ca968a5a` 注释**（冻结提交）；**今天**两份 manifest 各只剩那 1 行 route 字段（owner 行已注释/移除）⇒ **建议仅补一句「今天已注释，恢复时按 8 行还原」** ✓（原「口径不清」结论作废，保留作沿革）。
@@ -186,12 +186,12 @@
 | A1 | **选择面：token 形态已删** | M5 = `e59a8479`（native `plan_error reason=token-form-removed`）⇒ 现为 `backend.<id>{ route, queue }` 对象形态 | 原按 token/steps 表达的档位选择已不成立 |
 | A2 | **owner 模型变更** | `common.*` / `countermeasure.*` owner 已删（出现即拒；`tests/profile_v3_test.cpp:199/206` 断言）；`platform.*` 迁往 `backend.cve_2026_43499.abi.*` | 原计划若依赖这些 owner 需重新表达 |
 | A3 | **payload owner 已删** | manifest 8 行 owner 行由 **`74db3594`** 加入、**`ca968a5a`** 注释；**今天两份 manifest 各只剩 1 行**（route 字段 `payload_delta`） | 原「按 8 行还原」仅属历史 |
-| A4 | **UI 冻结形态 ≠ 注释** | `GhostlockUI.kt:174` `payloadVisible=false`、`:172` `pluginDetail=null`（状态默认值） | 恢复动作与 native 不同（见 §2.3） |
+| A4 | **UI 冻结形态 ≠ 注释** | `LSPrivilegeUI.kt:174` `payloadVisible=false`、`:172` `pluginDetail=null`（状态默认值） | 恢复动作与 native 不同（见 §2.3） |
 | A5 | **插件运行时接线冻结** | `main.cpp:23-27` 三 include、`:63-69` 两 CLI 分支字面注释；**R1（waiter 存活期不得 open）**；**`POST_TERMINAL` 只在 43284 的 LKM 驻留窗口成立** —— 依据 `core/src/plugin/host.hpp:81/94`（「no sink; the residency window therefore dispatches nothing」+ sink 在 `backend/cve_2026_43284/execution_binding.cpp`） | 档位若依赖插件窗口需重新定义 |
 | A6 | **vr_guard / platform/vivo 已彻底删除** | (a) `4a182217`；`backend/cve_2026_43499/schema.hpp:114` 注明；`core/src/README.md:76` | 原计划中 vivo 条目已无对象 |
 | A7 | **general profile 设计晚于冻结** | **`docs/analysis/execution-combination-menu-and-general-profile.md`**（8 份 general + `available` 声明 + 派生 + 守卫）⇒ 该件因**被在途工作引用**而原地保留于 `docs/analysis/` | **档位必须在新声明模型里重新表达** |
 | A8 | **R1 账本归零 + 全部走 manifest** | include 防火墙 **0 白名单**；`vocabulary-manifest.tsv`、`stepset-steps.tsv` | 新增字段/轴须同批更新 manifest 与对拍 |
-| A9 | **构建/缓存硬规则（2026-10-06）** | 产物一律 `<repo>/build/**`；`~/.ghostlock` 已清空；`~/.gradle` 保留 | 重做时的构建与缓存路径按此 |
+| A9 | **构建/缓存硬规则（2026-10-06）** | 产物一律 `<repo>/build/**`；`~/.lsprivilege` 已清空；`~/.gradle` 保留 | 重做时的构建与缓存路径按此 |
 
 ## §B 重做要点（供后续 L 级设计；**不实现**）
 

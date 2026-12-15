@@ -1,6 +1,6 @@
 # AVB Guard 工作流：基线 / 一致性检查 / 告警 / 自动修复
 
-> **备份目录必须放在仓库外**：默认 `<repo>/../ghostlock-device-backup`（可用 `GHOSTLOCK_BACKUP_DIR` 覆盖）。
+> **备份目录必须放在仓库外**：默认 `<repo>/../lsprivilege-device-backup`（可用 `LSPRIVILEGE_BACKUP_DIR` 覆盖）。
 > **不要放 `build/`**——`gradle clean`/构建清理会删掉它（本工作流初版曾放 `build/device-backup`，已迁出）。
 
 ## 实测记录（2026-10-04，A301SO）
@@ -21,7 +21,7 @@
 - `files-check` 真机重算：5 `[ok]` + 2 `[absent]`，`RESULT=CONSISTENT`，exit 0。
 - `verity-status`：本机无 `dmsetup`，回退 `dmctl`；34 个 dm-verity 设备全部 `V`（`state_V=34 state_E=0`），
   `dmesg | grep -i verity` 无错误行，`ro.boot.verifiedbootstate=green`，`RESULT=OK`。
-- `avb-verify --slot _a`（对仓库外 `../ghostlock-device-backup/QV770MFGJ1-20261003` 的 4 个 vbmeta 镜像）：
+- `avb-verify --slot _a`（对仓库外 `../lsprivilege-device-backup/QV770MFGJ1-20261003` 的 4 个 vbmeta 镜像）：
   18 个 hash/hashtree 描述符中 11 `[ok]`、7 `[skip]`（非活动槽 `_b` 的 hashtree 无对应镜像）、0 `fail`，`RESULT=OK`。
 - `check-all`（用 `SKIP_ENTRIES` 跳过 `super` 与 7 个 verity 视图避免重复 22GB）：分区 `check` rc=0、
   `files-check` rc=0、`verity-status` rc=0、`avb-verify` rc=0，汇总 `CHECK_ALL=CONSISTENT`。
@@ -161,7 +161,7 @@ bash $G files-check LOCAL /tmp/files.tsv --dry-run --local-root /tmp/root-mirror
 ## 6. baseline TSV 格式
 
 ```
-# ghostlock avb_guard baseline v1 (TSV, columns below)
+# lsprivilege avb_guard baseline v1 (TSV, columns below)
 # serial=QV770MFGJ1
 # date=2026-10-04T01:03:58Z
 # image_dir=build/device-backup/QV770MFGJ1-avbtest
@@ -200,7 +200,7 @@ metadata	state	67108864	0a46eb5d...	device:QV770MFGJ1:/dev/block/by-name/metadat
 
 1. macOS 通知：`osascript -e 'display notification ...'`（非阻塞）；
 2. 阻塞对话框：`display dialog ... buttons {"已了解"} default button 1`——仅在交互终端或显式 `--force-dialog` 时弹出，避免 CI/无头环境卡死；
-3. 语音：`say "GhostLock AVB guard alert. ..."`——同样限交互（或 `--force-dialog`）；
+3. 语音：`say "LSPrivilege AVB guard alert. ..."`——同样限交互（或 `--force-dialog`）；
 4. 写 `<outdir>/ALERT-<ts>.txt` 并追加 `alerts.log`，同时输出 `ALERT_FILE=...` 与 `AVB_ALERT status=written ...`。
 
 非交互环境（stdin/stdout 非 TTY）下保证：文件一定写出、退出码可发现。上层修复循环对每轮失败都调用 `alert`；`--require-delivery` 时若无交互通道送达则返回 3。

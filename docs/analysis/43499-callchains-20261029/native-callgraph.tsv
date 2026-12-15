@@ -222,20 +222,20 @@ app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	667	kernelsnitch	sysconf	
 app/src/main/cpp/glgeneral/general_jni.c	71	glk_ks_create	glk_ks_args_valid	app/src/main/cpp/glgeneral/general_jni.c	45	1
 app/src/main/cpp/glgeneral/general_jni.c	71	glk_ks_create	kernelsnitch_setup	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	332	1
 app/src/main/cpp/glgeneral/general_jni.c	71	glk_ks_create	reset_cpu_pin	app/src/main/cpp/glgeneral/kernelsnitch/utils.h	147	1
-app/src/main/cpp/glgeneral/general_jni.c	98	Java_com_ghostlock_app_jni_NativeKernelSnitch_create	glk_ks_create	app/src/main/cpp/glgeneral/general_jni.c	71	1
-app/src/main/cpp/glgeneral/general_jni.c	116	Java_com_ghostlock_app_jni_NativeKernelSnitch_findCollisions	glk_ks_state	app/src/main/cpp/glgeneral/general_jni.c	61	1
-app/src/main/cpp/glgeneral/general_jni.c	116	Java_com_ghostlock_app_jni_NativeKernelSnitch_findCollisions	kernelsnitch_find_collisions	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	556	1
-app/src/main/cpp/glgeneral/general_jni.c	116	Java_com_ghostlock_app_jni_NativeKernelSnitch_findCollisions	kernelsnitch_found_collisions	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	576	1
-app/src/main/cpp/glgeneral/general_jni.c	134	Java_com_ghostlock_app_jni_NativeKernelSnitch_bruteforce	glk_ks_state	app/src/main/cpp/glgeneral/general_jni.c	61	1
-app/src/main/cpp/glgeneral/general_jni.c	134	Java_com_ghostlock_app_jni_NativeKernelSnitch_bruteforce	kernelsnitch_bruteforce	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	586	1
-app/src/main/cpp/glgeneral/general_jni.c	153	Java_com_ghostlock_app_jni_NativeKernelSnitch_state	glk_ks_state	app/src/main/cpp/glgeneral/general_jni.c	61	1
-app/src/main/cpp/glgeneral/general_jni.c	169	Java_com_ghostlock_app_jni_NativeKernelSnitch_destroy	glk_ks_state	app/src/main/cpp/glgeneral/general_jni.c	61	1
-app/src/main/cpp/glgeneral/general_jni.c	169	Java_com_ghostlock_app_jni_NativeKernelSnitch_destroy	kernelsnitch_cleanup	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	603	1
-app/src/main/cpp/glgeneral/general_jni.c	186	Java_com_ghostlock_app_jni_NativeKernelSnitch_run	glk_ks_create	app/src/main/cpp/glgeneral/general_jni.c	71	1
-app/src/main/cpp/glgeneral/general_jni.c	186	Java_com_ghostlock_app_jni_NativeKernelSnitch_run	kernelsnitch_find_collisions	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	556	1
-app/src/main/cpp/glgeneral/general_jni.c	186	Java_com_ghostlock_app_jni_NativeKernelSnitch_run	kernelsnitch_found_collisions	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	576	1
-app/src/main/cpp/glgeneral/general_jni.c	186	Java_com_ghostlock_app_jni_NativeKernelSnitch_run	kernelsnitch_bruteforce	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	586	1
-app/src/main/cpp/glgeneral/general_jni.c	186	Java_com_ghostlock_app_jni_NativeKernelSnitch_run	kernelsnitch_cleanup	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	603	1
+app/src/main/cpp/glgeneral/general_jni.c	98	Java_com_lsprivilege_app_jni_NativeKernelSnitch_create	glk_ks_create	app/src/main/cpp/glgeneral/general_jni.c	71	1
+app/src/main/cpp/glgeneral/general_jni.c	116	Java_com_lsprivilege_app_jni_NativeKernelSnitch_findCollisions	glk_ks_state	app/src/main/cpp/glgeneral/general_jni.c	61	1
+app/src/main/cpp/glgeneral/general_jni.c	116	Java_com_lsprivilege_app_jni_NativeKernelSnitch_findCollisions	kernelsnitch_find_collisions	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	556	1
+app/src/main/cpp/glgeneral/general_jni.c	116	Java_com_lsprivilege_app_jni_NativeKernelSnitch_findCollisions	kernelsnitch_found_collisions	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	576	1
+app/src/main/cpp/glgeneral/general_jni.c	134	Java_com_lsprivilege_app_jni_NativeKernelSnitch_bruteforce	glk_ks_state	app/src/main/cpp/glgeneral/general_jni.c	61	1
+app/src/main/cpp/glgeneral/general_jni.c	134	Java_com_lsprivilege_app_jni_NativeKernelSnitch_bruteforce	kernelsnitch_bruteforce	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	586	1
+app/src/main/cpp/glgeneral/general_jni.c	153	Java_com_lsprivilege_app_jni_NativeKernelSnitch_state	glk_ks_state	app/src/main/cpp/glgeneral/general_jni.c	61	1
+app/src/main/cpp/glgeneral/general_jni.c	169	Java_com_lsprivilege_app_jni_NativeKernelSnitch_destroy	glk_ks_state	app/src/main/cpp/glgeneral/general_jni.c	61	1
+app/src/main/cpp/glgeneral/general_jni.c	169	Java_com_lsprivilege_app_jni_NativeKernelSnitch_destroy	kernelsnitch_cleanup	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	603	1
+app/src/main/cpp/glgeneral/general_jni.c	186	Java_com_lsprivilege_app_jni_NativeKernelSnitch_run	glk_ks_create	app/src/main/cpp/glgeneral/general_jni.c	71	1
+app/src/main/cpp/glgeneral/general_jni.c	186	Java_com_lsprivilege_app_jni_NativeKernelSnitch_run	kernelsnitch_find_collisions	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	556	1
+app/src/main/cpp/glgeneral/general_jni.c	186	Java_com_lsprivilege_app_jni_NativeKernelSnitch_run	kernelsnitch_found_collisions	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	576	1
+app/src/main/cpp/glgeneral/general_jni.c	186	Java_com_lsprivilege_app_jni_NativeKernelSnitch_run	kernelsnitch_bruteforce	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	586	1
+app/src/main/cpp/glgeneral/general_jni.c	186	Java_com_lsprivilege_app_jni_NativeKernelSnitch_run	kernelsnitch_cleanup	app/src/main/cpp/glgeneral/kernelsnitch/kernelsnitch.h	603	1
 app/src/main/cpp/gl43499/jni43499.c	88	glk43499_jni_result_ready	ExceptionCheck			0
 app/src/main/cpp/gl43499/jni43499.c	88	glk43499_jni_result_ready	ExceptionClear			0
 app/src/main/cpp/gl43499/jni43499.c	88	glk43499_jni_result_ready	FindClass			0
@@ -373,13 +373,13 @@ app/src/main/cpp/gl43499/jni43499.c	894	glk43499_write_actor_execute_result	glk4
 app/src/main/cpp/gl43499/jni43499.c	894	glk43499_write_actor_execute_result	glk43499_set_int	app/src/main/cpp/gl43499/jni43499.c	186	1
 app/src/main/cpp/gl43499/jni43499.c	894	glk43499_write_actor_execute_result	glk43499_write_call_status	app/src/main/cpp/gl43499/jni43499.c	212	1
 app/src/main/cpp/gl43499/jni43499.c	894	glk43499_write_actor_execute_result	glk43499_write_call_status	app/src/main/cpp/gl43499/jni43499.c	212	1
-app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_ghostlock_app_jni_Native43499Jni_preparePlacement	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
-app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_ghostlock_app_jni_Native43499Jni_preparePlacement	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
-app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_ghostlock_app_jni_Native43499Jni_preparePlacement	glk43499_read_placement_request	app/src/main/cpp/gl43499/jni43499.c	537	1
-app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_ghostlock_app_jni_Native43499Jni_preparePlacement	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_ghostlock_app_jni_Native43499Jni_preparePlacement	glk43499_prepare_placement	app/src/main/cpp/gl43499/core/placement.h	160	1
-app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_ghostlock_app_jni_Native43499Jni_preparePlacement	glk43499_prepare_placement	app/src/main/cpp/gl43499/core/placement.h	160	1
-app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_ghostlock_app_jni_Native43499Jni_preparePlacement	glk43499_write_placement_result	app/src/main/cpp/gl43499/jni43499.c	790	1
+app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_lsprivilege_app_jni_Native43499Jni_preparePlacement	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
+app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_lsprivilege_app_jni_Native43499Jni_preparePlacement	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
+app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_lsprivilege_app_jni_Native43499Jni_preparePlacement	glk43499_read_placement_request	app/src/main/cpp/gl43499/jni43499.c	537	1
+app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_lsprivilege_app_jni_Native43499Jni_preparePlacement	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_lsprivilege_app_jni_Native43499Jni_preparePlacement	glk43499_prepare_placement	app/src/main/cpp/gl43499/core/placement.h	160	1
+app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_lsprivilege_app_jni_Native43499Jni_preparePlacement	glk43499_prepare_placement	app/src/main/cpp/gl43499/core/placement.h	160	1
+app/src/main/cpp/gl43499/jni43499.c	1006	Java_com_lsprivilege_app_jni_Native43499Jni_preparePlacement	glk43499_write_placement_result	app/src/main/cpp/gl43499/jni43499.c	790	1
 app/src/main/cpp/gl43499/jni43499.c	1033	glk43499_jni_placement_close_call	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
 app/src/main/cpp/gl43499/jni43499.c	1033	glk43499_jni_placement_close_call	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
 app/src/main/cpp/gl43499/jni43499.c	1033	glk43499_jni_placement_close_call	glk43499_close_placement	app/src/main/cpp/gl43499/core/placement.h	182	1
@@ -388,43 +388,43 @@ app/src/main/cpp/gl43499/jni43499.c	1033	glk43499_jni_placement_close_call	glk43
 app/src/main/cpp/gl43499/jni43499.c	1033	glk43499_jni_placement_close_call	glk43499_cancel_placement	app/src/main/cpp/gl43499/core/placement.h	171	1
 app/src/main/cpp/gl43499/jni43499.c	1033	glk43499_jni_placement_close_call	glk43499_write_close_result	app/src/main/cpp/gl43499/jni43499.c	305	1
 app/src/main/cpp/gl43499/jni43499.c	1033	glk43499_jni_placement_close_call	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1056	Java_com_ghostlock_app_jni_Native43499Jni_cancelPlacement	glk43499_jni_placement_close_call	app/src/main/cpp/gl43499/jni43499.c	1033	1
-app/src/main/cpp/gl43499/jni43499.c	1065	Java_com_ghostlock_app_jni_Native43499Jni_closePlacement	glk43499_jni_placement_close_call	app/src/main/cpp/gl43499/jni43499.c	1033	1
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	memset			0
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	memset			0
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	memset			0
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	glk43499_read_landing_request	app/src/main/cpp/gl43499/jni43499.c	583	1
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	glk43499_copy_bytes	app/src/main/cpp/gl43499/jni43499.c	504	1
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	glk43499_clear_free	app/src/main/cpp/gl43499/jni43499.c	529	1
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	glk43499_write_jni_failure_result	app/src/main/cpp/gl43499/jni43499.c	286	1
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	glk43499_land_page	app/src/main/cpp/gl43499/core/page.h	94	1
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	glk43499_land_page	app/src/main/cpp/gl43499/core/page.h	94	1
-app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_ghostlock_app_jni_Native43499Jni_landPage	glk43499_write_landing_result	app/src/main/cpp/gl43499/jni43499.c	834	1
-app/src/main/cpp/gl43499/jni43499.c	1138	Java_com_ghostlock_app_jni_Native43499Jni_closePage	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
-app/src/main/cpp/gl43499/jni43499.c	1138	Java_com_ghostlock_app_jni_Native43499Jni_closePage	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
-app/src/main/cpp/gl43499/jni43499.c	1138	Java_com_ghostlock_app_jni_Native43499Jni_closePage	glk43499_close_page	app/src/main/cpp/gl43499/core/page.h	108	1
-app/src/main/cpp/gl43499/jni43499.c	1138	Java_com_ghostlock_app_jni_Native43499Jni_closePage	glk43499_close_page	app/src/main/cpp/gl43499/core/page.h	108	1
-app/src/main/cpp/gl43499/jni43499.c	1138	Java_com_ghostlock_app_jni_Native43499Jni_closePage	glk43499_write_close_result	app/src/main/cpp/gl43499/jni43499.c	305	1
-app/src/main/cpp/gl43499/jni43499.c	1138	Java_com_ghostlock_app_jni_Native43499Jni_closePage	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_ghostlock_app_jni_Native43499Jni_prepareActor	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
-app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_ghostlock_app_jni_Native43499Jni_prepareActor	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
-app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_ghostlock_app_jni_Native43499Jni_prepareActor	glk43499_read_actor_setup	app/src/main/cpp/gl43499/jni43499.c	608	1
-app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_ghostlock_app_jni_Native43499Jni_prepareActor	glk43499_read_primitive	app/src/main/cpp/gl43499/jni43499.c	657	1
-app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_ghostlock_app_jni_Native43499Jni_prepareActor	glk43499_clear_free	app/src/main/cpp/gl43499/jni43499.c	529	1
-app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_ghostlock_app_jni_Native43499Jni_prepareActor	glk43499_write_jni_failure_result	app/src/main/cpp/gl43499/jni43499.c	286	1
-app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_ghostlock_app_jni_Native43499Jni_prepareActor	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_ghostlock_app_jni_Native43499Jni_prepareActor	glk43499_prepare_actor	app/src/main/cpp/gl43499/core/actor.h	152	1
-app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_ghostlock_app_jni_Native43499Jni_prepareActor	glk43499_prepare_actor	app/src/main/cpp/gl43499/core/actor.h	152	1
-app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_ghostlock_app_jni_Native43499Jni_prepareActor	glk43499_write_actor_prepare_result	app/src/main/cpp/gl43499/jni43499.c	869	1
-app/src/main/cpp/gl43499/jni43499.c	1235	Java_com_ghostlock_app_jni_Native43499Jni_executeActor	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
-app/src/main/cpp/gl43499/jni43499.c	1235	Java_com_ghostlock_app_jni_Native43499Jni_executeActor	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
-app/src/main/cpp/gl43499/jni43499.c	1235	Java_com_ghostlock_app_jni_Native43499Jni_executeActor	glk43499_execute_actor	app/src/main/cpp/gl43499/core/actor.h	165	1
-app/src/main/cpp/gl43499/jni43499.c	1235	Java_com_ghostlock_app_jni_Native43499Jni_executeActor	glk43499_execute_actor	app/src/main/cpp/gl43499/core/actor.h	165	1
-app/src/main/cpp/gl43499/jni43499.c	1235	Java_com_ghostlock_app_jni_Native43499Jni_executeActor	glk43499_write_actor_execute_result	app/src/main/cpp/gl43499/jni43499.c	894	1
-app/src/main/cpp/gl43499/jni43499.c	1235	Java_com_ghostlock_app_jni_Native43499Jni_executeActor	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1056	Java_com_lsprivilege_app_jni_Native43499Jni_cancelPlacement	glk43499_jni_placement_close_call	app/src/main/cpp/gl43499/jni43499.c	1033	1
+app/src/main/cpp/gl43499/jni43499.c	1065	Java_com_lsprivilege_app_jni_Native43499Jni_closePlacement	glk43499_jni_placement_close_call	app/src/main/cpp/gl43499/jni43499.c	1033	1
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	memset			0
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	memset			0
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	memset			0
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	glk43499_read_landing_request	app/src/main/cpp/gl43499/jni43499.c	583	1
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	glk43499_copy_bytes	app/src/main/cpp/gl43499/jni43499.c	504	1
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	glk43499_clear_free	app/src/main/cpp/gl43499/jni43499.c	529	1
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	glk43499_write_jni_failure_result	app/src/main/cpp/gl43499/jni43499.c	286	1
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	glk43499_land_page	app/src/main/cpp/gl43499/core/page.h	94	1
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	glk43499_land_page	app/src/main/cpp/gl43499/core/page.h	94	1
+app/src/main/cpp/gl43499/jni43499.c	1074	Java_com_lsprivilege_app_jni_Native43499Jni_landPage	glk43499_write_landing_result	app/src/main/cpp/gl43499/jni43499.c	834	1
+app/src/main/cpp/gl43499/jni43499.c	1138	Java_com_lsprivilege_app_jni_Native43499Jni_closePage	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
+app/src/main/cpp/gl43499/jni43499.c	1138	Java_com_lsprivilege_app_jni_Native43499Jni_closePage	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
+app/src/main/cpp/gl43499/jni43499.c	1138	Java_com_lsprivilege_app_jni_Native43499Jni_closePage	glk43499_close_page	app/src/main/cpp/gl43499/core/page.h	108	1
+app/src/main/cpp/gl43499/jni43499.c	1138	Java_com_lsprivilege_app_jni_Native43499Jni_closePage	glk43499_close_page	app/src/main/cpp/gl43499/core/page.h	108	1
+app/src/main/cpp/gl43499/jni43499.c	1138	Java_com_lsprivilege_app_jni_Native43499Jni_closePage	glk43499_write_close_result	app/src/main/cpp/gl43499/jni43499.c	305	1
+app/src/main/cpp/gl43499/jni43499.c	1138	Java_com_lsprivilege_app_jni_Native43499Jni_closePage	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_lsprivilege_app_jni_Native43499Jni_prepareActor	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
+app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_lsprivilege_app_jni_Native43499Jni_prepareActor	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
+app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_lsprivilege_app_jni_Native43499Jni_prepareActor	glk43499_read_actor_setup	app/src/main/cpp/gl43499/jni43499.c	608	1
+app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_lsprivilege_app_jni_Native43499Jni_prepareActor	glk43499_read_primitive	app/src/main/cpp/gl43499/jni43499.c	657	1
+app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_lsprivilege_app_jni_Native43499Jni_prepareActor	glk43499_clear_free	app/src/main/cpp/gl43499/jni43499.c	529	1
+app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_lsprivilege_app_jni_Native43499Jni_prepareActor	glk43499_write_jni_failure_result	app/src/main/cpp/gl43499/jni43499.c	286	1
+app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_lsprivilege_app_jni_Native43499Jni_prepareActor	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_lsprivilege_app_jni_Native43499Jni_prepareActor	glk43499_prepare_actor	app/src/main/cpp/gl43499/core/actor.h	152	1
+app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_lsprivilege_app_jni_Native43499Jni_prepareActor	glk43499_prepare_actor	app/src/main/cpp/gl43499/core/actor.h	152	1
+app/src/main/cpp/gl43499/jni43499.c	1158	Java_com_lsprivilege_app_jni_Native43499Jni_prepareActor	glk43499_write_actor_prepare_result	app/src/main/cpp/gl43499/jni43499.c	869	1
+app/src/main/cpp/gl43499/jni43499.c	1235	Java_com_lsprivilege_app_jni_Native43499Jni_executeActor	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
+app/src/main/cpp/gl43499/jni43499.c	1235	Java_com_lsprivilege_app_jni_Native43499Jni_executeActor	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
+app/src/main/cpp/gl43499/jni43499.c	1235	Java_com_lsprivilege_app_jni_Native43499Jni_executeActor	glk43499_execute_actor	app/src/main/cpp/gl43499/core/actor.h	165	1
+app/src/main/cpp/gl43499/jni43499.c	1235	Java_com_lsprivilege_app_jni_Native43499Jni_executeActor	glk43499_execute_actor	app/src/main/cpp/gl43499/core/actor.h	165	1
+app/src/main/cpp/gl43499/jni43499.c	1235	Java_com_lsprivilege_app_jni_Native43499Jni_executeActor	glk43499_write_actor_execute_result	app/src/main/cpp/gl43499/jni43499.c	894	1
+app/src/main/cpp/gl43499/jni43499.c	1235	Java_com_lsprivilege_app_jni_Native43499Jni_executeActor	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
 app/src/main/cpp/gl43499/jni43499.c	1255	glk43499_jni_actor_close_call	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
 app/src/main/cpp/gl43499/jni43499.c	1255	glk43499_jni_actor_close_call	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
 app/src/main/cpp/gl43499/jni43499.c	1255	glk43499_jni_actor_close_call	glk43499_close_actor	app/src/main/cpp/gl43499/core/actor.h	209	1
@@ -433,132 +433,132 @@ app/src/main/cpp/gl43499/jni43499.c	1255	glk43499_jni_actor_close_call	glk43499_
 app/src/main/cpp/gl43499/jni43499.c	1255	glk43499_jni_actor_close_call	glk43499_cancel_actor	app/src/main/cpp/gl43499/core/actor.h	195	1
 app/src/main/cpp/gl43499/jni43499.c	1255	glk43499_jni_actor_close_call	glk43499_write_close_result	app/src/main/cpp/gl43499/jni43499.c	305	1
 app/src/main/cpp/gl43499/jni43499.c	1255	glk43499_jni_actor_close_call	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1278	Java_com_ghostlock_app_jni_Native43499Jni_cancelActor	glk43499_jni_actor_close_call	app/src/main/cpp/gl43499/jni43499.c	1255	1
-app/src/main/cpp/gl43499/jni43499.c	1287	Java_com_ghostlock_app_jni_Native43499Jni_closeActor	glk43499_jni_actor_close_call	app/src/main/cpp/gl43499/jni43499.c	1255	1
-app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_ghostlock_app_jni_Native43499Jni_openPerfSampler	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
-app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_ghostlock_app_jni_Native43499Jni_openPerfSampler	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
-app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_ghostlock_app_jni_Native43499Jni_openPerfSampler	glk43499_read_perf_open_request	app/src/main/cpp/gl43499/jni43499.c	410	1
-app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_ghostlock_app_jni_Native43499Jni_openPerfSampler	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_ghostlock_app_jni_Native43499Jni_openPerfSampler	glk43499_perf_open	app/src/main/cpp/gl43499/core/perf.h	96	1
-app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_ghostlock_app_jni_Native43499Jni_openPerfSampler	glk43499_perf_open	app/src/main/cpp/gl43499/core/perf.h	96	1
-app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_ghostlock_app_jni_Native43499Jni_openPerfSampler	glk43499_write_call_result	app/src/main/cpp/gl43499/jni43499.c	266	1
-app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_ghostlock_app_jni_Native43499Jni_openPerfSampler	glk43499_perf_close	app/src/main/cpp/gl43499/core/perf.h	130	1
-app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_ghostlock_app_jni_Native43499Jni_openPerfSampler	glk43499_perf_close	app/src/main/cpp/gl43499/core/perf.h	130	1
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	GetArrayLength			0
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	ExceptionCheck			0
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	malloc			0
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	malloc			0
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	glk43499_write_jni_failure_result	app/src/main/cpp/gl43499/jni43499.c	286	1
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	glk43499_perf_collect	app/src/main/cpp/gl43499/core/perf.h	115	1
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	glk43499_perf_collect	app/src/main/cpp/gl43499/core/perf.h	115	1
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	glk43499_clear_free	app/src/main/cpp/gl43499/jni43499.c	529	1
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	glk43499_write_byte_array	app/src/main/cpp/gl43499/jni43499.c	470	1
-app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_ghostlock_app_jni_Native43499Jni_collectPerfSamples	glk43499_write_perf_collect_result	app/src/main/cpp/gl43499/jni43499.c	439	1
-app/src/main/cpp/gl43499/jni43499.c	1395	Java_com_ghostlock_app_jni_Native43499Jni_closePerfSampler	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
-app/src/main/cpp/gl43499/jni43499.c	1395	Java_com_ghostlock_app_jni_Native43499Jni_closePerfSampler	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
-app/src/main/cpp/gl43499/jni43499.c	1395	Java_com_ghostlock_app_jni_Native43499Jni_closePerfSampler	glk43499_perf_close	app/src/main/cpp/gl43499/core/perf.h	130	1
-app/src/main/cpp/gl43499/jni43499.c	1395	Java_com_ghostlock_app_jni_Native43499Jni_closePerfSampler	glk43499_perf_close	app/src/main/cpp/gl43499/core/perf.h	130	1
-app/src/main/cpp/gl43499/jni43499.c	1395	Java_com_ghostlock_app_jni_Native43499Jni_closePerfSampler	glk43499_write_close_result	app/src/main/cpp/gl43499/jni43499.c	305	1
-app/src/main/cpp/gl43499/jni43499.c	1395	Java_com_ghostlock_app_jni_Native43499Jni_closePerfSampler	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1278	Java_com_lsprivilege_app_jni_Native43499Jni_cancelActor	glk43499_jni_actor_close_call	app/src/main/cpp/gl43499/jni43499.c	1255	1
+app/src/main/cpp/gl43499/jni43499.c	1287	Java_com_lsprivilege_app_jni_Native43499Jni_closeActor	glk43499_jni_actor_close_call	app/src/main/cpp/gl43499/jni43499.c	1255	1
+app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_lsprivilege_app_jni_Native43499Jni_openPerfSampler	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
+app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_lsprivilege_app_jni_Native43499Jni_openPerfSampler	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
+app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_lsprivilege_app_jni_Native43499Jni_openPerfSampler	glk43499_read_perf_open_request	app/src/main/cpp/gl43499/jni43499.c	410	1
+app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_lsprivilege_app_jni_Native43499Jni_openPerfSampler	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_lsprivilege_app_jni_Native43499Jni_openPerfSampler	glk43499_perf_open	app/src/main/cpp/gl43499/core/perf.h	96	1
+app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_lsprivilege_app_jni_Native43499Jni_openPerfSampler	glk43499_perf_open	app/src/main/cpp/gl43499/core/perf.h	96	1
+app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_lsprivilege_app_jni_Native43499Jni_openPerfSampler	glk43499_write_call_result	app/src/main/cpp/gl43499/jni43499.c	266	1
+app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_lsprivilege_app_jni_Native43499Jni_openPerfSampler	glk43499_perf_close	app/src/main/cpp/gl43499/core/perf.h	130	1
+app/src/main/cpp/gl43499/jni43499.c	1296	Java_com_lsprivilege_app_jni_Native43499Jni_openPerfSampler	glk43499_perf_close	app/src/main/cpp/gl43499/core/perf.h	130	1
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	GetArrayLength			0
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	ExceptionCheck			0
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	malloc			0
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	malloc			0
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	glk43499_write_jni_failure_result	app/src/main/cpp/gl43499/jni43499.c	286	1
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	glk43499_perf_collect	app/src/main/cpp/gl43499/core/perf.h	115	1
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	glk43499_perf_collect	app/src/main/cpp/gl43499/core/perf.h	115	1
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	glk43499_clear_free	app/src/main/cpp/gl43499/jni43499.c	529	1
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	glk43499_write_byte_array	app/src/main/cpp/gl43499/jni43499.c	470	1
+app/src/main/cpp/gl43499/jni43499.c	1328	Java_com_lsprivilege_app_jni_Native43499Jni_collectPerfSamples	glk43499_write_perf_collect_result	app/src/main/cpp/gl43499/jni43499.c	439	1
+app/src/main/cpp/gl43499/jni43499.c	1395	Java_com_lsprivilege_app_jni_Native43499Jni_closePerfSampler	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
+app/src/main/cpp/gl43499/jni43499.c	1395	Java_com_lsprivilege_app_jni_Native43499Jni_closePerfSampler	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
+app/src/main/cpp/gl43499/jni43499.c	1395	Java_com_lsprivilege_app_jni_Native43499Jni_closePerfSampler	glk43499_perf_close	app/src/main/cpp/gl43499/core/perf.h	130	1
+app/src/main/cpp/gl43499/jni43499.c	1395	Java_com_lsprivilege_app_jni_Native43499Jni_closePerfSampler	glk43499_perf_close	app/src/main/cpp/gl43499/core/perf.h	130	1
+app/src/main/cpp/gl43499/jni43499.c	1395	Java_com_lsprivilege_app_jni_Native43499Jni_closePerfSampler	glk43499_write_close_result	app/src/main/cpp/gl43499/jni43499.c	305	1
+app/src/main/cpp/gl43499/jni43499.c	1395	Java_com_lsprivilege_app_jni_Native43499Jni_closePerfSampler	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
 app/src/main/cpp/gl43499/jni43499.c	1431	glk43499_write_limits_result	glk43499_set_int	app/src/main/cpp/gl43499/jni43499.c	186	1
 app/src/main/cpp/gl43499/jni43499.c	1431	glk43499_write_limits_result	glk43499_set_long	app/src/main/cpp/gl43499/jni43499.c	195	1
 app/src/main/cpp/gl43499/jni43499.c	1431	glk43499_write_limits_result	glk43499_write_call_status	app/src/main/cpp/gl43499/jni43499.c	212	1
 app/src/main/cpp/gl43499/jni43499.c	1431	glk43499_write_limits_result	glk43499_write_call_status	app/src/main/cpp/gl43499/jni43499.c	212	1
-app/src/main/cpp/gl43499/jni43499.c	1472	Java_com_ghostlock_app_jni_Native43499Jni_raiseProcessLimits	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
-app/src/main/cpp/gl43499/jni43499.c	1472	Java_com_ghostlock_app_jni_Native43499Jni_raiseProcessLimits	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1472	Java_com_ghostlock_app_jni_Native43499Jni_raiseProcessLimits	getrlimit			0
-app/src/main/cpp/gl43499/jni43499.c	1472	Java_com_ghostlock_app_jni_Native43499Jni_raiseProcessLimits	__errno			0
-app/src/main/cpp/gl43499/jni43499.c	1472	Java_com_ghostlock_app_jni_Native43499Jni_raiseProcessLimits	setrlimit			0
-app/src/main/cpp/gl43499/jni43499.c	1472	Java_com_ghostlock_app_jni_Native43499Jni_raiseProcessLimits	glk43499_write_limits_result	app/src/main/cpp/gl43499/jni43499.c	1431	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	gl_log_write	app/src/main/cpp/common/gl_log.h	93	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	gl_log_write	app/src/main/cpp/common/gl_log.h	93	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	gl_log_write	app/src/main/cpp/common/gl_log.h	93	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk43499_jni_reject_invalid_argument	app/src/main/cpp/gl43499/jni43499.c	222	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk43499_jni_read_utf8	app/src/main/cpp/gl43499/jni43499.c	336	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk43499_jni_read_utf8_array	app/src/main/cpp/gl43499/jni43499.c	368	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	free			0
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	free			0
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk43499_jni_free_utf8_array	app/src/main/cpp/gl43499/jni43499.c	403	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	memset			0
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	memset			0
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	memset			0
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk_victim_spawn	app/src/main/cpp/gl43499/core/victim_protocol.h	239	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk_victim_spawn	app/src/main/cpp/gl43499/core/victim_protocol.h	239	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk43499_write_call_result_body	app/src/main/cpp/gl43499/jni43499.c	241	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk43499_set_int	app/src/main/cpp/gl43499/jni43499.c	186	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk43499_write_call_status	app/src/main/cpp/gl43499/jni43499.c	212	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk43499_write_call_status	app/src/main/cpp/gl43499/jni43499.c	212	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk_victim_close	app/src/main/cpp/gl43499/core/victim_protocol.h	328	1
-app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_ghostlock_app_jni_VictimTransportJni_spawnVictim	glk_victim_close	app/src/main/cpp/gl43499/core/victim_protocol.h	328	1
-app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_ghostlock_app_jni_VictimTransportJni_sendVictim	GetArrayLength			0
-app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_ghostlock_app_jni_VictimTransportJni_sendVictim	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_ghostlock_app_jni_VictimTransportJni_sendVictim	malloc			0
-app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_ghostlock_app_jni_VictimTransportJni_sendVictim	malloc			0
-app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_ghostlock_app_jni_VictimTransportJni_sendVictim	GetByteArrayRegion			0
-app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_ghostlock_app_jni_VictimTransportJni_sendVictim	ExceptionCheck			0
-app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_ghostlock_app_jni_VictimTransportJni_sendVictim	free			0
-app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_ghostlock_app_jni_VictimTransportJni_sendVictim	free			0
-app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_ghostlock_app_jni_VictimTransportJni_sendVictim	glk_victim_send	app/src/main/cpp/gl43499/core/victim_protocol.h	252	1
-app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_ghostlock_app_jni_VictimTransportJni_sendVictim	glk_victim_send	app/src/main/cpp/gl43499/core/victim_protocol.h	252	1
-app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_ghostlock_app_jni_VictimTransportJni_receiveVictim	GetArrayLength			0
-app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_ghostlock_app_jni_VictimTransportJni_receiveVictim	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_ghostlock_app_jni_VictimTransportJni_receiveVictim	malloc			0
-app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_ghostlock_app_jni_VictimTransportJni_receiveVictim	malloc			0
-app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_ghostlock_app_jni_VictimTransportJni_receiveVictim	glk_victim_receive	app/src/main/cpp/gl43499/core/victim_protocol.h	265	1
-app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_ghostlock_app_jni_VictimTransportJni_receiveVictim	glk_victim_receive	app/src/main/cpp/gl43499/core/victim_protocol.h	265	1
-app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_ghostlock_app_jni_VictimTransportJni_receiveVictim	free			0
-app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_ghostlock_app_jni_VictimTransportJni_receiveVictim	free			0
-app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_ghostlock_app_jni_VictimTransportJni_receiveVictim	SetByteArrayRegion			0
-app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_ghostlock_app_jni_VictimTransportJni_receiveVictim	ExceptionCheck			0
-app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_ghostlock_app_jni_VictimTransportJni_readRawVictim	GetArrayLength			0
-app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_ghostlock_app_jni_VictimTransportJni_readRawVictim	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_ghostlock_app_jni_VictimTransportJni_readRawVictim	malloc			0
-app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_ghostlock_app_jni_VictimTransportJni_readRawVictim	malloc			0
-app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_ghostlock_app_jni_VictimTransportJni_readRawVictim	glk_victim_read_raw	app/src/main/cpp/gl43499/core/victim_protocol.h	279	1
-app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_ghostlock_app_jni_VictimTransportJni_readRawVictim	glk_victim_read_raw	app/src/main/cpp/gl43499/core/victim_protocol.h	279	1
-app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_ghostlock_app_jni_VictimTransportJni_readRawVictim	SetByteArrayRegion			0
-app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_ghostlock_app_jni_VictimTransportJni_readRawVictim	ExceptionCheck			0
-app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_ghostlock_app_jni_VictimTransportJni_readRawVictim	free			0
-app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_ghostlock_app_jni_VictimTransportJni_readRawVictim	free			0
-app/src/main/cpp/gl43499/jni43499.c	1745	Java_com_ghostlock_app_jni_VictimTransportJni_rawSizeVictim	glk_victim_raw_size	app/src/main/cpp/gl43499/core/victim_protocol.h	285	1
-app/src/main/cpp/gl43499/jni43499.c	1745	Java_com_ghostlock_app_jni_VictimTransportJni_rawSizeVictim	glk_victim_raw_size	app/src/main/cpp/gl43499/core/victim_protocol.h	285	1
-app/src/main/cpp/gl43499/jni43499.c	1758	Java_com_ghostlock_app_jni_VictimTransportJni_waitExitVictim	glk_victim_wait	app/src/main/cpp/gl43499/core/victim_protocol.h	301	1
-app/src/main/cpp/gl43499/jni43499.c	1758	Java_com_ghostlock_app_jni_VictimTransportJni_waitExitVictim	glk_victim_wait	app/src/main/cpp/gl43499/core/victim_protocol.h	301	1
-app/src/main/cpp/gl43499/jni43499.c	1772	Java_com_ghostlock_app_jni_VictimTransportJni_killVictim	glk_victim_kill	app/src/main/cpp/gl43499/core/victim_protocol.h	311	1
-app/src/main/cpp/gl43499/jni43499.c	1772	Java_com_ghostlock_app_jni_VictimTransportJni_killVictim	glk_victim_kill	app/src/main/cpp/gl43499/core/victim_protocol.h	311	1
-app/src/main/cpp/gl43499/jni43499.c	1784	Java_com_ghostlock_app_jni_VictimTransportJni_detachVictim	glk_victim_detach	app/src/main/cpp/gl43499/core/victim_protocol.h	320	1
-app/src/main/cpp/gl43499/jni43499.c	1784	Java_com_ghostlock_app_jni_VictimTransportJni_detachVictim	glk_victim_detach	app/src/main/cpp/gl43499/core/victim_protocol.h	320	1
-app/src/main/cpp/gl43499/jni43499.c	1793	Java_com_ghostlock_app_jni_VictimTransportJni_closeVictim	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
-app/src/main/cpp/gl43499/jni43499.c	1793	Java_com_ghostlock_app_jni_VictimTransportJni_closeVictim	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
-app/src/main/cpp/gl43499/jni43499.c	1793	Java_com_ghostlock_app_jni_VictimTransportJni_closeVictim	glk_victim_close	app/src/main/cpp/gl43499/core/victim_protocol.h	328	1
-app/src/main/cpp/gl43499/jni43499.c	1793	Java_com_ghostlock_app_jni_VictimTransportJni_closeVictim	glk_victim_close	app/src/main/cpp/gl43499/core/victim_protocol.h	328	1
-app/src/main/cpp/gl43499/jni43499.c	1793	Java_com_ghostlock_app_jni_VictimTransportJni_closeVictim	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
-app/src/main/cpp/gl43499/jni43499.c	1793	Java_com_ghostlock_app_jni_VictimTransportJni_closeVictim	glk43499_write_call_result	app/src/main/cpp/gl43499/jni43499.c	266	1
-app/src/main/cpp/gl43499/jni43499.c	1829	Java_com_ghostlock_app_jni_VictimTransportJni_forkGuardSnapshot	glk_victim_fork_count	app/src/main/cpp/gl43499/core/victim_protocol.h	374	1
-app/src/main/cpp/gl43499/jni43499.c	1829	Java_com_ghostlock_app_jni_VictimTransportJni_forkGuardSnapshot	glk_victim_fork_count	app/src/main/cpp/gl43499/core/victim_protocol.h	374	1
-app/src/main/cpp/gl43499/jni43499.c	1829	Java_com_ghostlock_app_jni_VictimTransportJni_forkGuardSnapshot	glk_victim_vfork_count	app/src/main/cpp/gl43499/core/victim_protocol.h	379	1
-app/src/main/cpp/gl43499/jni43499.c	1829	Java_com_ghostlock_app_jni_VictimTransportJni_forkGuardSnapshot	glk_victim_vfork_count	app/src/main/cpp/gl43499/core/victim_protocol.h	379	1
-app/src/main/cpp/gl43499/jni43499.c	1839	Java_com_ghostlock_app_jni_VictimTransportJni_forkGuardReset	glk_victim_fork_count_reset	app/src/main/cpp/gl43499/core/victim_protocol.h	385	1
-app/src/main/cpp/gl43499/jni43499.c	1839	Java_com_ghostlock_app_jni_VictimTransportJni_forkGuardReset	glk_victim_fork_count_reset	app/src/main/cpp/gl43499/core/victim_protocol.h	385	1
-app/src/main/cpp/gl43499/jni43499.c	1848	Java_com_ghostlock_app_jni_VictimTransportJni_forkGuardCanary	fork			0
-app/src/main/cpp/gl43499/jni43499.c	1848	Java_com_ghostlock_app_jni_VictimTransportJni_forkGuardCanary	_exit			0
-app/src/main/cpp/gl43499/jni43499.c	1848	Java_com_ghostlock_app_jni_VictimTransportJni_forkGuardCanary	_exit			0
-app/src/main/cpp/gl43499/jni43499.c	1848	Java_com_ghostlock_app_jni_VictimTransportJni_forkGuardCanary	__errno			0
-app/src/main/cpp/gl43499/jni43499.c	1848	Java_com_ghostlock_app_jni_VictimTransportJni_forkGuardCanary	waitpid			0
-app/src/main/cpp/gl43499/jni43499.c	1875	Java_com_ghostlock_app_jni_Native43499Jni_actorFutexSelfTest	glk43499_actor_futex_selftest	app/src/main/cpp/gl43499/core/actor.h	177	1
-app/src/main/cpp/gl43499/jni43499.c	1875	Java_com_ghostlock_app_jni_Native43499Jni_actorFutexSelfTest	glk43499_actor_futex_selftest	app/src/main/cpp/gl43499/core/actor.h	177	1
-app/src/main/cpp/gl43499/jni43499.c	1875	Java_com_ghostlock_app_jni_Native43499Jni_actorFutexSelfTest	NewIntArray			0
-app/src/main/cpp/gl43499/jni43499.c	1875	Java_com_ghostlock_app_jni_Native43499Jni_actorFutexSelfTest	SetIntArrayRegion			0
-app/src/main/cpp/gl43499/jni43499.c	1889	Java_com_ghostlock_app_jni_Native43499Jni_actorDebugSnapshot	glk43499_actor_debug_snapshot	app/src/main/cpp/gl43499/core/actor.h	187	1
-app/src/main/cpp/gl43499/jni43499.c	1889	Java_com_ghostlock_app_jni_Native43499Jni_actorDebugSnapshot	glk43499_actor_debug_snapshot	app/src/main/cpp/gl43499/core/actor.h	187	1
-app/src/main/cpp/gl43499/jni43499.c	1889	Java_com_ghostlock_app_jni_Native43499Jni_actorDebugSnapshot	NewLongArray			0
-app/src/main/cpp/gl43499/jni43499.c	1889	Java_com_ghostlock_app_jni_Native43499Jni_actorDebugSnapshot	SetLongArrayRegion			0
+app/src/main/cpp/gl43499/jni43499.c	1472	Java_com_lsprivilege_app_jni_Native43499Jni_raiseProcessLimits	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
+app/src/main/cpp/gl43499/jni43499.c	1472	Java_com_lsprivilege_app_jni_Native43499Jni_raiseProcessLimits	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1472	Java_com_lsprivilege_app_jni_Native43499Jni_raiseProcessLimits	getrlimit			0
+app/src/main/cpp/gl43499/jni43499.c	1472	Java_com_lsprivilege_app_jni_Native43499Jni_raiseProcessLimits	__errno			0
+app/src/main/cpp/gl43499/jni43499.c	1472	Java_com_lsprivilege_app_jni_Native43499Jni_raiseProcessLimits	setrlimit			0
+app/src/main/cpp/gl43499/jni43499.c	1472	Java_com_lsprivilege_app_jni_Native43499Jni_raiseProcessLimits	glk43499_write_limits_result	app/src/main/cpp/gl43499/jni43499.c	1431	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	gl_log_write	app/src/main/cpp/common/gl_log.h	93	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	gl_log_write	app/src/main/cpp/common/gl_log.h	93	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	gl_log_write	app/src/main/cpp/common/gl_log.h	93	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk43499_jni_reject_invalid_argument	app/src/main/cpp/gl43499/jni43499.c	222	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk43499_jni_read_utf8	app/src/main/cpp/gl43499/jni43499.c	336	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk43499_jni_read_utf8_array	app/src/main/cpp/gl43499/jni43499.c	368	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	free			0
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	free			0
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk43499_jni_free_utf8_array	app/src/main/cpp/gl43499/jni43499.c	403	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	memset			0
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	memset			0
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	memset			0
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk_victim_spawn	app/src/main/cpp/gl43499/core/victim_protocol.h	239	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk_victim_spawn	app/src/main/cpp/gl43499/core/victim_protocol.h	239	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk43499_write_call_result_body	app/src/main/cpp/gl43499/jni43499.c	241	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk43499_set_int	app/src/main/cpp/gl43499/jni43499.c	186	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk43499_write_call_status	app/src/main/cpp/gl43499/jni43499.c	212	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk43499_write_call_status	app/src/main/cpp/gl43499/jni43499.c	212	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk_victim_close	app/src/main/cpp/gl43499/core/victim_protocol.h	328	1
+app/src/main/cpp/gl43499/jni43499.c	1556	Java_com_lsprivilege_app_jni_VictimTransportJni_spawnVictim	glk_victim_close	app/src/main/cpp/gl43499/core/victim_protocol.h	328	1
+app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_lsprivilege_app_jni_VictimTransportJni_sendVictim	GetArrayLength			0
+app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_lsprivilege_app_jni_VictimTransportJni_sendVictim	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_lsprivilege_app_jni_VictimTransportJni_sendVictim	malloc			0
+app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_lsprivilege_app_jni_VictimTransportJni_sendVictim	malloc			0
+app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_lsprivilege_app_jni_VictimTransportJni_sendVictim	GetByteArrayRegion			0
+app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_lsprivilege_app_jni_VictimTransportJni_sendVictim	ExceptionCheck			0
+app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_lsprivilege_app_jni_VictimTransportJni_sendVictim	free			0
+app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_lsprivilege_app_jni_VictimTransportJni_sendVictim	free			0
+app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_lsprivilege_app_jni_VictimTransportJni_sendVictim	glk_victim_send	app/src/main/cpp/gl43499/core/victim_protocol.h	252	1
+app/src/main/cpp/gl43499/jni43499.c	1639	Java_com_lsprivilege_app_jni_VictimTransportJni_sendVictim	glk_victim_send	app/src/main/cpp/gl43499/core/victim_protocol.h	252	1
+app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_lsprivilege_app_jni_VictimTransportJni_receiveVictim	GetArrayLength			0
+app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_lsprivilege_app_jni_VictimTransportJni_receiveVictim	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_lsprivilege_app_jni_VictimTransportJni_receiveVictim	malloc			0
+app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_lsprivilege_app_jni_VictimTransportJni_receiveVictim	malloc			0
+app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_lsprivilege_app_jni_VictimTransportJni_receiveVictim	glk_victim_receive	app/src/main/cpp/gl43499/core/victim_protocol.h	265	1
+app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_lsprivilege_app_jni_VictimTransportJni_receiveVictim	glk_victim_receive	app/src/main/cpp/gl43499/core/victim_protocol.h	265	1
+app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_lsprivilege_app_jni_VictimTransportJni_receiveVictim	free			0
+app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_lsprivilege_app_jni_VictimTransportJni_receiveVictim	free			0
+app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_lsprivilege_app_jni_VictimTransportJni_receiveVictim	SetByteArrayRegion			0
+app/src/main/cpp/gl43499/jni43499.c	1671	Java_com_lsprivilege_app_jni_VictimTransportJni_receiveVictim	ExceptionCheck			0
+app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_lsprivilege_app_jni_VictimTransportJni_readRawVictim	GetArrayLength			0
+app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_lsprivilege_app_jni_VictimTransportJni_readRawVictim	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_lsprivilege_app_jni_VictimTransportJni_readRawVictim	malloc			0
+app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_lsprivilege_app_jni_VictimTransportJni_readRawVictim	malloc			0
+app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_lsprivilege_app_jni_VictimTransportJni_readRawVictim	glk_victim_read_raw	app/src/main/cpp/gl43499/core/victim_protocol.h	279	1
+app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_lsprivilege_app_jni_VictimTransportJni_readRawVictim	glk_victim_read_raw	app/src/main/cpp/gl43499/core/victim_protocol.h	279	1
+app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_lsprivilege_app_jni_VictimTransportJni_readRawVictim	SetByteArrayRegion			0
+app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_lsprivilege_app_jni_VictimTransportJni_readRawVictim	ExceptionCheck			0
+app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_lsprivilege_app_jni_VictimTransportJni_readRawVictim	free			0
+app/src/main/cpp/gl43499/jni43499.c	1713	Java_com_lsprivilege_app_jni_VictimTransportJni_readRawVictim	free			0
+app/src/main/cpp/gl43499/jni43499.c	1745	Java_com_lsprivilege_app_jni_VictimTransportJni_rawSizeVictim	glk_victim_raw_size	app/src/main/cpp/gl43499/core/victim_protocol.h	285	1
+app/src/main/cpp/gl43499/jni43499.c	1745	Java_com_lsprivilege_app_jni_VictimTransportJni_rawSizeVictim	glk_victim_raw_size	app/src/main/cpp/gl43499/core/victim_protocol.h	285	1
+app/src/main/cpp/gl43499/jni43499.c	1758	Java_com_lsprivilege_app_jni_VictimTransportJni_waitExitVictim	glk_victim_wait	app/src/main/cpp/gl43499/core/victim_protocol.h	301	1
+app/src/main/cpp/gl43499/jni43499.c	1758	Java_com_lsprivilege_app_jni_VictimTransportJni_waitExitVictim	glk_victim_wait	app/src/main/cpp/gl43499/core/victim_protocol.h	301	1
+app/src/main/cpp/gl43499/jni43499.c	1772	Java_com_lsprivilege_app_jni_VictimTransportJni_killVictim	glk_victim_kill	app/src/main/cpp/gl43499/core/victim_protocol.h	311	1
+app/src/main/cpp/gl43499/jni43499.c	1772	Java_com_lsprivilege_app_jni_VictimTransportJni_killVictim	glk_victim_kill	app/src/main/cpp/gl43499/core/victim_protocol.h	311	1
+app/src/main/cpp/gl43499/jni43499.c	1784	Java_com_lsprivilege_app_jni_VictimTransportJni_detachVictim	glk_victim_detach	app/src/main/cpp/gl43499/core/victim_protocol.h	320	1
+app/src/main/cpp/gl43499/jni43499.c	1784	Java_com_lsprivilege_app_jni_VictimTransportJni_detachVictim	glk_victim_detach	app/src/main/cpp/gl43499/core/victim_protocol.h	320	1
+app/src/main/cpp/gl43499/jni43499.c	1793	Java_com_lsprivilege_app_jni_VictimTransportJni_closeVictim	glk43499_jni_result_ready	app/src/main/cpp/gl43499/jni43499.c	88	1
+app/src/main/cpp/gl43499/jni43499.c	1793	Java_com_lsprivilege_app_jni_VictimTransportJni_closeVictim	glk43499_jni_clear_pending	app/src/main/cpp/gl43499/jni43499.c	110	1
+app/src/main/cpp/gl43499/jni43499.c	1793	Java_com_lsprivilege_app_jni_VictimTransportJni_closeVictim	glk_victim_close	app/src/main/cpp/gl43499/core/victim_protocol.h	328	1
+app/src/main/cpp/gl43499/jni43499.c	1793	Java_com_lsprivilege_app_jni_VictimTransportJni_closeVictim	glk_victim_close	app/src/main/cpp/gl43499/core/victim_protocol.h	328	1
+app/src/main/cpp/gl43499/jni43499.c	1793	Java_com_lsprivilege_app_jni_VictimTransportJni_closeVictim	glk43499_init_call_result	app/src/main/cpp/gl43499/jni43499.c	233	1
+app/src/main/cpp/gl43499/jni43499.c	1793	Java_com_lsprivilege_app_jni_VictimTransportJni_closeVictim	glk43499_write_call_result	app/src/main/cpp/gl43499/jni43499.c	266	1
+app/src/main/cpp/gl43499/jni43499.c	1829	Java_com_lsprivilege_app_jni_VictimTransportJni_forkGuardSnapshot	glk_victim_fork_count	app/src/main/cpp/gl43499/core/victim_protocol.h	374	1
+app/src/main/cpp/gl43499/jni43499.c	1829	Java_com_lsprivilege_app_jni_VictimTransportJni_forkGuardSnapshot	glk_victim_fork_count	app/src/main/cpp/gl43499/core/victim_protocol.h	374	1
+app/src/main/cpp/gl43499/jni43499.c	1829	Java_com_lsprivilege_app_jni_VictimTransportJni_forkGuardSnapshot	glk_victim_vfork_count	app/src/main/cpp/gl43499/core/victim_protocol.h	379	1
+app/src/main/cpp/gl43499/jni43499.c	1829	Java_com_lsprivilege_app_jni_VictimTransportJni_forkGuardSnapshot	glk_victim_vfork_count	app/src/main/cpp/gl43499/core/victim_protocol.h	379	1
+app/src/main/cpp/gl43499/jni43499.c	1839	Java_com_lsprivilege_app_jni_VictimTransportJni_forkGuardReset	glk_victim_fork_count_reset	app/src/main/cpp/gl43499/core/victim_protocol.h	385	1
+app/src/main/cpp/gl43499/jni43499.c	1839	Java_com_lsprivilege_app_jni_VictimTransportJni_forkGuardReset	glk_victim_fork_count_reset	app/src/main/cpp/gl43499/core/victim_protocol.h	385	1
+app/src/main/cpp/gl43499/jni43499.c	1848	Java_com_lsprivilege_app_jni_VictimTransportJni_forkGuardCanary	fork			0
+app/src/main/cpp/gl43499/jni43499.c	1848	Java_com_lsprivilege_app_jni_VictimTransportJni_forkGuardCanary	_exit			0
+app/src/main/cpp/gl43499/jni43499.c	1848	Java_com_lsprivilege_app_jni_VictimTransportJni_forkGuardCanary	_exit			0
+app/src/main/cpp/gl43499/jni43499.c	1848	Java_com_lsprivilege_app_jni_VictimTransportJni_forkGuardCanary	__errno			0
+app/src/main/cpp/gl43499/jni43499.c	1848	Java_com_lsprivilege_app_jni_VictimTransportJni_forkGuardCanary	waitpid			0
+app/src/main/cpp/gl43499/jni43499.c	1875	Java_com_lsprivilege_app_jni_Native43499Jni_actorFutexSelfTest	glk43499_actor_futex_selftest	app/src/main/cpp/gl43499/core/actor.h	177	1
+app/src/main/cpp/gl43499/jni43499.c	1875	Java_com_lsprivilege_app_jni_Native43499Jni_actorFutexSelfTest	glk43499_actor_futex_selftest	app/src/main/cpp/gl43499/core/actor.h	177	1
+app/src/main/cpp/gl43499/jni43499.c	1875	Java_com_lsprivilege_app_jni_Native43499Jni_actorFutexSelfTest	NewIntArray			0
+app/src/main/cpp/gl43499/jni43499.c	1875	Java_com_lsprivilege_app_jni_Native43499Jni_actorFutexSelfTest	SetIntArrayRegion			0
+app/src/main/cpp/gl43499/jni43499.c	1889	Java_com_lsprivilege_app_jni_Native43499Jni_actorDebugSnapshot	glk43499_actor_debug_snapshot	app/src/main/cpp/gl43499/core/actor.h	187	1
+app/src/main/cpp/gl43499/jni43499.c	1889	Java_com_lsprivilege_app_jni_Native43499Jni_actorDebugSnapshot	glk43499_actor_debug_snapshot	app/src/main/cpp/gl43499/core/actor.h	187	1
+app/src/main/cpp/gl43499/jni43499.c	1889	Java_com_lsprivilege_app_jni_Native43499Jni_actorDebugSnapshot	NewLongArray			0
+app/src/main/cpp/gl43499/jni43499.c	1889	Java_com_lsprivilege_app_jni_Native43499Jni_actorDebugSnapshot	SetLongArrayRegion			0
 app/src/main/cpp/gl43499/mcast510_probe.c	95	mcast510_futex	syscall			0
 app/src/main/cpp/gl43499/mcast510_probe.c	102	mcast510_apply_nice	memset			0
 app/src/main/cpp/gl43499/mcast510_probe.c	102	mcast510_apply_nice	memset			0
@@ -584,24 +584,24 @@ app/src/main/cpp/gl43499/mcast510_probe.c	199	mcast510_consumer	sched_setaffinit
 app/src/main/cpp/gl43499/mcast510_probe.c	199	mcast510_consumer	sched_yield			0
 app/src/main/cpp/gl43499/mcast510_probe.c	199	mcast510_consumer	usleep			0
 app/src/main/cpp/gl43499/mcast510_probe.c	199	mcast510_consumer	mcast510_apply_nice	app/src/main/cpp/gl43499/mcast510_probe.c	102	1
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	memset			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	memset			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	memset			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	memcpy			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	memcpy			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	memcpy			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	socket			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	__errno			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	NewLongArray			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	SetLongArrayRegion			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	getpid			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	pthread_create			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	close			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	clock_gettime			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	usleep			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	mcast510_futex	app/src/main/cpp/gl43499/mcast510_probe.c	95	1
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	setsockopt			0
-app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_ghostlock_app_jni_Native43499Jni_mcast510Probe	pthread_join			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	memset			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	memset			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	memset			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	memcpy			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	memcpy			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	memcpy			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	socket			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	__errno			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	NewLongArray			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	SetLongArrayRegion			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	getpid			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	pthread_create			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	close			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	clock_gettime			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	usleep			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	mcast510_futex	app/src/main/cpp/gl43499/mcast510_probe.c	95	1
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	setsockopt			0
+app/src/main/cpp/gl43499/mcast510_probe.c	236	Java_com_lsprivilege_app_jni_Native43499Jni_mcast510Probe	pthread_join			0
 app/src/main/cpp/gl43499/core/core_internal.h	70	glk43499_internal_output_abi	glk43499_internal_valid_header	app/src/main/cpp/gl43499/core/core_internal.h	39	1
 app/src/main/cpp/gl43499/core/core_internal.h	111	glk43499_internal_set_close	glk43499_internal_set_call	app/src/main/cpp/gl43499/core/core_internal.h	87	1
 app/src/main/cpp/gl43499/core/core_internal.h	149	glk43499_internal_now_ns	clock_gettime			0

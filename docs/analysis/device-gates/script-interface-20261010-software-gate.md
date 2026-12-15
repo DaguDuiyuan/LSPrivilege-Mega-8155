@@ -35,8 +35,8 @@ host 上六条路径的实测输出（fixture 在 `core/fixtures/`）：
 前置：冷机、固定 CPU 对、单 route、KernelSU 未加载；`adb` 真机已连接。
 
 1. 构建设备二进制（NDK 路径按本机解析）：`make -C core android`
-2. 推二进制与脚本：`adb push build/native/ghostlock /data/local/tmp/ghostlock`、`adb push procedures/pagecache_load_lkm.lua /data/local/tmp/`
-3. 造帧（由 App 的临时启动器产生，或按 `session_frame.hpp` 的冻结布局写入 `/data/local/tmp/ghostlock-sa.frame`）
+2. 推二进制与脚本：`adb push build/native/lsprivilege /data/local/tmp/lsprivilege`、`adb push procedures/pagecache_load_lkm.lua /data/local/tmp/`
+3. 造帧（由 App 的临时启动器产生，或按 `session_frame.hpp` 的冻结布局写入 `/data/local/tmp/lsprivilege-sa.frame`）
 4. 跑**封装步骤**一路：wire 里 `step.backend=cve_2026_43284`、`backend.cve_2026_43284.steps=[patch1,carrier,hook,trigger,wait]`、`targets.*` 与 `execution.*` 按既有真机值；期望：`step door=…` 打印出载体路径，五步依次 `Ran`，`markers.loaded` 出现；
 5. 跑**纯 Lua**二路：wire 的 `code` 用 `procedures/pagecache_load_lkm.lua`；期望：六行调用全部到达（`calls=6`），不改封装接口；
 6. 判据三连（沿用既有）：`su -c id` = `uid=0 context=u:r:ksu:s0`、`su -c getenforce` = `Enforcing`、`grep -c kernelsu /proc/modules` = `1`；
@@ -55,11 +55,11 @@ host 上六条路径的实测输出（fixture 在 `core/fixtures/`）：
 
 ## 六、真机结果（2026-10-10 23:2x，`QV770MFGJ1`，shell uid）
 
-构建：`make -C core android`（NDK_LUA 22 对象 + 设备二进制）→ 推 `/data/local/tmp/ghostlock`。
+构建：`make -C core android`（NDK_LUA 22 对象 + 设备二进制）→ 推 `/data/local/tmp/lsprivilege`。
 
 ```
 安全路径（cfg + settle + handoff + close，无任何设备写入）
-  ./ghostlock < wire-43499.framed
+  ./lsprivilege < wire-43499.framed
   → cfg fields=61 (skipped 3) payloads=2 calls=4 handoffs=1 steps=0  verdict none  EXIT=0
 43499 步骤（w1/w2/w3）
   → steps=3 refused (step-attempt-missing)  EXIT=9

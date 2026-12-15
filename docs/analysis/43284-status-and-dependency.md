@@ -14,7 +14,7 @@ wire-43284-steps.json    : backend.cve_2026_43284.steps = ["patch1","carrier","h
 ## 真机现状（本轮逐字）
 
 ```
-./ghostlock < wire-43284-lowlevel.framed   ⇒  RC=9  main: refused (write-path-unbuilt)
+./lsprivilege < wire-43284-lowlevel.framed   ⇒  RC=9  main: refused (write-path-unbuilt)
 ```
 
 ## 为什么停在这里（读码得到，非猜测）

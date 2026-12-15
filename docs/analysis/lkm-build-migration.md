@@ -3,8 +3,8 @@
 ## Makefile 内容（很小，是 kbuild 片段）
 
 ```make
-obj-m += ghostlock.o
-CFLAGS_ghostlock.o := -Os -fno-asynchronous-unwind-tables -fno-unwind-tables
+obj-m += lsprivilege.o
+CFLAGS_lsprivilege.o := -Os -fno-asynchronous-unwind-tables -fno-unwind-tables
 all:    $(MAKE) -C $(KDIR) M=$(CURDIR) ARCH=arm64 LLVM=1 modules
 clean:  $(MAKE) -C $(KDIR) M=$(CURDIR) ARCH=arm64 LLVM=1 clean
 ```
@@ -16,7 +16,7 @@ clean:  $(MAKE) -C $(KDIR) M=$(CURDIR) ARCH=arm64 LLVM=1 clean
 out-of-tree 内核模块**必须由内核自己的 Kbuild 驱动**（`make -C $KDIR M=$CURDIR …`）——这是内核的接口，
 不是「遗留构建脚本」。因此「迁移到 CMake/Gradle」的正确含义是：
 
-1. **保留** `tools/lkm/ghostlock/Makefile` 作为 **kbuild 片段**（内核要求，且是接口的一部分）；
+1. **保留** `tools/lkm/lsprivilege/Makefile` 作为 **kbuild 片段**（内核要求，且是接口的一部分）；
 2. **新增 Gradle 任务**（构建逻辑一律 KTS）驱动它：解析 DDK（KDIR）→ 调 kbuild → 收集产物 → 记**字节数与 sha256**；
 3. 同时给 `app/build.gradle.kts:243` 那句**过时提示**一个真实目标：要么实现 `lkmKmiManifest` 这个 Gradle 任务，
    要么把提示改成指向存在的入口（现在的 `make -C core lkm-kmi-manifest` 指向已删除的 Makefile ✗）。

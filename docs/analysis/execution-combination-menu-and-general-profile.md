@@ -25,9 +25,9 @@
 
 ### 1.1 可用性当前来自编译期目录（这是 (3) 的根因）
 
-- `app/src/main/kotlin/com/ghostlock/app/ui/CombinationPresentation.kt:26`：`enabled = it.available`；
-- `app/src/main/kotlin/com/ghostlock/app/ui/GhostlockUI.kt:110`：不可用后端置灰；
-- `app/src/main/kotlin/com/ghostlock/app/ui/GhostlockViewModel.kt:1283`（`if (!kind.available) return`）、`:1289`（`CombinationCatalog.availableForBackend`）；
+- `app/src/main/kotlin/org/lsposed/lsprivilege/ui/CombinationPresentation.kt:26`：`enabled = it.available`；
+- `app/src/main/kotlin/org/lsposed/lsprivilege/ui/LSPrivilegeUI.kt:110`：不可用后端置灰；
+- `app/src/main/kotlin/org/lsposed/lsprivilege/ui/LSPrivilegeViewModel.kt:1283`（`if (!kind.available) return`）、`:1289`（`CombinationCatalog.availableForBackend`）；
 - ⇒ **UI 与 profile 的 `available` 声明无关** ⇒ 设备只跑通 multicast，却仍能选 pselect/tcp（**不正确**）。
 
 ### 1.2 两个「可用性」是不同的东西
@@ -41,8 +41,8 @@
 - 资产目录 `app/src/main/assets/profile/`（**68 个 `.conf`**：release profile + 4 个 template + 共享片段 + `index.conf`）；
 - `index.conf`：`backends = [ { id, usable } ]`（**构建/资产层**）与 `profiles = [ { release, file } ]`（release → 文件）；
 - 5.15 设备 profile 现状（`5.15.189-android13-8-00016-g51bba4309aac-ab14546557.conf:5-10`）：只声明 `available { cve_2026_43499 { route = "multicast_waiter"; queue = [w1,w2,w3] } }`；
-- 选择入口：`AndroidProfileConfigController.load()`（`app/src/main/kotlin/com/ghostlock/app/data/AndroidProfileConfigController.kt:95`）→ `resolveCurrent()`（`:742`）→ `resolve()`（`:752`）；**取不到 ⇒ `hasProfile = false`**（`:100-102`）⇒ 目前**未精确匹配即不可运行**；
-- 运行侧拦截：`AndroidGhostlockRepository.kt:549`（`!config.hasProfile || profileBlob == null -> …`）、`GhostlockViewModel.kt:218/1650`（`executionHasProfile`）。
+- 选择入口：`AndroidProfileConfigController.load()`（`app/src/main/kotlin/org/lsposed/lsprivilege/data/AndroidProfileConfigController.kt:95`）→ `resolveCurrent()`（`:742`）→ `resolve()`（`:752`）；**取不到 ⇒ `hasProfile = false`**（`:100-102`）⇒ 目前**未精确匹配即不可运行**；
+- 运行侧拦截：`AndroidLSPrivilegeRepository.kt:549`（`!config.hasProfile || profileBlob == null -> …`）、`LSPrivilegeViewModel.kt:218/1650`（`executionHasProfile`）。
 
 ### 1.4 native 是否参与 release 匹配（已核实：不参与）
 
@@ -72,7 +72,7 @@
 - **选项 B：对话框/底部弹层**——轻量。代价：层级多了会拥挤；收益：改动面小。
 - **建议：A**（用户明确「**需要进去选择**」）。
 - **未选择时的默认值**：候选 ① 保持当前 `state.backendKind`/`combination` ② 强制选择后才允许开打 ③ 自动选唯一可用项 —— **待确认 U1**；
-- **状态机影响**：`state.backendKind`、`state.combination`、`setBackendKind()`（`GhostlockViewModel.kt:1283`）仍是**唯一选择权威**；子菜单只改呈现与筛选，**不新增第二份选择状态**；返回语义 = 取消未确认的选择（默认不写回）。
+- **状态机影响**：`state.backendKind`、`state.combination`、`setBackendKind()`（`LSPrivilegeViewModel.kt:1283`）仍是**唯一选择权威**；子菜单只改呈现与筛选，**不新增第二份选择状态**；返回语义 = 取消未确认的选择（默认不写回）。
 
 #### 2.1.1 配置形态 = **扁平注册**；UI = **从扁平派生树**（U17 已裁决 2026-10-06）
 
@@ -104,8 +104,8 @@ available = [
 
 **选定后的影响面（三候选共用的核对清单，逐条 file:line）**：
 
-- **Kotlin 解析/校验**：`profile-core/src/main/kotlin/com/ghostlock/app/data/ProfileLayout.kt:420`（`validateAvailable`）与 `:453`（`validateAvailableSelection`）；若走 (a) 还要改 `:435`/`:438` 的**列表拒绝**语义；
-- **M5 的两条具名诊断与其测试**：`ProfileLayout.kt:435`（token-list）/`:438`（empty token list）+ `profile-core/src/test/kotlin/com/ghostlock/app/data/ProfileLayoutAvailableTest.kt:31/:36`；
+- **Kotlin 解析/校验**：`profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/ProfileLayout.kt:420`（`validateAvailable`）与 `:453`（`validateAvailableSelection`）；若走 (a) 还要改 `:435`/`:438` 的**列表拒绝**语义；
+- **M5 的两条具名诊断与其测试**：`ProfileLayout.kt:435`（token-list）/`:438`（empty token list）+ `profile-core/src/test/kotlin/org/lsposed/lsprivilege/data/ProfileLayoutAvailableTest.kt:31/:36`；
 - **golden / fixture 与资产**：`profile-core/src/test/resources/glkv3-native-fixture.tsv`、Kotlin golden（现 3920 字符）与 native 导出的 golden 十六进制（生成任务见 AGENTS 的 manifest 生成约定）；**76 份**（68 release/片段 + 8 general）资产里的 `available` 段；`index.conf`（general 登记，见 U4b）；
 - **native 侧（已核实）**：`available` **不是**执行输入——native 只按 wire 的 `backend.<id>` 与 `queue`/`route` 绑定（契约 §3.20）；native 侧的 `available` 仅是**编译期组合目录**的字段（`core/src/pipeline/orchestrator.hpp:41-52`、`component_catalog.hpp:29-69`），**与 profile 的 `available` 段无关** ⇒ **本裁决不影响 native** ✓。
 
@@ -220,7 +220,7 @@ available {
 - **触发**：**精确匹配失败**（`index.conf` 无该 release）⇒ 取**该设备 label 对应的 general**（label 由设备 release 派生，见 §2.9 可推断清单）；**该 label 无 general** ⇒ 仍不可运行（红色）；
 - **位置（Kotlin）**：`AndroidProfileConfigController.load()`（`:95`）→ `resolveCurrent()`（`:742`）→ `resolve()`（`:752`）；在**最外层**加「精确匹配失败 ⇒ 用对应 general 再解析一次」；**native 不参与**（§1.4）；
 - **例外（仍拒绝）**：① 连 general 也缺失/解析失败；② **选择的后端/路径的必须参数缺失**（§2.9，红色）；
-- **验证口径（真机）**：构造未登记的 release（或临时移走该 release 的 conf）⇒ 期望**加载对应 general**、UI 默认项 = `available` 第一项（43284）、43284 链跑通；冷机 + 固定 CPU 对 + KernelSU 未加载；日志落 `Download/ghostlock-debug-log/<时间>/`，核对 `profile_resolved` 指向 general；
+- **验证口径（真机）**：构造未登记的 release（或临时移走该 release 的 conf）⇒ 期望**加载对应 general**、UI 默认项 = `available` 第一项（43284）、43284 链跑通；冷机 + 固定 CPU 对 + KernelSU 未加载；日志落 `Download/lsprivilege-debug-log/<时间>/`，核对 `profile_resolved` 指向 general；
 - **⚠ 区分两类 fallback（用户裁决要求，必须写清）**：
 
 **「未验证」标注的分支规则（U7 已裁决 2026-10-06；本规则是 Lead 依该裁决推出的最小解读，用户可推翻）**：
@@ -238,7 +238,7 @@ available {
 - **定义**：`AndroidProfileConfigController.kt:585` —— `override fun activeBuiltinRelease(): String? = forcedBuiltinRelease ?: preferences.getString(PrefBuiltinRelease, null)?.takeIf { it.isNotEmpty() }`；
 - **语义（结论）**：返回值 = **用户显式指定/持久化的「内置 profile release」**（`forcedBuiltinRelease` 或偏好键 `PrefBuiltinRelease`），**不是随机回落**；**无设置时为 null**；
 - **用法**：`AndroidProfileConfigController.kt:748` 的 `val profileRelease = activeBuiltinRelease() ?: deviceRelease` ⇒ **当用户显式设了内置 release 时，App 会用那个 release 的 profile 而不是设备 release 的** ⇒ **这确实会让 App 用「别的 release 的 profile」**（**但仅在用户显式设置时**）；
-- **暴露给 UI**：`GhostlockViewModel.kt:227` / `:1213` 以 `activeBuiltinProfile` 形式暴露（供界面显示/切换）；
+- **暴露给 UI**：`LSPrivilegeViewModel.kt:227` / `:1213` 以 `activeBuiltinProfile` 形式暴露（供界面显示/切换）；
 - **归类（结论）**：**它属于「显式选择」而非「隐式 fallback」** ⇒ 依用户「以前 fallback 已不存在、由 available 手动选择代替」的裁决，**不建议删除**；但按「状态必须与真实一致」的纪律，**必须显式化**：
 
   - **做法①：UI 明示 profile 来源**（顶部/配置页显示「当前 profile：设备 release / 内置 release X / general-<label>」）；
@@ -278,9 +278,9 @@ available {
 
 | 环节 | 现状 | 证据 | 结论 |
 |---|---|---|---|
-| HOCON 解析 | 保序 | `profile-core/src/main/kotlin/com/ghostlock/app/data/HoconSupport.kt:11`（注释写明模型是 `LinkedHashMap / ArrayList / scalars`）与 `:47`（`linkedMapOf<String, Any?>()`） | ✓ 解析不打乱顺序 |
-| 值模型 | 保序 | `profile-core/src/main/kotlin/com/ghostlock/app/data/ValueModel.kt:5`（同一句：`LinkedHashMap / ArrayList / scalars`） | ✓ |
-| 规范化 | 需实测 | `profile-core/src/main/kotlin/com/ghostlock/app/data/ProfileLayout.kt:914` 用 `sortedMapOf`，但**只出现在 `flatten()`（等价对拍用）**，不是生产 canonical 路径 | ⚠ **实现批次必须实测 canonical 输出仍保序**；`flatten` 只用于对拍（有序无关） |
+| HOCON 解析 | 保序 | `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/HoconSupport.kt:11`（注释写明模型是 `LinkedHashMap / ArrayList / scalars`）与 `:47`（`linkedMapOf<String, Any?>()`） | ✓ 解析不打乱顺序 |
+| 值模型 | 保序 | `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/ValueModel.kt:5`（同一句：`LinkedHashMap / ArrayList / scalars`） | ✓ |
+| 规范化 | 需实测 | `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/ProfileLayout.kt:914` 用 `sortedMapOf`，但**只出现在 `flatten()`（等价对拍用）**，不是生产 canonical 路径 | ⚠ **实现批次必须实测 canonical 输出仍保序**；`flatten` 只用于对拍（有序无关） |
 | 合并/覆盖 | 需实测 | `AndroidProfileConfigController.resolve()`（`:752`）与覆盖读取（`readAdvancedOverride`）路径 | ⚠ 待实测：merge 是否按 LinkedHashMap 保序拼接 |
 | 缓存 | 需实测 | `AndroidProfileConfigController` 的 `cache(...)` | ⚠ 待实测：缓存是否原样回放顺序 |
 
@@ -321,7 +321,7 @@ terminal : 所选 terminal 的必须输入（umh 的 argv 形状、root_child �
 ```text
 kmi label      : 由设备内核 release 派生（major.minor ⇒ 族；label 由 lkm-kmi-manifest.tsv 匹配）
 43284 kmi      : 由 release 派生（major*1000+minor）
-lkm/carrier 路径: 统一在 GhostLock 内部目录解析（契约 §3.16：profile 不承载）
+lkm/carrier 路径: 统一在 LSPrivilege 内部目录解析（契约 §3.16：profile 不承载）
 缺省调参        : late_load_args / selinux_exec_context / module_poll_* / wait_timeout_ms 的 literal 默认值
 geometry 派生物 : 可由 extractor/设备事实推导的偏移（缺失按 null=未配置处理）
 ```
@@ -335,7 +335,7 @@ geometry 派生物 : 可由 extractor/设备事实推导的偏移（缺失按 nu
 
 **⑦ 新增校验点：加载后、攻击前（U2 裁决的落地形态）**
 
-- **时机**：**profile 加载完成之后、发起攻击之前**（对应 `AndroidGhostlockRepository` 的运行前置检查处，现为 `:549` 的拦截点）；
+- **时机**：**profile 加载完成之后、发起攻击之前**（对应 `AndroidLSPrivilegeRepository` 的运行前置检查处，现为 `:549` 的拦截点）；
 - **谁执行**：**App（Kotlin）**——`AndroidProfileConfigController` 提供判据结果，运行前置检查负责**汇总并报错**；
 - **错误项如何呈现**：**逐项列出「错误项」**（字段路径 + 原因 + 红色），**阻断运行**；可推断项的缺失**不列入错误项**（黄色提示，见 `profile_check_derivable_missing`）；
 - **必须与「声明为准」一致**：报错基于**profile 声明 + 必须参数**，**不是**基于「代码是否已接线」；
@@ -352,8 +352,8 @@ docs/profile/PROFILE_SCHEMA.md/_ZH.md  release 语义段（同类表述，逐条
 docs/profile/README.md/_ZH.md          如何支持一款新内核段（同上）
 index.conf                                     profiles 列表语义（唯一来源表述按新判据改写）
 代码 AndroidProfileConfigController.kt:101      hasProfile=false（改为必须参数缺失才阻断）
-代码 AndroidGhostlockRepository.kt:549         运行前拦截（同上，改为判据结果）
-代码 GhostlockViewModel.kt:218 / :1650         executionHasProfile 语义扩展
+代码 AndroidLSPrivilegeRepository.kt:549         运行前拦截（同上，改为判据结果）
+代码 LSPrivilegeViewModel.kt:218 / :1650         executionHasProfile 语义扩展
 ```
 
 **⑥ 证伪方案**：删掉一个**必须参数**（如 43499 的 `route`）⇒ **必须拒绝运行且报红**；删掉一个**可推断参数**（如 43284 的 `kmi`/路径）⇒ **必须仍可运行**且编辑器显示**黄色**提示；两次强制重跑并记录三件套。
@@ -362,10 +362,10 @@ index.conf                                     profiles 列表语义（唯一来
 
 | # | 位置 | 现状 | 拟处理 |
 |---|---|---|---|
-| 1 | `GhostlockViewModel.kt:1289` | `?: CombinationCatalog.availableForBackend(kind).firstOrNull()` —— 候选里找不到就**隐式取该后端第一个可用组合** | **删除**：改为**只按 profile 的 `available` 顺序**取（第一项 = 默认，§2.8）；找不到即不可选 + 红色 |
-| 2 | `GhostlockViewModel.kt:1286` | `specs.firstOrNull { it.available && it.backend == kind && it.steps == current.steps && it.route == targetRoute }` —— 按当前状态**隐式匹配** | **改为显式**：目标组合由声明列表决定，不再按 steps/route 猜 |
-| 3 | `GhostlockViewModel.kt:1263` | `specs.firstOrNull { … }`（组合选择处的同类匹配） | 同上 |
-| 4 | `GhostlockViewModel.kt:1283` | `if (!kind.available) return` —— 用**编译期目录**判可用性 | **改为**读 profile 声明（§2.3），目录只作「已接线」交集 |
+| 1 | `LSPrivilegeViewModel.kt:1289` | `?: CombinationCatalog.availableForBackend(kind).firstOrNull()` —— 候选里找不到就**隐式取该后端第一个可用组合** | **删除**：改为**只按 profile 的 `available` 顺序**取（第一项 = 默认，§2.8）；找不到即不可选 + 红色 |
+| 2 | `LSPrivilegeViewModel.kt:1286` | `specs.firstOrNull { it.available && it.backend == kind && it.steps == current.steps && it.route == targetRoute }` —— 按当前状态**隐式匹配** | **改为显式**：目标组合由声明列表决定，不再按 steps/route 猜 |
+| 3 | `LSPrivilegeViewModel.kt:1263` | `specs.firstOrNull { … }`（组合选择处的同类匹配） | 同上 |
+| 4 | `LSPrivilegeViewModel.kt:1283` | `if (!kind.available) return` —— 用**编译期目录**判可用性 | **改为**读 profile 声明（§2.3），目录只作「已接线」交集 |
 | 5 | `CombinationPresentation.kt:26` | `enabled = it.available`（目录驱动） | 同上（UI 侧改由声明驱动） |
 | 6 | `AndroidProfileConfigController.kt:748` | `activeBuiltinRelease() ?: deviceRelease` —— **隐式**把「当前内置 release」当成 profile release | **待确认 U12**：若「active builtin」是用户显式选择 ⇒ 保留；若是隐式回落 ⇒ 删除（改用 general 回退，§2.6） |
 
@@ -446,8 +446,8 @@ available {
 
 **② 要改的文件**
 
-- `profile-core/src/main/kotlin/com/ghostlock/app/data/ProfileLayout.kt`：`validateAvailable`（`:420`）与 `validateAvailableSelection`（`:453`）新增 `priority` 键校验（整数、唯一、可缺省 ⇒ 缺省排最后）；
-- `profile-core/src/main/kotlin/com/ghostlock/app/data/ProfileLayout.kt:435/:438`：**不动**（列表拒绝保持）；
+- `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/ProfileLayout.kt`：`validateAvailable`（`:420`）与 `validateAvailableSelection`（`:453`）新增 `priority` 键校验（整数、唯一、可缺省 ⇒ 缺省排最后）；
+- `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/ProfileLayout.kt:435/:438`：**不动**（列表拒绝保持）；
 - 契约 §3.20 + `docs/profile/PROFILE_SCHEMA(_ZH).md` + `PROFILE_TEMPLATE.conf`：新增 `priority` 说明；
 - 8 份 general 与 58+ 份 profile：逐个补 `priority`（或依赖缺省规则，见风险）。
 
@@ -469,9 +469,9 @@ available {
 
 **② 要改的文件**
 
-- `profile-core/src/main/kotlin/com/ghostlock/app/data/HoconSupport.kt:11/:47`：**不改**（已用 `linkedMapOf` 保序）；
-- `profile-core/src/main/kotlin/com/ghostlock/app/data/ValueModel.kt:5`：**不改**（同一句已写明模型保序）；
-- `profile-core/src/main/kotlin/com/ghostlock/app/data/ProfileLayout.kt:914`：**只用于 `flatten()`（等价对拍）**，需**确认**它不进入生产 canonical 路径；若进入 ⇒ 改为保序；
+- `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/HoconSupport.kt:11/:47`：**不改**（已用 `linkedMapOf` 保序）；
+- `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/ValueModel.kt:5`：**不改**（同一句已写明模型保序）；
+- `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/ProfileLayout.kt:914`：**只用于 `flatten()`（等价对拍）**，需**确认**它不进入生产 canonical 路径；若进入 ⇒ 改为保序；
 - `AndroidProfileConfigController`：`resolve()`（`:752`）与 `cache(...)` 需**加顺序单测**（merge/缓存两环节待实测，§2.8 表）；
 - 契约 §3.20：写明「**Kotlin 侧契约：`available` 顺序 = 优先级**」（native 不受影响）；
 - 文档：`PROFILE_SCHEMA(_ZH).md`、`PROFILE_TEMPLATE.conf`、8 份 general 的注释里写明「顺序即优先级，勿重排」。
@@ -494,9 +494,9 @@ available = [
 
 **② 要改的文件**
 
-- `profile-core/src/main/kotlin/com/ghostlock/app/data/ProfileLayout.kt:420`（`validateAvailable`）：接受**对象列表**分支；`:453`（`validateAvailableSelection`）：按元素 `backend` 字段校验；
-- `profile-core/src/main/kotlin/com/ghostlock/app/data/ProfileLayout.kt:435/:438`：这两条**列表拒绝**要**放宽/改写**（区分「token 列表」与「对象列表」两种形态）；
-- `profile-core/src/test/kotlin/com/ghostlock/app/data/ProfileLayoutAvailableTest.kt:31/:36`：**必须改**（「空 token 列表」用例的期望要区分形态）；
+- `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/ProfileLayout.kt:420`（`validateAvailable`）：接受**对象列表**分支；`:453`（`validateAvailableSelection`）：按元素 `backend` 字段校验；
+- `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/ProfileLayout.kt:435/:438`：这两条**列表拒绝**要**放宽/改写**（区分「token 列表」与「对象列表」两种形态）；
+- `profile-core/src/test/kotlin/org/lsposed/lsprivilege/data/ProfileLayoutAvailableTest.kt:31/:36`：**必须改**（「空 token 列表」用例的期望要区分形态）；
 - 8 份 general 与 58+ 份 profile：`available` 段整体改写为列表形态；
 - `index.conf` 的 `generals` 登记（U4b）与文档（契约 §3.20、PROFILE_SCHEMA(_ZH)、PROFILE_TEMPLATE.conf）同步。
 
@@ -527,7 +527,7 @@ available = [
 
 **结论区（2026-10-06 用户裁决：选 A）**：**优先级机制 = A（显式 `priority`，或等价显式键）** ✓
 
-- **落点**：`profile-core/src/main/kotlin/com/ghostlock/app/data/ProfileLayout.kt:420`（`validateAvailable`）与 `:453`（`validateAvailableSelection`）新增 `priority` 键校验（整数、唯一、可缺省 ⇒ 缺省排最后）；
+- **落点**：`profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/ProfileLayout.kt:420`（`validateAvailable`）与 `:453`（`validateAvailableSelection`）新增 `priority` 键校验（整数、唯一、可缺省 ⇒ 缺省排最后）；
 - **资产改动**：**58+ 份 release profile 与 8 份 general 逐份补 `priority`**（或依赖「缺省排最后」规则，但**建议显式写出**，便于阅读）；
 - **语义变化**：**文件顺序不再承担语义** ⇒ 编辑器可自由排序；`available` 的读取按 `priority` 升序（最小 = 默认 = 第一项），与 U1 的「默认值 = 第一项」等价（第一项 = priority 最小项）；
 - **不再需要的守卫**：原 R5 设想的「解析→merge→缓存三环节保序单测」**在 A 下不再承担优先级语义** ⇒ 改为：**断言 `priority` 生效**（priority 最小项 = 默认项）+ **证伪**（修改 `priority` ⇒ 默认值随之改变）；若链路确实打乱了 map 顺序，**不影响**默认值判定（因为按 priority 排序），但**仍建议**保留一条「顺序不影响结果」的回归断言（避免有人误以为顺序有语义）；
@@ -562,7 +562,7 @@ available = [
 **勘察（现状，file:line）**：
 
 - **资产结构**：`app/src/main/assets/profile/*.conf` 的 `backend.cve_2026_43499` 下有：`abi { task_struct { … } cred { … } }`（例 `5.15.189-android13-8-00016-g51bba4309aac-ab14546557.conf:14-40`）、`route { … }`（**62 个资产含 `route {` 块**；例 `5.15-template.conf:54-57` 的 `route { tcp_zerocopy {} select_stack { waiter_shift = null } … }`）、以及 `cred`/`kernel`/`offset`/`execution`；
-- **读取侧**：`profile-core/src/main/kotlin/com/ghostlock/app/data/profile/ProfileResolver.kt:45-71` 把扁平名映射到 `route.<name>.<field>`（例 `compact_waiter` → `route.<name>.compact_waiter`、`mcast.*` → `route.<name>.<field>`）⇒ **`route` 层 + route 名层目前是「读取路径约定」的一部分**；
+- **读取侧**：`profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/profile/ProfileResolver.kt:45-71` 把扁平名映射到 `route.<name>.<field>`（例 `compact_waiter` → `route.<name>.compact_waiter`、`mcast.*` → `route.<name>.<field>`）⇒ **`route` 层 + route 名层目前是「读取路径约定」的一部分**；
 - **既有约定（AGENTS）**：「**route 私有参数放 route 扩展节；只有共享代码会读的才进公共槽**」；
 - **native 侧**：`route.<name>.<field>` 由 owner schema 绑定（`profile-manifest-v3.tsv` 的 `backend.cve_2026_43499.route.*` 行）。
 
@@ -620,7 +620,7 @@ cve_2026_43499 {
 
 1. **旧 `fallback.route.*` = v2 时代的配置** ⇒ **不由 v3 资产承载**，**也不在 v3 里新注册「fallback 兄弟路径」** ✗（**撤回**原提案：曾提出「注册为 `available` 兄弟项 + 较低 `priority`」，**沿革保留** ⇒ 用户裁决归 legacy）；
 2. **v3 的权威性**：**v3 从未发布** ⇒ ① **无兼容负担**（形状可变，与既有裁决一致）② **以最新 v3 为准** ⇒ **v3 里没有 fallback 这个概念**：`available` 的**路径 + `priority`** 就是全部表达；
-3. **legacy 的归属**：任何 v2 形态（含 `fallback.route.*`）⇒ **由 `LegacyProfileConverter.kt` 处理**（项目既有规矩「**只有一个迁移点**」）。**核实（读代码，file:line）**：该转换器**当前确实处理** fallback 系键——`app/src/main/kotlin/com/ghostlock/app/data/LegacyProfileConverter.kt:457-461`（`entry["fallback"].route`，空则移除该子键）与 `:562-570`（`fallback_to` 字符串 ⇒ 写入 `fallback.to`），另有 `:21`/`:91` 的说明注释 ⇒ **归 legacy 域成立** ✓。
+3. **legacy 的归属**：任何 v2 形态（含 `fallback.route.*`）⇒ **由 `LegacyProfileConverter.kt` 处理**（项目既有规矩「**只有一个迁移点**」）。**核实（读代码，file:line）**：该转换器**当前确实处理** fallback 系键——`app/src/main/kotlin/org/lsposed/lsprivilege/data/LegacyProfileConverter.kt:457-461`（`entry["fallback"].route`，空则移除该子键）与 `:562-570`（`fallback_to` 字符串 ⇒ 写入 `fallback.to`），另有 `:21`/`:91` 的说明注释 ⇒ **归 legacy 域成立** ✓。
 
 **⚠ 口径张力（待确认 U23）**：AGENTS 现行规矩是「读到旧 `schema_version = 1` 时由转换器转为 3；**其余版本值一律拒绝**」⇒ **v2 目前是被拒绝的**；那么「v2 的 fallback 交给转换器处理」有两种读法：
 
@@ -645,7 +645,7 @@ cve_2026_43499 {
 
 - **U14 · ⏸ 已撤回（用户裁决 2026-10-06）**：`route` 子层扁平化**不做**（理由：与 AGENTS「route 私有参数放 route 扩展节」约定冲突；用户判断**现状更优**）⇒ **保持现状，不据此改动**；沿革与勘察记录见 §2.11；
 - **U15（requirements 文件夹命名与粒度）**：名称取 `execution_paths` / `requirements` / `path_spec`？粒度取每 backend 一份 / 每 route 一份 / 一份总表？**建议**：`assets/execution_paths/` + **每 backend 一份**；
-- **U16 · 已裁决（2026-10-06）：归 v2 legacy** —— 旧 `fallback.route.*` **不进入 v3**（不由 v3 资产承载、不注册 `available` 兄弟项、不参与 `priority`）⇒ **由 `LegacyProfileConverter.kt` 处理**（`app/src/main/kotlin/com/ghostlock/app/data/LegacyProfileConverter.kt:457-461` / `:562-570`）；原「兄弟项 + 低 priority」提案**撤回**（沿革见 §2.13）；
+- **U16 · 已裁决（2026-10-06）：归 v2 legacy** —— 旧 `fallback.route.*` **不进入 v3**（不由 v3 资产承载、不注册 `available` 兄弟项、不参与 `priority`）⇒ **由 `LegacyProfileConverter.kt` 处理**（`app/src/main/kotlin/org/lsposed/lsprivilege/data/LegacyProfileConverter.kt:457-461` / `:562-570`）；原「兄弟项 + 低 priority」提案**撤回**（沿革见 §2.13）；
 - **U23（新增，口径张力）**：「v2 的 fallback 交给转换器处理」= **读法甲**（扩展转换器**接受 v2**：版本政策变更，需改 AGENTS + 契约 §3.21 + 转换器与测试 + v2 样本）还是 **读法乙**（**仅定性**：fallback 属 legacy、v3 永不含它；真有 v2 进来**按现行政策拒绝**但在诊断里点名 fallback）？**建议：乙**（不动版本政策，与「v3 为准 + 只有一个迁移点」一致）；
 - **U17 · 已裁决（2026-10-06）：配置扁平注册 + UI 从扁平派生树** —— 一个条目 = 一条完整路径（`backend`+`route`+`queue`+`terminal`+`priority`），**同一 backend 可注册多条**；树层级**不写进配置**（§2.1.1）；
 - **U24（新增，形态选择）**：扁平注册的**承载形态**取 **(a) 对象列表**（建议；需放开列表拒绝但**继续拒字符串列表**，保住 M5 意图）/ **(b) 任意 id 作键**（不建议：id 形同新 token）/ **(c) 每 backend 嵌变体树**（不建议：即可读性差的那种）？【三候选并列 + 影响面见 §2.1.1】
@@ -682,7 +682,7 @@ fun resolveProfile(deviceRelease): Result
 - **精确匹配的集合顺序**：**用户导入 → 内置**（① 优先于 ②）；用户另一句话「一般用户自行提取的都是精确匹配内核的」⇒ **① 是主路径**、**③ 是兜底**；
 - **同 release 多份用户导入** ⇒ 取**最新导入**的一份（判定依据见 §11.3）；
 - **`general-<label>` 的 label** 由设备 release 派生（`major.minor` ⇒ label 表来自 `lkm-kmi-manifest.tsv`，**不手抄**）；该 label 无 general ⇒ **不可运行**（红）；
-- **来源可见性**：解析结果必须带 `source ∈ { explicit, imported, builtin, general }` ⇒ UI 顶部/配置页**显示来源**（与 §2.6 的显式化一致）；运行日志写 `profile_resolved source=… release=…`（现 `AndroidGhostlockRepository.kt:545` 已有同类行）；
+- **来源可见性**：解析结果必须带 `source ∈ { explicit, imported, builtin, general }` ⇒ UI 顶部/配置页**显示来源**（与 §2.6 的显式化一致）；运行日志写 `profile_resolved source=… release=…`（现 `AndroidLSPrivilegeRepository.kt:545` 已有同类行）；
 - **与既有裁决一致**：走 general ⇒ **不弹二次确认**、**仅当落到非 43284 后端**才轻量标注（U7，§2.6 分支规则）✓。
 
 ### 11.3 「最新导入」的判定依据（**选项 + 建议**）

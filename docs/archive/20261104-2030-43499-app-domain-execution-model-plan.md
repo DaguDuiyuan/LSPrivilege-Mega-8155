@@ -65,7 +65,7 @@ H1 时机/Enforcing：Enforcing 拒→W1 permissive 允许（E2 判；历史 U01
 
 | 项 | 设计 |
 | --- | --- |
-| 构建/打包 | helper 独立 PIE（机制-only、无 43499 语义）→`nativeLibraryDir/libghostlock_victim_helper.so`（`build.gradle.kts:166-172`；同类实证 `CMakeLists.txt:40`） |
+| 构建/打包 | helper 独立 PIE（机制-only、无 43499 语义）→`nativeLibraryDir/liblsprivilege_victim_helper.so`（`build.gradle.kts:166-172`；同类实证 `CMakeLists.txt:40`） |
 | spawn/域 | app `posix_spawn(nativeLibraryDir/helper, argv, env, file_actions)`；子进程保持 app uid/域/seccomp（E4 记录；权限位 AGP/PMS 保证） |
 | **fd 协议** | **control=3/raw=4（协议 ABI）**；父建 pipe/socketpair(control)+memfd(raw)，`adddup2`→3/4；child fd 集={0,1,2,3,4}；helper 启动 `close_range(max(3,4)+1,~0)` 关其余继承 fd（或 `POSIX_SPAWN_CLOEXEC_DEFAULT`+显式 dup2，实现批冻结） |
 | file_actions | init→adddup2(control,3)→adddup2(raw,4)→addclose(原 fd)(可选)→destroy；失败清理已建 fd；spawn 前/后 fd 清单入 fixture |

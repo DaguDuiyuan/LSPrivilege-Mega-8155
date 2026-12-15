@@ -50,7 +50,7 @@
 
 ## §6 载荷来源
 
-- **收尾脚本** = **`tools/lkm/ghostlock/root_cmd.sh`**：**3349 B** / sha256 **`88903984a3021bc4b17a16d9c2ea1d98de09ca1ff8948214caad46fc102d7e73`**（实测复核一致）；**旧模板不复活**。
+- **收尾脚本** = **`tools/lkm/lsprivilege/root_cmd.sh`**：**3349 B** / sha256 **`88903984a3021bc4b17a16d9c2ea1d98de09ca1ff8948214caad46fc102d7e73`**（实测复核一致）；**旧模板不复活**。
 - **LKM** = 按**设备 KMI 派生 label**（**8 label 列全**）；设备侧从 **APK assets** 取（`LkmImageProvisioner.labelFor` / `assetPath`）。
 - **Gradle 导出**：按 **`-PlkmLabel=` 单标签**；**未指定则只发脚本、不写占位**。
 

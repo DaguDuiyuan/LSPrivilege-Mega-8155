@@ -17,7 +17,7 @@
 
 - `FlowHostEnv` 追加 `val context: Context?`：**host 进程本地对象**，不由 launcher 跨 Binder 传入、不持久化、不写日志、不写文件；只传给 registry 校验后的 Flow 入口，且入口不得 close/invalidate。
 - app `:flowhost`（`FlowHostService.environment()`）：`context = this`（有效 app Context）。
-- Shizuku host（`GhostlockUserService.flowEnvironment()`）：`context = userServiceContext`（Shizuku package context；API<13/不可用时 null）。
+- Shizuku host（`LSPrivilegeUserService.flowEnvironment()`）：`context = userServiceContext`（Shizuku package context；API<13/不可用时 null）。
 - 43284 entry：`env.context ?: FlowResult.Failed("flow-host:context-required")`，不 fallback；43499 entry 不读 context（保持 context-free）。
 - 测试：43284 null-context 具名失败且不创建 runtime；43499 在 null context 下正常解码/执行路径不依赖 context；context 不进入日志/evidence。
 
@@ -39,8 +39,8 @@
 
 ## A4 B4b-b 设备门禁（fixture no-op，不跑真实 ELF）
 
-- fixture APK：替换两个 Glued ELF 为 `fixture=ghostlock-exec-noop-v1` 且保留 `resources.arsc` Stored，重签；记录 fixture/生产 APK 双 sha256，门禁后恢复生产 APK 并跑 B2/B4a 回归。
-- `Flow43284GluedHostSmokeTest` 断言：gate allowed、Executed、`Finished.Ok`、输出含 `fixture=ghostlock-exec-noop-v1`、`backend=43284Glued`、**`argv_count=8`**（4 个 IPsec option/value 对存在）、`evidence["ipsec"]=="runtime-closed"`、host pid≠app、两次 run 新 host pid、host_run_dir 非空。
+- fixture APK：替换两个 Glued ELF 为 `fixture=lsprivilege-exec-noop-v1` 且保留 `resources.arsc` Stored，重签；记录 fixture/生产 APK 双 sha256，门禁后恢复生产 APK 并跑 B2/B4a 回归。
+- `Flow43284GluedHostSmokeTest` 断言：gate allowed、Executed、`Finished.Ok`、输出含 `fixture=lsprivilege-exec-noop-v1`、`backend=43284Glued`、**`argv_count=8`**（4 个 IPsec option/value 对存在）、`evidence["ipsec"]=="runtime-closed"`、host pid≠app、两次 run 新 host pid、host_run_dir 非空。
 - 记录 `:flowhost` 进程内 `AndroidIpSecRuntime.create/close` 成功/失败（IpSecManager 真实权限）；失败即门禁 FAIL，不跳过。
 - Shizuku flavor：`userServiceContext` 的 IpSec 可用性属 B3b；不可用 ⇒ `flow-host:context-required`/`exec:ipsec:setup:*` fail-closed，不 fallback。
 

@@ -99,14 +99,14 @@ ICV＝HMAC-SHA256(`hmac_key`, header8||iv16||ciphertext16) 截断到 `icv_len`�
 **wait / terminus 判据**（`real_ops.cpp:391-432`）：前置 `device.available()` 为假 ⇒ 返回 `Pending`（不假装成功）`:397-399`；每轮 10 ms 轮询，顺序：**先查失败标记 `/dev/dfm1` ⇒ `Failed`**（陈旧成功标记不得掩盖新失败）`:404-407` → 查 `/dev/dfm0` ⇒ `LkmLoaded` `:408-410` → 查 `/dev/df`（记录但**不终态**，继续轮询）`:411-414` → 查 `/sys/module/dirtyfrag` 的 present→gone ⇒ `Failed` `:415-424` → 超时 ⇒ `Timeout` `:425-429`。判据枚举 `steps/chain.hpp:147-152`；链映射 `LkmLoaded ⇒ lkm_loaded`、`Failed ⇒ LkmFailed`、其它 ⇒ `WaitTimeout` — `steps/chain.cpp:482-489`；退出码（上游 nativeRunAll）：0 成功 / 1 ksud 失败 / 2 超时 / 3 patch-write-trigger 失败 — `stage_runner.cpp:790-800`（分阶段版 0/1/2/3/4/5/6 — `:801-823`）。
 
 **LKM / UMH late-load 契约**：生产链在 `run_backend_terminal` 内：校验 steps token → 采设备事实（`f4c50a4` 已打补丁即拒）→ 解析 KMI/载体 token → 构造 UMH 命令 → 跑链 → **只有干净终态**（`error==None && lkm_loaded`）才填 `UmhForwardInput`（`lkm_loaded=true`、KMI label、carrier、**session_secrets 借出**、channel），随后 `StageResult::Continue` — `backend_terminal.cpp:129-156`、`:217-227`。命令形状 `{program, "late-load", flags…}`，**无 shell、不拼接字符串**、参数有界且查控制字节 — `lkm/lkm_image.hpp:85-93`；参数位 `package_name|ro_partitions|soft_reboot` — `lkm/lkm_policy.hpp:79-85`；KernelSU 包名 `me.weishu.kernelsu` — `lkm/lkm_image.cpp:343` 附近（`default_root_package`）；8 条 KMI 表（含本机 `android13-5.15`）— `lkm/lkm_policy.hpp:47-60`。
-**期望输出行**（设备侧 root 自述，`/data/local/tmp/ghostlock-ksu.log`）：`[*] late-load kmi=android13-5.15 · late-load exit=0` → `[*] temp su uid=0; watching kernelsu.ko` → `[+] KernelSU module loaded` — `docs/analysis/device-gates/43284-terminal-criteria-verified.md:11-19`（同形 43499 版 `…/ANC-01-20261002-multicast-direct-pass.md:56-59`）。终局判据（对齐 B5-9h）：`uid=0` / `/proc/modules` 含 `kernelsu` / `getenforce=Enforcing` — `…/43284-terminal-criteria-verified.md:3-7`；实测行 `kernelsu 204800 1 - Live 0x0000000000000000 (OE)` — `:5`。
+**期望输出行**（设备侧 root 自述，`/data/local/tmp/lsprivilege-ksu.log`）：`[*] late-load kmi=android13-5.15 · late-load exit=0` → `[*] temp su uid=0; watching kernelsu.ko` → `[+] KernelSU module loaded` — `docs/analysis/device-gates/43284-terminal-criteria-verified.md:11-19`（同形 43499 版 `…/ANC-01-20261002-multicast-direct-pass.md:56-59`）。终局判据（对齐 B5-9h）：`uid=0` / `/proc/modules` 含 `kernelsu` / `getenforce=Enforcing` — `…/43284-terminal-criteria-verified.md:3-7`；实测行 `kernelsu 204800 1 - Live 0x0000000000000000 (OE)` — `:5`。
 
 ## 5) 该次真机门禁的期望结果原文（device-gates/**）
 
 **B5-9h 全链 PASS（成功基准，2026-10-04）** — `docs/analysis/device-gates/B5-9h-20261004-full-chain-lkm-pass.md`
 
 ```
-GLK_STATUS run.module path=/data/local/tmp/ghostlock.ko bytes=12304 wrote=1 verified=1 ko_vermagic=original
+GLK_STATUS run.module path=/data/local/tmp/lsprivilege.ko bytes=12304 wrote=1 verified=1 ko_vermagic=original
 GLK_STATUS run.chain written=769 verified=769 rolled_back=0 cleanup=1 journal_overflow=1 rollback_incomplete=0 \
           crash_dump=1 hook_planned=1 hook_armed=1 hook=0 hook_restored=0 hook_error=None      <- write 阶段（:15-18）
 GLK_STATUS run.trigger fired=1 wait_incomplete=0
@@ -115,9 +115,9 @@ GLK_STATUS run.wait outcome=LkmLoaded terminus=1 error=None                     
 
 - 事后核验原文：`uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0` / `Enforcing` / `grep -c kernelsu /proc/modules → 1` — 同文件 `:37-42`。
 - 链条自述（页缓存写 → hook → trigger → insmod → ksud late-load → 恢复 enforcing → `-E2BIG` 自卸载）— 同文件 `:45-51`。
-- plan 阶段期望行（hook 几何 + `wrote=0`）— `…/B5-9h-20261004-plan-pass.md:15-22`；惰性加载期望行 `ghostlock: selinux_state set permissive` / `ghostlock: umh exec returned 0 …` — `…-lkm-inert-load-pass.md:34-38`；收尾 `ghostlock: selinux_state restored to enforcing` — `…-lkm-restore-enforce-pass.md:20-25`。
+- plan 阶段期望行（hook 几何 + `wrote=0`）— `…/B5-9h-20261004-plan-pass.md:15-22`；惰性加载期望行 `lsprivilege: selinux_state set permissive` / `lsprivilege: umh exec returned 0 …` — `…-lkm-inert-load-pass.md:34-38`；收尾 `lsprivilege: selinux_state restored to enforcing` — `…-lkm-restore-enforce-pass.md:20-25`。
 
-**后续同关键行（新布局树上的 2026-10-15 记录）** — `docs/analysis/device-gates/`：hook 写入并校验 `GhostLockNative: initialize: adopt seq=91 present=1 window=…` → `GhostLockNative: hook: write_hook wrote=1 refusal=(null)` → `typed: hook wrote=true code=0` → `deviceGate: PASS（38 项全部命中）` — `43284-hook-write-verified.md:4-11`；镜像写 + patch1 `write_image verified=1 refusal=(null)` / `typed: patch1 wrote=true helperBytes=1440` — `43284-first-write-verified.md:5-9`；等待终态实测 `phase 4 ok, /dev/dfm0 present after 1520 ms` — `43284-native-access-20261010-write-pass.md:64`。
+**后续同关键行（新布局树上的 2026-10-15 记录）** — `docs/analysis/device-gates/`：hook 写入并校验 `LSPrivilegeNative: initialize: adopt seq=91 present=1 window=…` → `LSPrivilegeNative: hook: write_hook wrote=1 refusal=(null)` → `typed: hook wrote=true code=0` → `deviceGate: PASS（38 项全部命中）` — `43284-hook-write-verified.md:4-11`；镜像写 + patch1 `write_image verified=1 refusal=(null)` / `typed: patch1 wrote=true helperBytes=1440` — `43284-first-write-verified.md:5-9`；等待终态实测 `phase 4 ok, /dev/dfm0 present after 1520 ms` — `43284-native-access-20261010-write-pass.md:64`。
 
 ## 6) 退役链的"形状记忆"（供新布局对照）
 

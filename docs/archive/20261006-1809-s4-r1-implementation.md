@@ -42,7 +42,7 @@
 3. `src/core/platform/abi.hpp`：把 ABI 字段标 `required`（缺省字段保持可选）、补 `doc`；
 4. `src/core/backend/cve_2026_43499/schema.hpp`：`steps` 标 required（或 default），补 `doc`；
 5. `src/core/backend/cve_2026_43284/schema.hpp`：7 字段补 `doc` + `default`（`selinux_exec_context` → 字面量默认；`kmi` → **derived(release)**；
-   `lkm_path` → **convention($GHOSTLOCK_HOME/helper.ko)**；`late_load_args`→字面量默认）——**取值必须与现状逐字节一致**；
+   `lkm_path` → **convention($LSPRIVILEGE_HOME/helper.ko)**；`late_load_args`→字面量默认）——**取值必须与现状逐字节一致**；
 6. `backend/cve_2026_43284/backend_terminal.cpp`：删除自判 `ProfileIncomplete`/默认赋值，改为消费 bind_all 结果 + 上报 `default_used`；
 7. `backend/cve_2026_43284/lkm/lkm_policy.cpp`：保留 `resolve_lkm_selection` 的策略判定，但 `kmi`/`lkm_path`/`late_load_args` 的**取值来源**改由 schema 提供；
 8. `backend/cve_2026_43284/execution_binding.cpp`：carrier 回退语义不变，但「第一默认」的声明进 schema（`convention`）；
@@ -62,7 +62,7 @@
 | 门槛 | 命令 |
 |---|---|
 | host | `make -C src native-host-tests`（含防火墙整行 + manifest 测试） |
-| NDK | `ANDROID_NDK_HOME=… make -C src ghostlock -B`（零告警） |
+| NDK | `ANDROID_NDK_HOME=… make -C src lsprivilege -B`（零告警） |
 | lint | `ANDROID_NDK_HOME=… make -C src lint-tidy`（0 findings） |
 | 真机 43499 | 冷启 + adb 免 App（`--load-prebuilt-profile`）→ `child is root!` / KernelSU ready |
 | 真机 43284 | staged 全链（adb 试验台）→ `run.cve_2026_43284 ok` + resolved 值与 R1 前一致 |

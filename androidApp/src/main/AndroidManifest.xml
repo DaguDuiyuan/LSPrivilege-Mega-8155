@@ -18,13 +18,13 @@
         <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application
-        android:name=".GhostLockApp"
+        android:name=".LSPrivilegeApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.GhostLock">
+        android:theme="@style/Theme.LSPrivilege">
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
@@ -36,10 +36,10 @@
              组件清单从此只保留这一个 activity；恢复生产 UI 时另开批次。
              旧注释块（Shizuku service / TempLaunchActivity / ui.MainActivity）此前是**注释嵌套**，
              在 XML 里非法 ⇒ 解析在第 37 行失败 ⇒ :app:processDebugMainManifest 一直是红的。 -->
-        <!-- GhostLock production UI：同一语义页面按 LocalUiMode 选择 Material/Miuix renderer。 -->
+        <!-- LSPrivilege production UI：同一语义页面按 LocalUiMode 选择 Material/Miuix renderer。 -->
         <activity
-            android:name="com.ghostlock.app.ui.MainActivity"
-            android:theme="@style/Theme.GhostLock.Starting"
+            android:name="org.lsposed.lsprivilege.ui.MainActivity"
+            android:theme="@style/Theme.LSPrivilege.Starting"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -49,13 +49,13 @@
         </activity>
         <!-- App-UID RunHost; Shizuku shell execution uses the same AIDL business schema. -->
         <service
-            android:name="com.ghostlock.app.runhost.appuid.AppUidRunHostService"
+            android:name="org.lsposed.lsprivilege.runhost.appuid.AppUidRunHostService"
             android:process=":flowhost"
             android:exported="false"
             android:stopWithTask="false" />
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.ghostlock.fileprovider"
+            android:authorities="${applicationId}.lsprivilege.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

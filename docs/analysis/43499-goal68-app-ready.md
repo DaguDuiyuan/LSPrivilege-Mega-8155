@@ -3,8 +3,8 @@
 ## 一、读数（✓✓）
 
 ```
-`pm list packages` ⇒ **package:com.ghostlock.app** ✓（⇒ app 已安装 ✓）；
-`ls /data/user/0/com.ghostlock.app/files/` ⇒ **Permission denied** ✓ ⇒ ⇒ 域隔离成立 ✓（与第 67 轮一致 ✓）；
+`pm list packages` ⇒ **package:org.lsposed.lsprivilege** ✓（⇒ app 已安装 ✓）；
+`ls /data/user/0/org.lsposed.lsprivilege/files/` ⇒ **Permission denied** ✓ ⇒ ⇒ 域隔离成立 ✓（与第 67 轮一致 ✓）；
 归档日志头部：`ksud ready` ✓ / `resolved profile loaded: 5.15.189-…` ✓ ⇒ 那次确为**app 内运行** ✓。
 ```
 
@@ -21,7 +21,7 @@
 
 ```
 ① 查 app 侧是否已有"跑夹具/跑二进制"的入口 ✓（⇒ `app/src/main/**` 里找 exec/asset 解包 ✓）；
-② 若无 ⇒ 最小形态：让 app 在**自己的域**里 exec `/data/local/tmp/ghostlock < 夹具` ✓
+② 若无 ⇒ 最小形态：让 app 在**自己的域**里 exec `/data/local/tmp/lsprivilege < 夹具` ✓
    （⇒ 只需一个按钮/一条 Intent ✓，逻辑仍在 native ✓ ⇒ 不动攻击代码 ✓）；
 ③ 判据：任一轮 `main: victim uid=0` ✓；对照：域不同而其余全同 ⇒ 一次跑即可判该假设 ✓。
 ```

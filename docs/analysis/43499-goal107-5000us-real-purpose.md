@@ -3,7 +3,7 @@
 ## 一、退役逐字（✓✓✓，`race/threads.cpp:186-192` ✓）
 
 ```cpp
-ghostlock::backend::cve_2026_43499::route::RouteStatus ghostlock::race::PiRace::run() noexcept {
+lsprivilege::backend::cve_2026_43499::route::RouteStatus lsprivilege::race::PiRace::run() noexcept {
     while (!waiter_waiting.load() || !owner_started.load())
         usleep(profile.race_state_poll_interval_us());          // 等 waiter park ✓
     pr_info("[route] waiter parked; owner started\n");         // ← 档案里那一行 ✓

@@ -50,7 +50,7 @@
   core/session/core_session.hpp:24:38: note: expression evaluates to '1024 == 2048'
   core/session/core_session.hpp:24 | static_assert(kBackendStateBytes == 2048, "backend state slot size is frozen (P2 spec 2)");
   core/backend/cve_2026_43499_state.hpp:41:19: error: static assertion failed due to requirement
-      'sizeof(ghostlock::backend::Cve2026_43499State) <= kBackendStateBytes':
+      'sizeof(lsprivilege::backend::Cve2026_43499State) <= kBackendStateBytes':
       increase CoreSession::kBackendStateBytes
   core/backend/cve_2026_43499_state.hpp:41:46: note: expression evaluates to '1560 <= 1024'
   2 errors generated.

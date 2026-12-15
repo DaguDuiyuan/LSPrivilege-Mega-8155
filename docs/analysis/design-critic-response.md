@@ -15,7 +15,7 @@
 | C8 | 已修 | Kotlin plan 为 null 时 `hookPlanWords=null`，不再回退 native 固定 plan；planGate 失败停止写/触发。 |
 | C9 | 已修（静态审查） | `plan`/`planEntry` 先选 landing，再按 landing 计算容量；移除“tail 不足直接 return null”的前置阻断，零填充候选可达。 |
 | C10 | 已修（触发门） | trigger 增加 `planGate.ok && hookWrote && moduleReady` 硬门；模块 precheck 顺序仍未前移，单独登记。 |
-| C11 | 已修 | `writeScope` 改为 `com/ghostlock/app/...` 真实路径；新增 `writeScannerCanFail` 负例。 |
+| C11 | 已修 | `writeScope` 改为 `org/lsposed/lsprivilege/...` 真实路径；新增 `writeScannerCanFail` 负例。 |
 | C12 | 已修（marker） | 主开关改为 `DfrootExperiment` 常量；删除 raw/benign 文件写与 6 个 `.gl_*` 诊断 probe 块；剩余 `/data/local/tmp` 路径为既有 carrier/wait 逻辑，另案登记。 |
 | C13 | 部分 | `dfroot-parity-review.md` §8 已给出静态入口权威结论；旧段落仍保留为历史，需同构建对照日志后彻底删除。 |
 | C14 | 未关闭 | 真机冷机门禁未做；按用户要求放在代码审查后。 |

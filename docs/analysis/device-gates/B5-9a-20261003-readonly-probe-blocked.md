@@ -1,6 +1,6 @@
 # B5-9a 真机只读诊断：BLOCKED（`SelinuxStateMissing`）— 根因与修复项
 
-对应提交 `f05b613`（B5-9a）。命令：`ghostlock --probe-cve-2026-43284 /data/local/tmp/dirtyfrag-13-5.15.ko`，退出码 **2（DeviceBlocked）**。
+对应提交 `f05b613`（B5-9a）。命令：`lsprivilege --probe-cve-2026-43284 /data/local/tmp/dirtyfrag-13-5.15.ko`，退出码 **2（DeviceBlocked）**。
 
 设备：A301SO / `5.15.189-android13-8-00016-g51bba4309aac-ab14546557`（shell uid 2000）。
 `.ko`：内置 `dirtyfrag-android13-5.15.ko` sha256 `93c5dccdce5fad99d36849148519c96d5ba135453eec3736bf2f81ac6a714cab`。

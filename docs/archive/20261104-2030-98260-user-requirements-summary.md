@@ -16,7 +16,7 @@
 
 | 早期要求 | 最新裁定（取代） |
 |---|---|
-| 98260 自己的 Shizuku UserService/AIDL | **Shizuku 启动器全 backend 共用**：唯一 `GhostlockUserService` + 公用 host/注册表/client，不允许 per-backend service/AIDL |
+| 98260 自己的 Shizuku UserService/AIDL | **Shizuku 启动器全 backend 共用**：唯一 `LSPrivilegeUserService` + 公用 host/注册表/client，不允许 per-backend service/AIDL |
 | 98260 自己的 victim launcher / finish 脚本 | victim 启动器上移 `core/victim` 公用；payload/finish 由项目 UI 统一生成，backend 只消费 |
 | backend readiness 声明 Shizuku 状态/配置 | **backend 只声明 uid 需求，不自检**；UI 按「执行体种类 + Shizuku 授权二值」拒绝启动；不解析 uid |
 | 43499 可迁 Shizuku 并跳过 W3 | **不迁移 43499、不改 W3**；攻击执行体二选一，App 支持 43499/43284，Shizuku 支持 98260 |
@@ -78,7 +78,7 @@
 
 ### 2.4 公用组件（所有 backend 共享）
 
-- **Shizuku 启动器**：唯一 `GhostlockUserService`（UserService 进程 JVM）+ 公用 `IGhostlockUserService`/`IGhostlockCallback` AIDL + `ShizukuBackendHost`/`ShizukuBackendHosts` 注册表 + `ShizukuBackendClient`；98260 仅 `Cve98260ShizukuHost`；无 per-backend AIDL/service。
+- **Shizuku 启动器**：唯一 `LSPrivilegeUserService`（UserService 进程 JVM）+ 公用 `ILSPrivilegeUserService`/`ILSPrivilegeCallback` AIDL + `ShizukuBackendHost`/`ShizukuBackendHosts` 注册表 + `ShizukuBackendClient`；98260 仅 `Cve98260ShizukuHost`；无 per-backend AIDL/service。
 - **victim**：`core/victim` 类型/能力 + `VictimSession` + 公用 `VictimScriptLauncher`；98260 只提供启动脚本内容/pid 探针。
 - **log**：`LogFile`/`gl_log`/`log` 管线；host 日志 fd（attach/detach）；payload 行 NATIVE，fallback SHELL。
 - **finish/payload**：UI `FinishState.toRootScript` → `FinishScriptStore` → `FinishHandoff`；backend 只消费脚本字节并做自己的验收证据合同；backend 不自建 finish 脚本。
@@ -86,7 +86,7 @@
 
 ### 2.5 包结构
 
-- 98260 代码按层：`backend/cve98260/**`（flow/profile/markers/finish/payload/host/client/service）；app 包根不得再有 `com/ghostlock/app/cve98260` 散包；`data/cve98260` 属 data 层。
+- 98260 代码按层：`backend/cve98260/**`（flow/profile/markers/finish/payload/host/client/service）；app 包根不得再有 `org/lsposed/lsprivilege/cve98260` 散包；`data/cve98260` 属 data 层。
 - 不允许 98260 专用 Shizuku service/AIDL/victim launcher 文件存在。
 
 ### 2.6 98260 后端具象约束

@@ -20,7 +20,7 @@ Evidence at `6ca1e64acd61ba631e8a2e9118cbb12bcd8ffd20`:
 | E4 | Current public API/Host still contains retired Consumer/configuration/source and name-based extension structures. | VERIFIED | Diagnose v2 consumes the replacement contracts; no compatibility facade is added. |
 | E5 | NativeLoggerBridge exists with JVM tests, while a bundled-v2 native producer/runtime probe is absent. | VERIFIED | Native/JNA is optional and non-blocking; real production native search remains unclaimed. |
 | E6 | Desktop Container behavior is not implemented. | VERIFIED | Android/JVM is the delivery target; Desktop remains explicit TODO. |
-| E7 | `AndroidDiagnoseV2Bootstrap`, `DiagnoseAttackBindingStore`, `DiagnoseV2RunPanel` and the same-package Provider encode one product by name; `UiCompositionOwner` and `GhostLockApp` currently disagree on the panel signature. | VERIFIED | The next increment generalizes bootstrap, activation state and UI composition and must restore fresh compilation. |
+| E7 | `AndroidDiagnoseV2Bootstrap`, `DiagnoseAttackBindingStore`, `DiagnoseV2RunPanel` and the same-package Provider encode one product by name; `UiCompositionOwner` and `LSPrivilegeApp` currently disagree on the panel signature. | VERIFIED | The next increment generalizes bootstrap, activation state and UI composition and must restore fresh compilation. |
 
 Diagnose package/JVM vertical and Android assembly evidence exists at the named commit. Android device/AVD execution, Shizuku, native and Desktop remain `NOT_RUN`; this design update does not upgrade those claims.
 
@@ -66,7 +66,7 @@ For that loop, generated transport metadata enumerates the ResourceRef values ca
 
 ## 2. Package and installation
 
-Core production source remains at `bundled-plugins/diagnose` with exact coordinate `com.ghostlock.firstparty/diagnose`. The Host-generalization increment adds `bundled-plugins/diagnose-plan-provider` with exact coordinate `com.ghostlock.firstparty/diagnose-plan-provider`. Each builds its own ordinary `.glplugin.zip`, manifest and independently advancing version. Android product assembly supplies both through one generated bundled-archive index; startup passes both to `PluginManager.installBundled`. After installation, source provenance does not change Registry, activation, classloader or runtime semantics.
+Core production source remains at `bundled-plugins/diagnose` with exact coordinate `org.lsposed.lsprivilege.firstparty/diagnose`. The Host-generalization increment adds `bundled-plugins/diagnose-plan-provider` with exact coordinate `org.lsposed.lsprivilege.firstparty/diagnose-plan-provider`. Each builds its own ordinary `.glplugin.zip`, manifest and independently advancing version. Android product assembly supplies both through one generated bundled-archive index; startup passes both to `PluginManager.installBundled`. After installation, source provenance does not change Registry, activation, classloader or runtime semantics.
 
 The core package owns `DiagnosePlanDocument`, its `ResourceType` contract, the Attack, UI profile and provider Extension Point. The provider package owns only its `ProviderDefinition`/`ResourceProvider` implementation and declares a required manifest dependency on the core module. Its build-time contract dependency is not packaged into the provider archive. External contract publication remains a separate future design; this monorepo proof may use a non-runtime Gradle project dependency without copying source or core implementation payload.
 

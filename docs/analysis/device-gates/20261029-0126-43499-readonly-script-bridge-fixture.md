@@ -6,15 +6,15 @@
 
 | 设备 | Android/API | kernel | App 域 |
 |---|---|---|---|
-| AVD `emulator-5554` (`sdk_gphone64_arm64`) | 15 / 35 | `6.6.30-android15-8-gdd9c02ccfe27-ab11987101-4k` | `run-as com.ghostlock.app` |
-| A301SO `adb-QV770MFGJ1-XxNlpb._adb-tls-connect._tcp` | 15 / 35 | `5.15.189-android13-8-00016-g51bba4309aac-ab14546557` | `run-as com.ghostlock.app` |
+| AVD `emulator-5554` (`sdk_gphone64_arm64`) | 15 / 35 | `6.6.30-android15-8-gdd9c02ccfe27-ab11987101-4k` | `run-as org.lsposed.lsprivilege` |
+| A301SO `adb-QV770MFGJ1-XxNlpb._adb-tls-connect._tcp` | 15 / 35 | `5.15.189-android13-8-00016-g51bba4309aac-ab14546557` | `run-as org.lsposed.lsprivilege` |
 
-每台设备分别在 App UID 私有 `files/.ghostlock_root.sh` 与 shell UID 的 `/data/local/tmp/.ghostlock_root.sh` 上运行同一无副作用 fixture。fixture 写入 `0444` 脚本，子 shell 尝试 `: > <path>`，再由 `/system/bin/sh <path>` 执行脚本；脚本只写 `fixture-ok` 标记。设备命令形状：
+每台设备分别在 App UID 私有 `files/.lsprivilege_root.sh` 与 shell UID 的 `/data/local/tmp/.lsprivilege_root.sh` 上运行同一无副作用 fixture。fixture 写入 `0444` 脚本，子 shell 尝试 `: > <path>`，再由 `/system/bin/sh <path>` 执行脚本；脚本只写 `fixture-ok` 标记。设备命令形状：
 
 ```sh
-adb -s <serial> shell [run-as com.ghostlock.app] sh -s <<'DEVICE_SCRIPT'
-p=<同域临时路径>/.ghostlock_root.sh
-m=<同域临时路径>/.ghostlock-root-script-fixture
+adb -s <serial> shell [run-as org.lsposed.lsprivilege] sh -s <<'DEVICE_SCRIPT'
+p=<同域临时路径>/.lsprivilege_root.sh
+m=<同域临时路径>/.lsprivilege-root-script-fixture
 rm -f "$p" "$m"
 printf '%s\n' '#!/system/bin/sh' "echo fixture-ok > $m" > "$p"
 chmod 0444 "$p"

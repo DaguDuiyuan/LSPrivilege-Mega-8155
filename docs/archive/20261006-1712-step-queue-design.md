@@ -397,7 +397,7 @@ backend.cve_2026_43499 { route: "select_stack", queue: [ {step:"w1"}, {step:"w2"
 
 | 批次 | 命令 | 预期 |
 |---|---|---|
-| M1 / M1.1 | `make -C core native-host-tests -B`、`make -C core lint-tidy`、`ANDROID_NDK_HOME=… make -C core ghostlock -B` | EXIT=0；告警 9（基线）；防火墙 `182 files, 4/4/0/0`（M1 后 181，M1.1 再加 `step_plan.hpp`） |
+| M1 / M1.1 | `make -C core native-host-tests -B`、`make -C core lint-tidy`、`ANDROID_NDK_HOME=… make -C core lsprivilege -B` | EXIT=0；告警 9（基线）；防火墙 `182 files, 4/4/0/0`（M1 后 181，M1.1 再加 `step_plan.hpp`） |
 | M1/M2 | 每条守卫的证伪实验（临时造错 → 失败 → 撤回） | 每条守卫**必须**能失败；证伪一律 `make -B` |
 | M2 | 等价性对拍：token 糖 ↔ 队列；**同形对拍**（App 发射的 wire → native 解析 ⇒ 与 HOCON 语义逐字段一致） | `CanonicalPlan` 逐字段相等，0 例外 |
 | M2 | manifest 重生成（两份逐字节）+ 防火墙 + **真机门禁**（wire 类型面变更） | **M2 验收判据**：① `supported` 计划与今天**逐字节同路径**（43284 全链 + 43499 冷启）；② 每个 `experimental` 计划**各自**门禁；③ 无队列文档零新增字节；门禁归档 |

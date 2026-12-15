@@ -39,7 +39,7 @@
 - **元素 = 扁平标量键**（R1 裁决）：`{backend, op, route?, landing?, stage?, always?, attempts?}`（**7 键**；`params_ref` **已删**）；**参数值不进队列**——参数走**两条既有通道**（见 [params](handoff-payload-params.md)）。**成员表权威见 [queue-schema](handoff-payload-queue-schema.md) §3**；**既有 manifest 行不变、payload 新键按新行补充**（R2）。
 - **backend 可缺省**（D16）：条目未写 `backend` 时取 document 根 backend；写了即以条目为准。
 - **跨 backend 的顺序/依赖显式声明**（D19）：未声明即拒绝（gate 校验）。
-- **落盘归属（K-9）**：App 只产**字节 + sha256**；**落盘统一归 native**（攻击前写 `GHOSTLOCK_HOME` 固定路径 0600）；`.sh` 模板 = **合成在 App、落盘在 native**；**配置快照 / `HoconWriter` 仍在 Kotlin**。
+- **落盘归属（K-9）**：App 只产**字节 + sha256**；**落盘统一归 native**（攻击前写 `LSPRIVILEGE_HOME` 固定路径 0600）；`.sh` 模板 = **合成在 App、落盘在 native**；**配置快照 / `HoconWriter` 仍在 Kotlin**。
 
 - **do_something(route)**：每个操作**自带 route**，init/clean **隐式**（prepare→execute→disarm→destroy 由实现完成）——**与现行「每写一实例」行为一致**，无需改 route API。
 - **landing 位置规则（纯静态）**：landing **只能声明在操作之间**，**操作内部在 schema 层不可表达**——取代「只许首/尾」。设计理由：操作边界处无存活 PI waiter——证据 `race/threads.cpp:61-65`（waiter 消失后才 `controller.execute()`）；`plugin/host.hpp:102` 只说明「`.so` 不得在 waiter 存活期映射」，**不足以单独支撑本命题**。
@@ -86,7 +86,7 @@
 ## 9. 攻击流程（端到端）
 
     P0 攻击前（Kotlin）：意图 → plan → 模板合成/包装 → **只产字节 + sha256（不落盘）** → 发射 wire
-    P1 启动前（native）：**落盘脚本到 GHOSTLOCK_HOME 固定路径（0600）** → PlanGate（参数 × 能力 × 顺序）→ 启动 / Refused 具名拒绝
+    P1 启动前（native）：**落盘脚本到 LSPRIVILEGE_HOME 固定路径（0600）** → PlanGate（参数 × 能力 × 顺序）→ 启动 / Refused 具名拒绝
     P2 执行（native）：按 plan 顺序跑操作；每操作 do_something(route)（隐式 init/clean）
                         landing 在操作边界按需插入（插件冻结期内为结构预留）
     P3 payload：load{modules[]} → exec{scripts[]}（always 条目无条件执行）
@@ -132,7 +132,7 @@
 | D26 | `plan_gate` 插入点 = `state_from` 之后、`Backend::run` 之前；orchestrator 的 `selection_supported`/`combination_available` **并入 gate 去重**（ops §5） |
 | D27 | **脚本来源 = 三层信任模型（导入无限制）**：**L1 声明层**（backend/op/route/params/顺序/条件）**自由导入**（不可执行）；**L2 脚本层**：任何 profile 均可携带 Lua 脚本，**不设确认/签名门禁**——静态提取的「引用原语清单 + 能力需求 + 预算声明」与「作者/来源 + sha256」**仅作展示信息，不拦截**；**L3 沙箱硬边界保留并强化**（见 D29/D30）。**取代**旧默认「脚本只允许 App 生成、导入脚本一律拒绝」 |
 | D28 | **约定/诊断（非门禁）**：鼓励 op 名用**字面量或声明常量表**（便于工具列出与展示）；**「禁止动态拼接」不作为导入门禁**，仅产诊断 |
-| D29 | **硬线（能力面收窄）**：op 白名单内**不得存在块设备或任意路径文件写原语**，脚本在能力面上**无法触达 AVB/分区**；现有 op 中仅 `payload script` 的产物写**固定路径**（`GHOSTLOCK_HOME`，攻击前，由 App/native 控制）。**新增任何含文件或块设备副作用的 op，必须列入「受限副作用清单」并单独评审** |
+| D29 | **硬线（能力面收窄）**：op 白名单内**不得存在块设备或任意路径文件写原语**，脚本在能力面上**无法触达 AVB/分区**；现有 op 中仅 `payload script` 的产物写**固定路径**（`LSPRIVILEGE_HOME`，攻击前，由 App/native 控制）。**新增任何含文件或块设备副作用的 op，必须列入「受限副作用清单」并单独评审** |
 | D30 | **类型化句柄**：脚本对 native 资源只能持 **`{kind, index, generation}`** 句柄（**有界 64**，见 b1b2 §B2.3），**不暴露裸指针/裸地址**；句柄由探针产生，使用时按 kind 校验 ⇒ 恶意脚本**无法伪造地址**去驱动写原语 |
 | D31 | **插件控制面用 Lua**：与 payload 脚本**共用同一个 Lua 5.4 VM、同一套沙箱与预算、同一套 manifest 校验**；不注册 `debug/load/dofile/require/io/os/package`；**每插件一个 `_ENV` 沙箱 + 独立预算账户**（指令/内存分开计；单插件超限**不影响其他插件**）；**插件描述符 = 脚本返回的 manifest 表**（能力位、stage、params schema、版本、哈希）；宿主 API 面全体插件可达，**任何扩展必须过受限副作用清单（复用 D29）**。细则见 [handoff-plugin-lua.md](../archive/20261017-1835-handoff-plugin-lua.md) |
 | D32 | **解冻形态与保留通道**：插件**仍处于冻结状态**；解冻时按 **D31 形态**实现（**不再恢复旧 `.so` 单一插件路径**）；现有 **`.so` 通道 + 探针 + `kernel_channel` + host 生命周期**保留给**内核型插件**（内核热点 / 需直接内核交互的对策模块） |

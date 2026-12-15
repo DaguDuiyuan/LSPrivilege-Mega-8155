@@ -37,8 +37,8 @@ pair 2048=1874 4096=3922/1874
 ```text
 ./gradlew :app:externalNativeBuildDebug --offline  # 0 warnings
 host hash test: pair 2048=1874 4096=3922/1874, rc=0
-ghostlock43499 b/B=0
-ghostlock43284 b/B=0
+lsprivilege43499 b/B=0
+lsprivilege43284 b/B=0
 ```
 
 冷机 A301SO（`/proc/uptime=23.88s` 开跑）：

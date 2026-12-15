@@ -79,7 +79,7 @@ C4 + A1 + B1 ⇒ D1
 
 ## 7 C1 的命令级清单（14 行 · 零前置 · 整批起点）
 
-**新件**：`core/src/contract/stage_result.hpp`。内容与旧件逐字对应：`enum class StageResult { Failed, Continue, Done };`，命名空间 `ghostlock::contract`。
+**新件**：`core/src/contract/stage_result.hpp`。内容与旧件逐字对应：`enum class StageResult { Failed, Continue, Done };`，命名空间 `lsprivilege::contract`。
 
 **注释必须含三件**（旧件写了其中两件）：
 

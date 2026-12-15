@@ -50,15 +50,15 @@ class HostToolResolverTest(unittest.TestCase):
     def test_only_exact_host_fixture_ksp_classes_are_fixture_owned(self):
         self.assertTrue(
             MODULE.is_fixture_owned_class(
-                "Lcom/ghostlock/generated/GhostLockGeneratedOperationModule;",
+                "Lorg/lsposed/lsprivilege/generated/LSPrivilegeGeneratedOperationModule;",
             ),
         )
         self.assertTrue(
             MODULE.is_fixture_owned_class(
-                "Lcom/ghostlock/generated/GhostLockGeneratedOperationRefs;",
+                "Lorg/lsposed/lsprivilege/generated/LSPrivilegeGeneratedOperationRefs;",
             ),
         )
-        self.assertFalse(MODULE.is_fixture_owned_class("Lcom/ghostlock/generated/UnrelatedClass;"))
+        self.assertFalse(MODULE.is_fixture_owned_class("Lorg/lsposed/lsprivilege/generated/UnrelatedClass;"))
 
 
 if __name__ == "__main__":

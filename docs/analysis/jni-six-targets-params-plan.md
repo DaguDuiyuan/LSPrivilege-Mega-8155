@@ -162,8 +162,8 @@ jni-six-targets-params-annex-fields.md（约 3 KB）。
 | 负向 `mcast_arm_hold=0` | `multicast execution parameters incomplete (attempts=1 arm_seq=1 arm_hold=0)` → `step=62 errno=22`、`routed=0`、`enforce_after=1`、exit=1、无 panic |
 | 正向（另一次 cold boot） | `multicast route status=0 clean=1/1 step=0 attempts=1 calls=1 success=1`；`route_done status=0 clean=1/1`；`routed=1 enforce_before=1 enforce_after=0`；exit=0 |
 
-产物：`build/ghostlock-core-dev` sha256 `62b6b8ca0b35b3809e1d821e1145ffcaafc838816cd26b6fc330454024842845`；
-`build/ghostlock-core-dev-guard` sha256 `5b5d4086f71625ef36f0788c42c44304d60db7ee09c48a6e99daa052418b5153`。
+产物：`build/lsprivilege-core-dev` sha256 `62b6b8ca0b35b3809e1d821e1145ffcaafc838816cd26b6fc330454024842845`；
+`build/lsprivilege-core-dev-guard` sha256 `5b5d4086f71625ef36f0788c42c44304d60db7ee09c48a6e99daa052418b5153`。
 
 ### 8.2 第二批（2026-10-25）：route_tcp / route_select 参数化
 
@@ -179,7 +179,7 @@ jni-six-targets-params-annex-fields.md（约 3 KB）。
 剩余字面量只到 E/L 类：`F_DUPFD` 的 `+16/+32/+64` 相对偏移、`nfds-1`、`<<32` 编码、`fail(30…49)` step 码、
 `1000000` 单位换算、`0/1` 布尔与协议值。
 
-**等价性证据**（`cmp_disasm` 基线仍作废，改用指令形状对比 `build/ghostlock-core-dev-baseline-c` vs 新构建）：
+**等价性证据**（`cmp_disasm` 基线仍作废，改用指令形状对比 `build/lsprivilege-core-dev-baseline-c` vs 新构建）：
 6 个目标全部同形状同指令数——`waiter 215 / owner 60 / consumer 155 / run_main 285 / do_kernel5 237 /
 attack_write 112` 条指令；差异只有结构体位移与地址常量（`SelectInputs`/`TcpInputs` 增字段导致）。
 `do_tcp`(119→105) 与 `do_pselect`(81→68) 形状变化，属本批预期改动。
@@ -187,8 +187,8 @@ attack_write 112` 条指令；差异只有结构体位移与地址常量（`Sele
 **真机门禁**（A301SO 5.15.189 · KSU 未加载 · 每次 cold boot）：
 新构建 3 次 = **panic 1 / PASS 2**（首次 panic 与已记录的 `KERNEL-PANIC-01` 同型；基线二进制同环境 PASS，
 随后同构建连续 2 次 PASS）。PASS 读数：`routed=1 enforce_before=1 enforce_after=0`，`attempts=1 calls=1 success=1`。
-产物：`build/ghostlock-core-dev` sha256 `a8b44f1ce589b14d4522f067664c975b60fb3e32ce5b3e21cc4c90e78c4b0cd5`；
-基线 `build/ghostlock-core-dev-baseline-c` sha256 `62b6b8ca…42845`。
+产物：`build/lsprivilege-core-dev` sha256 `a8b44f1ce589b14d4522f067664c975b60fb3e32ce5b3e21cc4c90e78c4b0cd5`；
+基线 `build/lsprivilege-core-dev-baseline-c` sha256 `62b6b8ca…42845`。
 
 ### 8.3 未关闭
 
@@ -203,7 +203,7 @@ attack_write 112` 条指令；差异只有结构体位移与地址常量（`Sele
   `do_kernel5_route_from_session` → **`do_mcast_route_from_session`**（`route.h` 两处声明 + policy hook 调用点、
   `race.cpp` 分发、`tools/cmp_disasm.py` 的候选表与 target 标签同批更新）。
   `kernel5` 只剩 `very_legacy/` 的只读参照里。
-- 新增 `core/route_multicast.h`：`ghostlock::route::multicast::MulticastRoute`，与
+- 新增 `core/route_multicast.h`：`lsprivilege::route::multicast::MulticastRoute`，与
   `tcp_zerocopy::TcpZerocopyRoute` / `select_stack::SelectStackRoute` 同形——同样走
   `run_route_lifecycle`（`prepare → execute → disarm → destroy`），fd 由 `support::UniqueFd` own。
 
@@ -224,4 +224,4 @@ attack_write 112` 条指令；差异只有结构体位移与地址常量（`Sele
 **真机门禁**（cold boot，KSU 未加载）：正向 `multicast route status=0 clean=1/1 step=0 attempts=1
 calls=1 success=1`、`routed=1 enforce_after=0`、exit=0；负向（`arm_hold=0`）`status=2 clean=1/1
 step=62 errno=22 attempts=0`、`routed=0`、无 panic。
-产物：`build/ghostlock-core-dev` sha256 `065bd75232637bee28a0251c3638053a6f3e5b6f16a2dd67d58508478e77a8b2`。
+产物：`build/lsprivilege-core-dev` sha256 `065bd75232637bee28a0251c3638053a6f3e5b6f16a2dd67d58508478e77a8b2`。

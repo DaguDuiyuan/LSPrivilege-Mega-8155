@@ -72,7 +72,7 @@
 
 ## 6. 安全边界
 
-- 路径：只接受来自 `plugin.<id>.module_path` 的**相对**路径，根 = `<GHOSTLOCK_HOME>/countermeasures`（P1 已定案）；绝对路径/`..`/反斜杠在 `plugin/wire.cpp` 即拒；
+- 路径：只接受来自 `plugin.<id>.module_path` 的**相对**路径，根 = `<LSPRIVILEGE_HOME>/countermeasures`（P1 已定案）；绝对路径/`..`/反斜杠在 `plugin/wire.cpp` 即拒；
 - 哈希：`module_hash` 必须在 dlopen 前与文件实算 SHA-256 一致（复用 loader 判定顺序；`support::sha256_file` 为唯一实现）；
 - 白名单根 + realpath 二次校验（loader 既有）；
 - 能力：注册期按 `glk_module.required_caps` 与 host 实现集比对，保留位拒绝；阶段同理；
@@ -83,7 +83,7 @@
 
 ~~~cpp
 // plugin/host.hpp（草案）
-namespace ghostlock::plugin {
+namespace lsprivilege::plugin {
     enum class HostStage : uint8_t { PreSpawn, PostSpawn, PreTerminal, PostTerminal };
 
     struct HostDiagnostics final {   // 只记账，不改变控制流
@@ -93,7 +93,7 @@ namespace ghostlock::plugin {
     class PluginHost final {         // RAII；组合根按值持有，Pipeline 只借用
     public:
         // 文档校验通过后构造；此时**只登记**，不 dlopen
-        static PluginHost from_document(const profile::Document &, const char *ghostlock_home);
+        static PluginHost from_document(const profile::Document &, const char *lsprivilege_home);
         // waiter 窗口关闭后由后端/流水线调用一次；失败 fail-soft
         void open() noexcept;
         // 阶段派发；未 open 或该插件无此 stage → 计数并返回
@@ -104,7 +104,7 @@ namespace ghostlock::plugin {
         PluginHost(const PluginHost &) = delete;
         const HostDiagnostics &diagnostics() const noexcept;
     };
-} // namespace ghostlock::plugin
+} // namespace lsprivilege::plugin
 ~~~
 
 调用点（草案）：`pre_spawn`/`post_spawn`/`pre_terminal` 在 43499 后端步骤与终端边界处由 `Pipeline` 调 `host.dispatch(...)`；`post_terminal` 在 43284 的 LKM 窗口内由窗口回调调；每个调用点只传**值**，不传宿主内部对象。
@@ -213,7 +213,7 @@ R1（插件映射不得存在于 PI waiter 存活期）必须有**可执行证�
 - **派发路径**：中性 **`PluginStageSink`**（函数指针 + ctx，同 `ChainOps`/`LkmTransport` 惯例）+ `LkmWindowRuntime::attach_plugin_stage()`；`lkm_window.cpp:102` 在窗口内派发，**fail-soft**（hook 失败只由 host 记账，**绝不失败链**）；`execution_binding.cpp` 的 thunk 是**唯一** `HostStage::` 调用点；
 - **一次真实返工（sink 化）**：最初让窗口直接持有 `PluginHost*` → 5 个既有测试二进制被拖入 host 闭包并**链接失败**；改为中性 sink 后依赖只留在组合接缝（1 条 Makefile 规则），4 条既有规则不动；
 - **真机门禁（PASS，`device-gates/plugin-runtime-3a-20261005-pass.md`）**：五条用例退出码全 0——正例（`called=1`、`calls=4`，插件确实经 `glk_contract_ops` → LkmProxy → `/dev/glk`）、负例 B（`hook_failed=1` 但链继续）、负例 C（`StageUnavailableOnBackend`，实例级拒绝、`calls=0`）、负例 D（`HashMismatch`，未 dlopen）、**无插件零字节回归**（`run.plugin` 0 行，stdout/stderr diff 各仅 1 行）；事后设备健康 AVB 12/0、`/dev/glk` 不存在、LKM 自卸载、`Enforcing`；驱动方式为 **adb-only 试验台**（43499 bootstrap → 合成 SA + UDP 封装）；
-- **门禁过程两条教训（可复现，写入设计以免重犯）**：① **`kmi` 不得手写**——自造文档写 `kmi=5150` 而设备派生值 `5015` ⇒ `KmiFieldMismatch`（`LkmPolicyError=5`），链在 LKM 前失败且 `called=0`；修法是 `--drop backend.cve_2026_43284 kmi` 让 schema 派生（且**不得**把该错误码误判成 vermagic 不匹配——判据要由错误码枚举 + 既有物证共同支持）；② **试验台清理必须含镜像标记** `/data/local/tmp/.ghostlock_lkm_ok`——只清 `/dev/df*` 不够，残留会让 `WaitResult` 误判 `LkmLoaded`、窗口 `open()` 失败而链仍 `EXIT=0`，**静默吃掉 `called`**；
+- **门禁过程两条教训（可复现，写入设计以免重犯）**：① **`kmi` 不得手写**——自造文档写 `kmi=5150` 而设备派生值 `5015` ⇒ `KmiFieldMismatch`（`LkmPolicyError=5`），链在 LKM 前失败且 `called=0`；修法是 `--drop backend.cve_2026_43284 kmi` 让 schema 派生（且**不得**把该错误码误判成 vermagic 不匹配——判据要由错误码枚举 + 既有物证共同支持）；② **试验台清理必须含镜像标记** `/data/local/tmp/.lsprivilege_lkm_ok`——只清 `/dev/df*` 不够，残留会让 `WaitResult` 误判 `LkmLoaded`、窗口 `open()` 失败而链仍 `EXIT=0`，**静默吃掉 `called`**；
 - **未覆盖**：**App 真实路径未复跑**（本门禁走试验台合成 SA，未走 App 的 `IpSecManager`；下一轮用 App 复跑）；**43499 的 `pre_terminal` anchor + `child_task` 上下文属 step 3b，未接线**；
 - **step 3b（43499 `pre_terminal`）未开始**；`open()` 的 `WaiterAlive` 拒绝语义（§11.5）为 3b 保留。
 

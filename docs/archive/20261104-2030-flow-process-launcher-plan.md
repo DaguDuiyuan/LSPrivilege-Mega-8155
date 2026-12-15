@@ -50,9 +50,9 @@ UI 选 backend（BackendSpec 声明 flowSymbol + paramsSchema）
 - **排除** app 侧 `exec app_process + CLASSPATH` 备选（SELinux/exec 未验证且与“攻击一律新进程”目标重叠）：只记技术债 `TD-APP-PROCESS-EXEC`，不在本计划评估。
 
 ### 2.2 Shizuku 进程启动器
-- 复用唯一 `GhostlockUserService`（Shizuku `bindUserService` 在 uid 2000、`u:r:shell:s0` app_process 进程实例化，app 包类可反射）：AIDL 由 per-backend host 改为与 §2.1 **同构的通用 FlowHost**（同一方法集/稳定码），host 只执行 flow symbol；
+- 复用唯一 `LSPrivilegeUserService`（Shizuku `bindUserService` 在 uid 2000、`u:r:shell:s0` app_process 进程实例化，app 包类可反射）：AIDL 由 per-backend host 改为与 §2.1 **同构的通用 FlowHost**（同一方法集/稳定码），host 只执行 flow symbol；
 - 每次 run 绑定新实例：`UserServiceArgs.daemon(false)` + 唯一 `tag`/`processNameSuffix`（现状固定 `"shell"`，本批改 run 唯一值并按 Shizuku 约束校验） + 终态 `destroy()=16777114` 后 unbind；不以常驻 host 复用；门禁验证 service 实例、pid、进程启动时间均变化（B3）；
-- shell 域限制：`GhostlockUserService` 的 package context **非有效 app Context**（`GhostlockUserService.kt:43-47`）。需 Context/资产/nativeLibraryDir 的 flow：43499 参数化（context-free）；43284 用 host 本地 `FlowHostEnv.context`（B4b 见 `annex-b4b`；Shizuku 侧可为 null ⇒ `flow-host:context-required`。
+- shell 域限制：`LSPrivilegeUserService` 的 package context **非有效 app Context**（`LSPrivilegeUserService.kt:43-47`）。需 Context/资产/nativeLibraryDir 的 flow：43499 参数化（context-free）；43284 用 host 本地 `FlowHostEnv.context`（B4b 见 `annex-b4b`；Shizuku 侧可为 null ⇒ `flow-host:context-required`。
 
 ### 2.3 参数/结果传输
 - `FlowLaunchRequest`：`backendKey`、`symbol`、`params: Bundle`、可选 `payload: ByteArray`、可选 `logFd`；
@@ -64,7 +64,7 @@ UI 选 backend（BackendSpec 声明 flowSymbol + paramsSchema）
 
 ### 2.4 reflection symbol 契约（硬约束）
 - 语法：`<fqcn>#<methodName>`，正则 `^[A-Za-z_][\w.$]*#[A-Za-z_]\w*$`；必须在 `FlowEntryRegistry` 登记（registry=唯一 allowlist，由 `BackendSpec` 生成，Lua 只能引用预登记项，脚本不得自带类名）；
-- 目标类必须实现 `com.ghostlock.app.core.flow.Flow<*>`；目标方法必须：`@FlowEntry`（定义写死 `@Target(AnnotationTarget.FUNCTION)` + **`@Retention(RUNTIME)`**）、**`declaringClass == 目标类`**、`getDeclaredMethod(name, FlowHostEnv::class.java)` 精确匹配、**非 static**（拒绝 Java static/`@JvmStatic`）、非 synthetic/非 bridge、非 private、返回 `FlowResult`；实例化仅允许 Kotlin `object`（`INSTANCE`）或可访问无参构造类；**拒绝 companion/继承/重载**；
+- 目标类必须实现 `org.lsposed.lsprivilege.core.flow.Flow<*>`；目标方法必须：`@FlowEntry`（定义写死 `@Target(AnnotationTarget.FUNCTION)` + **`@Retention(RUNTIME)`**）、**`declaringClass == 目标类`**、`getDeclaredMethod(name, FlowHostEnv::class.java)` 精确匹配、**非 static**（拒绝 Java static/`@JvmStatic`）、非 synthetic/非 bridge、非 private、返回 `FlowResult`；实例化仅允许 Kotlin `object`（`INSTANCE`）或可访问无参构造类；**拒绝 companion/继承/重载**；
 - host 侧顺序：regex → `Class.forName(name,false,FlowEntry::class.java.classLoader)` → `Flow.isAssignableFrom` → `getDeclaredMethod` → 签名/修饰符校验 → `@FlowEntry`；失败 ⇒ `flow-symbol:*`，**绝不调用其它方法/构造器**；
 - launcher 侧：dispatcher 只发送 `BackendSpec.flowSymbol`（持久化值必须与 spec 一致，否则清空并 NotReady）；不接受 UI 自由输入；
 - 负例矩阵（JVM 单测）：非 Flow 类、错误注解、static/@JvmStatic、companion、继承、overload、private、bridge/synthetic、**suspend/Continuation 签名、默认参数、协变返回（返回类型必须精确 `FlowResult`，非 isAssignable）、inner class、泛型方法、`@Target(FUNCTION)` 缺失**、未登记 symbol、classloader 不可见（Shizuku 门禁）；正向：所有 selectable spec 的 symbol 可解析；registry 与 spec 集合双向一致。
@@ -96,8 +96,8 @@ UI 选 backend（BackendSpec 声明 flowSymbol + paramsSchema）
 5. 原版 43499/43284 不改语义、不迁移（A12）；payload/finish/victim 不变（A9/A10/A11）。
 
 ## 4 文件级变更（B1 冻结前草案）
-新增：`core/flow/FlowSymbol.kt`、`FlowEntry.kt`（`@FlowEntry`/`FlowHostEnv`/结果映射）、`FlowEntryRegistry.kt`；`backend/core/FlowHostService.kt`；`aidl/com/ghostlock/app/flow/IFlowHost.aidl`、`IFlowHostCallback.aidl`；`backend/core/AppProcessFlowLauncher.kt`、`ShizukuProcessFlowLauncher.kt`。
-修改：`FlowLaunchParent.kt`（进程启动器；删除 LocalThread/Shizuku pending）、`BackendFlowRunner.kt`/`BackendRunGate.kt`/`BackendRunViewModel.kt`（dispatcher 改 flowSymbol）、`BackendRunUiState.kt`/`BackendRunGate.displayLines`/`RunPage.kt`/`BackendFlowRunner.kt`/`FlowLaunchParent.launch`（新增 `HandoffRequested` + **全部穷举点** + 不报成功测试）、`BackendSpec.kt`（新增 `flowSymbol`；B5 后删 `runner`）、两个 Glued backend/flow（加 `@FlowEntry fun entry(env)`）、`GhostlockUserService.kt`/`ShizukuBackendClient.kt`/`shizuku/host/*`（按 D3 收缩为 FlowHost）、`AndroidManifest.xml`、`full-process-uml.md`、计划指针（§7）。
+新增：`core/flow/FlowSymbol.kt`、`FlowEntry.kt`（`@FlowEntry`/`FlowHostEnv`/结果映射）、`FlowEntryRegistry.kt`；`backend/core/FlowHostService.kt`；`aidl/org/lsposed/lsprivilege/flow/IFlowHost.aidl`、`IFlowHostCallback.aidl`；`backend/core/AppProcessFlowLauncher.kt`、`ShizukuProcessFlowLauncher.kt`。
+修改：`FlowLaunchParent.kt`（进程启动器；删除 LocalThread/Shizuku pending）、`BackendFlowRunner.kt`/`BackendRunGate.kt`/`BackendRunViewModel.kt`（dispatcher 改 flowSymbol）、`BackendRunUiState.kt`/`BackendRunGate.displayLines`/`RunPage.kt`/`BackendFlowRunner.kt`/`FlowLaunchParent.launch`（新增 `HandoffRequested` + **全部穷举点** + 不报成功测试）、`BackendSpec.kt`（新增 `flowSymbol`；B5 后删 `runner`）、两个 Glued backend/flow（加 `@FlowEntry fun entry(env)`）、`LSPrivilegeUserService.kt`/`ShizukuBackendClient.kt`/`shizuku/host/*`（按 D3 收缩为 FlowHost）、`AndroidManifest.xml`、`full-process-uml.md`、计划指针（§7）。
 不变：`app/src/main/cpp/**`（native 不动；攻击子进程仍由 Flow 内既有 launcher 负责）、profile、原版 backend。
 
 ## 5 批次与门禁（单变量、每批先冻结文件清单）

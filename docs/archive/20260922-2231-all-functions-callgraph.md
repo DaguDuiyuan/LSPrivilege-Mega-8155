@@ -14,22 +14,22 @@
 flowchart LR
     K["Kotlin forwarding"] -. ProcessBuilder .-> Entry["main.cpp: main"]
     Entry --> RX["main.cpp: run_exploit"]
-    RX --> Setup["ghostlock::stages::run_setup_stage"]
-    RX --> W1["ghostlock::stages::run_w1_stage"]
-    RX --> Chain["ghostlock::stages::run_w2_w3_chain"]
-    RX --> Handoff["ghostlock::stages::run_handoff_stage"]
-    Setup --> Ops["ghostlock::ops: select_offsets / apply_iomem_cache / write_root_script"]
-    W1 --> Retry["ghostlock::stages::retry_write_stage"]
+    RX --> Setup["lsprivilege::stages::run_setup_stage"]
+    RX --> W1["lsprivilege::stages::run_w1_stage"]
+    RX --> Chain["lsprivilege::stages::run_w2_w3_chain"]
+    RX --> Handoff["lsprivilege::stages::run_handoff_stage"]
+    Setup --> Ops["lsprivilege::ops: select_offsets / apply_iomem_cache / write_root_script"]
+    W1 --> Retry["lsprivilege::stages::retry_write_stage"]
     Chain --> Retry
-    Retry --> Write["ghostlock::ops::do_one_write"]
-    Write --> Heap["ghostlock::ops: prepare_good_kernel_page"]
+    Retry --> Write["lsprivilege::ops::do_one_write"]
+    Write --> Heap["lsprivilege::ops: prepare_good_kernel_page"]
     Heap --> KS["kernelsnitch: collision / mm leak"]
-    Heap --> Payload["ghostlock::ops: prepare_skb_payload"]
-    Write --> Race["ghostlock::race: run_main_route_threads / PiRace::run"]
-    Race --> Threads["ghostlock::race: waiter/owner/consumer_thread"]
-    Threads --> Routes["ghostlock::route: MulticastWaiterRoute / TcpZerocopyRoute / SelectStackRoute"]
-    Chain --> Victim["ghostlock::victim: spawn_victim / child_main"]
-    Victim --> VC["ghostlock::VictimContext: 六 fd + pid 显式所有权"]
+    Heap --> Payload["lsprivilege::ops: prepare_skb_payload"]
+    Write --> Race["lsprivilege::race: run_main_route_threads / PiRace::run"]
+    Race --> Threads["lsprivilege::race: waiter/owner/consumer_thread"]
+    Threads --> Routes["lsprivilege::route: MulticastWaiterRoute / TcpZerocopyRoute / SelectStackRoute"]
+    Chain --> Victim["lsprivilege::victim: spawn_victim / child_main"]
+    Victim --> VC["lsprivilege::VictimContext: 六 fd + pid 显式所有权"]
     Victim --> Verify["W1/W2/W3 verification callbacks"]
     Verify --> Write
 ```
@@ -41,13 +41,13 @@ flowchart LR
 ```mermaid
 flowchart TB
   subgraph KT["Kotlin native bridge"]
-    K_VM["GhostlockViewModel.runExploit"]
+    K_VM["LSPrivilegeViewModel.runExploit"]
     K_UC["RunExploitUseCase.invoke"]
-    K_RE["AndroidGhostlockRepository.runExploit"]
-    K_RS["AndroidGhostlockRepository.runExploitWithShizuku"]
-    K_RB["AndroidGhostlockRepository.runExploitBinary"]
+    K_RE["AndroidLSPrivilegeRepository.runExploit"]
+    K_RS["AndroidLSPrivilegeRepository.runExploitWithShizuku"]
+    K_RB["AndroidLSPrivilegeRepository.runExploitBinary"]
     K_SZ["ShizukuExploitRunner.run"]
-    K_US["GhostlockUserService.runExploit"]
+    K_US["LSPrivilegeUserService.runExploit"]
     K_VM --> K_UC
     K_UC --> K_RE --> K_RB
     K_UC --> K_RS --> K_SZ

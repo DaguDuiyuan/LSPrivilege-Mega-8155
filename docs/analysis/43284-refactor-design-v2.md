@@ -94,7 +94,7 @@
 ## 4. 分层与路径
 
 ```text
-Kotlin app/src/main/kotlin/com/ghostlock/app/engine/pagecache/
+Kotlin app/src/main/kotlin/org/lsposed/lsprivilege/engine/pagecache/
   PageCacheEngine.kt
   PageCacheAccess.kt
   stages/{Environment,Helper,Module,Hook,Trigger,Wait,Cleanup}Stage.kt
@@ -108,7 +108,7 @@ JNI core/src/boundary/jni/cve43284/
   native_payload.cpp
   native_verify.cpp
 
-C++ core/src/lib/43284/ namespace ghostlock::lib::cve_2026_43284
+C++ core/src/lib/43284/ namespace lsprivilege::lib::cve_2026_43284
   env.cpp pagecache.cpp payload.cpp helper.cpp verify.cpp restore.cpp
 ```
 

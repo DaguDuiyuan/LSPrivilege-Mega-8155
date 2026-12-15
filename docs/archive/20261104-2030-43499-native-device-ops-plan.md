@@ -98,7 +98,7 @@
 
 **N2 Kotlin 改动（S3/T1/T2）**：`Native43499.kt` 新增 `initializeAccess43499`（out 返回 accessId）/`capabilityProbe` 的 `external fun`；`AndroidNative43499Api` 增加对应委托；`Native43499Api`（新增 `capabilityProbe/initializeAccess/writeWord/shutdownAccess/destroyAccess`，无 `makeAccess`）、`JniBackend43499Port`（能力门读探针；`writeStep` 保存 `out[0]` 并在所有出口 shutdown/destroy）、对应 `JniBackend43499PortTest`/`KernelMemoryEngineTest`。`KernelMemoryEngine`/`KernelMemoryRun`/`Facts43499` 的语义不变。
 
-**Assembled43499 处置（T1）**：N2 删除孤儿 `Assembled43499.kt`（无外部调用方）与 `Native43499.initialize43499Full/initialize43499` 声明；恢复清单 = `git show 92d55d3e:app/src/main/kotlin/com/ghostlock/app/jni/cve43499/Assembled43499.kt`。若删除与其它批冲突，则保留一个只调用 `initializeAccess43499` 的兼容 shim，并在 N2 测试断言零调用旧入口。
+**Assembled43499 处置（T1）**：N2 删除孤儿 `Assembled43499.kt`（无外部调用方）与 `Native43499.initialize43499Full/initialize43499` 声明；恢复清单 = `git show 92d55d3e:app/src/main/kotlin/org/lsposed/lsprivilege/jni/cve43499/Assembled43499.kt`。若删除与其它批冲突，则保留一个只调用 `initializeAccess43499` 的兼容 shim，并在 N2 测试断言零调用旧入口。
 
 **N2 access 构造点（T2）**：`device_initialize_access_43499` 分配 slot/accessId，调用新 `create_wired_access_43499(route, params, target)` 构造 `WiredAccess43499`（持有 `MulticastRoute<LinuxRouteOps>` + `MulticastWindow` + `MulticastLanding` + `MulticastWaiterAccess`），把 `g_ops_ctx_43499` 指向本次 access，再 `initialize`；成功把 accessId 写回 `out[0]`。`device_make_access_43499` 删除/标 legacy；`destroyAccess` reset holder 时按 access→route/window/landing 顺序释放。
 

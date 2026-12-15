@@ -11,4 +11,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ghostlock-build-logic"
+rootProject.name = "lsprivilege-build-logic"

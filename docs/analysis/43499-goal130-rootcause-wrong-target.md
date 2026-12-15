@@ -4,7 +4,7 @@
 
 ```cpp
 // 退役：w2 的写请求
-session, "W2: cred", **child_task + ghostlock::profile::task_cred_off()**, 2, …   // ★ 目标 = child 的 cred 字段 ✓
+session, "W2: cred", **child_task + lsprivilege::profile::task_cred_off()**, 2, …   // ★ 目标 = child 的 cred 字段 ✓
 ```
 
 ```

@@ -15,11 +15,11 @@
 
 | 件 | 大小 | 身份 |
 |---|---|---|
-| GitHub 发布 `YuKongA/ghostlock-app` pre-release（2026-09-17）资产 **`ghostlock`** | **240 696 B** | sha256 **`4197e2618dbfe12f1614fdf6f933b5adec59a2e82dd3add5ec2306ddf494a95e`**（**与官方 `sha256sum.txt` 逐字节一致** ✓） |
-| 档案 `GhostLock-kernel-profiles.zip` 内本机档 | **1917 B** | `5.15.189-android13-8-00016-g51bba4309aac-ab14546557.bin` |
-| APK 内 `lib/arm64-v8a/libghostlock.so` | **240 696 B** | 与资产 `ghostlock` **同大小 ⇒ 同一二进制** ✓ |
+| GitHub 发布 `former upstream project` pre-release（2026-09-17）资产 **`lsprivilege`** | **240 696 B** | sha256 **`4197e2618dbfe12f1614fdf6f933b5adec59a2e82dd3add5ec2306ddf494a95e`**（**与官方 `sha256sum.txt` 逐字节一致** ✓） |
+| 档案 `LSPrivilege-kernel-profiles.zip` 内本机档 | **1917 B** | `5.15.189-android13-8-00016-g51bba4309aac-ab14546557.bin` |
+| APK 内 `lib/arm64-v8a/liblsprivilege.so` | **240 696 B** | 与资产 `lsprivilege` **同大小 ⇒ 同一二进制** ✓ |
 
-**命令**：`GHOSTLOCK_HOME=/data/local/tmp/glp ./ghostlock-old --load-prebuilt-profile /data/local/tmp/glp/5.15.189-….bin --dump-kernel-log /sdcard/Download/gl-log`
+**命令**：`LSPRIVILEGE_HOME=/data/local/tmp/glp ./lsprivilege-old --load-prebuilt-profile /data/local/tmp/glp/5.15.189-….bin --dump-kernel-log /sdcard/Download/gl-log`
 
 ## 3. 结果 ① **取到 root**（物证三条 + 原样日志）
 
@@ -34,7 +34,7 @@
 [+] KernelSU module loaded
 ```
 
-- **同轮内核日志**：`ghostlock: /dev/glk registered (pre-UMH)` · `selinux_state set permissive` · `umh exec returned 0 for cmd=…/.ghostlock_lkm_cmd.sh` · `restored to enforcing` · `/dev/glk resident`；
+- **同轮内核日志**：`lsprivilege: /dev/glk registered (pre-UMH)` · `selinux_state set permissive` · `umh exec returned 0 for cmd=…/.lsprivilege_lkm_cmd.sh` · `restored to enforcing` · `/dev/glk resident`；
 - **`cat /proc/modules` 首行** = `kernelsu 204800 0 - Live … (OE)`；
 - **`su -c id`** ⇒ `uid=0(root) context=u:r:ksu:s0` ✓。
 
@@ -44,9 +44,9 @@
 
 ## 5. 结果 ② **模块试载（部分）** + **明示不归因**
 
-- 以 root `insmod` 本机 label 的 `build/app/lkm/android13-5.15/ghostlock.ko` ⇒ **`insmod: failed to load …: Argument list too long（E2BIG）`**；
-- **含义（2026-10-08 更正）**：**E2BIG = 该模块 `module_init` 的故意返回**（`tools/lkm/ghostlock/ghostlock.c:40-41`「Returning -E2BIG is deliberate: a failing module_init makes the kernel unload the module, so nothing stays resident」；`:460` = `return -E2BIG;`）⇒ 该次 **「已加载 → 已执行 → 已自卸载」**（**不是被拒载** ✗；未出现 `invalid module format`/`version magic`/`Unknown symbol`/CRC ✓）；
-- **⚠ 非无害提醒**：默认参数下 init 会**改 SELinux 状态**（`permissive` 默认 **1**，`ghostlock.c:104`）且在 **`resident=1`** 下**常驻等待 UNLOAD/超时** ⇒ **一次裸 `insmod` 不是空操作**；**惰性变体** = `insmod ghostlock.ko permissive=0 resident=0 restore_enforce=0 cmd=/system/bin/true`（源码 `:30-33` 说明 `resident=0` 等价旧「跑完即自卸载」）；**是否再试由用户决定** ✓；
+- 以 root `insmod` 本机 label 的 `build/app/lkm/android13-5.15/lsprivilege.ko` ⇒ **`insmod: failed to load …: Argument list too long（E2BIG）`**；
+- **含义（2026-10-08 更正）**：**E2BIG = 该模块 `module_init` 的故意返回**（`tools/lkm/lsprivilege/lsprivilege.c:40-41`「Returning -E2BIG is deliberate: a failing module_init makes the kernel unload the module, so nothing stays resident」；`:460` = `return -E2BIG;`）⇒ 该次 **「已加载 → 已执行 → 已自卸载」**（**不是被拒载** ✗；未出现 `invalid module format`/`version magic`/`Unknown symbol`/CRC ✓）；
+- **⚠ 非无害提醒**：默认参数下 init 会**改 SELinux 状态**（`permissive` 默认 **1**，`lsprivilege.c:104`）且在 **`resident=1`** 下**常驻等待 UNLOAD/超时** ⇒ **一次裸 `insmod` 不是空操作**；**惰性变体** = `insmod lsprivilege.ko permissive=0 resident=0 restore_enforce=0 cmd=/system/bin/true`（源码 `:30-33` 说明 `resident=0` 等价旧「跑完即自卸载」）；**是否再试由用户决定** ✓；
 - **三类串一条未命中** ✗：**不是** `invalid module format / version magic`，**不是** `Unknown symbol` / CRC；
 - 随后对照尝试**未取到输出** ⇒ **设备此时重启** ✓；**重启后**：root 消失 ✓（内存态利用不跨重启 ⇒ 预期）、**kernelsu 未加载** ✗、**他人留在 `/data/local/tmp` 的文件原样未动** ✓。
 

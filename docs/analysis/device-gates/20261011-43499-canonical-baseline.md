@@ -32,7 +32,7 @@ CPU     execution.recommended_cpus = {main:0, consumer:1} ✓（引擎内 pin �
 ## 复现命令（一行 ✓）
 
 ```
-adb push build/native/ghostlock /data/local/tmp/ ; adb push core/fixtures/wire-43499-collide-F.framed /data/local/tmp/
-adb shell "cd /data/local/tmp && ./ghostlock < wire-43499-collide-F.framed"
+adb push build/native/lsprivilege /data/local/tmp/ ; adb push core/fixtures/wire-43499-collide-F.framed /data/local/tmp/
+adb shell "cd /data/local/tmp && ./lsprivilege < wire-43499-collide-F.framed"
 判据：grep "main: selinux enforce" / "main: victim uid"
 ```

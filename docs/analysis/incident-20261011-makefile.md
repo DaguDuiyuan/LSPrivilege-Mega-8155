@@ -9,7 +9,7 @@
 
 ## 没有丢的（关键）
 
-- **所有源码与测试文件都在**（我只动了 Makefile；`build/native/ghostlock` 仍是最后一次成功构建的二进制）；
+- **所有源码与测试文件都在**（我只动了 Makefile；`build/native/lsprivilege` 仍是最后一次成功构建的二进制）；
 - 丢失内容的**权威副本仍在两处**：
   1. `/tmp/check_r248.log` —— 里面有**主机链接命令行**，逐项列出全部 host 源与库；
   2. 会话上下文里存有 **EVIDENCE_BINS 全表**（早前 grep 的整行输出）与 `check` 配方的形态。

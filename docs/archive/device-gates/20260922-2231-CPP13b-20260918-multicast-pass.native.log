@@ -1,10 +1,10 @@
 > 恢复说明（2026-10-06）：原始路径 ��删除提交 ����；恢复来源 git show 064cd1e5a72bc721c835d7899caa31f4b4814ac9^:docs/analysis/device-gates/CPP13b-20260918-multicast-pass.native.log；内容为删除前原文，未改动。
 
-[33m[*] [0mroot script written path=/data/user/0/com.ghostlock.app/files/.ghostlock_root.sh bytes=5225
+[33m[*] [0mroot script written path=/data/user/0/org.lsposed.lsprivilege/files/.lsprivilege_root.sh bytes=5225
 [33m[*] [0mkernel: 5.15.189-android13-8-00016-g51bba4309aac-ab14546557
 [32m[+] [0mresolved profile loaded: 5.15.189-android13-8-00016-g51bba4309aac-ab14546557
 [33m[*] [0mcpu pair: main=0 consumer=1
-[33m[*] [0mruntime home=/data/user/0/com.ghostlock.app/files script=/data/user/0/com.ghostlock.app/files/.ghostlock_root.sh
+[33m[*] [0mruntime home=/data/user/0/org.lsposed.lsprivilege/files script=/data/user/0/org.lsposed.lsprivilege/files/.lsprivilege_root.sh
 [33m[*] [0mruntime verbose_debug=1
 [33m[*] [0mdebug.execution.begin release=5.15.189-android13-8-00016-g51bba4309aac-ab14546557
 [33m[*] [0mdebug.execution.recommended_cpus.main=0
@@ -46,7 +46,7 @@
 [33m[*] [0miomem cache: direct_map_end=ffffff8a80000000
 [32m[+] [0mstartup context pid=10668 uid=10510 euid=10510 gid=10510 egid=10510 boot_ms=42309 attr=u:r:untrusted_app:s0:c254,c257,c512,c768 enforce=unreadable
 [32m[+] [0mstartup limits pid=10668 NoNewPrivs=0 Seccomp=2 Seccomp_filters=1
-[32m[+] [0mbuild config pid=10668 label=ghostlock_oplus slide=pselect main=pselect
+[32m[+] [0mbuild config pid=10668 label=lsprivilege_oplus slide=pselect main=pselect
 [32m[+] [0mp0 profile pid=10668 phys_offset=0000000080000000 kernel_phys_load=00000000a8000000 delta=0000000028000000 slide_logger=ffffff802ab01e28 bootid_data=ffffff802adc6819 init_task=ffffff802ac43400 root_tg=ffffff802ad58ac0 sysctl_bootid=ffffff802adc6819
 [33m[*] [0mp0 kernel_phys_load=00000000a8000000 delta=0000000028000000
 [33m[*] [0mmain thread running on cpu=0
@@ -187,8 +187,8 @@
 [32m[+] [0mchild seccomp fully bypassed (forked workers run filter-free)
 [33m[*] [0m[T+31192ms] exploit complete
 [33m[*] [0mhandoff: child=18138 alive=1 sent=1 errno=0
-[33m[*] [0mhandoff: root script path=/data/user/0/com.ghostlock.app/files/.ghostlock_root.sh
+[33m[*] [0mhandoff: root script path=/data/user/0/org.lsposed.lsprivilege/files/.lsprivilege_root.sh
 [33m[*] [0mhandoff: root shell worker pid=28862
-[33m[*] [0mhandoff: script open fd=3 errno=0 path=/data/user/0/com.ghostlock.app/files/.ghostlock_root.sh
+[33m[*] [0mhandoff: script open fd=3 errno=0 path=/data/user/0/org.lsposed.lsprivilege/files/.lsprivilege_root.sh
 [33m[*] [0menforce=1 (enforcing)
 [32m[+] [0mKernelSU ready

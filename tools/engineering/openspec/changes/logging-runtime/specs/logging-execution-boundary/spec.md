@@ -39,7 +39,7 @@ During Batch B, the existing product log chain SHALL remain the sole log process
 
 ### Requirement: Product event identity is preserved at the target
 
-An event admitted to the GhostLock Host product log chain SHALL preserve immutable level, source category, component/logger identity, message, and optional run identity with generation. Only events belonging to an accepted run SHALL carry run identity. Source time MAY be diagnostic metadata; the App's acceptance into its single product chain SHALL determine distribution order.
+An event admitted to the LSPrivilege Host product log chain SHALL preserve immutable level, source category, component/logger identity, message, and optional run identity with generation. Only events belonging to an accepted run SHALL carry run identity. Source time MAY be diagnostic metadata; the App's acceptance into its single product chain SHALL determine distribution order.
 
 #### Scenario: A non-run UI event and run source events arrive together in Batch C
 

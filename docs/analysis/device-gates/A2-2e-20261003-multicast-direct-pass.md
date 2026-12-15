@@ -6,7 +6,7 @@
 ## 设备与入口
 
 - A301SO；`5.15.189-android13-8-00016-g51bba4309aac-ab14546557`；route = multicast_waiter；CPU 对 0/1。
-- 入口：`GHOSTLOCK_HOME=/data/local/tmp /data/local/tmp/ghostlock-a2f --load-prebuilt-profile
+- 入口：`LSPRIVILEGE_HOME=/data/local/tmp /data/local/tmp/lsprivilege-a2f --load-prebuilt-profile
   /data/local/tmp/p0.bin`。
 
 ## 结果
@@ -33,7 +33,7 @@
 ## 变更说明
 
 `slab_drain` 与 `perf_find_task` 从 `attack::ops.cpp` 迁到 `backend/cve_2026_43499/primitives.{hpp,cpp}`
-（namespace `ghostlock::backend`）。`perf_find_task` 内的 `in_direct_map(v)` 改为内联表达式
+（namespace `lsprivilege::backend`）。`perf_find_task` 内的 `in_direct_map(v)` 改为内联表达式
 `v > memory::DIRECT_MAP_BASE && v < memory::g_direct_map_end`，避免 primitives 依赖 `attack`（行为等价）。
 `attack/ops.cpp` 现已为空并删除；`attack/ops.hpp` 暂留 `in_direct_map`（A2-3 再归位 `memory`）。
 host 数据流 harness 的 `attack_stub.cpp` 提供 `backend::slab_drain`/`backend::perf_find_task` 空桩。

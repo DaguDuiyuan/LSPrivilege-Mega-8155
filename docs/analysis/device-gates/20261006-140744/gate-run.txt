@@ -3,5 +3,5 @@ route=mcast
 cpu=0,1
 serial=QV770MFGJ1
 native_exit=255
-device_log_dir=/data/local/tmp/ghostlock-gate/logs/20261006-140744
+device_log_dir=/data/local/tmp/lsprivilege-gate/logs/20261006-140744
 device_log_kind=data-local-tmp (sdcard not mounted: locked device)

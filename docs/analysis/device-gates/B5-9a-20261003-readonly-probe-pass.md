@@ -1,10 +1,10 @@
 # B5-9a 真机只读诊断（修复后）：PASS（`ready`）
 
-对应提交 `950cbe4`（B5-9b 修复）。命令：`ghostlock --probe-cve-2026-43284 /data/local/tmp/dirtyfrag-13-5.15.ko`，退出码 **0（Ready）**。
+对应提交 `950cbe4`（B5-9b 修复）。命令：`lsprivilege --probe-cve-2026-43284 /data/local/tmp/dirtyfrag-13-5.15.ko`，退出码 **0（Ready）**。
 
 设备：A301SO / `5.15.189-android13-8-00016-g51bba4309aac-ab14546557`；shell uid 2000；未加载 KernelSU。
 `.ko`：内置 `dirtyfrag-android13-5.15.ko` sha256 `93c5dccdce5fad99d36849148519c96d5ba135453eec3736bf2f81ac6a714cab`。
-二进制：`build/native/ghostlock`（B5-9b）。
+二进制：`build/native/lsprivilege`（B5-9b）。
 
 ## 诊断输出（完整）
 

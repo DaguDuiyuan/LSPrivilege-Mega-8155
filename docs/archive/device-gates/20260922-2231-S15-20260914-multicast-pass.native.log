@@ -1,11 +1,11 @@
 > 恢复说明（2026-10-06）：原始路径 ��删除提交 ����；恢复来源 git show 064cd1e5a72bc721c835d7899caa31f4b4814ac9^:docs/analysis/device-gates/S15-20260914-multicast-pass.native.log；内容为删除前原文，未改动。
 
-debug log: Download/GhostLock/ghostlock-20260914-103501-985-0-direct.log
+debug log: Download/LSPrivilege/lsprivilege-20260914-103501-985-0-direct.log
 ksud ready
 [*] kernel: 5.15.189-android13-8-00016-g51bba4309aac-ab14546557
 [+] resolved profile loaded: 5.15.189-android13-8-00016-g51bba4309aac-ab14546557
 [*] cpu pair: main=0 consumer=1
-[*] runtime home=/data/user/0/com.ghostlock.app/files script=/data/user/0/com.ghostlock.app/files/.ghostlock_root.sh
+[*] runtime home=/data/user/0/org.lsposed.lsprivilege/files script=/data/user/0/org.lsposed.lsprivilege/files/.lsprivilege_root.sh
 [*] runtime verbose_debug=1
 [*] debug.execution.begin release=5.15.189-android13-8-00016-g51bba4309aac-ab14546557
 [*] debug.execution.recommended_cpus.main=0
@@ -46,7 +46,7 @@ ksud ready
 [*] init_cred image=ffffffc082bfd588 alias=ffffff802abfd588
 [+] startup context pid=11539 uid=10510 euid=10510 gid=10510 egid=10510 boot_ms=45084 attr=u:r:untrusted_app:s0:c254,c257,c512,c768 enforce=unreadable
 [+] startup limits pid=11539 NoNewPrivs=0 Seccomp=2 Seccomp_filters=1
-[+] build config pid=11539 label=ghostlock_oplus slide=pselect main=pselect
+[+] build config pid=11539 label=lsprivilege_oplus slide=pselect main=pselect
 [+] p0 profile pid=11539 phys_offset=0000000080000000 kernel_phys_load=00000000a8000000 delta=0000000028000000 slide_logger=ffffff802ab01e28 bootid_data=ffffff802adc6819 init_task=ffffff802ac43400 root_tg=ffffff802ad58ac0 sysctl_bootid=ffffff802adc6819
 [*] p0 kernel_phys_load=00000000a8000000 delta=0000000028000000
 [*] main thread running on cpu=0
@@ -194,9 +194,9 @@ ksud ready
 [+] child seccomp fully bypassed (forked workers run filter-free)
 [*] [T+31235ms] exploit complete
 [*] root script start uid=0 euid=0
-[*] seccomp=Seccomp:	0 Seccomp_filters:	0 
-[*] ksud=/data/user/0/com.ghostlock.app/files/ksud
-[*] ksud_file=-rwx------ 1 u0_a510 u0_a510 4892712 2026-09-14 10:35 /data/user/0/com.ghostlock.app/files/ksud
+[*] seccomp=Seccomp:	0 Seccomp_filters:	0
+[*] ksud=/data/user/0/org.lsposed.lsprivilege/files/ksud
+[*] ksud_file=-rwx------ 1 u0_a510 u0_a510 4892712 2026-09-14 10:35 /data/user/0/org.lsposed.lsprivilege/files/ksud
 [*] uname=5.15.189-android13-8-00016-g51bba4309aac-ab14546557
 [*] fixup: attempt 1
 1+0 records in

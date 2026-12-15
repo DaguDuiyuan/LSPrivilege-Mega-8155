@@ -135,8 +135,8 @@ tasks.register("cleanBuildPollution") {
  * 跑哪些、什么时候"（见 docs/analysis/jni-two-backend-plan.md）。
  *
  * 目录（全部在仓库 build/ 下）：
- *   build/cmake/host     宿主构建树（Ninja）      build/host     宿主产物（ghostlock + 各 *_test）
- *   build/cmake/android  NDK 构建树               build/native   设备产物（ghostlock + libghostlock_jni.so）
+ *   build/cmake/host     宿主构建树（Ninja）      build/host     宿主产物（lsprivilege + 各 *_test）
+ *   build/cmake/android  NDK 构建树               build/native   设备产物（lsprivilege + liblsprivilege_jni.so）
  * ------------------------------------------------------------------------- */
 
 private val glCmake = resolveTool("cmake")

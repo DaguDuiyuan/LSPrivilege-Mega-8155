@@ -54,12 +54,12 @@
 
 ## 本轮额外完成（原清单之外）
 
-- [x] 命名空间收拢：`ghostlock::profile/config/session/route(+tcp/select/mcast)/memory/attack/kernel/support/legacy`；全局与命名空间内兼容别名删除（`ad0873c`…`4878d4f`）
-- [x] `common.h` 常量 → `ghostlock::kernel`（`531abf9`）
-- [x] `target.h` 88 个宏函数化 → `ghostlock::kernel` `inline constexpr`（`bef7c1c`，门禁 `NSFUNC-20260922`）
+- [x] 命名空间收拢：`lsprivilege::profile/config/session/route(+tcp/select/mcast)/memory/attack/kernel/support/legacy`；全局与命名空间内兼容别名删除（`ad0873c`…`4878d4f`）
+- [x] `common.h` 常量 → `lsprivilege::kernel`（`531abf9`）
+- [x] `target.h` 88 个宏函数化 → `lsprivilege::kernel` `inline constexpr`（`bef7c1c`，门禁 `NSFUNC-20260922`）
 - [x] `RouteLifecycle` concept + `run_route_lifecycle`（`8623598`，门禁 `NSMOD-20260922`）
 - [x] KernelSU 已加载时跳过攻击的健壮性 guard（`78a4a2a`，真机验证）
-- [x] `tools/cmp_disasm.py` 符号拼写刷新：补 `ghostlock::memory::WriteRequest`、`ghostlock::attack::do_one_write`、`ghostlock::route::multicast_waiter::(anonymous namespace)::*` 新拼写（旧版 8 个目标有 5 个 `MISSING`），保留旧拼写向后兼容
+- [x] `tools/cmp_disasm.py` 符号拼写刷新：补 `lsprivilege::memory::WriteRequest`、`lsprivilege::attack::do_one_write`、`lsprivilege::route::multicast_waiter::(anonymous namespace)::*` 新拼写（旧版 8 个目标有 5 个 `MISSING`），保留旧拼写向后兼容
 - [x] `make lint-tidy` 恢复全绿：`profile.h` move 构造的 `NOLINT(performance-move-constructor-init)` 此前落在诊断行下一行未生效（19 个 TU 均报同一 `-warnings-as-errors`），移到同一行；注释改动零指令，native 仍 `ba395d27…`
 - [x] 批次 1 残留 + 定长缓冲 + C 风格 cast 三轮改造完成；`cmp_disasm.py` 8/8 攻击关键函数 strict 逐指令一致、`make native-host-tests` 全绿。cast 批量改造后 native 与改造前**逐字节一致**（`ba395d27…`）。**设备门禁待跑**（strcmp/定长缓冲改动落在 `main` 入口，`main` 指令数 5801→5989；非攻击关键函数）
 

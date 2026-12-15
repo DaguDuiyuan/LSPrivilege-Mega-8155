@@ -30,7 +30,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GhostLock"
+rootProject.name = "LSPrivilege"
 include(":androidApp")
 include(":shared")
 include(":plugin-devel:api")

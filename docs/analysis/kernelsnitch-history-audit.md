@@ -112,7 +112,7 @@ git show b0e9f499^:src/core/backend/cve_2026_43499/leak/kernelsnitch.h
 | `f8a50857` state labels | **缺失 → 本次已补** |
 | `5dd1a3f9` slab shift size_t | 已有 `(size_t)PAGE_SIZE <<` |
 | `994ccf81` leak memfd close | 已有 `close(rt->memfd_leak)` |
-| `396e52d` direct map 上限 | 部分：本 C 副本无 `g_direct_map_end`，本次用 `IDENTITY_END` 封顶；`.ghostlock_iomem` 未移植 |
+| `396e52d` direct map 上限 | 部分：本 C 副本无 `g_direct_map_end`，本次用 `IDENTITY_END` 封顶；`.lsprivilege_iomem` 未移植 |
 | `a0d6610f` 固定向量 | 当前只有最小 2048/4096 对测试，未恢复四组固定向量 |
 
 ## 7. 结论

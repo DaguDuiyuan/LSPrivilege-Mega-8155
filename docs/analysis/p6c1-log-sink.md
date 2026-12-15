@@ -27,8 +27,8 @@ CMake 将 `glk_log/glk_log.c` 编入 43499/43284 两个 SHARED。
 ```text
 ./gradlew :app:externalNativeBuildDebug --offline  # BUILD SUCCESSFUL, 0 warnings
 
-ghostlock43499 b/B = 0
-ghostlock43284 b/B = 0
+lsprivilege43499 b/B = 0
+lsprivilege43284 b/B = 0
 ```
 
 ## Host 测试

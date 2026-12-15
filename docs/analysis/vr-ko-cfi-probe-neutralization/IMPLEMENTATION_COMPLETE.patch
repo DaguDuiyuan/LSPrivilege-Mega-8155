@@ -1,5 +1,5 @@
 // 反 vr.ko 模块 - 完整实现补丁
-// 适用于 YuKongA/ghostlock-app 架构
+// 适用于 former upstream project 架构
 
 // ============================================
 // 1. core/src/session/backend/cfi_layout.hpp
@@ -15,7 +15,7 @@
  * Verified against this device's own vmlinux. */
 struct CfiSymbols final {
     // ... existing fields ...
-    
+
     /* Tracepoint constants for vr.ko probe neutralisation (step 3) */
     uint32_t sys_exit_tp = 0;
     uint32_t commit_creds_tp = 0;
@@ -114,7 +114,7 @@ struct VrNeutralizeReport final {
 #include "cfi_stage.hpp"
 #include "runtime_struct_offsets.h"
 
-namespace ghostlock::session::backend {
+namespace lsprivilege::session::backend {
 
 VrNeutralizeReport neutralize_vr_probes(const CfiKernelRw &channel,
                                         const CfiSymbols &symbols) noexcept {
@@ -234,7 +234,7 @@ VrNeutralizeReport neutralize_vr_probes(const CfiKernelRw &channel,
     return report;
 }
 
-} // namespace ghostlock::session::backend
+} // namespace lsprivilege::session::backend
 
 // ============================================
 // 4. core/src/session/backend/cve_2026_43499_backend.cpp

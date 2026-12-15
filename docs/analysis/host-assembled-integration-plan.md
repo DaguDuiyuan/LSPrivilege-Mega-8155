@@ -49,7 +49,7 @@
 
 ### ③ extractor 与另两端**无产物级对拍**
 
-- **现状**：`tools/extract_rs/tests/**` 只覆盖**自身单元/语料**；全仓**未找到**消费 extractor 真实输出再与 Kotlin/native 产物对比的测试；现有跨端证据是**手写样本**（如 `app/src/test/kotlin/com/ghostlock/app/data/UserProfileStoreTest.kt:18/:34/:70` 一带）。
+- **现状**：`tools/extract_rs/tests/**` 只覆盖**自身单元/语料**；全仓**未找到**消费 extractor 真实输出再与 Kotlin/native 产物对比的测试；现有跨端证据是**手写样本**（如 `app/src/test/kotlin/org/lsposed/lsprivilege/data/UserProfileStoreTest.kt:18/:34/:70` 一带）。
 - **目标**：新增「extractor 输出 → Kotlin 解析 → native 解析」的**三方产物级对拍**（同一 HOCON 输入，三方各自产出规范形式后逐字段/逐字节比较）。
 - **判据**：白盒 = 三方规范形式相等；黑盒 = native 对 extractor 产物**不报错**且 dispatch 命中与 Kotlin 预测一致；极端值 = 0 条 offset / 上限条数、uint64 边界值、空几何、重复键。
 - **门禁等级**：G1（宿主）；若引入新机型资产 ⇒ 追加 G2（真机门禁，另行登记）。

@@ -4,10 +4,10 @@
 
 ## 目标与不变量
 
-Android 用户只安装一个 GhostLock APK；产品维护者在共享模块维护产品逻辑；插件作者只需要公共合同、编译期工具及可直接编入的源码。采用 [Kotlin 推荐的入口与共享模块分离](https://kotlinlang.org/docs/multiplatform/multiplatform-project-recommended-structure.html)：根模块 `:androidApp → :shared`，不套产品分组，不以空模块模拟 KMP。下树是**整理完成后的目标**，不是当前检出或提前接线授权。展示全部受版本控制的一级入口、有关模块与源码集；省略不变的叶文件、生成物和本地缓存。
+Android 用户只安装一个 LSPrivilege APK；产品维护者在共享模块维护产品逻辑；插件作者只需要公共合同、编译期工具及可直接编入的源码。采用 [Kotlin 推荐的入口与共享模块分离](https://kotlinlang.org/docs/multiplatform/multiplatform-project-recommended-structure.html)：根模块 `:androidApp → :shared`，不套产品分组，不以空模块模拟 KMP。下树是**整理完成后的目标**，不是当前检出或提前接线授权。展示全部受版本控制的一级入口、有关模块与源码集；省略不变的叶文件、生成物和本地缓存。
 
 ```text
-ghostlock-app/
+lsprivilege-app/
 ├── androidApp/                         :androidApp · Android application，唯一产品 APK
 │   ├── build.gradle.kts                应用 ID、变体、签名、APK 装配
 │   ├── proguard-rules.pro
@@ -71,7 +71,7 @@ ghostlock-app/
 - **宿主边界。** 当前 APK 仅通过 `androidTestImplementation(project(":plugin:host"))` 使用该宿主。目标库中的宿主必须遵守[既有宿主设计与批准边界](../host-v2-integration-exact-design/design.md)：移动到由 APK 依赖的库本身就可能把类带入产品，不能只检查入口有没有调用。若原测试隔离仍需要，保留原测试依赖和独立构件，宿主退役项待原条件满足；不复制实现、不启用或催办已暂停的业务，不把中间布局标成最终完成。
 - **对外与对内。** SDK、UI API、KSP 从 `plugin/` 切到 `plugin-devel/`，目标 Gradle 项目为 `:plugin-devel:{api,ui-api,operation-ksp}`；随模块原样迁移 API 基线，不重生成以过门。`native-source/common` 迁到同名新根下，修正实际源码消费者。原 testkit、host-fixture 在 `tools/tests/` 下独立构建；原 packages/diagnose 变为 `:bundled-plugins:diagnose`，交付现有插件包，由 APK 装配，不进产品编译/运行类路径。
 - SDK 四层是 `plugin-devel/api` 内的逻辑 API surfaces/namespaces；不新增 `advanced/` 或 `generated-spi/` Gradle module，KSP processor 仍留在 `operation-ksp`。
-- **打包插件。** 将根 `build-logic/` 迁至 `plugin-devel/package-gradle-plugin/`，仍由根 settings 的 `pluginManagement.includeBuild("plugin-devel/package-gradle-plugin")` 引入；保留插件 ID `com.ghostlock.plugin-package`，不变成 SDK 或产品的运行时依赖。根 `clean` 按迁后的 included build 身份找到其清理任务。KSP 测试的打包器源码输入及测试工程引用改指新目录；打包插件查找处理器改用 `:plugin-devel:operation-ksp`。TestKit 仍读取真实仓库根，不把新目录的父目录当仓库根；从新位置运行原消费者测试，确认仍能用原 ID 打包。不要求 Diagnose 更换打包实现。
+- **打包插件。** 将根 `build-logic/` 迁至 `plugin-devel/package-gradle-plugin/`，仍由根 settings 的 `pluginManagement.includeBuild("plugin-devel/package-gradle-plugin")` 引入；保留插件 ID `org.lsposed.lsprivilege.plugin-package`，不变成 SDK 或产品的运行时依赖。根 `clean` 按迁后的 included build 身份找到其清理任务。KSP 测试的打包器源码输入及测试工程引用改指新目录；打包插件查找处理器改用 `:plugin-devel:operation-ksp`。TestKit 仍读取真实仓库根，不把新目录的父目录当仓库根；从新位置运行原消费者测试，确认仍能用原 ID 打包。不要求 Diagnose 更换打包实现。
 - **直接消费者同批切。** 核对根 settings、CI 的版本/构件定位、构建逻辑、architecture 检查器及其回归、打包输入和活跃文档。SDK 移动当批即修复日志 JVM 测试的 `../plugin/api`：从新 API 项目的 projectDirectory 声明输入；日志模块合并前也要可运行。第一批仍从现有日志构件取得运行时，下一批再退役它。不留软链接、旧 Gradle 工程别名或双份权威源码。
 
 **本批交接与验收。** 从无旧输出兜底的检出，确认 Gradle 解析真实的 `:androidApp`、`:shared` 和插件开发模块；`:androidApp:assembleDebug` 得到具有原应用身份的 APK，验证内置独立包及类路径隔离，未获准的宿主代码不得进入 APK。两侧编译、原 API/ABI 基线、KSP、原模型/宿主用例（含实际加载独立 fixture）、插件包校验与原 APK 测试均在各自的新入口执行，核对实际用例及结果；没有用例或只跑了 JVM 测试不算 Android 通过。CI、构建输入和 architecture 回归须确实读到新源码且仍识别原违规。新作者根仅含目标树列出的作者入口。若宿主还只准用于测试，验证其独立构件可加载且未进入产品 APK；这满足本批宿主隔离判据。共享模块、SDK 及其余本批判据满足后即可交接日志批，不等暂停事项恢复。仓外受支持消费者受影响时先交接该入口，不靠兼容副本通过。

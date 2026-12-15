@@ -2,14 +2,14 @@
 
 # T4 真机门禁：`Cve2026_43499Backend<StepSet>`（multicast_waiter）— PASS
 
-对应提交 `91723e7`（T4）。候选二进制 `build/native/ghostlock` sha256
+对应提交 `91723e7`（T4）。候选二进制 `build/native/lsprivilege` sha256
 `8f2e31a0bb4bcc24fd7b7adf28109a260b1b99301d136b311d4df77289ee9dcd`；profile `build/profile/5.15.189-…ab14546557.bin` sha256 `8aa3200035b3768100cdf660be3b5a5a62b18936c4f653c35ee8a9243bb1b7af`。
 
 ## 设备与入口
 
 - A301SO / `5.15.189-android13-8-00016-g51bba4309aac-ab14546557`；serial `QV770MFGJ1`；route = multicast_waiter。
 - 冷机：reboot → `sys.boot_completed=1` → sleep 8；post-boot 无 kernelsu。
-- 入口：`GHOSTLOCK_HOME=/data/local/tmp /data/local/tmp/ghostlock-t4 --load-prebuilt-profile /data/local/tmp/p0.bin`。
+- 入口：`LSPRIVILEGE_HOME=/data/local/tmp /data/local/tmp/lsprivilege-t4 --load-prebuilt-profile /data/local/tmp/p0.bin`。
 
 ## 结果
 

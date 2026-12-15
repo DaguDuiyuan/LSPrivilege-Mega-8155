@@ -2,14 +2,14 @@
 
 # GLKv3 真机门禁（MessagePack 生产切换）— PASS
 
-对应提交 `af0c9c0`（GLKv3-4）。候选二进制 `build/native/ghostlock` sha256 `189f7ee66e1f58d7d16885dc3b7c6b6c51805e2a77efa1715e5098b5f480d695`；
+对应提交 `af0c9c0`（GLKv3-4）。候选二进制 `build/native/lsprivilege` sha256 `189f7ee66e1f58d7d16885dc3b7c6b6c51805e2a77efa1715e5098b5f480d695`；
 v3 profile `build/profile/5.15.189-android13-8-00016-g51bba4309aac-ab14546557.bin` sha256 `b1dbcc97f86e5000dbdee3a8ff502326a866edddb8130376e54adef77ac423e3`（1592B，首字节 `0x86` = MessagePack fixmap 根）。
 
 ## 设备与入口
 
 - A301SO / `5.15.189-android13-8-00016-g51bba4309aac-ab14546557`；serial `QV770MFGJ1`；route = multicast_waiter。
 - 冷机：reboot → `sys.boot_completed=1` → sleep 8；post-boot `/proc/modules` 无 kernelsu。
-- 入口：`GHOSTLOCK_HOME=/data/local/tmp setsid timeout 60 /data/local/tmp/ghostlock-v3 --load-prebuilt-profile /data/local/tmp/p0-v3.bin`。
+- 入口：`LSPRIVILEGE_HOME=/data/local/tmp setsid timeout 60 /data/local/tmp/lsprivilege-v3 --load-prebuilt-profile /data/local/tmp/p0-v3.bin`。
 
 ## 结果：PASS（第一次冷机即通过）
 

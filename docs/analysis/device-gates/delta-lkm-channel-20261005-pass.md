@@ -1,6 +1,6 @@
 # δ 批 LKM 请求通道（内核侧）真机验证 — **PASS**（2026-10-05）
 
-验证对象：`tools/lkm/ghostlock/ghostlock.c` 的 `resident=1` 常驻通道（`/dev/glk` + `ioctl`），
+验证对象：`tools/lkm/lsprivilege/lsprivilege.c` 的 `resident=1` 常驻通道（`/dev/glk` + `ioctl`），
 **绕开链**直接验证内核侧语义；链内接线（δ-2）另计。
 
 ## 方法
@@ -28,7 +28,7 @@ write 0xffffff802ac43400 len=8 rc=0 (same-bytes)            # 幂等写回成功
 zerofail 0xdead000000000000 rc=-14                          # -EFAULT：越界地址被拒
 unload rc=0 status=0
 ls: /dev/glk: No such file or directory             # 卸载后设备节点消失
-0                                                   # /proc/modules 无 ghostlock 残留
+0                                                   # /proc/modules 无 lsprivilege 残留
 insmod: failed to load …: Argument list too long    # return -E2BIG（既有自卸载路径，零回归）
 ```
 

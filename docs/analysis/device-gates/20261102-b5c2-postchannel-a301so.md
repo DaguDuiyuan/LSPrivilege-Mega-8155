@@ -1,7 +1,7 @@
 # 2026-11-02 B5c-2 设备回归：删除 43499/43284 旧 ELF exec 通道后（单一新进程通道）
 
 - 变更：删除 43499/43284 旧 ELF exec 通道 19 个文件（`ExecutableBackendProcess`/`ExecutableShizukuHost`/`ExecutableRunFileStager`/`ExecutableRunEnvironment`/`ExecutableHostProtocol`/`Utf8LogLineAssembler`/`Glued*ExecutableHost`/旧 `Flow43499Glued`/`Flow43284Glued` + 5 单测 + 4 androidTest）；`ShizukuBackendHost` 仅移除 Glued wire id/create 分支，保留 98260 host 基础设施与 AIDL。旧通道在 main/test/androidTest 的编译引用 = 0。
-- 备份（仓外）：`/tmp/ghostlock-b5c2-backup-20261102T200303Z/`，`MANIFEST.sha256` = `8ae0a112a98a79fa8848b1f5e1fbf2d0e0f5606468916a7b4ae59694abda8383`（20 文件）。
+- 备份（仓外）：`/tmp/lsprivilege-b5c2-backup-20261102T200303Z/`，`MANIFEST.sha256` = `8ae0a112a98a79fa8848b1f5e1fbf2d0e0f5606468916a7b4ae59694abda8383`（20 文件）。
 - 设备：A301SO（`QV770MFGJ1`）Android 15 / `5.15.189` / `Enforcing` / `RUNNING_UNLOCKED`。
 - 产物：debug APK `17a419372263aa34b129b70c88a2bbaa05274d6f433ad3360409b75dc6eb4035`；fixture APK `b9af596e8014780ae0650bd8e8cf3710ab655c70dcfa22d263926e952ae70858`；androidTest APK `e7bae11c2404247713236965105bd5d90502f4769d04c5eb016b019bf7c14d18`；release APK `2fa9fc68bbec063ab47587e6d956aabd184e637eac690d08fcc578cde23ddf02`（构建，未运行）。
 

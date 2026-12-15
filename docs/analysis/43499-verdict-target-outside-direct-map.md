@@ -25,7 +25,7 @@
 ## 3. 下一步（⇒ 两条线，各自可失败 ✓）
 
 ```
-① **核 `base` 的期望值**：与 **ref** 对照（⇒ `ghostlock-app-ref/src/core/memory/heap_context.cpp:13/:51` ✓）
+① **核 `base` 的期望值**：与 **ref** 对照（⇒ `lsprivilege-app-ref/src/core/memory/heap_context.cpp:13/:51` ✓）
    ⇒ ref 里 `page.base` 取什么 ✓ ⇒ 本树 `align_base(leaked, …)`（`prepare_page.hpp:507` ✓）是否同源 ✓
 ② **核"目标"的来源**：判据说目标**不在**直接映射区 ⇒ ⇒ **⇒ 目标该在哪** ✓ / **该不该被搬进该区** ✓
    判据（可失败 ✓）：真机出现 `prepare parity try a=N **b=1**` **任意一次** ✓（⇒ 已记在事实文档 §5 ✓）

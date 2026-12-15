@@ -62,7 +62,7 @@
 
 1. ✅ Native：`:app:externalNativeBuildCleanDebug` + `:app:externalNativeBuildDebug` → EXIT=0，warning/error grep=0（15 TU 全量重建，2026-10-27）。
 2. ⏳ host 参数测试：**未交付**（validate.c/host harness/Gradle `hostValidation43499` 未建；校验以 core 内联静态函数实现）。登记债 §7；偿还=P0b 前。
-3. ✅ Kotlin：`:app:compileDebugKotlin` EXIT=0；`:app:testDebugUnitTest --tests "com.ghostlock.app.backend.cve43499.*" --tests "com.ghostlock.app.core.flow.*"` → 17 tests / 0 failures / 0 errors（XML 全量计数）。
+3. ✅ Kotlin：`:app:compileDebugKotlin` EXIT=0；`:app:testDebugUnitTest --tests "org.lsposed.lsprivilege.backend.cve43499.*" --tests "org.lsposed.lsprivilege.core.flow.*"` → 17 tests / 0 failures / 0 errors（XML 全量计数）。
 4. ✅ 扫描脚本：`python3 tools/scan_native_literals.py --gate r2` → **exit 0**，`literals=1337 allowed=1337 unclassified=0 target=0`，residue `PHYS_/STRUCT_/WIRE_/reserved` 全 0；新增 magic 逃逸闭表。
 5. ⏳ 真机门禁：**本批缺席（用户知情批准）**；P0c 冷机 A301SO multicast 单 primitive 门禁 + device-gates 记录。技术债登记见 §7。
 6. ✅ ABI 布局：`tools/abi_layout_probe.c` host 实跑，20 个 sizeof 与 [abi](43499-r1-freeze-abi.md) §3 after 矩阵全等；NDK 每头 `_Static_assert` 强制。

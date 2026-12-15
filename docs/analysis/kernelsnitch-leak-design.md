@@ -207,7 +207,7 @@ perf_probe fd=3 errno=0 (Success)
 
 ```text
 NM=/Users/nickji/Library/Android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-nm
-SO=build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43499.so
+SO=build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43499.so
 $NM -S --defined-only "$SO" | awk '$3 ~ /^[bB]$/ {print $4}' | grep -v '^_'
 # PASS：输出为空
 ```

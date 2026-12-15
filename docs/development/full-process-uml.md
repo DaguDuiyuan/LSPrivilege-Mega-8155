@@ -6,7 +6,7 @@
 >
 > **导航**：开发环境、Beads / OpenSpec 日常用法与工程工具职责见[开发环境与规划工具](development-environment.md#planning-tools)和[规划工具职责分工](documentation-standards.md#planning-tool-authority)。历史旧图只在[归档快照](../archive/20261203-1934-old-full-process-uml.md)保留。
 >
-> **当前截面（2026-12-14）**：Android APK 构建以显式归档输入生成 paths-only `ghostlock-plugins/index.json` 及编号归档。`AndroidPluginHostBootstrap` 经统一 `PluginManager` 安装并构建 v2 runtime。`PluginActivationStore` 持久化所选 exact Attack；无记录时 RunPage 展示当前 runtime 的 exact Attack 候选，用户选择后写入默认 activation record，关闭并重开 runtime，再恢复该选择。零候选明确显示无可用 Attack；只有 Ready 状态启用统一 Run 按钮。旧产品 catalog/backend/RunViewModel 与对应 UI 已删除，Payload/Finish 应用选择仍保留。当前 v2 Attack 从 Android 主进程直接调用，尚未接到物理 RunHost。Android RunHost Binder/PFD/KRPC/PhysicalRunCarrier 基础设施和 v1 `RunHostPluginLoader` / API 仍暂留，供后续物理接线批次使用，当前不参与 v2 Run 页面。Diagnose Provider 仍与 core 同包，独立 Provider、AVD/device、Shizuku、native 和 Desktop 均未由本批证明，保持 `NOT_RUN`。
+> **当前截面（2026-12-14）**：Android APK 构建以显式归档输入生成 paths-only `lsprivilege-plugins/index.json` 及编号归档。`AndroidPluginHostBootstrap` 经统一 `PluginManager` 安装并构建 v2 runtime。`PluginActivationStore` 持久化所选 exact Attack；无记录时 RunPage 展示当前 runtime 的 exact Attack 候选，用户选择后写入默认 activation record，关闭并重开 runtime，再恢复该选择。零候选明确显示无可用 Attack；只有 Ready 状态启用统一 Run 按钮。旧产品 catalog/backend/RunViewModel 与对应 UI 已删除，Payload/Finish 应用选择仍保留。当前 v2 Attack 从 Android 主进程直接调用，尚未接到物理 RunHost。Android RunHost Binder/PFD/KRPC/PhysicalRunCarrier 基础设施和 v1 `RunHostPluginLoader` / API 仍暂留，供后续物理接线批次使用，当前不参与 v2 Run 页面。Diagnose Provider 仍与 core 同包，独立 Provider、AVD/device、Shizuku、native 和 Desktop 均未由本批证明，保持 `NOT_RUN`。
 >
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-14 当前修正。
 
@@ -34,9 +34,9 @@ flowchart TB
     APIV2["v2 plugin/module/extension identity + scoped runtime\nOperation / Attack / Provider contracts and generated proxy ABI\nPluginContext · ResourceLibrary · committed API dump"]
     OPKSP[":plugin-devel:operation-ksp\ncontract shape + dispatch key generation\nclass/function · overload · normal/suspend · instance forms\ntyped proxy + GeneratedOperationModule + local dispatcher\noptional transport adapter + package descriptors"]
     PKGPRODUCER[":plugin-devel:package-gradle-plugin<br/>target-aware producer"]
-    DIAGNOSEPKG[":bundled-plugins:diagnose<br/>format-2 source manifest · groupId=com.ghostlock.firstparty<br/>pluginId=diagnose · Attack / AttackUiProfile / plan Provider"]
+    DIAGNOSEPKG[":bundled-plugins:diagnose<br/>format-2 source manifest · groupId=org.lsposed.lsprivilege.firstparty<br/>pluginId=diagnose · Attack / AttackUiProfile / plan Provider"]
     PACKAGE["per-target package task graph<br/>Provider producers → isolated staging → derived apiVersion / files[].usage / hashes → verified temporary ZIP → atomic artifact"]
-    APKASSET["androidApp generated assets\nghostlock-plugins/index.json\nnumbered archives/*.glplugin.zip"]
+    APKASSET["androidApp generated assets\nlsprivilege-plugins/index.json\nnumbered archives/*.glplugin.zip"]
     UIAPIV2[":plugin-devel:ui-api jvmSharedMain\nAndroid + Desktop Compose ABI\nSDK v2 plugin UI contribution contracts"]
     TESTKIT[":tools:tests:testkit jvmSharedMain\nmetadata/archive / lifecycle / fake RUN_SESSION / classloader / Compose fixtures\nSDK contract tests only; no production Host"]
     HOSTV2[":shared jvmSharedMain + Android/JVM loaders\nversion-qualified PluginSet / module graph / classloaders\nGeneratedOperationModule admission + local proxy dispatch\nactivation domain: exact global AND domain-enabled installs\ncaller-specific Operation + Extension Point bindings\nHost UI/persistent enable management NOT_RUN"]
@@ -386,7 +386,7 @@ flowchart LR
 ```
 
 - **步骤顺序**：**声明顺序与执行顺序由 `static_assert` 绑定**（`contract/step_catalog.hpp` 的 `kStepSetOrders` 三条顺序 + 两个 `static_assert`）。
-- **新入口（真机已验证 · A6-R1）**：**文档入 → 计划出 → 如实拒绝** —— `--ghostlock-app-call`（stdin，4 字节大端长度前缀）⇒ 文档解析 ⇒ **计划**（`plan chain=… steps=… source=queue`）⇒ 本树机制未实现 ⇒ **`executor-unavailable` / EXIT=4**（门禁记录：[a6-r1-document-to-plan-20261008-pass](../analysis/device-gates/a6-r1-document-to-plan-20261008-pass.md)）。
+- **新入口（真机已验证 · A6-R1）**：**文档入 → 计划出 → 如实拒绝** —— `--lsprivilege-app-call`（stdin，4 字节大端长度前缀）⇒ 文档解析 ⇒ **计划**（`plan chain=… steps=… source=queue`）⇒ 本树机制未实现 ⇒ **`executor-unavailable` / EXIT=4**（门禁记录：[a6-r1-document-to-plan-20261008-pass](../analysis/device-gates/a6-r1-document-to-plan-20261008-pass.md)）。
 - **不变式**：脚本只在 **stage** 期运行（窗口外）；`writeop`/`copyop`/`settle` 由**实现层**在窗口相位执行；**`run` 不在暴露面**（收尾命令属 ③ 段）。
 
 ## 2. 状态机（四组）
@@ -904,7 +904,7 @@ sequenceDiagram
 
 **历史门禁说明**：本段原有 D1、真机和聚合命令均已退役；当前互不聚合的 host、App unit 与 Android build gates 见 §11.8，真机判据见工程规范 §8.3。
 
-## 5. Kotlin 侧链驱动器（2026-10-16 · 照 `ghostlock-app-ref@5f184760` 移植）
+## 5. Kotlin 侧链驱动器（2026-10-16 · 照 `lsprivilege-app-ref@5f184760` 移植）
 
 ```mermaid
 classDiagram
@@ -940,7 +940,7 @@ classDiagram
 ```
 
 要点：`SequenceContinuation` 是**每次运行一个局部对象**（非全局）；三处写点成功后由 native 返回的序号推进，
-日志固定 `seq: <prev> -> <next> (auto)`。`WaitPolicy43284` 先判可读标记（`.ghostlock_lkm_ok|fail`），
+日志固定 `seq: <prev> -> <next> (auto)`。`WaitPolicy43284` 先判可读标记（`.lsprivilege_lkm_ok|fail`），
 仍在飞再判 `/dev/dfm0|dfm1`，两者任一命中即终态。`TriggerSpec43284` 的 igniter 与延迟是**参数**，默认 500 ms。
 `GUARD_POLICY_SKIP` 值仍为 0（`bti c` 下 Reject 挂不上钩），只是把裸 0 变成有名字的常量并在日志里打出 `guard=Skip`。
 
@@ -952,7 +952,7 @@ classDiagram
 - **一处权威**：本文件是唯一权威 UML；其他文档**链接**本件，不重画同一结构。结构变化（新增/删除层、暴露面条目、拒绝码、相位）⇒ **同批**更新本件对应图。
 - **引用**：`docs/analysis/adr/README.md` · `handoff-payload-batch-plan.md` · `contract-design.md` · `plugin-runtime-integration-design.md` · `root-manager-selection-design.md` · `docs/archive/*` · `engineering-rules.md` · `AGENTS.md`。
 - **两条新纪律（同批留痕）**：本件任何**新条目/新相位/新实现层**必须同时满足 —— ① **无名字→值表**（名字只允许 **dispatch 标识符** 与 **数据面键路径**；见 [target 附件](../analysis/lua-surface-annex-target.md) §C1）· ② **表达一致**（同一件事只允许一种表达，不得「首设 A 语法 / 后续 B 语法」；见 [lua-surface-design](../archive/20261017-1835-lua-surface-design.md) 开头）。
-- **沿革（2026-10-08 · 层族 10 → 9）**：**`race` 不再是层** —— `core/src/race/**`（5 文件）整体移入 **`backend/cve_2026_43499/race/`**，命名空间 `ghostlock::race` → `ghostlock::backend::cve_2026_43499::race`；`contract/layer_scope.hpp` 删 `race` 行（断言 10→**9**、7 保持），`settle` 的 `implements_layer` 由 `race` → **`backend`**。**理由 = 纠错**：PI-futex 是 **43499 专属**机制（43284 为 pagecache/UMH，不含 PI-futex），**旧树本就把 futex 机制放在 `backend/cve_2026_43499/leak/futex_hash.h`**；重写时错误地提为公共层，本次与 AGENTS「backend 按 CVE 分子命名空间」对齐。**守卫实证**：删层行而不改断言 ⇒ **四条 static_assert 同时失败**（`kLayerCount == 10` 与 surface 行指向不存在的层）⇒ 修正后才绿。
+- **沿革（2026-10-08 · 层族 10 → 9）**：**`race` 不再是层** —— `core/src/race/**`（5 文件）整体移入 **`backend/cve_2026_43499/race/`**，命名空间 `lsprivilege::race` → `lsprivilege::backend::cve_2026_43499::race`；`contract/layer_scope.hpp` 删 `race` 行（断言 10→**9**、7 保持），`settle` 的 `implements_layer` 由 `race` → **`backend`**。**理由 = 纠错**：PI-futex 是 **43499 专属**机制（43284 为 pagecache/UMH，不含 PI-futex），**旧树本就把 futex 机制放在 `backend/cve_2026_43499/leak/futex_hash.h`**；重写时错误地提为公共层，本次与 AGENTS「backend 按 CVE 分子命名空间」对齐。**守卫实证**：删层行而不改断言 ⇒ **四条 static_assert 同时失败**（`kLayerCount == 10` 与 surface 行指向不存在的层）⇒ 修正后才绿。
 - **沿革（2026-10-14 · J1-J7）**：旧形状为四个 extern + GLKJ v1 帧；Round 13 已明确取代，历史实现仍在树中，删除归后续独立批次。
 - **沿革（2026-10-14 · typed JNI / D1）**：4.5 改为每 backend 一个 JNI 库与具名函数；`attack_contract_fields.def` 单表投影 C++ 读取器、Kotlin DTO、TSV manifest，宿主逐字段哨兵与字段交换负例锁定顺序。D1 不宣称真实 landing 已接线。
 - **历史**：旧实现 UML = [20261203-1934-old-full-process-uml.md](../archive/20261203-1934-old-full-process-uml.md)（仅作历史对照；登记见 [`INDEX-plans.md`](../archive/INDEX-plans.md) §八）。
@@ -1347,7 +1347,7 @@ classDiagram
     +destroy()
   }
   class ShizukuBackendClient
-  class GhostlockUserService
+  class LSPrivilegeUserService
   Backend43499Glued ..|> BackendSpec
   Backend43284Glued ..|> BackendSpec
   BackendSelection --> BackendSpec : only selectable
@@ -1368,8 +1368,8 @@ classDiagram
   AndroidIpSecRuntime --> IpSecCliArguments : fixed upstream argv
   AndroidIpSecRuntime --> ReverseCloseScope : transform → SPI → encapsulation
   ExecutableBackendProcess --> ShizukuBackendClient : authorized route only
-  ShizukuBackendClient --> GhostlockUserService : fixed Glued ID + bounded data
-  GhostlockUserService --> ExecutableShizukuHost : fixed backend allowlist
+  ShizukuBackendClient --> LSPrivilegeUserService : fixed Glued ID + bounded data
+  LSPrivilegeUserService --> ExecutableShizukuHost : fixed backend allowlist
   ExecutableShizukuHost --> AndroidIpSecRuntime : 43284 adapter / UserService context
 ```
 
@@ -1425,8 +1425,8 @@ sequenceDiagram
 ```
 
 Shizuku 路由被选定后，prepare/start/连接失败不会启动第二个 App child。本图不宣称 Shizuku-host execution 或 a301so 真机验证完成；这些需单独提供运行与设备证据。
-`ExecutableRunFileStager` 的固定 `.ghostlock_root.sh` 文件目前只是 allowlist/staging 能力；当前 43499 Flow 尚未提供该文件，故此图不表示 0444 victim handoff、Finish/Payload 或 detached worker 生命周期已接通。
-43499 的两个 ProcessBuilder 只注入 `GHOSTLOCK_HOME`、`TMPDIR`、`GHOSTLOCK_KSU_LOG`；HOME/TMPDIR 指向当前 launcher-owned runDir，KSU log 与 stdout/stderr `run.log` 分离。43284 不注入这些 43499 path overrides。
+`ExecutableRunFileStager` 的固定 `.lsprivilege_root.sh` 文件目前只是 allowlist/staging 能力；当前 43499 Flow 尚未提供该文件，故此图不表示 0444 victim handoff、Finish/Payload 或 detached worker 生命周期已接通。
+43499 的两个 ProcessBuilder 只注入 `LSPRIVILEGE_HOME`、`TMPDIR`、`LSPRIVILEGE_KSU_LOG`；HOME/TMPDIR 指向当前 launcher-owned runDir，KSU log 与 stdout/stderr `run.log` 分离。43284 不注入这些 43499 path overrides。
 43284Glued 的 `exp.c`/`elf_parser.c` 通过共享 `gl_common` 输出：ProcessBuilder 合并 stdout/stderr，由 launcher collector 写入本次 `run.log`，并同步输出 logcat。DFRoot `bootstrap.c` 是 system-root 独立进程，logger 只写 logcat；它的 stdout 不属于 App/Shizuku `run.log`。既有 `/dev/dfm*` markers 仍是控制信号，日志不替代 marker 状态。
 Shizuku `remove=true` 后，客户端等待 binder-disconnected 回调及其所在主线程队列轮次退出，再允许同 tag 的下一次 bind；该等待只串行化 UserService 销毁，不改变 launcher 选择规则。
 
@@ -1434,9 +1434,9 @@ Shizuku `remove=true` 后，客户端等待 binder-disconnected 回调及其所�
 
 > 本节是 2026-12-02 删除 v1 Diagnose 之前的历史记录，不属于 §0 当前工作树图或可执行行为。v1 Diagnose module、包产物和入口已删除；以下描述不得用于推断当前源码或 SDK v2 目标。
 
-当前 Android native owner 是 `:bundled-plugins:diagnose`，不是 androidApp。该 module 的 package-owned CMake 从 `plugin-devel/native-source/common` 编译私有 Diagnose DSO；release AAR、release runtime closure 与 JNA AAR 由唯一 `packageGlPlugin` producer 组合为 ARM64 `.glplugin.zip`，androidApp 只通过 generated-assets consumer 把同一 archive 放入 debug/release APK。2026-12-02 用户明确要求删除 App 中 43499-Glued、43284-Glued、98260 native source、旧 profile assets/converter 与 Rust extractor。plugin replacement 尚未实现；删除前基线见 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（`23247e414d3b811ea9668ff366396a235a5f43d4`）。
+当前 Android native owner 是 `:bundled-plugins:diagnose`，不是 androidApp。该 module 的 package-owned CMake 从 `plugin-devel/native-source/common` 编译私有 Diagnose DSO；release AAR、release runtime closure 与 JNA AAR 由唯一 `packageGlPlugin` producer 组合为 ARM64 `.glplugin.zip`，androidApp 只通过 generated-assets consumer 把同一 archive 放入 debug/release APK。2026-12-02 用户明确要求删除 App 中 43499-Glued、43284-Glued、98260 native source、旧 profile assets/converter 与 Rust extractor。plugin replacement 尚未实现；删除前基线 commit：`23247e414d3b811ea9668ff366396a235a5f43d4`。
 
-仓库另有独立 included build `plugin-devel/package-gradle-plugin`，提供 `com.ghostlock.plugin-package` convention plugin。当前 tooling v2 实现提供 `sourceManifest` 与多target DSL；每个 target 声明 Gradle platform/architecture/minPlatform、KSP output `FileCollection`（由作者传入选定生产KSP `TaskProvider`）及 artifact provider bindings。container name仅为Gradle配置键，不进入manifest。operation merge task按每个KSP fragment携带的moduleId校验并分组输出Operation事实；final manifest从稳定source语义、当前target事实与本target provider outputs派生。Kotlin/JAR、KSP、native、resource/data与prebuilt producer通过FileCollection/TaskProvider依赖连入；各 target 有隔离staging、final manifest及 `.glplugin.zip`。staging按 role 派生 `codeRoots`、resource/native physical paths、ELF facts 与 `files[].sha256`；runtime schema只校验派生后的final manifest。完整ZIP写入临时路径并检查后以原子move发布到target artifact；target outgoing configuration通过 `builtBy(packageTask)` 连接，下游依赖失败时不能消费旧artifact。`:shared`继续唯一拥有manifest跨字段semantic与插件坐标校验，并在安装/工作区物化时验证`files[].sha256`；它不计算聚合内容身份。它现已实现Decision06 module/bean及Operation descriptor静态admission，并要求调用者从已验证module code root提供descriptor resource bytes。真实defined-class/protected namespace/implementation-interface/generated serializer及ELF bytes验证仍归后继Host admission/loader目标，不是当前owner。included build不复制shared权威，也不持有插件native实现，不进入任何runtime namespace。生产仍为 diagnostic-v1；本批没有把tooling v2 convention应用到Diagnose，也没有改变androidApp builtin consumer。
+仓库另有独立 included build `plugin-devel/package-gradle-plugin`，提供 `org.lsposed.lsprivilege.plugin-package` convention plugin。当前 tooling v2 实现提供 `sourceManifest` 与多target DSL；每个 target 声明 Gradle platform/architecture/minPlatform、KSP output `FileCollection`（由作者传入选定生产KSP `TaskProvider`）及 artifact provider bindings。container name仅为Gradle配置键，不进入manifest。operation merge task按每个KSP fragment携带的moduleId校验并分组输出Operation事实；final manifest从稳定source语义、当前target事实与本target provider outputs派生。Kotlin/JAR、KSP、native、resource/data与prebuilt producer通过FileCollection/TaskProvider依赖连入；各 target 有隔离staging、final manifest及 `.glplugin.zip`。staging按 role 派生 `codeRoots`、resource/native physical paths、ELF facts 与 `files[].sha256`；runtime schema只校验派生后的final manifest。完整ZIP写入临时路径并检查后以原子move发布到target artifact；target outgoing configuration通过 `builtBy(packageTask)` 连接，下游依赖失败时不能消费旧artifact。`:shared`继续唯一拥有manifest跨字段semantic与插件坐标校验，并在安装/工作区物化时验证`files[].sha256`；它不计算聚合内容身份。它现已实现Decision06 module/bean及Operation descriptor静态admission，并要求调用者从已验证module code root提供descriptor resource bytes。真实defined-class/protected namespace/implementation-interface/generated serializer及ELF bytes验证仍归后继Host admission/loader目标，不是当前owner。included build不复制shared权威，也不持有插件native实现，不进入任何runtime namespace。生产仍为 diagnostic-v1；本批没有把tooling v2 convention应用到Diagnose，也没有改变androidApp builtin consumer。
 
 ```mermaid
 flowchart LR
@@ -1463,7 +1463,7 @@ root `nativeBuildAndroid` 依赖唯一 Diagnose `.glplugin.zip` verifier；它�
 flowchart LR
   API[":plugin-devel:api<br/>SDK API + JNA 5.19.1"] -. ABI + shared JNA .-> PACKAGE[":bundled-plugins:diagnose"]
   COMMON["plugin-devel/native-source/common<br/>OBJECT source"] --> CMAKE["package-owned CMake"]
-  PACKAGE --> CMAKE --> DSO["libghostlock_diagnose.so"]
+  PACKAGE --> CMAKE --> DSO["liblsprivilege_diagnose.so"]
   DSO --> AAR["AGP release AAR provider"]
   PACKAGE --> AAR
   AAR --> PRODUCER["packageGlPlugin"]
@@ -1519,7 +1519,7 @@ flowchart LR
   FLP -->|APP executor| APL[AppProcessFlowLauncher]
   FLP -->|SHIZUKU executor| SPL[ShizukuProcessFlowLauncher]
   APL --> HOST[FlowHostService :flowhost app uid]
-  SPL --> US[GhostlockUserService shell uid 2000]
+  SPL --> US[LSPrivilegeUserService shell uid 2000]
   HOST --> REG[FlowEntryRegistry + FlowEntryValidator]
   US --> REG
   REG --> ENTRY[FlowEntry.entry FlowHostEnv]
@@ -1632,7 +1632,7 @@ classDiagram
 
 #### 11.10.1 P-UI-ICON-001：项目图标单一入口
 
-`com.ghostlock.app.ui.icon.Icons` 是 production source 唯一可直接 import Material Icons 与 Miuix Icons 的文件。每个当前语义/变体由一个不可变 `IconPair` 同时保存两侧 `ImageVector` 与独立 fallback 标志；共享 presentation 可用 `resolve(UiMode)` 选择皮肤，既有 caller 在本批显式取原先使用的一侧以保持页面行为不变。某一上游没有对应项时只把该侧映射到 Help，不能让另一侧一起退化。`kotlin_architecture_d0.py` 对目录外 upstream import 和 fully-qualified reference 都 fail-closed；P-UI-ICON-002 以后只扩充同一目录的生成条目，不新增第二个 resolver。
+`org.lsposed.lsprivilege.ui.icon.Icons` 是 production source 唯一可直接 import Material Icons 与 Miuix Icons 的文件。每个当前语义/变体由一个不可变 `IconPair` 同时保存两侧 `ImageVector` 与独立 fallback 标志；共享 presentation 可用 `resolve(UiMode)` 选择皮肤，既有 caller 在本批显式取原先使用的一侧以保持页面行为不变。某一上游没有对应项时只把该侧映射到 Help，不能让另一侧一起退化。`kotlin_architecture_d0.py` 对目录外 upstream import 和 fully-qualified reference 都 fail-closed；P-UI-ICON-002 以后只扩充同一目录的生成条目，不新增第二个 resolver。
 
 ```mermaid
 classDiagram
@@ -2434,11 +2434,11 @@ R5-S1 test source已覆盖same-opened inode、owned-source终结、packaged/root
 flowchart LR
   I[Input<br/>DIAGNOSE key + profile artifact + App/Shizuku domain] --> P[Prepare<br/>stage artifact + construct Flow/binding + Native.load]
   P --> C[Atomic commit<br/>complete candidate + PREPARED snapshot]
-  C --> HB[Accepted start<br/>bind workspace root as GHOSTLOCK_HOME]
+  C --> HB[Accepted start<br/>bind workspace root as LSPRIVILEGE_HOME]
   HB --> F[DiagnoseFlow : SequentialFlow<br/>one diagnose-native-chain step]
   F --> N[JNA direct mapping<br/>one ordinary C call]
   N --> J[libjnidispatch.so]
-  J --> D[libghostlock_diagnose.so<br/>gl_diagnose_run]
+  J --> D[liblsprivilege_diagnose.so<br/>gl_diagnose_run]
   D --> NP[Native pipe<br/>one exact Native record]
   D --> RH[common run_handoff<br/>fixed location + exact marker + same-opened fd]
   RH --> S[posix_spawn<br/>/system/bin/sh /proc/self/fd/198]
@@ -2495,7 +2495,7 @@ classDiagram
     <<JNA Library>>
     +gl_diagnose_run(request, result) Int
   }
-  class GhostlockDiagnoseDSO {
+  class LSPrivilegeDiagnoseDSO {
     <<shared library>>
     +gl_diagnose_run(request, result) int32_t
   }
@@ -2515,8 +2515,8 @@ classDiagram
   SequentialFlow ..|> Flow
   DiagnoseFlow *-- DiagnoseNativeBinding : one-shot owner
   DiagnoseNativeBinding --> DiagnoseJnaLibrary : immutable mapping
-  DiagnoseJnaLibrary --> GhostlockDiagnoseDSO : ordinary C symbol via JNA dispatch
-  GhostlockDiagnoseDSO --> CommonHandoff : same synchronous native operation
+  DiagnoseJnaLibrary --> LSPrivilegeDiagnoseDSO : ordinary C symbol via JNA dispatch
+  LSPrivilegeDiagnoseDSO --> CommonHandoff : same synchronous native operation
   DiagnoseFlow --> LogHub : only through RunHost LogEmitter/callback
 ~~~
 
@@ -2533,7 +2533,7 @@ sequenceDiagram
   participant FL as DiagnoseFlow
   participant BD as DiagnoseNativeBinding
   participant JNA as JNA/libjnidispatch
-  participant DSO as libghostlock_diagnose.so
+  participant DSO as liblsprivilege_diagnose.so
   participant CH as common run_handoff
   participant SH as /system/bin/sh
   participant LH as LogHub
@@ -2544,7 +2544,7 @@ sequenceDiagram
   RG-->>RH: BackendRuntimeEntry
   RH->>FL: runtimeEntry.createFlow() constructs DiagnoseFlow
   FL->>BD: DiagnoseNativeBinding constructor
-  BD->>JNA: Native.load("ghostlock_diagnose", mapping class)
+  BD->>JNA: Native.load("lsprivilege_diagnose", mapping class)
   JNA-->>BD: immutable mapping or throw
   alt load/factory throws
     RH->>RH: delete workspace, lifecycle remains NEW
@@ -2558,7 +2558,7 @@ sequenceDiagram
     RH-->>CL: OK
   end
   CL->>RH: start(identity)
-  RH->>RH: Os.setenv(GHOSTLOCK_HOME, workspace.root)
+  RH->>RH: Os.setenv(LSPRIVILEGE_HOME, workspace.root)
   RH->>FL: run(BackendFlowInput)
   FL->>RH: Kotlin diagnose:start via BackendFlowInput.logs
   RH->>LH: callback record accepted
@@ -2570,7 +2570,7 @@ sequenceDiagram
   DSO->>DSO: attach Native fd, write one exact record, detach
   DSO->>DSO: attach Shell fd
   DSO->>CH: run_handoff()
-  CH->>CH: read GHOSTLOCK_HOME, openat fixed path O_NOFOLLOW
+  CH->>CH: read LSPRIVILEGE_HOME, openat fixed path O_NOFOLLOW
   CH->>CH: validate regular file + exact marker on same fd
   CH->>SH: posix_spawn fixed shell with script fd + Shell log fd
   SH-->>CH: exact Shell record, exit status
@@ -2603,7 +2603,7 @@ stateDiagram-v2
   CANDIDATE_READY --> PREPARED: host-lock atomic lifecycle plus publication
   CANDIDATE_READY --> PREPARED: concurrent identical winner already published / loser deletes own workspace
   PREPARED --> RUNNING: accepted start obtains non-null prepared
-  RUNNING --> HOME_BOUND: set current workspace GHOSTLOCK_HOME
+  RUNNING --> HOME_BOUND: set current workspace LSPRIVILEGE_HOME
   HOME_BOUND --> NATIVE_CHAIN: one SequentialFlow physical step
   HOME_BOUND --> CLEANUP: setenv failure claims terminal
   NATIVE_CHAIN --> HANDOFF_ACTIVE: Native record emitted; common helper entered
@@ -2619,7 +2619,7 @@ stateDiagram-v2
 
 ### 11.17 2026-11-08：当前 data 层边界与旧 43499 搬入代码清理
 
-本节描述 current production tree 的 `data/` 边界。§11.7 中的 HOCON、generic profile resolver、wire/route 与 Lua repository 只保留为 exec-glue 历史图，不再代表当前实现。2026-12-02 用户明确要求删除 App 旧 profile converter/assets、native backend source 与 Rust extractor；替代尚未实现，备份基线见 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app` (`23247e414d3b811ea9668ff366396a235a5f43d4`)。
+本节描述 current production tree 的 `data/` 边界。§11.7 中的 HOCON、generic profile resolver、wire/route 与 Lua repository 只保留为 exec-glue 历史图，不再代表当前实现。2026-12-02 用户明确要求删除 App 旧 profile converter/assets、native backend source 与 Rust extractor；替代尚未实现，备份基线 commit：`23247e414d3b811ea9668ff366396a235a5f43d4`。
 
 ~~~mermaid
 flowchart TB

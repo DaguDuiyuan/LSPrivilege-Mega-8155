@@ -138,8 +138,8 @@ tcp_route_cleanup
 ```text
 build 0 warnings
 python3 tools/important_flatten.py \
-  build/native/baseline-20261021/libghostlock43499.so \
-  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/libghostlock43499.so \
+  build/native/baseline-20261021/liblsprivilege43499.so \
+  build/app/intermediates/cxx/Debug/12l21261/obj/arm64-v8a/liblsprivilege43499.so \
   --parent do_tcp_fake_lock_route \
   --helper tcp_route_alloc --helper tcp_route_start_puncher \
   --helper tcp_route_attempt --helper tcp_route_cleanup

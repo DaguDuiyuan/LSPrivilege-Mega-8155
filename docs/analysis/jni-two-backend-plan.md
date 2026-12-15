@@ -8,7 +8,7 @@
 | 关系 | 对象 | 说明 |
 |---|---|---|
 | **取代** | `docs/analysis/jni-six-targets-params-plan.md` §4/§7（三入口 + 16 字节头 + jlong 打包写请求） | 该件的参数化调查（§1–§3 与附件）保留为参考；其**边界形状作废** |
-| **取代** | `core/src/jni/ghostlock_jni.cpp` 现有三入口、`core/src/jni/session_frame.hpp` 的 1 版帧提案 | 新形状见 §3；旧件在 J5 迁移完成后删除或改名 `*_legacy` 并在同批登记 |
+| **取代** | `core/src/jni/lsprivilege_jni.cpp` 现有三入口、`core/src/jni/session_frame.hpp` 的 1 版帧提案 | 新形状见 §3；旧件在 J5 迁移完成后删除或改名 `*_legacy` 并在同批登记 |
 | **补充** | `docs/analysis/access-capability-contract-plan.md`（Kotlin 契约批次） | 继续有效；本件在其上定 JNI 协议与 steps 层 |
 | **不做** | route/primitive 实现、profile wire、Lua 脚本面、terminal/handoff 编排 | 见 §6 J8 |
 
@@ -18,13 +18,13 @@
 
 | # | 事实 | 物证 |
 |---|---|---|
-| F1 | `core/src/jni/**` 为**未跟踪**实验件；`nativeRunOneWrite` 不可能写出任何字：`Session.race` 全零 ⇒ 在 `words == nullptr` 处具名拒绝（step=1、返回 false ⇒ JNI 返回 -4） | `core/src/jni/ghostlock_jni.cpp:34-47,103-107`；`core/src/jni/race_driver.cpp:47-52` |
-| F2 | 现有入口**不读帧体**：create 只读 16 字节头 | `core/src/jni/ghostlock_jni.cpp:66-85` |
-| F3 | 库名不一致：Kotlin 声明 `ghostlock_jni`，root 任务把 `build/native/ghostlock` 复制为 `libghostlock.so` | `app/src/main/kotlin/com/ghostlock/app/jni/NativeEntries.kt:28`；`build.gradle.kts`（`prepareGhostlockJniLibs`） |
-| F4 | root 任务 `buildGhostlockNative` 的 `workingDir(file("src"))` 指向**不存在**的 `<repo>/src`，目标 `ghostlock` 亦无对应 Makefile | `build.gradle.kts`；`find . -maxdepth 3 -name 'Makefile*'` 只命中 `tools/avbcheck/Makefile` |
+| F1 | `core/src/jni/**` 为**未跟踪**实验件；`nativeRunOneWrite` 不可能写出任何字：`Session.race` 全零 ⇒ 在 `words == nullptr` 处具名拒绝（step=1、返回 false ⇒ JNI 返回 -4） | `core/src/jni/lsprivilege_jni.cpp:34-47,103-107`；`core/src/jni/race_driver.cpp:47-52` |
+| F2 | 现有入口**不读帧体**：create 只读 16 字节头 | `core/src/jni/lsprivilege_jni.cpp:66-85` |
+| F3 | 库名不一致：Kotlin 声明 `lsprivilege_jni`，root 任务把 `build/native/lsprivilege` 复制为 `liblsprivilege.so` | `app/src/main/kotlin/org/lsposed/lsprivilege/jni/NativeEntries.kt:28`；`build.gradle.kts`（`prepareLSPrivilegeJniLibs`） |
+| F4 | root 任务 `buildLSPrivilegeNative` 的 `workingDir(file("src"))` 指向**不存在**的 `<repo>/src`，目标 `lsprivilege` 亦无对应 Makefile | `build.gradle.kts`；`find . -maxdepth 3 -name 'Makefile*'` 只命中 `tools/avbcheck/Makefile` |
 | F5 | 工作树**已删** `core/Makefile`、`core/CMakeLists.txt`、`core/fixtures/**`、`core/src/tests/**`（119 件，未暂存删除；**J0 已解决**：core/Makefile 由 core/CMakeLists.txt 取代，tests 全部回位——见 §9） | `git status --short -- core`；`git ls-tree -r --name-only HEAD core/src/tests \| wc -l` ⇒ 119 |
 | F6 | 只有 `:app:compileDebugKotlin` 可用；`:app:processDebugMainManifest`/`:app:testDebugUnitTest` 不可用：`AndroidManifest.xml` 第 33–49 行**注释嵌套**，XML 在第 37 行解析失败 | 本机 `python3 -c "ET.parse('app/src/main/AndroidManifest.xml')"` ⇒ `XML FAIL: not well-formed (invalid token): line 37, column 12` |
-| F7 | `profile-core` 被 `settings.gradle.kts` 排除（`kotlin-disable-20261010`）；其 `SessionSecretFrame.kt` 是 SA 帧的历史 Kotlin 实现 | `settings.gradle.kts` 注释行；`profile-core/src/main/kotlin/com/ghostlock/app/data/profile/SessionSecretFrame.kt` |
+| F7 | `profile-core` 被 `settings.gradle.kts` 排除（`kotlin-disable-20261010`）；其 `SessionSecretFrame.kt` 是 SA 帧的历史 Kotlin 实现 | `settings.gradle.kts` 注释行；`profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/profile/SessionSecretFrame.kt` |
 | F8 | `app/src/main/jniLibs/arm64-v8a/*.so` 为 2026-10-10 旧树产物，不得当作本树证据 | `ls -la app/src/main/jniLibs/arm64-v8a` |
 
 > F5 是**唯一**阻塞前提：没有 native 构建入口就没有任何判据。故 J0 先落。
@@ -54,7 +54,7 @@ JNIEXPORT jint      nativeSessionShutdown(JNIEnv*, jclass, jlong handle);
 JNIEXPORT void      nativeSessionDestroy (JNIEnv*, jclass, jlong handle);
 ```
 
-- 类名必须仍是 `com.ghostlock.app.jni.Native`（JNI 查名规则），`NativeEntries.kt` 保留 `object Native`。
+- 类名必须仍是 `org.lsposed.lsprivilege.jni.Native`（JNI 查名规则），`NativeEntries.kt` 保留 `object Native`。
 - 句柄**带 generation**，防复用（先例 `core/src/tests/handle_generation_test.cpp`（HEAD））。
 - `nativeSessionInvoke` 的返回帧自带 `status`；**不靠 Java 异常传递业务失败**。
 - `shutdown` 与 `destroy` 幂等；`shutdown` 之后 `invoke` 一律返回 `closed`，不触碰任何 backend 对象。
@@ -129,14 +129,14 @@ interface KernelMemoryAccess : AccessCapability {
 ### 4.2 包与文件
 
 ```
-app/src/main/kotlin/com/ghostlock/app/core/                  # 已有 7 件；本批只增 4.1 的 WriteForm 与描述符字段
-app/src/main/kotlin/com/ghostlock/app/core/steps/            # 新增：高阶步骤（W1/W2/W3 与 pagecache 五步）
+app/src/main/kotlin/org/lsposed/lsprivilege/core/                  # 已有 7 件；本批只增 4.1 的 WriteForm 与描述符字段
+app/src/main/kotlin/org/lsposed/lsprivilege/core/steps/            # 新增：高阶步骤（W1/W2/W3 与 pagecache 五步）
   StepId.kt  StepNames.kt  StepEngine.kt  StepInputs.kt  StepResult.kt
   PlanCatalog.kt            # 名称/顺序的唯一拼写点；声明顺序在此校验
   FourNinetyNineSteps.kt    # w1 / w2 / w3
   PageCacheSteps.kt         # patch1 / carrier / hook / trigger / wait
-app/src/main/kotlin/com/ghostlock/app/jni/NativeEntries.kt   # 改成 §3.1 的四个 extern（保留 object Native）
-app/src/main/kotlin/com/ghostlock/app/data/nativeaccess/     # 新增：JNI 适配（平台 I/O，不进 core 契约包）
+app/src/main/kotlin/org/lsposed/lsprivilege/jni/NativeEntries.kt   # 改成 §3.1 的四个 extern（保留 object Native）
+app/src/main/kotlin/org/lsposed/lsprivilege/data/nativeaccess/     # 新增：JNI 适配（平台 I/O，不进 core 契约包）
   NativeProtocol.kt  JniAccessSession.kt  JniAccessSessionFactory.kt
   JniKernelMemory.kt  JniPageCache.kt  SensitiveFrame.kt  DescriptorCodec.kt
 ```
@@ -189,9 +189,9 @@ app/src/main/kotlin/com/ghostlock/app/data/nativeaccess/     # 新增：JNI 适�
 
 - `app/ui/kit/UiKit.kt`：套件枚举 + `UiKitStore` 接口 + `UiKitController`（读盘即真相，写即落盘）。
 - `app/ui/kit/AndroidUiKitStore.kt`：SharedPreferences 实现（键与取值只在此拼一次）。
-- `app/ui/kit/GhostlockKit.kt`：组件面（Actions / Action / Body）的 **两个实现**（Material3 与 Miuix），
+- `app/ui/kit/LSPrivilegeKit.kt`：组件面（Actions / Action / Body）的 **两个实现**（Material3 与 Miuix），
   界面只依赖语义、不 import 具体控件 —— 与 KernelSU「每个屏幕两套实现、同一组语义」同形。
-- `app/ui/theme/GhostlockTheme.kt`：按套件包主题（Material3 colorScheme / MiuixTheme）。
+- `app/ui/theme/LSPrivilegeTheme.kt`：按套件包主题（Material3 colorScheme / MiuixTheme）。
 - `app/tempui/TempUiActivity.kt`：临时界面，顶部按钮即套件切换，选择落盘、切完立刻重绘。
 
 两条环境事实（踩过就写下来）：miuix 0.9.4 依赖 material3 **1.5.0-alpha22**，声明更低会被冲突解析
@@ -215,10 +215,10 @@ app/src/main/kotlin/com/ghostlock/app/data/nativeaccess/     # 新增：JNI 适�
 
 - **写范围**：新建 `core/Makefile`；改 `build.gradle.kts`。
 - **动作**
-  1. `core/Makefile`（**新写文件**）：以 `git show HEAD:core/Makefile`（**只读**）为蓝本，去掉本树已不存在文件对应的条目；四个目标：`host`（宿主二进制）、`check`（跑宿主测试）、`jni`（NDK 出 `build/native/libghostlock_jni.so`）、`clean`。
+  1. `core/Makefile`（**新写文件**）：以 `git show HEAD:core/Makefile`（**只读**）为蓝本，去掉本树已不存在文件对应的条目；四个目标：`host`（宿主二进制）、`check`（跑宿主测试）、`jni`（NDK 出 `build/native/liblsprivilege_jni.so`）、`clean`。
   2. 禁止用 `git checkout/restore` 或 `git show REV:path > path` 恢复被删件（AGENTS §6）：J0 的 Makefile 是**新写**。
-  3. `build.gradle.kts`：新增 `buildGhostlockJni`（`workingDir(file("core"))` + `make jni`，NDK 环境变量与既有任务一致）与 `prepareGhostlockJniLibs`（复制为 `app/src/main/jniLibs/arm64-v8a/libghostlock_jni.so`）；把 `buildGhostlockNative` 的 `workingDir` 修成 `core`、目标名与 Makefile 对齐，或标 `legacy` 并摘出默认依赖。
-- **判据**：`make -C core host` EXIT=0；`make -C core jni` EXIT=0 且 .so 存在；`nm -D --defined-only <so> | grep -c Java_com_ghostlock_app_jni_Native_` ≥ 3（既有 legacy 三入口；J5 后应含新四入口名）。
+  3. `build.gradle.kts`：新增 `buildLSPrivilegeJni`（`workingDir(file("core"))` + `make jni`，NDK 环境变量与既有任务一致）与 `prepareLSPrivilegeJniLibs`（复制为 `app/src/main/jniLibs/arm64-v8a/liblsprivilege_jni.so`）；把 `buildLSPrivilegeNative` 的 `workingDir` 修成 `core`、目标名与 Makefile 对齐，或标 `legacy` 并摘出默认依赖。
+- **判据**：`make -C core host` EXIT=0；`make -C core jni` EXIT=0 且 .so 存在；`nm -D --defined-only <so> | grep -c Java_com_lsprivilege_app_jni_Native_` ≥ 3（既有 legacy 三入口；J5 后应含新四入口名）。
 - **证据**：命令、退出码、`shasum -a 256 <so>`、`nm` 片段、`realpath` 得到的 .so 路径。
 
 ### J1 协议层（native）
@@ -266,13 +266,13 @@ J3 在执行时拆成两半，理由是**可验证性**：
 
 ### J5 Kotlin 桥（含 manifest 对拍与 manifest 修复）
 
-- **写范围**：`app/src/main/kotlin/com/ghostlock/app/jni/NativeEntries.kt`（改四 extern）、`app/src/main/kotlin/com/ghostlock/app/data/nativeaccess/*.kt`（新 7 件）、`app/src/test/kotlin/com/ghostlock/app/data/nativeaccess/*Test.kt`（新）、`app/build.gradle.kts`（Copy 任务把 `build/native/jni-protocol-manifest.tsv` 送进 `app/src/test/resources/`）、`app/src/main/AndroidManifest.xml`（**修 F6**：第 33–49 行注释嵌套，保持「这些组件已禁用」原意，去掉内层 `<!-- -->`）。
+- **写范围**：`app/src/main/kotlin/org/lsposed/lsprivilege/jni/NativeEntries.kt`（改四 extern）、`app/src/main/kotlin/org/lsposed/lsprivilege/data/nativeaccess/*.kt`（新 7 件）、`app/src/test/kotlin/org/lsposed/lsprivilege/data/nativeaccess/*Test.kt`（新）、`app/build.gradle.kts`（Copy 任务把 `build/native/jni-protocol-manifest.tsv` 送进 `app/src/test/resources/`）、`app/src/main/AndroidManifest.xml`（**修 F6**：第 33–49 行注释嵌套，保持「这些组件已禁用」原意，去掉内层 `<!-- -->`）。
 - **判据**：`./gradlew :app:testDebugUnitTest --offline --console=plain` EXIT=0（含 manifest 与 Kotlin 表逐项对拍、宽度/对齐预筛、未知状态码 fail-closed、关闭后调用不触碰 native 的假桩断言）；`./gradlew :app:compileDebugKotlin --offline --console=plain` EXIT=0。
 - **证据**：两条命令 + 退出码 + 测试报告路径（失败读 `build/test-results/**/*.xml` 全量）。
 
 ### J6 Kotlin 高阶步骤
 
-- **写范围**：`app/src/main/kotlin/com/ghostlock/app/core/steps/*.kt`（新 8 件）、`app/src/test/kotlin/com/ghostlock/app/core/steps/*Test.kt`（新）、`app/src/main/kotlin/com/ghostlock/app/core/KernelMemoryAccess.kt` + `AccessDescriptor.kt`（C1 增补）。
+- **写范围**：`app/src/main/kotlin/org/lsposed/lsprivilege/core/steps/*.kt`（新 8 件）、`app/src/test/kotlin/org/lsposed/lsprivilege/core/steps/*Test.kt`（新）、`app/src/main/kotlin/org/lsposed/lsprivilege/core/KernelMemoryAccess.kt` + `AccessDescriptor.kt`（C1 增补）。
 - **判据**：`:app:testDebugUnitTest` EXIT=0，覆盖：顺序固定（w1→w2→w3 / patch1→carrier→hook→trigger→wait）；缺能力/缺 facts ⇒ 不进入 native 且具名拒绝；中途失败即停；`INDETERMINATE` 冻结引擎；重试数为 0 ⇒ 不重试；空/零值输入 ⇒ 拒绝；未知步名 ⇒ `step-unknown`。
 - **证据**：同上（XML 全量计数）。
 
@@ -328,7 +328,7 @@ J3 在执行时拆成两半，理由是**可验证性**：
 
 | 层 | 43499 | 43284 |
 |---|---|---|
-| 库 | libghostlock43499.so | libghostlock43284.so |
+| 库 | liblsprivilege43499.so | liblsprivilege43284.so |
 | 函数面 | create / initialize(long[]) / snapshot(long[]) / prepare / discover / spawnVictim / victimProbe / writeWord / readWord / shutdown / destroy / refusal / 布局自描述 | create / initialize(long[]) / snapshot(long[]) / resolveTarget / writeBlock / readBlock / trigger / waitTerminal / embeddedImage / hookWords / hookPayload / shutdown / destroy / refusal / 布局自描述 |
 | 参数 | 数字、布尔、字节（路径/块/镜像那几处本来就是字节） | 同左 |
 | 结果 | 调用码（int）+ 调用方给的数组 | 调用码 + 数组/byte[] |
@@ -443,7 +443,7 @@ core/src/tools/pagecache_load_lkm.cpp 不是零散工具，它是**分阶段的�
 参考装配（两处一致）：PageCacheDoorLinux door(carrier, len) → RealSpliceIo io(real_splice_io(), target_fd) →
 PageCacheWrite window(door, io) → PageCacheLanding landing(window) → landing.bring_up_with(sa)。
 
-载体与触发（该文件头部记的实测结论）：载体 /vendor/lib64/libbinderdebug.so（或一次性载体 /data/local/tmp/ghostlock-carrier）；
+载体与触发（该文件头部记的实测结论）：载体 /vendor/lib64/libbinderdebug.so（或一次性载体 /data/local/tmp/lsprivilege-carrier）；
 触发 = **双 fork + exec_path = nullptr**，让 init 收尸时由 sentry 开火，shellcode 自己 exec /vendor/bin/insmod <carrier>。
 
 **因此 J7.5-4 的路线是「让边界驱动这条既有链」，不是重写链**：
@@ -651,7 +651,7 @@ J7.5-4 的顺序因此是：
             const auto up = patch_access.initialize(params);
             if (!up.ok()) {
                 std::printf("example: initialize refused for the patch target (%s)\n",
-                            ghostlock::contract::KernelAccess::status_name(up.status));
+                            lsprivilege::contract::KernelAccess::status_name(up.status));
                 (void) ::close(patch_fd);
                 return 5;
             }
@@ -665,7 +665,7 @@ J7.5-4 的顺序因此是：
                 return 6;
             }
         }
-    
+
         /* Stack B: the carrier. The vendor path is the target the retired chain used; when this process
          *  cannot open it, the patched helper is what reads and splices its page instead -- that is what
          *  patch #1 was for. A carrier this process can open needs neither bridge. */
@@ -766,7 +766,7 @@ D1 单表风格：GL_ATTACK_FIELD(GroupName, fieldName, TYPE)；已有先例是 
 
 ### §11.20 契约面加组是安全的（批① 的最后一个不确定项已排除，2026-10-15）
 
-读过生成的那份 Kotlin 测试（app/src/test/kotlin/com/ghostlock/app/core/AttackContractGeneratedTest.kt）与 codegen：
+读过生成的那份 Kotlin 测试（app/src/test/kotlin/org/lsposed/lsprivilege/core/AttackContractGeneratedTest.kt）与 codegen：
 
 - 它**没有任何硬编码的组数/字段数**：manifest 的行数与导出布局逐组比对（rows.size vs fields.size），
   字段名/种类/哨兵值也都按行比；
@@ -874,7 +874,7 @@ fields_valid()（模型 103-124）：① 字段的组必须在表里；② 名�
 ### §11.25 verifyJniLibs 的期望是推推导出来的（批① 后半少一个动作，2026-10-15）
 
 读 build.gradle.kts 的 verifyJniLibs（:370 起）确认：它用 expectedFunctions(backend) **从 core/src/jni 的源码里推导**每个库应有的导出集合，
-再与实际的 llvm-nm 导出比对，并检查旧的 libghostlock_jni.so 不再导出新函数面的符号。
+再与实际的 llvm-nm 导出比对，并检查旧的 liblsprivilege_jni.so 不再导出新函数面的符号。
 
 **因此批① 后半新增 8 个薄原语时不需要手改任何计数**（我此前提到的「13/16 要同步」作废）：
 只要在源码里按命名约定声明/定义，verifyJniLibs 会自动把新函数算进期望。
@@ -947,7 +947,7 @@ steps/pagecache_step_runner.cpp:55-61 的注释写明：
 结论：**路线（SA）由 Kotlin 侧建立** —— 用 Android 的 IPsec API（IpSecManager 建传输模式转换，材料就是会话帧那份：SPI/两把密钥/ICV/端口）。
 这与「临时逻辑只放 Kotlin」一致：native 只按 id/fd 发报文，谁建 SA、用什么参数、何时拆，全在 Kotlin。
 
-设备侧现状（本轮取证）：KernelSU 未加载（su 不存在 ⇒ shell 查不了 xfrm）；一次性载体 /data/local/tmp/ghostlock-carrier（16 KiB、world-writable）可用；
+设备侧现状（本轮取证）：KernelSU 未加载（su 不存在 ⇒ shell 查不了 xfrm）；一次性载体 /data/local/tmp/lsprivilege-carrier（16 KiB、world-writable）可用；
 /vendor/lib64/libbinderdebug.so 连 shell 都读不了。
 
 下一批：①Kotlin 用 IpSecManager 按会话材料建传输模式 SA（把端口/SPI/密钥交给系统），成功或具名失败都记下来；
@@ -1156,7 +1156,7 @@ B. Kotlin 每次调用都把 fd 传进来（makeSurface(targetId, socketFd)）�
 
 | 半边 | 文件 | 能力 |
 |---|---|---|
-| Kotlin 侧解析 | app/src/main/kotlin/com/ghostlock/app/data/profile/{Hocon.kt,DeviceProfile.kt,AndroidAssets.kt} | 已能读资产里的 HOCON： route(backend) / imageOffset(...) / structOffset(...) / declaredStepNames(...) 等取值都现成 /  |
+| Kotlin 侧解析 | app/src/main/kotlin/org/lsposed/lsprivilege/data/profile/{Hocon.kt,DeviceProfile.kt,AndroidAssets.kt} | 已能读资产里的 HOCON： route(backend) / imageOffset(...) / structOffset(...) / declaredStepNames(...) 等取值都现成 /  |
 | native 侧文档类型 | core/src/profile/glkv3_document.{hpp,cpp}、document_pairs.*、key_catalog.* | 已有 GLK v3 文档的解析与键目录 |
 
 因此 43499 的 Access43499Parameters.document 不需要「从头设计」，需要的是**一个交接原语**：
@@ -1235,7 +1235,7 @@ makeAccess43499(route, documentId)：把 entry->doc.get() 作为 Access43499Para
 ### §11.40 用户裁定：43284 必须从我们 app 自己的 uid 起链（2026-10-15）
 
 退役树那次 PASS（6f7ded87 / B5-9h）的入口是 DevCve43284Activity 加 Shizuku（uid=2000）起的 staged runner：
---run-cve-2026-43284 /data/local/tmp/ghostlock.ko /vendor/lib64/libbinderdebug.so --stage=…
+--run-cve-2026-43284 /data/local/tmp/lsprivilege.ko /vendor/lib64/libbinderdebug.so --stage=…
 用户裁定：不经 Shizuku，必须从 app 自己的 uid 起链 ⇒ 凡依赖 shell 特权的动作要换成应用可用原语，或改由 LKM 阶段承担。
 
 特权面勘察（对退役树只读 grep）：
@@ -1275,7 +1275,7 @@ makeAccess43499(route, documentId)：把 entry->doc.get() 作为 Access43499Para
 | J2 | `ctest -R jni_session` | 0 | 会话状态机 + 句柄代际 + 四个 JNI 入口；证伪 shutdown 幂等 ⇒ 红 | 2026-10-14 |
 | J3a | `ctest -R jni_ops_43499` | 0 | 形状表/事实门/六 op 具名拒绝；证伪 ClearLeaf 极性 ⇒ 红 | 2026-10-14 |
 | J4a | `ctest -R jni_ops_43284` | 0 | 16B 整块/token/三态终态；证伪宽度检查 ⇒ 红 | 2026-10-14 |
-| J4b（第一片） | `adb logcat -s GhostlockGate:I` | 0 | 两端 sha256/词偏移逐位一致（设备门禁第二次） | 2026-10-14 |
+| J4b（第一片） | `adb logcat -s LSPrivilegeGate:I` | 0 | 两端 sha256/词偏移逐位一致（设备门禁第二次） | 2026-10-14 |
 | J5 | `./gradlew checkAll` + 真机门禁 | 0 | Kotlin 边界 + manifest 对拍；设备门禁第一次 | 2026-10-14 |
 | J6 | `./gradlew :app:testDebugUnitTest` + 真机门禁 | 0 | 步骤引擎六例单测 + 真机两条具名拒绝 | 2026-10-14 |
 | J7 | — | — | 待办：四门禁汇总 + UML 同批更新 | |

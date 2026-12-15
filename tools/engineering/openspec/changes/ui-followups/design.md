@@ -31,7 +31,7 @@
 app/                                             # application subsystem root; no build.gradle.kts in target state
   shared/                                       # Gradle :app:shared; KMP Android + JVM library
     build.gradle.kts                            # Kotlin Multiplatform + Android-KMP library + Compose Multiplatform
-    src/commonMain/kotlin/com/ghostlock/app/
+    src/commonMain/kotlin/org/lsposed/lsprivilege/
       presentation/                             # platform-neutral state, intents, presenter/store contracts
       ui/                                       # shared App root, navigation, screens, components, Material/Miuix themes
       platform/                                 # narrow ports only; no Android Context/Activity/PFD/Shizuku
@@ -47,14 +47,14 @@ app/                                             # application subsystem root; n
     build.gradle.kts
     src/main/AndroidManifest.xml
     src/main/aidl/                              # Binder/RunHost wire remains Android-owned
-    src/main/kotlin/com/ghostlock/app/android/
-      GhostLockAndroidApplication.kt
-      MainActivity.kt                           # only calls shared GhostLockApp composable with Android adapters
+    src/main/kotlin/org/lsposed/lsprivilege/android/
+      LSPrivilegeAndroidApplication.kt
+      MainActivity.kt                           # only calls shared LSPrivilegeApp composable with Android adapters
       composition/                              # Android DataStore, SAF/URI, Shizuku, RunHost, plugin install/load
   desktop/                                      # Gradle :app:desktop; future Kotlin/JVM Compose application
     build.gradle.kts
-    src/main/kotlin/com/ghostlock/app/desktop/
-      Main.kt                                   # Window/application entry; calls the same shared GhostLockApp
+    src/main/kotlin/org/lsposed/lsprivilege/desktop/
+      Main.kt                                   # Window/application entry; calls the same shared LSPrivilegeApp
       composition/                              # desktop filesystem, chooser, process/plugin-host adapters
 ~~~
 
@@ -66,7 +66,7 @@ App可见文案不再建立一个与plugin并行的静态资源authority。`:app
 
 “同一套UI”冻结为同一个`commonMain` composable tree、navigation/presentation state、Material/Miuix theme、字符串／图标资源和用户action合同；不是复制一份desktop screens，也不是要求两个平台具有相同系统能力。Android的root执行、Shizuku、SAF、安装权限和真实设备状态由`:app:android`实现窄port；desktop的文件选择、filesystem、process／toolchain与窗口行为由`:app:desktop`实现。shared UI按Host capability/readiness渲染可用、不可用或未实现状态，不散布`if (desktop)`并且不让PC伪装能运行Android-only backend。
 
-current source侦查基线为`app/src/main/kotlin/com/ghostlock/app/ui`共133个Kotlin文件，其中至少35个直接引用Android／Activity／Context／`LocalContext`／Lifecycle等平台面，故不能机械整目录搬入`commonMain`；须逐真实caller把纯Compose UI、state与action移入shared，把系统调用留在platform adapter。资源侧目前只有Android `values/strings.xml`与`values-zh-rCN/strings.xml`，build又把locale filter固定为`en`／`zh-rCN`；默认catalog约793项、中文约418项，按name机械比较有375个default key没有中文对应，41个UI Kotlin文件仍直接引用Android `R.string`／`androidx.compose.ui.res.stringResource`。这些数字只是迁移基线，不把缺少翻译本身冒充代码错误；exact P-UI批须验证default key完整、已提供翻译的placeholder/plural签名、unsupported locale fallback、`zh`／`zh-Hans`／`zh-Hant`和RTL布局，并把Android resource ID从shared presentation model清零。current Miuix 0.9.4的`miuix-ui`、`miuix-nav`、`miuix-icons`、`miuix-preference`与`miuix-blur` Gradle metadata均发布desktop variant，证明共用视觉栈有可行入口，但不替代实际desktop compile、交互与目视证据。
+current source侦查基线为`app/src/main/kotlin/org/lsposed/lsprivilege/ui`共133个Kotlin文件，其中至少35个直接引用Android／Activity／Context／`LocalContext`／Lifecycle等平台面，故不能机械整目录搬入`commonMain`；须逐真实caller把纯Compose UI、state与action移入shared，把系统调用留在platform adapter。资源侧目前只有Android `values/strings.xml`与`values-zh-rCN/strings.xml`，build又把locale filter固定为`en`／`zh-rCN`；默认catalog约793项、中文约418项，按name机械比较有375个default key没有中文对应，41个UI Kotlin文件仍直接引用Android `R.string`／`androidx.compose.ui.res.stringResource`。这些数字只是迁移基线，不把缺少翻译本身冒充代码错误；exact P-UI批须验证default key完整、已提供翻译的placeholder/plural签名、unsupported locale fallback、`zh`／`zh-Hans`／`zh-Hant`和RTL布局，并把Android resource ID从shared presentation model清零。current Miuix 0.9.4的`miuix-ui`、`miuix-nav`、`miuix-icons`、`miuix-preference`与`miuix-blur` Gradle metadata均发布desktop variant，证明共用视觉栈有可行入口，但不替代实际desktop compile、交互与目视证据。
 
 原有UI收口需求继续作为该批输入而不是独立并行迁移：
 
@@ -74,7 +74,7 @@ current source侦查基线为`app/src/main/kotlin/com/ghostlock/app/ui`共133个
 - `ui/screen/module` 归为 Backend/Payload/Finish feature；Screen、presentation state与action按feature共置或以中立model单向连接，消除 `ui.screen <-> ui.viewmodel`及Android lifecycle类型进入common；
 - `BackendStatusTone` 移入中立status-card/UI model owner，消除component对backend UI的反向依赖；UI kit可以依赖component，component不反向依赖kit/backend；
 - current `BackendUi.categoryLabelRes/displayNameRes`、`BackendUiCatalog.text(Int)`、`BackendStatusCard`等`@StringRes Int` presentation合同统一改为`I18nTextRef`；App文案用保留的`HOST_APP`，plugin文案用从authenticated `publisherId+packageId`派生的`PLUGIN(...)`，两者经同一registry／active locale／format engine解析，但不按同名key跨bundle fallback；
-- current Android `Application`类`GhostLockApp`迁入`:app:android`并改名为`GhostLockAndroidApplication`；`:app:shared`以`GhostLockApp`作为唯一共享Composable根，由Android Activity与desktop `main()`共同调用，不再让Application与UI根同名。`AppContainer`拆为platform composition owner，Home、Run、Backend、Payload、Finish、Settings、ColorPalette不再各自`LocalContext -> GhostLockApp.container`；
+- current Android `Application`类`LSPrivilegeApp`迁入`:app:android`并改名为`LSPrivilegeAndroidApplication`；`:app:shared`以`LSPrivilegeApp`作为唯一共享Composable根，由Android Activity与desktop `main()`共同调用，不再让Application与UI根同名。`AppContainer`拆为platform composition owner，Home、Run、Backend、Payload、Finish、Settings、ColorPalette不再各自`LocalContext -> LSPrivilegeApp.container`；
 - 最终结构门要求platform composition↔shared UI service-locator环为0；不新增DI framework、全局singleton或第二catalog。Material/Miuix外观、字符串、多语言、语义icon与页面路由保持，并分别执行shared common/JVM tests、Android UI fixture/目视及真实desktop window交互门；任何一端未运行不得写成共享UI已交付。
 
 本结构不会让同一个`.glplugin.zip`代码payload自动跨平台：Android package仍可含DEX／Android DSO，desktop package以后按JVM JAR/classes与desktop native variant另行设计；PC首批可以只消费Document、extractor、toolchain或data provider。共享app UI只复用presentation，不取消plugin package的Host runtime／ABI选择。

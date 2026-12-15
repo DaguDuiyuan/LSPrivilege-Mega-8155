@@ -115,7 +115,7 @@ host：同一源码序列不变，只是这些调用落到 stub，返回脚本�
 - 纯测试侧新增文件 + `src/Makefile` 目标；生产 `OBJS` 不变。
 - 回滚：删除 `tests/host/**` 与 Makefile 目标即可。
 - 需要一次 `make -C src native-host-tests` 确认既有 host 测试不受影响；Android 构建
-  与 `cmp_disasm` 无需重跑（未触碰生产源码），但会跑一次 `make -C src ghostlock` 确认零告警。
+  与 `cmp_disasm` 无需重跑（未触碰生产源码），但会跑一次 `make -C src lsprivilege` 确认零告警。
 
 ## 验证矩阵
 
@@ -125,7 +125,7 @@ host：同一源码序列不变，只是这些调用落到 stub，返回脚本�
 | 重试 | 同上（脚本 `verify_w2 = [0,0,1]`） | W2 恰好 3 次尝试后 `Rooted` |
 | 回退/失败 | 脚本队列耗尽为默认失败 | 走到 `RunResult::Failed`，`stage` 正确 |
 | 回归 | `make -C src native-host-tests` | 全绿 |
-| 生产 | `make -C src ghostlock` | 零告警；未改生产源码 |
+| 生产 | `make -C src lsprivilege` | 零告警；未改生产源码 |
 
 ## 明确保留
 

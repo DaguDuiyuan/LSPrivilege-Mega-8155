@@ -55,8 +55,8 @@
 | 项 | 命令 | 预期 |
 |---|---|---|
 | host | `make -C src native-host-tests` | 通过（contract / 拒绝 / 隔离） |
-| 构建/静态 | `make -B -C src ghostlock`、`make -C src lint-tidy` | 零告警、0 findings |
-| 反汇编 | `python3 tools/cmp_disasm.py <prev> build/native/ghostlock` | 不触 8 函数（预期 PASS） |
+| 构建/静态 | `make -B -C src lsprivilege`、`make -C src lint-tidy` | 零告警、0 findings |
+| 反汇编 | `python3 tools/cmp_disasm.py <prev> build/native/lsprivilege` | 不触 8 函数（预期 PASS） |
 | Kotlin | `./gradlew :profile-core:test :app:testDebugUnitTest` | 通过 |
 | 真机 | — | 不可用 backend 无执行路径，不 gate |
 

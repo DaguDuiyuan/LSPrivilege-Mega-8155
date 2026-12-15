@@ -1,6 +1,6 @@
 # ref 版本差异审计：5f184760 为何能在真机跑通
 
-> 只读审计（`git show/log/diff`），未跑 adb、未改代码。目标树 `/Users/nickji/Documents/Program/Analysis/ghostlock-app-ref`。
+> 只读审计（`git show/log/diff`），未跑 adb、未改代码。目标树 `/Users/nickji/Documents/Program/Analysis/lsprivilege-app-ref`。
 > **前提**：5f184760 是纯文档提交（`ANNOUNCEMENT.md` + `docs/archive/` 3 文件）；`git diff 5f184760^ 5f184760 -- src/` 为空，父提交 `3f329118` 与它代码逐字节相同。所以"5f 为什么通"= "5f^ 的代码为什么通"，差异只能去它取代的旧线找。
 > 旧线 = 细粒度分支 `ref`（tip `6f7ded87`，2026-10-04，带真机 PASS 记录）及其备份 `backup/pre-squash-20261007`；5f 线把同一批工作压成 10-03~10-06 的 squash。代码常量里没有 769/1470，这两个数是运行时计数（`chain.cpp:380-381` 的 written/verified）。
 
@@ -63,7 +63,7 @@
 8. **pagecache 直连优先 + seq 成功才递增**（`pagecache.cpp:26-31/221-238/255-258`，a329104d/86b33039）。可直读时不走 helper；失败不消耗 seq，避免 anti-replay 丢后续包。
 9. **只保留生产路径**（fa23331e 删 staged 入口）。保证真机跑的是 App-call 同一条链，而不是旁路。
 
-## §五 与 ghostlock-app（当前 HEAD 3c391b2f，2026-10-16）的差距
+## §五 与 lsprivilege-app（当前 HEAD 3c391b2f，2026-10-16）的差距
 
 - 重写已删 `src/core`（b0e9f499），现为 `core/src/backend/cve_2026_43284/{landing,steps,lkm,hook}`；无 `stage_runner.cpp`/`chain.cpp`/`pagecache.cpp`。
 - 已有：pagecache 直连/helper 分派与"成功才 ++seq"（`landing/pagecache_write.hpp:164/206`）。

@@ -88,7 +88,7 @@
 - **新增 5 类**：单模型（Loader→Tree）· 查重/行数 `static_assert` 证伪 · 拒绝向量（`PathNotInSelection`/`UndeclaredArray`）· required/`DefaultUsed` · CPU 单一来源（无第二读路）
 - **行号同步 1**：`ControllerInternalsTest`
 - **勿动**：plugin golden（`plugin-probe-golden.tsv`、`plugin-wire-shape-golden.bin`）
-- **顺手清理**：`ExporterAgreementTest.kt:32-42` 的 `~/.ghostlock/build/root/profiles` 外部根（2026-10-06 裁决：构建须落仓库内真实 `build/`、禁止链接）
+- **顺手清理**：`ExporterAgreementTest.kt:32-42` 的 `~/.lsprivilege/build/root/profiles` 外部根（2026-10-06 裁决：构建须落仓库内真实 `build/`、禁止链接）
 - **native 判据对应**：`glkv3_schema_test`、`document_schema_test`、`profile_entry_test`、`queue_wire_test`、`profile_registry_test`、`profile_bind_compat`、`profile_string_binding_test`、`profile_manifest_v3_test`、`glkv3_codec_test`、`stepset_steps_manifest_test`
 
 **required 消费者 5 类**（D-G/B8）：App 管线（tuning/route preset 填值）· `--load-prebuilt-profile`（旧 `.bin` 缺键 ⇒ Rejected，写进发行说明）· golden 58→66（先接纳在途 8 档再重冻）· `glkv3-native-fixture.tsv`（`profile-core/src/test/resources/`，91 行）· extractor（本批不置 required）。

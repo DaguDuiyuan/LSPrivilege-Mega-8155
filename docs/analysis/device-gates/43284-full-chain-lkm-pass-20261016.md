@@ -10,9 +10,9 @@
 | SELinux Enforcing | ✅ | `getenforce` ⇒ `Enforcing` |
 | `/proc/modules` 含 kernelsu | ✅ | `kernelsu 217088 1 - Live 0xffffffd925b2b000 (OE)`（count=1） |
 | 成功标记 | ✅ | `/dev/dfm0` 存在（`/dev/df` 亦在；`/dev/dfm1` 不存在） |
-| UMH late-load | ✅ | `/data/local/tmp/.ghostlock_lkm.log` mtime **2026-10-16 20:46:43**；`late-load kmi=android13-5.15 … exit=0` · `[+] KernelSU module loaded` |
+| UMH late-load | ✅ | `/data/local/tmp/.lsprivilege_lkm.log` mtime **2026-10-16 20:46:43**；`late-load kmi=android13-5.15 … exit=0` · `[+] KernelSU module loaded` |
 
-## 链内读数（应用耐久日志 `files/ghostlock-run.log`）
+## 链内读数（应用耐久日志 `files/lsprivilege-run.log`）
 
 ```text
 hook payload slots=0 / payload wrote=true code=0
@@ -35,7 +35,7 @@ module bytes=12304 / module init=true code=0 / module wrote=true
 ```text
 adb -s QV770MFGJ1 shell 'grep -i kernelsu /proc/modules'
 adb -s QV770MFGJ1 shell 'ls -l /dev/df /dev/dfm0 /dev/dfm1'
-adb -s QV770MFGJ1 shell 'tail -6 /data/local/tmp/.ghostlock_lkm.log'
+adb -s QV770MFGJ1 shell 'tail -6 /data/local/tmp/.lsprivilege_lkm.log'
 adb -s QV770MFGJ1 shell 'su -c id; getenforce'
 adb -s QV770MFGJ1 shell 'dd if=/system/lib64/libc++.so bs=1 skip=$((0xFE628)) count=8 | od -An -c -v'   # 应为 /dev/df
 ```

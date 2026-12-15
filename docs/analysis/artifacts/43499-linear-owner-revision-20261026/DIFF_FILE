@@ -20,11 +20,11 @@ index 40bd6f7b..a9a6126f 100644
 @@ -28,9 +32,17 @@ extern "C" {
  /** @brief 无效句柄；任何入口收到该值都必须拒绝。 */
  #define GLK43499_INVALID_HANDLE UINT64_C(0)
- 
+
 -/** @brief registry 中带 kind/generation/epoch 的不透明资源 ID。 */
 +/** @brief 由 Kotlin 唯一 owner 持有的不透明 Native 资源 token。 */
  typedef uint64_t glk43499_handle;
- 
+
 +#ifdef __cplusplus
 +static_assert(sizeof(uintptr_t) <= sizeof(glk43499_handle),
 +              "glk43499_handle must preserve a Native pointer token");
@@ -46,12 +46,12 @@ index e6b056b8..d1fcb6a1 100644
 - * @brief 借用 Page、绑定一个 Carrier 的一次性 PI Actor 契约。
 + * @brief 消费 Page、绑定一个 Carrier 的一次性 PI Actor 契约。
   */
- #ifndef GHOSTLOCK_GL43499_CORE_ACTOR_H
- #define GHOSTLOCK_GL43499_CORE_ACTOR_H
+ #ifndef LSPRIVILEGE_GL43499_CORE_ACTOR_H
+ #define LSPRIVILEGE_GL43499_CORE_ACTOR_H
 @@ -32,12 +32,12 @@ struct glk43499_actor_setup {
      uint64_t reserved[8];
  };
- 
+
 -/** @brief prepareActor 返回的 Page 借用与 Carrier 绑定事实。 */
 +/** @brief prepareActor 返回的 Page 所有权转移与 Carrier 绑定事实。 */
  struct glk43499_actor_prepare_receipt {
@@ -65,7 +65,7 @@ index e6b056b8..d1fcb6a1 100644
      uint32_t waiter_ready;
      uint32_t consumer_ready;
 @@ -48,7 +48,7 @@ struct glk43499_actor_prepare_receipt {
- 
+
  /** @brief 一次 Actor execute 的纯物理观测。 */
  struct glk43499_actor_execute_receipt {
 -    uint64_t page_generation;
@@ -75,7 +75,7 @@ index e6b056b8..d1fcb6a1 100644
      uint64_t consumer_inflight_at_return;
 @@ -75,13 +75,15 @@ struct glk43499_actor_execute_result {
  };
- 
+
  /**
 - * @brief 创建 Actor、借用 Page，并在线程创建前绑定具体 Carrier。
 + * @brief 创建 Actor、消费 Page，并在线程创建前绑定具体 Carrier。
@@ -104,7 +104,7 @@ index e6b056b8..d1fcb6a1 100644
      glk43499_handle actor,
 @@ -112,13 +113,14 @@ int32_t glk43499_cancel_actor(
      struct glk43499_close_result *result);
- 
+
  /**
 - * @brief 按固定顺序终结 Actor 并归还 Page 借用。
 - * @param actor 有效 Actor handle；成功后变为 stale。
@@ -134,7 +134,7 @@ index daea47eb..bba0be3e 100644
 +    result->reserved_resource_serial = 0;
      result->retained_resource_count = 0;
  }
- 
+
 @@ -130,7 +130,7 @@ static void glk43499_set_bad_abi(struct glk43499_call_result *result) {
      result->effect = GLK43499_EFFECT_NOT_APPLIED;
      result->resource_state = GLK43499_RESOURCE_INVALID;
@@ -143,7 +143,7 @@ index daea47eb..bba0be3e 100644
 +    result->reserved_resource_serial = 0;
      result->retained_resource_count = 0;
  }
- 
+
 @@ -140,7 +140,7 @@ static void glk43499_set_invalid_handle(struct glk43499_call_result *result) {
      result->effect = GLK43499_EFFECT_NOT_APPLIED;
      result->resource_state = GLK43499_RESOURCE_INVALID;
@@ -152,7 +152,7 @@ index daea47eb..bba0be3e 100644
 +    result->reserved_resource_serial = 0;
      result->retained_resource_count = 0;
  }
- 
+
 diff --git a/app/src/main/cpp/gl43499/core/page.h b/app/src/main/cpp/gl43499/core/page.h
 index 3006b896..d8244ca5 100644
 --- a/app/src/main/cpp/gl43499/core/page.h
@@ -172,7 +172,7 @@ index 3006b896..d8244ca5 100644
   *       Native 只接受实现已证明的大小关系，且不从其中任一字段推导默认值。
 @@ -83,11 +85,12 @@ glk43499_handle glk43499_land_page(
      struct glk43499_landing_result *result);
- 
+
  /**
 - * @brief 关闭未被 Actor 借用的 Page。
 - * @param page 有效 Page handle。
@@ -193,7 +193,7 @@ index 9aaf94a7..b232e94e 100644
 +++ b/app/src/main/cpp/gl43499/core/placement.h
 @@ -81,10 +81,11 @@ int32_t glk43499_cancel_placement(
      struct glk43499_close_result *result);
- 
+
  /**
 - * @brief 终结 Placement 或报告其被保留隔离。
 - * @param placement 有效 Placement handle；成功后变为 stale。
@@ -299,10 +299,10 @@ index 93cc041c..fc2ccbce 100644
             glk43499_set_long(env, target, "consumerCallCount",
                               source->receipt.consumer_call_count) &&
             glk43499_set_long(env, target, "consumerSuccessCount",
-diff --git a/app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt b/app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt
+diff --git a/app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt b/app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt
 index 8f72a9a4..73ddf3bc 100644
---- a/app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt
-+++ b/app/src/main/kotlin/com/ghostlock/app/jni/Native43499Jni.kt
+--- a/app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt
++++ b/app/src/main/kotlin/org/lsposed/lsprivilege/jni/Native43499Jni.kt
 @@ -107,7 +107,6 @@ internal open class Native43499CallResult {
      var effect: Int = 0
      var resourceState: Int = 0
@@ -310,7 +310,7 @@ index 8f72a9a4..73ddf3bc 100644
 -    var generation: Long = 0
      var retainedResourceCount: Long = 0
  }
- 
+
 @@ -116,7 +115,7 @@ internal open class Native43499CallResult {
  internal class Native43499CloseResult : Native43499CallResult() {
      var stopRequested: Boolean = false
@@ -319,11 +319,11 @@ index 8f72a9a4..73ddf3bc 100644
 +    var ownedChainReleased: Boolean = false
      var retainedForProcessExit: Boolean = false
  }
- 
+
 @@ -148,23 +147,23 @@ internal class Native43499LandingResult : Native43499CallResult() {
      var reclaimRetained: Boolean = false
  }
- 
+
 -/** prepareActor 的 Page borrow、三线程和 Carrier 准备事实。 */
 +/** prepareActor 的 Page 所有权转移、三线程和 Carrier 准备事实。 */
  @Keep
@@ -339,7 +339,7 @@ index 8f72a9a4..73ddf3bc 100644
      var consumerReady: Boolean = false
      var carrierPrepared: Boolean = false
  }
- 
+
 -/** executeActor 的纯物理事实；线程终结与 borrow 归还只看 close 回执。 */
 +/** executeActor 的纯物理事实；线程和所拥有Page的终结只看close回执。 */
  @Keep
@@ -362,20 +362,20 @@ index 8f72a9a4..73ddf3bc 100644
 @@ -198,7 +198,7 @@ internal object Native43499Jni {
      /** 请求停止 Placement；不销毁 handle。 */
      external fun cancelPlacement(handle: Long, result: Native43499CloseResult): Int
- 
+
 -    /** 关闭 Placement；成功后 handle stale。 */
 +    /** 终结Placement；wrapper必须先置0，回执区分释放或保留。 */
      external fun closePlacement(handle: Long, result: Native43499CloseResult): Int
- 
+
      /** 消费 Placement 并产生 Page；[finalBytes] 只在本次调用期间借用。 */
 @@ -210,10 +210,10 @@ internal object Native43499Jni {
          result: Native43499LandingResult,
      ): Long
- 
+
 -    /** 关闭未被 Actor 借用的 Page。 */
 +    /** 终结尚未转移给Actor的Page；wrapper必须先置0。 */
      external fun closePage(page: Long, result: Native43499CloseResult): Int
- 
+
 -    /** 借用 Page，并在线程创建前绑定、深拷贝 [primitive]。 */
 +    /** 成功时消费Page，并在线程创建前绑定、深拷贝[primitive]。 */
      external fun prepareActor(
@@ -384,7 +384,7 @@ index 8f72a9a4..73ddf3bc 100644
 @@ -227,6 +227,6 @@ internal object Native43499Jni {
      /** 请求停止新触发并排空 Actor；不销毁 handle。 */
      external fun cancelActor(actor: Long, result: Native43499CloseResult): Int
- 
+
 -    /** 终结 Actor、销毁 Carrier，并在 clean 状态归还 Page borrow。 */
 +    /** 终结Actor、Carrier及Actor拥有的Page；wrapper必须先置0。 */
      external fun closeActor(actor: Long, result: Native43499CloseResult): Int
@@ -395,12 +395,12 @@ index 7c0648ed..6e732b71 100644
 +++ b/docs/development/full-process-uml.md
 @@ -721,6 +721,7 @@ caller owns Glk43499Session; destroy never frees it
  ## 11. 43499 Placement / Page / Actor 契约（2026-10-26 header-only）
- 
+
  > 头文件批见 [43499-c11-header-contract-plan](../plan/43499-c11-header-contract-plan.md)，JNI transport 见 [43499-jni-transport-plan](../plan/43499-jni-transport-plan.md)。当前 JNI 已接入九入口，但 core 仍是显式 `UNSUPPORTED` 的 unavailable 实现；victim/Finish 不在本批。
 +> 真实实现的线性所有权权威与批次顺序见 [43499-resource-primitives-implementation-plan](../plan/43499-resource-primitives-implementation-plan.md)。G4L-0已批准；物理实现仍未开始。
- 
+
  ### 11.1 IPO / dependency
- 
+
 @@ -747,21 +748,25 @@ flowchart LR
  ```mermaid
  stateDiagram-v2
@@ -431,13 +431,13 @@ index 7c0648ed..6e732b71 100644
 +  Running --> Retained: reference state unknown
 +  Retained --> [*]: process exit only
  ```
- 
+
 -Actor prepare 在创建线程前深拷贝 Primitive 并绑定具体 Carrier，同时对 Page 建 persistent borrow；仅 clean 在 stop/disarm/join 后解除。dirty 将 Actor、Carrier、Page 的完整依赖闭包一并 quarantine。
 +每个token只有一个Kotlin owner。`placementConsumed=1`时Placement置0；`pageConsumed=1`时Page置0；
 +仅非零Actor token直接拥有Page与Carrier。raw token误用不提供stale/wrong-kind保护。
- 
+
  ### 11.3 Class
- 
+
 @@ -781,21 +786,21 @@ classDiagram
    class Carrier
    class AccessView
@@ -465,7 +465,7 @@ index 7c0648ed..6e732b71 100644
 -  AccessView ..> RunResourceScope : borrowed only
 +  AccessView ..> RunResourceScope : independent public primitive
  ```
- 
+
  ### 11.4 Sequence
 @@ -814,13 +819,43 @@ sequenceDiagram
      B-->>K: PlacementHandle + candidate facts
@@ -522,7 +522,7 @@ index 9877aa6e..27f48a21 100644
 @@ -1,7 +1,9 @@
 -# Kotlin-first JNI 重写计划 v4（批准候选）
 +# Kotlin-first JNI 重写计划 v4（架构依据）
- 
+
  - 日期：2026-10-23；级别：L；作者：Lead；评审：design-critic。
 -- 状态：**已批准**（用户 2026-10-23 指令“按照计划”编写架构 Kotlin class）；本文与同批 ADR、approval-status、UML 同步生效。
 +- 状态：架构裁定逐项只以 [43499-approval-status.md](43499-approval-status.md) 为准；本文不得独立声明
@@ -530,7 +530,7 @@ index 9877aa6e..27f48a21 100644
 +  [43499-resource-primitives-implementation-plan.md](43499-resource-primitives-implementation-plan.md)。
  - 取代：v4 生效时取代 v3 的 per-route JNI、全无状态/无 handle 和 Flow 独占能力入口。
  - 摘要：[Kotlin/Native 边界](../analysis/kotlin-native-boundary-brief.md)。
- 
+
 @@ -28,10 +30,11 @@ common STATIC -> general/43499/43284
  |---|---|---|
  | v3 §4.1、approval §4：per-route JNI/TU | 每个物理 mechanism 命名 entry；route 在 Kotlin | approval route 表 |
@@ -538,50 +538,50 @@ index 9877aa6e..27f48a21 100644
 -| ADR-0019：可写全局为空 | 每 DSO 一个固定容量 registry 例外 | ADR-0019/C5 |
 +| ADR-0019：可写全局为空 | 历史候选：每 DSO 固定 registry；43499 已取代为线性 owner | ADR-0019/C5；线性计划 §4 |
  | ADR-0022：Flow.run 唯一入口 | UI run 仍经 Flow；Lua 脚本内部可直调 scope-bound API | ADR-0022 |
- 
+
 -代价：route TU 静态隔离减少；增加 request 误组合和 registry 状态。偿还：typed request、状态/并发反例、link firewall、三 route 单独真机门禁。用户已于 2026-10-23 以“按照计划”知情确认。
 +代价：route TU 静态隔离减少；增加 request 误组合。43499 不再增加 registry 状态，改由线性 owner 承担
 +raw token 误用风险。偿还：typed request、状态/并发反例、link firewall、三 route 单独真机门禁。
- 
+
  ## 3. DSO 与目录
- 
+
 @@ -63,22 +66,28 @@ ResultHeader  { version:u16, size:u16, status:u32, errnoValue:i32, effect:u32 }
  | finalAddress/domain bounds/tag | Kotlin | 非零、上下界、对齐、溢出 |
  | finalPayloadBytes/metadata | Kotlin | 长度、ABI tag、列入 ABI 表的 byte-offset invariant |
  | scan params/bounds | Kotlin | 0/1/MAX、乘加溢出、资源上限 |
 -| handle state/effect | Native | registry 状态机 |
 +| handle state/effect | Native | 43499对象内状态；无registry；其它backend另行裁定 |
- 
+
  Native 禁止用 route/offset/profile 重算地址或 payload。未列入 ABI 表的 payload invariant 不得检查。requestId 只作观测，不提供重放幂等。
- 
+
 -状态：`OK/BAD_ARGUMENT/STALE_HANDLE/WRONG_KIND/INVALID_STATE/BUSY/CAPACITY/UNSUPPORTED/CANCELLED_CLEAN/CLEAN_FAILURE/DIRTY_FAILURE/INDETERMINATE`；errno 独立返回。
 +状态数值表保持 ABI v3；43499 实现只返回线性契约适用的状态，`STALE_HANDLE/WRONG_KIND/BORROWED/CAPACITY`
 +只作保留值且不返回；errno 独立返回。
- 
+
  ## 5. handle registry
- 
+
 +> **2026-10-26取代**：本节针对43499的registry选择已被
 +> [43499-resource-primitives-implementation-plan.md](43499-resource-primitives-implementation-plan.md)
 +> 取代。43499采用Kotlin唯一owner与Placement→Page→Actor线性token；本节只保留历史CBN，43284/general
 +> 不因该裁定自动改变。raw token误用不提供stale/wrong-kind保护。
 +
  ### 5.1 选择与 CBN
- 
+
  | 方案 | 收益 | 成本/边际 |
  |---|---|---|
 -| A 每 DSO 固定 registry（选） | raw pointer 0 次跨 JNI；wrong-kind/stale 可统一拒绝 | 1 个锁+固定 slots；每新 handle kind 改定义/生成物各 1 处 |
 +| A 每 DSO 固定 registry（43499历史候选，未采用） | raw pointer 0 次跨 JNI；wrong-kind/stale 可统一拒绝 | 1 个锁+固定 slots；每新 handle kind 改定义/生成物各 1 处 |
  | B caller-owned arena pointer | 无 registry 全局 | 必须安全映射 pointer token；每 entry 增加 arena 参数，仍需生命周期表 |
- 
+
 -翻转条件：registry 使 PI 窗口新增锁/间接分派，或固定容量不足以覆盖“一次 run 最大资源数×2”时重评。所有 registry 操作在 PI 窗口外。
 +43499 的现行翻转条件与结论见线性计划 §4；以下私有实现仅保存被取代方案的历史推理，不是实施要求。
- 
+
  ### 5.2 私有实现
- 
+
 @@ -103,6 +112,8 @@ continuation 只存在于 handle 内部 cursor；Kotlin 只传 batch index/recei
- 
+
  ### 6.2 43499
- 
+
 +> **2026-10-26取代**：本节资源状态机仅作历史依据；43499当前权威为线性owner计划§3–§5。
 +
  ```text
@@ -590,13 +590,13 @@ index 9877aa6e..27f48a21 100644
 @@ -118,7 +129,8 @@ PREPARED -> EXECUTING -> COMPLETED_CLEAN -> DESTROYABLE
  PREPARED -> CANCELLED_CLEAN -> DESTROYABLE
  ```
- 
+
 -disarm 属于 execute 内部；不导出外部 disarm。`QUARANTINED/LEAKED_ON_STUCK` 采用进程生命周期保留策略，Cleaner 禁止回收；registry 记录资源清单和 effect，当前 run fail-stop。容量耗尽返回 CAPACITY，不再攻击。进程退出是最终终结点；D3 真机后才可设计具名 reap，未经证据不得释放。旧 T-LEAK 的 `pipefd[2]`/`block_fd` 归 Actor owner。
 +历史方案曾由 registry 记录资源清单并以 CAPACITY fail-stop；43499 现行方案不采用该机制。现行
 +dirty/unknown 完整闭包保留、终结点与 owner 规则只以线性计划 §3 为准。
- 
+
  ### 6.3 43284 与 Access
- 
+
 @@ -161,20 +173,24 @@ D3 前必须在现有 annex 完成每个生产 symbol 的 `source file:function
  | 批次 | 内容 | 离线/构建 | 真机 |
  |---|---|---|---|
@@ -608,33 +608,33 @@ index 9877aa6e..27f48a21 100644
 +| D3 | page/actor/mechanisms | 并发矩阵、全局资源表=0、窗口调用图 | 每 mechanism 冷机单 route |
  | D4 | Kotlin address/payload/Flow/Lua | fixed vectors、错域/截断/metadata、Lua scope | 三 route 写回读 |
  | D5 | victim/Finish/退役 | symbol manifest、旧入口=0、APK hash | uid=0、script hash/marker/SELinux |
- 
+
  D0 只冻结命令，不把 task-list 查询当构建证据：先运行 `./gradlew :app:tasks --all --console=plain > <evidence>` 并记录 Gradle exit，再对 evidence 单独 `rg` 并记录 rg exit。实现批命令为 `./gradlew :app:testDebugUnitTest --console=plain`、`./gradlew :app:externalNativeBuildDebug --console=plain`、`./gradlew :app:assembleDebug --console=plain`。每批保存完整 literal output、exact exit、XML三桶、NDK零告警、APK/DSO sha。共享构建串行；攻击批当批真机；连续失败两次停回 debug。
- 
+
 -C5 从“BSS 空”改为“仅 registry 明确符号”；每 DSO 允许表由 manifest 生成，其余可写符号为 0。registry 不得在 PI 窗口访问。
 +C5 对43499保持可写全局业务状态为0；对象内状态不计作全局。其它DSO若需例外须各自重新设计批准。
- 
+
  ## 10. 批准项与扩展
- 
+
 -用户需一次确认：route-TU 旧裁定被 mechanism entry 取代；actor batch 生产启用；per-DSO registry 全局例外；victim protocol child/Finish primitive。
 +用户需一次确认：route-TU 旧裁定被 mechanism entry 取代；actor batch 生产启用；43499线性owner；
 +victim protocol child/Finish primitive。43499 registry 全局例外已明确撤销。
- 
+
 -扩展点：新增 backend 只新增自己的 DSO/schema/wrapper；新增 mechanism 只新增命名 entry、PI 直接调用版本和 Kotlin request；general 只有独立 Kotlin-called service 才可加入。未来债：quarantine 可能耗尽固定 slots，D3 后以实测 dirty 率决定是否设计 reap；偿还前 fail-closed CAPACITY。
 +扩展点：新增 backend 只新增自己的 DSO/schema/wrapper；43499新增Primitive默认扩展`PrimitiveSpec` tagged
 +union，并继续由单一`prepareActor`绑定、`executeActor`无tag/spec；只有满足C11计划的翻转条件才改为具名prepare
 +入口。general只有独立Kotlin-called service才可加入。43499未来债是raw token误用可崩溃；若出现共享或
 +fail-closed需求，按线性计划翻转条件重设安全句柄层。
- 
+
  批准标准：critic 阻断 0、用户明确批准、冻结 manifest 中七份候选（brief、plan、ADR-0019、ADR-0021、ADR-0022、approval-status、UML）同步生效；未满足时不写实现。
 diff --git a/docs/plan/43499-approval-status.md b/docs/plan/43499-approval-status.md
 index 70291bd8..307cec44 100644
 --- a/docs/plan/43499-approval-status.md
 +++ b/docs/plan/43499-approval-status.md
 @@ -39,6 +39,9 @@
- 
+
  ## 4. route 状态
- 
+
 +> 本节只保留历史 route 方向与实验证据，不再定义现行实现边界；43499 的现行资源/JNI边界以 §4.1
 +> 已批准项和线性资源实施计划为准。
 +
@@ -642,7 +642,7 @@ index 70291bd8..307cec44 100644
  | --- | --- | --- | --- |
  | `multicast_waiter` | PI-futex 三演员 + stamp/page tuple | **已批准**（含 **PI 例外**） | [43499-route-port-plan.md](43499-route-port-plan.md) §7a：用户 2026-10-20 接受 PI panic 为概率性、非破坏事件（后果＝重启），明确批准进入该 route；AVD route gate PASS（`cve43499-route-avd-20261020-1619.md`） |
 @@ -51,13 +54,14 @@
- 
+
  | 项 | 候选内容 | 状态 | 生效代价/偿还 |
  |---|---|---|---|
 -| route 所在层 | 取代“每 route JNI/TU”：Native 只给三个命名 mechanism entry；Kotlin/Lua 组合 route | **已批准** | 用户 2026-10-23 指令“按照计划”；typed request + 三路真机偿还 |
@@ -656,9 +656,9 @@ index 70291bd8..307cec44 100644
  | C11 Page/Actor header-only 契约 | Placement→Page 所有权转移；Actor prepare 时绑定物理 Primitive；execute 无 tag；不接 CMake/JNI | **已批准（仅头文件）** | 用户 2026-10-26 明确要求从零写 `.h`；实现与生产接线仍按独立批次门禁；见 [43499-c11-header-contract-plan.md](43499-c11-header-contract-plan.md) |
  | JNI transport | 具名 Kotlin DTO ↔ 显式 JNI 字段翻译 ↔ C11 九入口；当前 core 用 fail-closed unavailable 实现 | **已批准（仅 transport）** | 用户 2026-10-26 明确要求“修改jni”；不批准物理原语实现；见 [43499-jni-transport-plan.md](43499-jni-transport-plan.md) |
 +| 资源原语实施 | G4L-0线性契约→Placement→Page→Actor→独立Primitive→wrapper→最终接线 | **已批准（仅线性设计与G4L-0契约修订）** | 用户2026-10-26“就这样吧，修订”；物理实现仍逐批批准；见 [43499-resource-primitives-implementation-plan.md](43499-resource-primitives-implementation-plan.md) |
- 
+
  批准方式：用户 2026-10-23 指令“按照计划”编写架构 Kotlin class；第1层历史薄层继续保留，第2层最小 transaction 生产启用。2026-10-23 六项同步生效；2026-10-26 header-only 项独立生效。
- 
+
 @@ -68,7 +72,7 @@
  | UI / 配置 / profile 接线 | **不做**（本阶段） | kt-step 头部与 §9 |
  | 43284 / 64560 | **不做** | kt-step §9 |
@@ -667,9 +667,9 @@ index 70291bd8..307cec44 100644
 +| Lua 自由跨 backend 编排 | **已批准（公开Access/JNI原语）** | 用户2026-10-26接受反射raw误用为开发者责任；raw holder不进受支持ABI |
  | 删除 legacy C++ 43499 | **不做**（隔离保留，`git show 92d55d3e:<path>` 恢复清单） | kt-step §7 CBN / §9 |
  | 把 fixture 当生产成功 | **不做**（禁止） | MASTER-PLAN §13；kt-step §16 |
- 
+
 @@ -76,12 +80,13 @@
- 
+
  | 计划 | 角色 | 状态 |
  | --- | --- | --- |
 -| [43499-kt-step-plan.md](43499-kt-step-plan.md) | **唯一生产计划** | 在办（K1/K2 已实现，K3–K5 待批准） |
@@ -692,17 +692,17 @@ index c4cf6291..e02566ed 100644
 --- a/docs/plan/43499-c11-header-contract-plan.md
 +++ b/docs/plan/43499-c11-header-contract-plan.md
 @@ -7,7 +7,7 @@
- 
+
  ## 目标
- 
+
 -在 `app/src/main/cpp/gl43499/core/` 建立自包含的 C11 契约：Placement 是不可拆的定位事务；Landing 成功消费 Placement 并产生 Page；Actor 在 prepare 时绑定一个物理 Primitive，execute 不再接收 route/tag；Actor 借用 Page。
 +在 `app/src/main/cpp/gl43499/core/` 建立自包含的 C11 契约：Placement 是不可拆的定位事务；Landing 成功消费 Placement 并产生 Page；Actor 在 prepare 时绑定一个物理 Primitive，execute 不再接收 route/tag；Actor 成功接管并拥有 Page，旧借用方案已取代。
- 
+
  ## 改动清单
- 
+
 @@ -19,12 +19,14 @@
  ## 关键决策
- 
+
  1. 当前构建是 C11，因此公开契约只使用固定宽度 POD 与 opaque `uint64_t` handle。
 -2. 每个输入结构以 `glk43499_abi_header` 开头；版本为项目统一版本 3，保留位必须为零。
 +2. 每个输入结构以 `glk43499_abi_header` 开头；版本为项目统一版本3，保留位必须为零。
@@ -715,9 +715,9 @@ index c4cf6291..e02566ed 100644
 -7. 本批不公开 fd、pid、pthread、registry slot、业务 route、W1/W2/W3、profile、victim 或 Finish。
 +7. handle是不透明Native对象token；不使用registry slot，也不公开fd、pid、pthread、业务route、
 +   W1/W2/W3、profile、victim或Finish。raw token误用不属于受支持契约。
- 
+
  ## Primitive API 的 CBN
- 
+
 diff --git a/docs/plan/43499-jni-transport-plan.md b/docs/plan/43499-jni-transport-plan.md
 index 1bcd6d67..0b255fcf 100644
 --- a/docs/plan/43499-jni-transport-plan.md
@@ -729,18 +729,18 @@ index 1bcd6d67..0b255fcf 100644
 -- CMake 仅加入 unavailable 实现；后续真实实现批必须删除/取代它，禁止 weak symbol 或 stub/real 共存。
 +- CMake 仅加入 unavailable 实现。后续按公开符号逐批迁移：同一符号不得 stub/real 共存；未实现符号
 +  迁到具名 pending TU，由manifest从9递减到0，最后删除pending TU。禁止weak symbol或运行时选择。
- 
+
  ## 不改
- 
+
 @@ -24,7 +25,8 @@
- 
+
  - Kotlin 持有所有对象、ByteArray 与 opaque handle 数值。
  - JNI 只持有调用期局部副本；不缓存 `jobject`、数组指针或句柄。
 -- handle 0 直接拒绝；非零 ID 的 kind/generation/stale 由未来 core registry 权威判断。
 +- token 0直接拒绝；非零token由Kotlin wrapper唯一持有并线性转移。Native不提供kind/generation/stale
 +  防护；伪造、复制、复用或并发释放raw token不属于受支持调用。
  - unavailable 实现不创建 fd/pid/thread、不保存指针，返回 handle 0、`CALL_UNSUPPORTED`、`EFFECT_NONE`、`RESOURCE_INVALID`。
- 
+
  ## 验证
 diff --git a/docs/plan/43499-resource-primitives-implementation-plan.md b/docs/plan/43499-resource-primitives-implementation-plan.md
 new file mode 100644

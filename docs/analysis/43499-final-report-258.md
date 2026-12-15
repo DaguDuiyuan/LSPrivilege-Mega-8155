@@ -32,10 +32,10 @@ fin1      : w1 => victim-leak-disagreed ✗（抽样方差 ✓ —— leak 不�
 ## 四、剩余的唯一一步（✓，形状与零件齐备）
 
 ```
-host 侧在 `handoff` 之后：把 **ghostlock.ko** 写进内核并加载 ✓ ⇒
+host 侧在 `handoff` 之后：把 **lsprivilege.ko** 写进内核并加载 ✓ ⇒
 模块（`call_usermodehelper` ✓ uid 0 ✓）跑 **root_cmd.sh** ✓ ⇒ `ksud late-load` ✓ ⇒ KernelSU ✓ ⇒ **root** ✓；
 ⇒ 判据：`root script start uid=0 euid=0` ✓ ⇒ **`main: victim uid=0`** ✓。
-（`root_cmd.sh` 在 tools/lkm/ghostlock/ ✓，已打进 app payload ✓。）
+（`root_cmd.sh` 在 tools/lkm/lsprivilege/ ✓，已打进 app payload ✓。）
 ```
 
 ## 五、本晚修掉并各带真机判据的五处（✓）

@@ -12,8 +12,8 @@
 - 设备 `QV770MFGJ1`（A301SO，Android 15，`5.15.189-android13-8-00016-g51bba4309aac-ab14546557`）；
 - `make -C core -B android NDK_TOOLCHAIN=<ndk>/toolchains/llvm/prebuilt/darwin-x86_64/bin` ⇒ push；
 - 文档：`core/fixtures/wire-43284-lowlevel.framed`（`step.required_param = ["sa"]` ✓）；
-- `adb shell 'cd /data/local/tmp && ./ghostlock < wire-43284-lowlevel.framed'`；
-- 主机对照：`build/host/ghostlock-skeleton < core/fixtures/wire-43284-lowlevel.framed`。
+- `adb shell 'cd /data/local/tmp && ./lsprivilege < wire-43284-lowlevel.framed'`；
+- 主机对照：`build/host/lsprivilege-skeleton < core/fixtures/wire-43284-lowlevel.framed`。
 
 ## 原始输出
 

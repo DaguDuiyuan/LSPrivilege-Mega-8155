@@ -8,7 +8,7 @@
 ---
 
 
-# 最小内核侧载荷（GhostLock LKM）设计与验证计划
+# 最小内核侧载荷（LSPrivilege LKM）设计与验证计划
 
 > 状态：**实施中**（L 级：新增内核侧组件 + 攻击链终态）。上游对应物为 DFRoot 的
 > `dirtyfrag.ko`（已 vendored 于 `third_party/dirtyfrag/lkm/dfroot/`，仅作参考实现，不直接使用）。
@@ -31,9 +31,9 @@
 （`CONFIG_MODULE_FORCE_LOAD` 未设 → 需改写 vermagic 才能加载）。自建可获得
 **可审计（源码在库内）+ 尺寸更小 + 参数化**的模块。
 
-## 2. 实现（`tools/lkm/ghostlock/`）
+## 2. 实现（`tools/lkm/lsprivilege/`）
 
-- `ghostlock.c`：上面 1–5 步；**模块参数**：
+- `lsprivilege.c`：上面 1–5 步；**模块参数**：
   - `cmd`（charp，默认惰性 `/system/bin/true`，长度上限 512）——真正执行什么由加载方决定；
   - `permissive`（int，默认 1）——是否置 SELinux permissive；
   - `defex`（int，默认 0）——是否挂三星 Defex（符号缺失仅记录，不致命）。
@@ -44,8 +44,8 @@
   `./gradlew :app:buildLkmImages`（显式任务，需容器引擎 `podman`→`docker`，可 `-PcontainerEngine=` 覆盖）用 DDK 容器构建
   （`ghcr.io/ylarod/ddk-min:android13-5.15`，与上游同源）+ `llvm-objcopy` 做 size diet（`--strip-unneeded` + 去掉 note/BTF/hyp 段）；
   `./gradlew :app:copyLkmIntoAssets`（fail-closed 校验，挂 `merge*Assets`、**不挂** `preBuild`）负责落入 assets。
-  产物形如 `ghostlock-android13-5.15.ko`（**不入库**，`build/` 与 `out/` 均忽略）；**跨 KMI 的 8 个 label 由 native 导出的 `lkm-kmi-manifest.tsv` 提供，不手抄**。
-  **规约**：`.sh` **仅限设备端与运维**（如 `tools/lkm/ghostlock/root_cmd.sh` 是设备载荷）；跨平台不得依赖 `shasum`/`sha256sum`/`mkdir -p`/`mv`/`cp`/`find`/bash（用 JVM/Gradle API），工具链路径由 AGP `android.ndkDirectory` 解析。详见 AGENTS「构建逻辑一律写进 Gradle KTS」。
+  产物形如 `lsprivilege-android13-5.15.ko`（**不入库**，`build/` 与 `out/` 均忽略）；**跨 KMI 的 8 个 label 由 native 导出的 `lkm-kmi-manifest.tsv` 提供，不手抄**。
+  **规约**：`.sh` **仅限设备端与运维**（如 `tools/lkm/lsprivilege/root_cmd.sh` 是设备载荷）；跨平台不得依赖 `shasum`/`sha256sum`/`mkdir -p`/`mv`/`cp`/`find`/bash（用 JVM/Gradle API），工具链路径由 AGP `android.ndkDirectory` 解析。详见 AGENTS「构建逻辑一律写进 Gradle KTS」。
 
 ## 3. 构建与 KMI
 
@@ -60,7 +60,7 @@
 | 批 | 内容 | 判定 |
 |---|---|---|
 | **LKM-1** | 源码 + 构建脚本 + 本计划；本地构建出 `.ko` | 构建成功；`modinfo` 可见 name/description/vermagic；sha256 记录 |
-| **LKM-2** | 真机**惰性加载**：`insmod ghostlock.ko cmd="/system/bin/touch /data/local/tmp/glk_lkm_ok"` | `dmesg` 出现 4 步日志；marker 文件出现；`lsmod` 无残留（自卸载）；SELinux 变 permissive（`getenforce`）→ 记录并在测试后 **重启复原** |
+| **LKM-2** | 真机**惰性加载**：`insmod lsprivilege.ko cmd="/system/bin/touch /data/local/tmp/glk_lkm_ok"` | `dmesg` 出现 4 步日志；marker 文件出现；`lsmod` 无残留（自卸载）；SELinux 变 permissive（`getenforce`）→ 记录并在测试后 **重启复原** |
 | **LKM-3** | 接入 43284 链：载体写入 → `insmod` → `cmd="<ksud> late-load …"` | `/proc/modules` 出现 `kernelsu`；`su` 可用；AVB/文件/verity 检查通过 |
 | **LKM-4** | 与上游 `.ko` 行为对照（可选） | 同场景下 marker/日志一致 |
 
@@ -82,4 +82,4 @@
 ## 6. 与平台对策插件化的关系
 
 本模块属于 ABI 中**故意不提供**的 `KERNEL_HOOK` 能力范畴（用户态阶段回调无法做到），
-走**内核侧通道**；`ghostlock.c` 即该通道的最小实现，后续若需三星 Defex/RKP 类扩展，在此模块内参数化。
+走**内核侧通道**；`lsprivilege.c` 即该通道的最小实现，后续若需三星 Defex/RKP 类扩展，在此模块内参数化。

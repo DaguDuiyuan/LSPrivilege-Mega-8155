@@ -30,9 +30,9 @@
 
 ## 1. 现状与基线
 
-- 基线：分支 `vr-ko-bypass-dev`，提交 `8449cd0`；对照二进制 `build/native/ghostlock-B0`。
+- 基线：分支 `vr-ko-bypass-dev`，提交 `8449cd0`；对照二进制 `build/native/lsprivilege-B0`。
 - 现有机器码门禁（改动前实测）：
-  `python3 tools/cmp_disasm.py --reviewed build/native/ghostlock-B0 build/native/ghostlock`
+  `python3 tools/cmp_disasm.py --reviewed build/native/lsprivilege-B0 build/native/lsprivilege`
   → `owner_thread / waiter_thread / consumer_thread / run_main_route_threads /
   do_kernel5_fake_lock_route / do_one_write` 六项 **IDENTICAL (strict)**，`RESULT: PASS`。
 - `kernelsnitch/` 现状：上游冻结的 KernelSnitch 移植（碰撞发现 + mm_struct 泄漏扫描）。
@@ -76,9 +76,9 @@
 ## 4. 目标归属与依赖边
 
 ```text
-contract/address_discovery.hpp        ghostlock::contract    （新增：结果 + ops 句柄）
-kernelsnitch/address_discovery.h      ghostlock::kernelsnitch（新增：可选适配实现）
-kernelsnitch/*.h                      ghostlock::kernelsnitch（冻结不动）
+contract/address_discovery.hpp        lsprivilege::contract    （新增：结果 + ops 句柄）
+kernelsnitch/address_discovery.h      lsprivilege::kernelsnitch（新增：可选适配实现）
+kernelsnitch/*.h                      lsprivilege::kernelsnitch（冻结不动）
 A3-2 目标：backend/cve_2026_43499/leak/（provider）；pr_* 日志 → support/（见风险 R-1）
 ```
 
@@ -116,9 +116,9 @@ A3-2 目标：backend/cve_2026_43499/leak/（provider）；pr_* 日志 → suppo
 
 - **A3-1（本批，host-only 交付）**：
   - 门禁：`make -C core native-host-tests`（含防火墙，0 unexpected / 0 stale）；
-    `ANDROID_NDK_HOME=... make -C core ghostlock -B` 零告警；
+    `ANDROID_NDK_HOME=... make -C core lsprivilege -B` 零告警；
     `ANDROID_NDK_HOME=... make -C core lint-tidy` 0 findings；
-    `python3 tools/cmp_disasm.py --reviewed build/native/ghostlock-B0 build/native/ghostlock` 6/6 IDENTICAL。
+    `python3 tools/cmp_disasm.py --reviewed build/native/lsprivilege-B0 build/native/lsprivilege` 6/6 IDENTICAL。
   - 真机：泄漏结果不变由主智能体按 A3 设备门禁执行（本批不改活体路径，预期与 A2-4-4 一致）。
 - **A3-2（后续，独立）**：provider 迁 `backend/cve_2026_43499/leak/`；`utils.h` 日志拆到
   `support/log.hpp` 以断开中性层→backend；喷雾尾部经 `AddressDiscoveryOps` 接入（若为纯重排则需
@@ -160,7 +160,7 @@ A3-2 目标：backend/cve_2026_43499/leak/（provider）；pr_* 日志 → suppo
 | 门禁 | 命令 | 结果 |
 |---|---|---|
 | host | `make -C core native-host-tests` | exit 0；36 项 ok，含 `address_discovery_test`、`kernelsnitch_scan_bounds_test`；防火墙 3 edges / 3 whitelisted / 0 unexpected / 0 stale |
-| NDK | `ANDROID_NDK_HOME=... make -C core ghostlock -B` | exit 0，零告警 |
+| NDK | `ANDROID_NDK_HOME=... make -C core lsprivilege -B` | exit 0，零告警 |
 | lint | `ANDROID_NDK_HOME=... make -C core lint-tidy` | exit 0，0 findings（仅非用户头抑制告警） |
-| cmp | `python3 tools/cmp_disasm.py --reviewed build/native/ghostlock-B0 build/native/ghostlock` | `RESULT: PASS`，6/6 strict IDENTICAL |
+| cmp | `python3 tools/cmp_disasm.py --reviewed build/native/lsprivilege-B0 build/native/lsprivilege` | `RESULT: PASS`，6/6 strict IDENTICAL |
 | 真机 | 泄漏结果门禁 | 待主智能体执行（A3-1 未改活体路径） |

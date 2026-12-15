@@ -9,7 +9,7 @@
 - 兼容基线按用户明确指定为主线，不以当前 dev 架构或数据格式作为长期兼容承诺。仓库快照中 `remote/main` 为 `10001ae`；`git rev-list --left-right --count remote/main...very-not-stable-dev` 为 `0 351`，即当前 dev 有 351 个主线之外的提交。
 - 代码行为基线为 `b411bb4`。初次设计时工作树约有 70 个修改/未跟踪路径；用户随后要求回滚未提交的实现改动，tracked 源码现已恢复，未跟踪的设计/规范文档作为本次文档提交内容保留。不得重放未经设计的旧实现改动。
 - 当前 Profile 主链：内置 HOCON、导入配置与稀疏用户 override 由 `AndroidProfileConfigController` 合并；`NativeProfileDocument` 编码 GLK1 v2；native 的 `kernel_offsets` 经 `TargetProfile` 封装为只读快照。
-- 主线 `remote/main` 的数据/入口契约不同：设备内置数据由 `src/kernels/offsets.h` 汇总，用户 `offsets.json` 覆盖匹配设备的 built-in 值；App 旧入口无参数启动 native。当前 `--ghostlock-app-call` + GLK1 和 HOCON Profile 属于 dev 后续改动，可重做；主线 JSON 只通过 legacy 边界转换，不能把 legacy converter 扩展为新 route 配置入口。
+- 主线 `remote/main` 的数据/入口契约不同：设备内置数据由 `src/kernels/offsets.h` 汇总，用户 `offsets.json` 覆盖匹配设备的 built-in 值；App 旧入口无参数启动 native。当前 `--lsprivilege-app-call` + GLK1 和 HOCON Profile 属于 dev 后续改动，可重做；主线 JSON 只通过 legacy 边界转换，不能把 legacy converter 扩展为新 route 配置入口。
 - 当前 native 扩展点是 route：`RouteKind` / route catalog、编译期 `Policy`、`Procedure` 和 route 生命周期。TCP zerocopy、select stack、multicast waiter 是现有 route 实现。
 - 当前 W1/W2/W3、victim child 和 handoff 位于共享 session/procedure 周边；CVE-2026-43499 futex collision 属于漏洞后端职责的目标划分；UMH 转发前端与 CVE-2026-64560 后端是规划项，尚未作为组件集成。
 - 现有配置已包含 route 调优，但设备核心字段与 runtime tuning 的文件边界、Kotlin 模型边界仍需收敛。`recommend_shizuku` 是 App 路径建议，不是 native 核心布局。
@@ -150,7 +150,7 @@ data class ResolvedRuntimePlan(
 ### Native C++23 运行模型
 
 ```cpp
-namespace ghostlock::runtime {
+namespace lsprivilege::runtime {
     struct ComponentId final {
         std::string_view value;
     };
@@ -380,12 +380,12 @@ component failure
 - [x] 核对 dirty worktree：未提交的 tracked Profile/config 实现改动已按用户要求恢复；当前提交 `4ed4d84` 只包含文档。历史上约 70 个 dirty/untracked 路径不再是当前工作区状态，旧实现不重放。
 - [x] 核对兼容基线：`remote/main`=`10001ae`；`remote/main...very-not-stable-dev` 为 `0 351`。主线有 built-in `src/kernels/offsets.h`、用户 `offsets.json` 匹配/覆盖和无参数 native 入口；GLK1 app-call/HOCON Profile 是 dev 专有实现。
 - [x] 核对历史 device-gate：`NSFUNC-20260922-multicast-pass`（提交 `c700d121`）与 `NSMOD-20260922-route-concept-profile-binary-multicast-pass`（`d855fb3`）记录 A301SO / kernel `5.15.189-android13-8-00016-g51bba4309aac-ab14546557` 冷启动、KernelSU 未加载时 Multicast PASS；这些是旧实现证据，不代表新组件已验证。
-- [x] 以 `ANDROID_NDK_HOME=/Users/nickji/Library/Android/sdk/ndk/30.0.16248370 make -B -C src ghostlock` 从文档提交 `4ed4d84` 对应源码强制重建 baseline；命令成功且没有 compiler warning。`build/native/ghostlock` 与 `/private/tmp/ghostlock-baseline-4ed4d84` SHA-256 均为 `2039b06eaf39c9f9b4ec9f47b99636a5ab417409aebc6e9dee4101d5e7781ca3`。历史设备门禁只有上述 A301SO；其他组合须另行确认设备。
+- [x] 以 `ANDROID_NDK_HOME=/Users/nickji/Library/Android/sdk/ndk/30.0.16248370 make -B -C src lsprivilege` 从文档提交 `4ed4d84` 对应源码强制重建 baseline；命令成功且没有 compiler warning。`build/native/lsprivilege` 与 `/private/tmp/lsprivilege-baseline-4ed4d84` SHA-256 均为 `2039b06eaf39c9f9b4ec9f47b99636a5ab417409aebc6e9dee4101d5e7781ca3`。历史设备门禁只有上述 A301SO；其他组合须另行确认设备。
 
 ### [x] Batch 1：CoreProfile 与执行调优分离，保持运行行为
 
-- [x] `app/src/main/kotlin/com/ghostlock/app/data/AndroidProfileConfigController.kt`：把当前解析流程收敛为 typed `CoreProfile`、`ExecutionPreset`、稀疏 `ExecutionRecommendation`、`ExecutionOverride` 和 `ResolvedProfile`；HOCON `ValueMap` 只留在读写边界。
-- [x] `app/src/main/kotlin/com/ghostlock/app/data/`：添加 core 与 tuning 类型及 HOCON adapters。此批只拆设备核心值与现有通用/route tuning，不提前加入 UMH/CVE-64560 的运行时组件选择模型。
+- [x] `app/src/main/kotlin/org/lsposed/lsprivilege/data/AndroidProfileConfigController.kt`：把当前解析流程收敛为 typed `CoreProfile`、`ExecutionPreset`、稀疏 `ExecutionRecommendation`、`ExecutionOverride` 和 `ResolvedProfile`；HOCON `ValueMap` 只留在读写边界。
+- [x] `app/src/main/kotlin/org/lsposed/lsprivilege/data/`：添加 core 与 tuning 类型及 HOCON adapters。此批只拆设备核心值与现有通用/route tuning，不提前加入 UMH/CVE-64560 的运行时组件选择模型。
 - [x] `app/src/main/assets/kernel_profiles/`：设备 release 文件只留 core 字段及可选稀疏 execution recommendation；单独存放一份通用 tuning preset 和现有 middleware/route 的默认 tuning；模板、index 和配置导出同步更新。
 - [x] `build.gradle.kts`：exporter 读取新存储结构并应用与 App 相同的优先级；通过 cross-check fixture 保证两个解析入口输出一致，不复制一套无测试的合并语义。
 - [x] `app/src/test/**`：测试主线 `offsets.json` 经既有 legacy converter 到 CoreProfile 的转换；测试 HOCON typed parse、优先级、unknown/missing 字段拒绝、recommend_shizuku 隔离及解析后的 NativeProfileDocument 等价性。
@@ -394,7 +394,7 @@ component failure
 
 ### [x] Batch 2：Kotlin/native 版本化组件 DTO
 
-- [x] `app/src/main/kotlin/com/ghostlock/app/data/NativeProfile.kt`：拆成 core DTO、component DTO、runtime options 与 wire codec；保持 codec 不承载存储来源信息。
+- [x] `app/src/main/kotlin/org/lsposed/lsprivilege/data/NativeProfile.kt`：拆成 core DTO、component DTO、runtime options 与 wire codec；保持 codec 不承载存储来源信息。
 - [x] `src/core/profile/model.h`、`binary.h`、`binary.cpp`：定义 native 对应的只读 runtime/core/component DTO 和新版本解码适配。仅当 Batch 0 证明某旧 wire 格式属于必须支持的主线契约时，才保留该 reader；dev 独有的 GLK v2 reader 可直接替换。
 - [x] `src/core/profile/**` 与 Android app 的 binary tests：逐字段校验类型、signedness、默认值、未知字段/版本行为及 round-trip。
 - [x] wire 版本及二进制字段表只允许在本批变更；禁止 Kotlin/native 字段顺序各自手维护却无一致性测试。
@@ -475,10 +475,10 @@ component failure
 | 0 | `git status`、`git rev-list`、主线输入/入口契约检查、历史 gate 检索 | 已记录当前清洁代码基线、主线 offsets.json/入口契约、A301SO 历史 Multicast gate 及限制 |
 | 1 | `./gradlew :app:testDebugUnitTest`、`./gradlew exportKernelProfiles`、主线输入转换 fixture | 主线实际输入可转换；dev 旧 profile 无兼容要求；解析优先级/拒绝规则测试通过 |
 | 2 | `make -C src native-host-tests`、`:app:testDebugUnitTest`、新 codec round-trip 与 cross-language fixture | 主线需要的输入/进程契约保持；新 Kotlin/native 字段表一致；无静默截断/默认化 |
-| 3 | `make -C src native-host-tests`、`make -C src ghostlock`、`make -C src lint-tidy` | 三种现有 middleware 在新目录选择下语义不变；攻击函数 `cmp_disasm` 对照基线 |
+| 3 | `make -C src native-host-tests`、`make -C src lsprivilege`、`make -C src lint-tidy` | 三种现有 middleware 在新目录选择下语义不变；攻击函数 `cmp_disasm` 对照基线 |
 | 4 | host tests、NDK build、lint-tidy、frontend contract tests | root-child 行为不变；UMH unavailable/error 路径可诊断；设备 gate 单独记录 |
 | 5 | host tests、NDK build、lint-tidy、backend/profile compatibility tests | 两个 backend 配置互不误用；未 gate 的组合不标 supported；攻击函数 diff 经审核 |
-| 每个触及攻击路径的批次 | `python3 tools/cmp_disasm.py <baseline> build/native/ghostlock`；按 AGENTS 要求真机门禁 | 8 个函数 IDENTICAL 或经复核差异；冷启动、固定 CPU 对、单组合、KernelSU 未加载；日志归档 PASS/FAIL |
+| 每个触及攻击路径的批次 | `python3 tools/cmp_disasm.py <baseline> build/native/lsprivilege`；按 AGENTS 要求真机门禁 | 8 个函数 IDENTICAL 或经复核差异；冷启动、固定 CPU 对、单组合、KernelSU 未加载；日志归档 PASS/FAIL |
 
 按仓库门槛，L 级计划的每个实现批次还须完成 host tests、NDK 零告警、lint-tidy 0 findings；触及攻击关键路径时须完成 `cmp_disasm` 和真机 gate。目标设备不可用时该批保持未完成，不以 host 测试代替设备支持结论。
 

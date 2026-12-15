@@ -11,13 +11,13 @@
 
 ## 零、当前产品边界
 
-GhostLock 的产品成功不是 raw uid 0，而是 concrete backend 到达自己的 root execution point 后，派发公共层发布的同一份 root script，并由 typed result 证明用户 Payload 达成。Finish 是 Payload 之后的附加动作，backend cleanup 是独立层；三者不能互相冒充。
+LSPrivilege 的产品成功不是 raw uid 0，而是 concrete backend 到达自己的 root execution point 后，派发公共层发布的同一份 root script，并由 typed result 证明用户 Payload 达成。Finish 是 Payload 之后的附加动作，backend cleanup 是独立层；三者不能互相冒充。
 
 当前catalog刻意没有selectable production-root backend：
 
 - 唯一installed package是APK builtin、ARM64、单BACKEND component的DIAGNOSE；它在debug/release都投影为`DIAGNOSTIC_ONLY`，即使native/JNA/shell纵向完成，产品成功仍为false。
 - CUSTOM不再以disabled placeholder占据membership；provider、external import、真实攻击backend与额外ABI均未实现。
-- R5-S1曾写入neutral common product host spine，但后续用户已取消R5-S2/S3并要求断开全部真攻击backend。2026-12-02 用户明确要求删除App内43499-Glued、43284-Glued、98260旧native source及Rust extractor；这不代表plugin replacement已实现。删除前基线见 `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app`（`23247e414d3b811ea9668ff366396a235a5f43d4`），后续从该基线或上游重建。
+- R5-S1曾写入neutral common product host spine，但后续用户已取消R5-S2/S3并要求断开全部真攻击backend。2026-12-02 用户明确要求删除App内43499-Glued、43284-Glued、98260旧native source及Rust extractor；这不代表plugin replacement已实现。删除前基线 commit 为 `23247e414d3b811ea9668ff366396a235a5f43d4`，后续按计划从适用来源重建。
 
 ## 一、Android/Kotlin 分层
 
@@ -83,9 +83,9 @@ tools/tests/
 tools/avbcheck/
 ~~~
 
-original 43499/43284手写JNI closure、glgeneral、generic access/native-handle/public victim与旧native log bridge已退出current graph。`:androidApp`没有`externalNativeBuild`、JNA runtime dependency或Diagnose DSO packaging；`:bundled-plugins:diagnose`是唯一Diagnose Kotlin/JNA/native/package producer，普通APK `lib/`不包含`libghostlock_diagnose.so`或`libjnidispatch.so`。
+original 43499/43284手写JNI closure、glgeneral、generic access/native-handle/public victim与旧native log bridge已退出current graph。`:androidApp`没有`externalNativeBuild`、JNA runtime dependency或Diagnose DSO packaging；`:bundled-plugins:diagnose`是唯一Diagnose Kotlin/JNA/native/package producer，普通APK `lib/`不包含`liblsprivilege_diagnose.so`或`libjnidispatch.so`。
 
-RunHost loader从verified package按数字顺序装载DEX，并以package native search path解析plugin-private `libjnidispatch.so`与`libghostlock_diagnose.so`。`DiagnoseRun`在package内直接创建binding；binding设置JNA classloader选项后调用不带版本号的`gl_diagnose_run`。同一次native operation完成uid/pid/nonce round-trip、Native pipe日志、common固定位置handoff、Shell pipe日志与同步reap，并一次交付primitive和dispatch两项typed fact；Host不import JNA、不调用`System.load*`/`dlopen`、不持有mapping/pointer/native handle。
+RunHost loader从verified package按数字顺序装载DEX，并以package native search path解析plugin-private `libjnidispatch.so`与`liblsprivilege_diagnose.so`。`DiagnoseRun`在package内直接创建binding；binding设置JNA classloader选项后调用不带版本号的`gl_diagnose_run`。同一次native operation完成uid/pid/nonce round-trip、Native pipe日志、common固定位置handoff、Shell pipe日志与同步reap，并一次交付primitive和dispatch两项typed fact；Host不import JNA、不调用`System.load*`/`dlopen`、不持有mapping/pointer/native handle。
 
 保留 candidate 内的攻击事务不得修改。当前没有首个真实carrier排期；重新接线必须由新的L级计划明确取代2026-11-05断开裁定。
 
@@ -102,7 +102,7 @@ tools/kotlin_architecture_d0.py 维护以下 source 规则：
 - UI/domain/core 到 concrete backend 的禁止边；
 - runtime reflection 禁止；
 - backend 生成产品 root script 禁止；
-- 旧 IFlowHost 与 IGhostlock UserService AIDL transaction 禁止；
+- 旧 IFlowHost 与 ILSPrivilege UserService AIDL transaction 禁止；
 - frozen candidate 之外的 manual JNI object marshalling 禁止；
 - `RunCoordinator`、旧debugprobe key/type、公共`Flow.initialize`、第二日志hub、Host JNA/native owner、static `BackendRegistry` runtime与App→Diagnose implementation edge禁止；
 - shared plugin API不得依赖Kotlin/Android/JNA；plugin不得依赖Host implementation或携带shared API副本；catalog writer、presentation projection与RunHost loader保持唯一；
@@ -124,7 +124,7 @@ python3 tools/kotlin_architecture_d0.py verify --repo . --fixtures app/src/test/
 
 BXP3-B1当前source证据（2026-11-21，工作树未提交）：plugin API/core/Diagnose debug+release unit均通过；App debug/release unit各`232/232`且failed/broken/unknown/skipped全0；`nativeTestHost`为`31/31`；architecture为`D0_VERIFY=PASS`、`ARCH_VIOLATIONS=0`、`RUNHOST_OWNER_BOUNDARY=0`、`PLUGIN_OWNER_BOUNDARY=0`、`UNCLASSIFIED=0`；`.glplugin.zip` semantic root=`fbd50adff210976b1d6b182c2d1db73685bb4650a2f52f9193ec394bf42db1fb`，debug/release APK boundary均PASS；`nativeBuildAndroid`以及debug/release/App AndroidTest APK assembly均成功。AGP固定为9.1.0，但compileSdk 37.2高于该AGP已测试到的36.1，只认当前树实测，不宣称官方完整支持。AVD、Shizuku runtime、真实kernel PFD/Binder跨进程和具名ARM64真机仍为`NOT_RUN`；这些source/build结果不关闭BXP3-B1 V1/V2/V3。
 
-历史P-DIAG-NATIVE-001批次曾观测：`nativeTestContractsHost`的Diagnose ABI 2/2 PASS；JNA distribution strict gate输出`JNA_DISTRIBUTION=PASS VERSION=5.19.1 ABI=arm64-v8a LICENSE=3 NOTICE=ABSENT`；`nativeBuildAndroid`同时输出debug/release `NATIVE_ARTIFACTS=PASS ... COUNT=2 ABI=arm64-v8a JNI=0 EXPORTS=1`；architecture输出`D0_VERIFY=PASS ... DIAGNOSE_NATIVE_BOUNDARY=0 UNCLASSIFIED=0`；debug/release unit XML实物均为34 files/102 tests/0 failure/error/skipped。`emulator-5556`（6.6.30、`PAGE_SIZE=4096`）与新建`GhostLock_6_6_16K`/`emulator-5558`（6.6.30、`PAGE_SIZE=16384`）的debug exact class gate都实际执行旧same-APK App `:flowhost`、direct JNA与Shizuku UserService三条纵向，各输出`OK (3 tests)`且`SKIPPED=0`。该证据只证明当时的非root诊断纵向，不能关闭当前pluginized V1。
+历史P-DIAG-NATIVE-001批次曾观测：`nativeTestContractsHost`的Diagnose ABI 2/2 PASS；JNA distribution strict gate输出`JNA_DISTRIBUTION=PASS VERSION=5.19.1 ABI=arm64-v8a LICENSE=3 NOTICE=ABSENT`；`nativeBuildAndroid`同时输出debug/release `NATIVE_ARTIFACTS=PASS ... COUNT=2 ABI=arm64-v8a JNI=0 EXPORTS=1`；architecture输出`D0_VERIFY=PASS ... DIAGNOSE_NATIVE_BOUNDARY=0 UNCLASSIFIED=0`；debug/release unit XML实物均为34 files/102 tests/0 failure/error/skipped。`emulator-5556`（6.6.30、`PAGE_SIZE=4096`）与新建`LSPrivilege_6_6_16K`/`emulator-5558`（6.6.30、`PAGE_SIZE=16384`）的debug exact class gate都实际执行旧same-APK App `:flowhost`、direct JNA与Shizuku UserService三条纵向，各输出`OK (3 tests)`且`SKIPPED=0`。该证据只证明当时的非root诊断纵向，不能关闭当前pluginized V1。
 
 2026-11-06及后续用户裁定分别移除两个旧App native artifact verifier、对应CMake manifest生产链与`verifyJnaDistribution`任务；上段`NATIVE_ARTIFACTS=PASS`和`JNA_DISTRIBUTION=PASS`只保留为当时的历史证据。当前`nativeBuildAndroid`构建唯一Diagnose package producer及debug/release App，并执行`.glplugin.zip`与两个APK owner boundary；它不恢复旧ELF/ABI/JNI统计或JNA distribution inventory结论。
 

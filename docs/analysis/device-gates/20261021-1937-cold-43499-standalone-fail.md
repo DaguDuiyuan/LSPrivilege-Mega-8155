@@ -16,7 +16,7 @@ page size: 4096
 
 ## 入口
 
-当前仓库 APK 不含 `libghostlock43499.so`，且 `:app:compileDebugKotlin` 仍被既有
+当前仓库 APK 不含 `liblsprivilege43499.so`，且 `:app:compileDebugKotlin` 仍被既有
 缺失类阻断。因此本次用源码编译 standalone：
 
 ```text
@@ -43,7 +43,7 @@ init_cred image=ffffffc082bfd588 alias=ffffff802abfd588
 startup context pid=13138 uid=2000 euid=2000 gid=2000 egid=2000
   attr=u:r:shell:s0 enforce=1
 startup limits NoNewPrivs=0 Seccomp=0 Seccomp_filters=0
-build config label=ghostlock_oplus slide=pselect main=pselect
+build config label=lsprivilege_oplus slide=pselect main=pselect
 
 W1: SELinux attempt 1/1
 [spray] futex collisions found +2399ms
@@ -75,7 +75,7 @@ rc=1
 
 ## 下一步
 
-1. 修复 Kotlin 缺失类，产出含当前 `libghostlock43499.so` 的 APK。
+1. 修复 Kotlin 缺失类，产出含当前 `liblsprivilege43499.so` 的 APK。
 2. 走 `NativeExploitBridge` + app 域跑同一冷机门禁。
 3. 若仍 leak 失败，抓 `perf_event_open` 返回码/SELinux avc，再决定是否 profile 问题。
 

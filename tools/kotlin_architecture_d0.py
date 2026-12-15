@@ -50,24 +50,24 @@ ARCHITECTURE_RULES = (
 )
 
 REFLECTION_FORBIDDEN_PREFIXES = (
-    "shared/src/androidMain/kotlin/com/ghostlock/app/backend/",
-    "shared/src/androidMain/kotlin/com/ghostlock/app/composition/backend/",
-    "shared/src/androidMain/kotlin/com/ghostlock/app/core/flow/",
-    "shared/src/androidMain/kotlin/com/ghostlock/app/core/run/",
-    "shared/src/androidMain/kotlin/com/ghostlock/app/core/runhost/",
-    "shared/src/androidMain/kotlin/com/ghostlock/app/data/log/",
-    "shared/src/androidMain/kotlin/com/ghostlock/app/data/backend/",
-    "shared/src/androidMain/kotlin/com/ghostlock/app/data/run/",
-    "shared/src/androidMain/kotlin/com/ghostlock/app/data/runhost/",
-    "shared/src/androidMain/kotlin/com/ghostlock/app/domain/backend/",
-    "shared/src/androidMain/kotlin/com/ghostlock/app/domain/run/",
-    "androidApp/src/main/kotlin/com/ghostlock/app/data/runhost/",
-    "shared/src/androidMain/kotlin/com/ghostlock/app/shizuku/",
-    "androidApp/src/main/kotlin/com/ghostlock/app/shizuku/",
-    "androidApp/src/main/kotlin/com/ghostlock/app/runhost/",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/backend/",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/composition/backend/",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/core/flow/",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/core/run/",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/core/runhost/",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/log/",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/backend/",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/run/",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/runhost/",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/domain/backend/",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/domain/run/",
+    "androidApp/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/shizuku/",
+    "androidApp/src/main/kotlin/org/lsposed/lsprivilege/shizuku/",
+    "androidApp/src/main/kotlin/org/lsposed/lsprivilege/runhost/",
 )
 REFLECTION_FORBIDDEN_FILES = {
-    "shared/src/androidMain/kotlin/com/ghostlock/app/AppContainer.kt",
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/AppContainer.kt",
 }
 
 
@@ -111,413 +111,413 @@ def contains_ksu_token(text: str) -> bool:
     )
 
 DELETE_KOTLIN = {
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/superuser/SuperUserMaterial.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/superuser/SuperUserMiuix.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/superuser/SuperUserScreen.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/superuser/SuperUserUiState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/appprofile/AppProfileMaterial.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/appprofile/AppProfileMiuix.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/appprofile/AppProfileScreen.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/appprofile/AppProfileUiState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/appprofile/AppProfileUtils.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/sulog/SulogMaterial.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/sulog/SulogMiuix.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/sulog/SulogScreen.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/sulog/SulogUiState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/template/TemplateMaterial.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/template/TemplateMiuix.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/template/TemplateScreen.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/template/TemplateUiState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/templateeditor/TemplateEditorMaterial.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/templateeditor/TemplateEditorMiuix.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/templateeditor/TemplateEditorScreen.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/templateeditor/TemplateEditorUiState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/templateeditor/TemplateEditorUtils.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/executemoduleaction/ExecuteModuleActionMaterial.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/executemoduleaction/ExecuteModuleActionMiuix.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/executemoduleaction/ExecuteModuleActionScreen.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/executemoduleaction/ExecuteModuleActionUiState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/executemoduleaction/ExecuteModuleActionUtils.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/scriptrun/ScriptRunMaterial.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/scriptrun/ScriptRunMiuix.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/scriptrun/ScriptRunScreen.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/scriptrun/ScriptRunUiState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/module/ModuleScreen.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/module/ModuleUiState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/module/ShortcutType.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/BuildConfig.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/KsuApp.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/KsuService.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/Natives.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/model/AppInfo.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/model/Module.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/model/ModuleUpdateInfo.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/model/TemplateInfo.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/repository/ModuleRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/repository/ModuleRepositoryImpl.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/repository/SuperUserRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/repository/SuperUserRepositoryImpl.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/repository/TemplateRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/repository/TemplateRepositoryImpl.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/script/ScriptCommand.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/script/ScriptPackage.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/script/ScriptParams.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/script/ScriptRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/data/script/ScriptRunRecord.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/theme/GhostlockTheme.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/theme/ThemeSettings.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/util/KsuCli.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/util/Network.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/util/PinyinUtil.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/util/Serialization.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/util/ShellHighlight.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/util/SulogHelper.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/util/UidGroupUtils.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/util/module/Shortcut.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/ModuleViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/ScriptRunViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/SulogViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/SuperUserViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/TemplateViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/navigation3/IntentDispatcher.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/superuser/SuperUserMaterial.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/superuser/SuperUserMiuix.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/superuser/SuperUserScreen.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/superuser/SuperUserUiState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/appprofile/AppProfileMaterial.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/appprofile/AppProfileMiuix.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/appprofile/AppProfileScreen.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/appprofile/AppProfileUiState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/appprofile/AppProfileUtils.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/sulog/SulogMaterial.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/sulog/SulogMiuix.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/sulog/SulogScreen.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/sulog/SulogUiState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/template/TemplateMaterial.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/template/TemplateMiuix.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/template/TemplateScreen.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/template/TemplateUiState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/templateeditor/TemplateEditorMaterial.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/templateeditor/TemplateEditorMiuix.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/templateeditor/TemplateEditorScreen.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/templateeditor/TemplateEditorUiState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/templateeditor/TemplateEditorUtils.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/executemoduleaction/ExecuteModuleActionMaterial.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/executemoduleaction/ExecuteModuleActionMiuix.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/executemoduleaction/ExecuteModuleActionScreen.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/executemoduleaction/ExecuteModuleActionUiState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/executemoduleaction/ExecuteModuleActionUtils.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/scriptrun/ScriptRunMaterial.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/scriptrun/ScriptRunMiuix.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/scriptrun/ScriptRunScreen.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/scriptrun/ScriptRunUiState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/ModuleScreen.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/ModuleUiState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/ShortcutType.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/BuildConfig.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/KsuApp.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/KsuService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/Natives.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/model/AppInfo.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/model/Module.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/model/ModuleUpdateInfo.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/model/TemplateInfo.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/repository/ModuleRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/repository/ModuleRepositoryImpl.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/repository/SuperUserRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/repository/SuperUserRepositoryImpl.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/repository/TemplateRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/repository/TemplateRepositoryImpl.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/script/ScriptCommand.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/script/ScriptPackage.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/script/ScriptParams.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/script/ScriptRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/data/script/ScriptRunRecord.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/theme/LSPrivilegeTheme.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/theme/ThemeSettings.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/util/KsuCli.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/util/Network.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/util/PinyinUtil.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/util/Serialization.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/util/ShellHighlight.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/util/SulogHelper.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/util/UidGroupUtils.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/util/module/Shortcut.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/ModuleViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/ScriptRunViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/SulogViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/SuperUserViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/TemplateViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/navigation3/IntentDispatcher.kt",
 }
 
-DELETE_AIDL = "app/src/main/aidl/com/ghostlock/app/ui/IKsuInterface.aidl"
+DELETE_AIDL = "app/src/main/aidl/org/lsposed/lsprivilege/ui/IKsuInterface.aidl"
 
 KEEP_KOTLIN = {
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/PayloadScriptRenderer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/PayloadVerifier.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/PublishedArtifactIdentity.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptArtifact.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptRenderer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptResult.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptResultCodec.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/rootscript/PreviewRootScriptPublisher.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/diagnostics/AndroidDiagnosticReportBuilder.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/RootManagerArtifactResolver.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/payload/PayloadEditor.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/payload/PayloadDefinition.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/module/payload/PayloadUi.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/PayloadScriptRenderer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/PayloadVerifier.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/PublishedArtifactIdentity.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptArtifact.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptRenderer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptResult.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptResultCodec.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/rootscript/PreviewRootScriptPublisher.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/diagnostics/AndroidDiagnosticReportBuilder.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootManagerArtifactResolver.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/payload/PayloadEditor.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/payload/PayloadDefinition.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/payload/PayloadUi.kt",
 }
 
 KEEP_TESTS = {
-    "app/src/test/kotlin/com/ghostlock/app/core/rootscript/PayloadScriptRendererTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/rootscript/PayloadVerifierTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/rootscript/PublishedArtifactAccessTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/rootscript/RootScriptRendererTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/rootscript/RootScriptResultCodecTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/run/RootManagerArtifactResolverTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/rootscript/PayloadScriptRendererTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/rootscript/PayloadVerifierTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/rootscript/PublishedArtifactAccessTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptRendererTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptResultCodecTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/RootManagerArtifactResolverTest.kt",
 }
 
 ADD_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidLogSinkFactory.kt": "R4B",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/LogDocumentFormatter.kt": "R4A",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/LogSink.kt": "R4B",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/UiPreferences.kt": "D1a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/UiPreferencesPort.kt": "D1a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/ObserveUiPreferencesUseCase.kt": "D1a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/device/DeviceStatus.kt": "D1a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/device/DeviceStatusPort.kt": "D1a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/device/ReadDeviceStatusUseCase.kt": "D1a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendRuntimeSpec.kt": "D1a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendRegistrySnapshot.kt": "D1a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendCatalogPort.kt": "D1a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/GetBackendCatalogUseCase.kt": "D1a",
-    "app/src/main/kotlin/com/ghostlock/app/data/settings/SharedPreferencesUiPreferencesRepository.kt": "D1b",
-    "app/src/main/kotlin/com/ghostlock/app/data/device/AndroidDeviceStatusAdapter.kt": "D1c",
-    "app/src/main/kotlin/com/ghostlock/app/data/device/KernelVersionReader.kt": "D1c",
-    "app/src/main/kotlin/com/ghostlock/app/data/device/SELinuxStatusReader.kt": "D1c",
-    "app/src/main/kotlin/com/ghostlock/app/AppContainer.kt": "D1d",
-    "app/src/main/kotlin/com/ghostlock/app/AppViewModelFactory.kt": "D1d",
-    "app/src/main/kotlin/com/ghostlock/app/ui/component/CapabilityGate.kt": "D2c",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunCommand.kt": "D5a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunSessionState.kt": "D5a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunSessionPort.kt": "D5a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunBackendUseCase.kt": "D5a",
-    "app/src/main/kotlin/com/ghostlock/app/backend/launcher/RunCoordinator.kt": "D5b",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendCatalogAdapter.kt": "D5e",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendPresentationAdapter.kt": "D5e",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendRunSessionAdapter.kt": "D5b",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/run/RunUiState.kt": "D5c",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/run/RunActions.kt": "D5c",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/RunViewModel.kt": "D5c",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/OperationalPreferences.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/OperationalPreferencesPort.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/OperationalPreferencesUseCases.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/data/settings/SharedPreferencesOperationalPreferencesAdapter.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendRegistryIdentity.kt": "D5e",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendRegistryIdentityFactory.kt": "D5e",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/lua/LuaScriptSelectionStore.kt": "D5e",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendConfig.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendExecution.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendFlowParams.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendParameterSchema.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendReadiness.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/backend/launcher/BackendExecutionState.kt": "D5b",
-    "app/src/main/kotlin/com/ghostlock/app/backend/launcher/BackendRunGate.kt": "D5b",
-    "app/src/main/kotlin/com/ghostlock/app/backend/launcher/FlowLaunchParent.kt": "D5b",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/AndroidBackendConfigurationAdapter.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendSelectionAdapter.kt": "D4b",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendSessionStore.kt": "D4b",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/SharedPreferencesBackendConfigStore.kt": "D4b",
-    "app/src/main/kotlin/com/ghostlock/app/data/device/AndroidDeviceNameReader.kt": "D1c",
-    "app/src/main/kotlin/com/ghostlock/app/data/diagnostics/AndroidDiagnosticReportBuilder.kt": "D2c",
-    "app/src/main/kotlin/com/ghostlock/app/data/finish/FinishEditorAdapter.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/data/finish/FinishSettingsAdapter.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/data/privilege/AndroidPrivilegeAdapter.kt": "D4a",
-    "app/src/main/kotlin/com/ghostlock/app/data/update/DisabledAppUpdateAdapter.kt": "D4a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendConfiguration.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendSelectionPort.kt": "D4b",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/SelectBackendUseCase.kt": "D4b",
-    "app/src/main/kotlin/com/ghostlock/app/domain/diagnostics/CreateDiagnosticReportUseCase.kt": "D2c",
-    "app/src/main/kotlin/com/ghostlock/app/domain/diagnostics/DiagnosticReportPort.kt": "D2c",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/FinishEditor.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/FinishEditorPort.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/FinishSettings.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/FinishSettingsPort.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/PreviewFinishScriptUseCase.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/ReadFinishEditorUseCase.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/ReadFinishSettingsUseCase.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/SaveFinishEditorUseCase.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/SaveFinishSettingsUseCase.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/domain/privilege/PrivilegePort.kt": "D4a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/privilege/PrivilegeState.kt": "D4a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/privilege/PrivilegeUseCases.kt": "D4a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/SaveUiPreferencesUseCase.kt": "D1a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/SetNavigationRailExpandedUseCase.kt": "D1a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/update/AppUpdateInfo.kt": "D4a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/update/AppUpdatePort.kt": "D4a",
-    "app/src/main/kotlin/com/ghostlock/app/domain/update/CheckAppUpdateUseCase.kt": "D4a",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendConfigurationSpec.kt": "D7.1",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendToggleConfigCard.kt": "D7.2",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendChoiceDocumentConfigCard.kt": "D7.2",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendDocumentConfigCard.kt": "D7.2",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendConfigRenderer.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendStatusTone.kt": "D4a",
-    "app/src/main/kotlin/com/ghostlock/app/ui/kit/ConfigItem.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/ui/platform/PredictiveBack.kt": "D6",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/module/BackendPageUiState.kt": "D4b",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/module/backends/FinishEditorUiState.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/module/backends/FinishSettingsUiState.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/FinishEditorViewModel.kt": "D4f",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/FinishSettingsViewModel.kt": "D4f",
-    "app/src/main/aidl/com/ghostlock/app/run/FinishItemParcel.aidl": "R3",
-    "app/src/main/aidl/com/ghostlock/app/run/IRunHost.aidl": "R3",
-    "app/src/main/aidl/com/ghostlock/app/run/IRunHostCallback.aidl": "R3",
-    "app/src/main/aidl/com/ghostlock/app/run/ItemResultParcel.aidl": "R3",
-    "app/src/main/aidl/com/ghostlock/app/run/PayloadItemParcel.aidl": "R3",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostLogRecord.aidl": "R4C",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostRequest.aidl": "R3",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostSnapshot.aidl": "R3",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostSnapshotReply.aidl": "R3",
-    "app/src/main/aidl/com/ghostlock/app/run/RunInputArtifactParcel.aidl": "R3",
-    "app/src/main/aidl/com/ghostlock/app/run/StageResultParcel.aidl": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendPlugin.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/registry/BackendRegistry.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/AppRunHostClient.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/BackendProcessCarrier.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostLogCursor.kt": "R4C",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostExecutionDomainVerifier.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostParcelBudget.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostProtocol.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostRequest.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostService.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostSnapshot.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostSnapshotPoller.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostSnapshotReply.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/ShizukuRunHostClient.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/BackendFlowInput.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/BackendRunFacts.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/LogHub.kt": "R6",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunInputFreezer.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunWorkspace.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapter.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendSpec.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/FrozenRunInput.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/LogRecord.kt": "R4C",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunReport.kt": "R3",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendCarrierArtifact.kt": "R5-S1",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostProductPipeline.kt": "R5-S1",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/PublishedFlowArtifact.kt": "R5-S1",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptExecutionPlan.kt": "R5-S1",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/FrozenRunInputLease.kt": "R5-S1",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/RunReportComposer.kt": "R4C",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/run/AnsiRunLogText.kt": "R4C",
-    "app/src/test/kotlin/com/ghostlock/app/ui/screen/run/AnsiRunLogTextTest.kt": "R4C",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/PackagedBackendArtifactResolver.kt": "R5-S1",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/RootManagerArtifactResolver.kt": "R5-S1",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidLogSinkFactory.kt": "R4B",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/LogDocumentFormatter.kt": "R4A",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/LogSink.kt": "R4B",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/UiPreferences.kt": "D1a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/UiPreferencesPort.kt": "D1a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/ObserveUiPreferencesUseCase.kt": "D1a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/device/DeviceStatus.kt": "D1a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/device/DeviceStatusPort.kt": "D1a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/device/ReadDeviceStatusUseCase.kt": "D1a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendRuntimeSpec.kt": "D1a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendRegistrySnapshot.kt": "D1a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendCatalogPort.kt": "D1a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/GetBackendCatalogUseCase.kt": "D1a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/settings/SharedPreferencesUiPreferencesRepository.kt": "D1b",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/device/AndroidDeviceStatusAdapter.kt": "D1c",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/device/KernelVersionReader.kt": "D1c",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/device/SELinuxStatusReader.kt": "D1c",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/AppContainer.kt": "D1d",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/AppViewModelFactory.kt": "D1d",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/component/CapabilityGate.kt": "D2c",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunCommand.kt": "D5a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunSessionState.kt": "D5a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunSessionPort.kt": "D5a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunBackendUseCase.kt": "D5a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/launcher/RunCoordinator.kt": "D5b",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendCatalogAdapter.kt": "D5e",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendPresentationAdapter.kt": "D5e",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendRunSessionAdapter.kt": "D5b",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/run/RunUiState.kt": "D5c",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/run/RunActions.kt": "D5c",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/RunViewModel.kt": "D5c",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/OperationalPreferences.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/OperationalPreferencesPort.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/OperationalPreferencesUseCases.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/settings/SharedPreferencesOperationalPreferencesAdapter.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendRegistryIdentity.kt": "D5e",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendRegistryIdentityFactory.kt": "D5e",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/lua/LuaScriptSelectionStore.kt": "D5e",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendConfig.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendExecution.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendFlowParams.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendParameterSchema.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendReadiness.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/launcher/BackendExecutionState.kt": "D5b",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/launcher/BackendRunGate.kt": "D5b",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/launcher/FlowLaunchParent.kt": "D5b",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/AndroidBackendConfigurationAdapter.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendSelectionAdapter.kt": "D4b",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStore.kt": "D4b",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/SharedPreferencesBackendConfigStore.kt": "D4b",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/device/AndroidDeviceNameReader.kt": "D1c",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/diagnostics/AndroidDiagnosticReportBuilder.kt": "D2c",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/finish/FinishEditorAdapter.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/finish/FinishSettingsAdapter.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/privilege/AndroidPrivilegeAdapter.kt": "D4a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/update/DisabledAppUpdateAdapter.kt": "D4a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendConfiguration.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendSelectionPort.kt": "D4b",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/SelectBackendUseCase.kt": "D4b",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/diagnostics/CreateDiagnosticReportUseCase.kt": "D2c",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/diagnostics/DiagnosticReportPort.kt": "D2c",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/FinishEditor.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/FinishEditorPort.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/FinishSettings.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/FinishSettingsPort.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/PreviewFinishScriptUseCase.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/ReadFinishEditorUseCase.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/ReadFinishSettingsUseCase.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/SaveFinishEditorUseCase.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/SaveFinishSettingsUseCase.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/privilege/PrivilegePort.kt": "D4a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/privilege/PrivilegeState.kt": "D4a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/privilege/PrivilegeUseCases.kt": "D4a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/SaveUiPreferencesUseCase.kt": "D1a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/SetNavigationRailExpandedUseCase.kt": "D1a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/update/AppUpdateInfo.kt": "D4a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/update/AppUpdatePort.kt": "D4a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/update/CheckAppUpdateUseCase.kt": "D4a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendConfigurationSpec.kt": "D7.1",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendToggleConfigCard.kt": "D7.2",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendChoiceDocumentConfigCard.kt": "D7.2",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendDocumentConfigCard.kt": "D7.2",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendConfigRenderer.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendStatusTone.kt": "D4a",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/kit/ConfigItem.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/platform/PredictiveBack.kt": "D6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/BackendPageUiState.kt": "D4b",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/backends/FinishEditorUiState.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/backends/FinishSettingsUiState.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/FinishEditorViewModel.kt": "D4f",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/FinishSettingsViewModel.kt": "D4f",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/FinishItemParcel.aidl": "R3",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHost.aidl": "R3",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHostCallback.aidl": "R3",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/ItemResultParcel.aidl": "R3",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/PayloadItemParcel.aidl": "R3",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostLogRecord.aidl": "R4C",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostRequest.aidl": "R3",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostSnapshot.aidl": "R3",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostSnapshotReply.aidl": "R3",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunInputArtifactParcel.aidl": "R3",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/StageResultParcel.aidl": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendPlugin.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/registry/BackendRegistry.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/AppRunHostClient.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/BackendProcessCarrier.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostLogCursor.kt": "R4C",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostExecutionDomainVerifier.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostParcelBudget.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostProtocol.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostRequest.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostService.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshot.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshotPoller.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshotReply.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/ShizukuRunHostClient.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/BackendFlowInput.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/BackendRunFacts.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/LogHub.kt": "R6",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunInputFreezer.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunWorkspace.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapter.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendSpec.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/FrozenRunInput.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/LogRecord.kt": "R4C",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunReport.kt": "R3",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendCarrierArtifact.kt": "R5-S1",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostProductPipeline.kt": "R5-S1",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/PublishedFlowArtifact.kt": "R5-S1",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptExecutionPlan.kt": "R5-S1",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/FrozenRunInputLease.kt": "R5-S1",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/RunReportComposer.kt": "R4C",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/run/AnsiRunLogText.kt": "R4C",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/ui/screen/run/AnsiRunLogTextTest.kt": "R4C",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/PackagedBackendArtifactResolver.kt": "R5-S1",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootManagerArtifactResolver.kt": "R5-S1",
 }
 
 AUTOMATIC_LOG_TEST_TARGETS = {
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidLogSinkFactoryTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/settings/OperationalPreferencesExportContractTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/run/LogHubSinkTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/domain/run/LogDocumentFormatterTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/ui/screen/run/AnsiRunLogTextTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/AndroidLogSinkFactoryTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/settings/OperationalPreferencesExportContractTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/LogHubSinkTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/domain/run/LogDocumentFormatterTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/ui/screen/run/AnsiRunLogTextTest.kt",
 }
 
 ADD_TARGETS.update({path: "R4B" for path in AUTOMATIC_LOG_TEST_TARGETS})
-ADD_TARGETS["app/src/androidTest/kotlin/com/ghostlock/app/data/settings/OperationalPreferencesExportContractTest.kt"] = "R4A"
-ADD_TARGETS["app/src/test/kotlin/com/ghostlock/app/domain/run/LogDocumentFormatterTest.kt"] = "R4A"
+ADD_TARGETS["app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/settings/OperationalPreferencesExportContractTest.kt"] = "R4A"
+ADD_TARGETS["app/src/test/kotlin/org/lsposed/lsprivilege/domain/run/LogDocumentFormatterTest.kt"] = "R4A"
 
 R6_FILE_MOVES = {
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunCoordinator.kt":
-        "app/src/main/kotlin/com/ghostlock/app/core/run/LogHub.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/run/RunCoordinatorLogSinkTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/core/run/LogHubSinkTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/run/RunCoordinatorMediaStoreIntegrationTest.kt":
-        "app/src/androidTest/kotlin/com/ghostlock/app/data/run/LogHubMediaStoreIntegrationTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunCoordinator.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/LogHub.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/RunCoordinatorLogSinkTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/LogHubSinkTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/RunCoordinatorMediaStoreIntegrationTest.kt":
+        "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/LogHubMediaStoreIntegrationTest.kt",
 }
 
 R6_FILE_DELETES = {
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/debugprobe/BackendDebugProbe.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/debugprobe/DebugProbeFlow.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/debugprobe/BackendDebugProbe.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/debugprobe/DebugProbeFlow.kt",
 }
 
 LOG_V3_FILE_MOVES = {
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunLogRecord.kt":
-        "app/src/main/kotlin/com/ghostlock/app/domain/run/LogRecord.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunLogSink.kt":
-        "app/src/main/kotlin/com/ghostlock/app/domain/run/LogSink.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunLogDocumentFormatter.kt":
-        "app/src/main/kotlin/com/ghostlock/app/domain/run/LogDocumentFormatter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunLogSinkFactory.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidLogSinkFactory.kt",
-    "app/src/test/kotlin/com/ghostlock/app/domain/run/RunLogDocumentFormatterTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/domain/run/LogDocumentFormatterTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidRunLogSinkFactoryTest.kt":
-        "app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidLogSinkFactoryTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunLogRecord.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/LogRecord.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunLogSink.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/LogSink.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunLogDocumentFormatter.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/LogDocumentFormatter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunLogSinkFactory.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidLogSinkFactory.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/domain/run/RunLogDocumentFormatterTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/domain/run/LogDocumentFormatterTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunLogSinkFactoryTest.kt":
+        "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/AndroidLogSinkFactoryTest.kt",
 }
 
 R6_KOTLIN_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/BackendDiagnose.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlow.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/run/LogHubSinkTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/run/LogHubMediaStoreIntegrationTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/BackendDiagnose.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseFlow.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseFlowTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/LogHubSinkTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/LogHubMediaStoreIntegrationTest.kt",
 }
 
 ADD_TARGETS.update({path: "R6" for path in R6_KOTLIN_TARGETS})
 LOG_V3_KOTLIN_TARGETS = {
-    "app/src/androidTest/kotlin/com/ghostlock/app/ui/screen/run/RunPageLogStreamTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/ui/screen/run/RunPageLogStreamTest.kt",
 }
 ADD_TARGETS.update({target: "P-LOG-X-001/批次02" for target in LOG_V3_FILE_MOVES.values()})
 ADD_TARGETS.update({target: "P-LOG-X-001/批次02" for target in LOG_V3_KOTLIN_TARGETS})
 
 LOG_CONNECTOR_KOTLIN_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/LogConnector.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/KotlinLogConnector.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/FdLogConnector.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostLogConnector.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/run/LogConnectorTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/LogConnector.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/KotlinLogConnector.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/FdLogConnector.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostLogConnector.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/LogConnectorTest.kt",
 }
 ADD_TARGETS.update({target: "P-LOG-X-001/批次03" for target in LOG_CONNECTOR_KOTLIN_TARGETS})
 
 HND_MODIFY_TARGETS = {
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/BackendDiagnose.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlow.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostService.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/FlowStep.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/FlowStepRun.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/SequentialFlow.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/StepResult.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptArtifact.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptRenderer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/runhost/shizukushell/ShizukuShellRunHostService.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/flow/FlowRequestTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/rootscript/RootScriptRendererTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/BackendDiagnose.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseFlow.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/FlowStep.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/FlowStepRun.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/SequentialFlow.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/StepResult.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptArtifact.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptRenderer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/shizukushell/ShizukuShellRunHostService.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseFlowTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/FlowRequestTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptRendererTest.kt",
 }
 HND_ADD_TARGETS = {
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapterTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapterTest.kt",
 }
 ADD_TARGETS.update({path: "P-RUN-HANDOFF-001/批次01" for path in HND_ADD_TARGETS})
 
 BACKEND_CORE_BATCH = "P-BACKEND-CORE-001/批次01"
 
 BACKEND_CORE_FILE_MOVES = {
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendSpec.kt":
-        "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendDescriptor.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendPlugin.kt":
-        "app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendDefinition.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/BackendDiagnose.kt":
-        "app/src/main/kotlin/com/ghostlock/app/composition/backend/DiagnoseBackendDefinition.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/lua/BackendCustom.kt":
-        "app/src/main/kotlin/com/ghostlock/app/composition/backend/CustomBackendDefinition.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/registry/BackendRegistry.kt":
-        "app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendRegistry.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/declarations/BackendRegistryInvariantsTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendDefinitionTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendSpec.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendDescriptor.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendPlugin.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendDefinition.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/BackendDiagnose.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/DiagnoseBackendDefinition.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/lua/BackendCustom.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/CustomBackendDefinition.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/registry/BackendRegistry.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendRegistry.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendRegistryInvariantsTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/composition/backend/BackendDefinitionTest.kt",
 }
 
 BACKEND_CORE_FILE_DELETES = {
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendCarrierArtifact.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendParameterRequirements.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendConfiguration.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendConfigurationSpec.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendConfigSchema.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/AndroidBackendConfigurationAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendPresentationAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendChoiceDocumentConfigCard.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendConfigRenderer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendDocumentConfigCard.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendToggleConfigCard.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/component/backend/DefaultBackendConfigCard.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendCatalogAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/PackagedBackendArtifactResolver.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendCatalogPort.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendRegistrySnapshot.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/GetBackendCatalogUseCase.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/registry/BackendRegistryTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/backend/AndroidBackendConfigurationAdapterTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/run/PackagedBackendArtifactResolverTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendCarrierArtifact.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendParameterRequirements.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendConfiguration.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendConfigurationSpec.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendConfigSchema.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/AndroidBackendConfigurationAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendPresentationAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendChoiceDocumentConfigCard.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendConfigRenderer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendDocumentConfigCard.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendToggleConfigCard.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/component/backend/DefaultBackendConfigCard.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendCatalogAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/PackagedBackendArtifactResolver.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendCatalogPort.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendRegistrySnapshot.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/GetBackendCatalogUseCase.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/registry/BackendRegistryTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/backend/AndroidBackendConfigurationAdapterTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/PackagedBackendArtifactResolverTest.kt",
 }
 
 BACKEND_CORE_ADD_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendRuntime.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseBackendRuntime.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/lua/CustomBackendRuntime.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendUi.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendUiCatalog.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/DiagnoseBackendUi.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/CustomBackendUi.kt",
-    "app/src/test/kotlin/com/ghostlock/app/ui/backend/BackendUiCatalogTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendRuntime.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseBackendRuntime.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/lua/CustomBackendRuntime.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendUi.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendUiCatalog.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/DiagnoseBackendUi.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/CustomBackendUi.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/ui/backend/BackendUiCatalogTest.kt",
 }
 
 BACKEND_CORE_MODIFY_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/AppContainer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/AppViewModelFactory.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/launcher/BackendRunGate.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostExecutionDomainVerifier.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostRequest.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostService.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/BackendFlowInput.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunInputFreezer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendRunSessionAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendSelectionAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendSessionStore.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/lua/AndroidLuaScriptRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendAvailability.kt",
-    "app/src/main/kotlin/com/ghostlock/app/runhost/shizukushell/ShizukuShellRunHostService.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/module/BackendPage.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/module/BackendPageUiState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/HomeViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/PathViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/AppContainer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/AppViewModelFactory.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/launcher/BackendRunGate.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostExecutionDomainVerifier.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostRequest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/BackendFlowInput.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunInputFreezer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendRunSessionAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendSelectionAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStore.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/lua/AndroidLuaScriptRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendAvailability.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/shizukushell/ShizukuShellRunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/BackendPage.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/BackendPageUiState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/HomeViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/PathViewModel.kt",
     "app/src/main/res/values/strings.xml",
     "app/src/main/res/values-zh-rCN/strings.xml",
-    "app/src/test/kotlin/com/ghostlock/app/backend/transport/RunHostExecutionDomainTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/architecture/ComponentApiManifestTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/backend/BackendSessionStoreAuthorityTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/backend/BackendSessionStoreLegacySelectionTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostExecutionDomainTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/architecture/ComponentApiManifestTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStoreAuthorityTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStoreLegacySelectionTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/architecture/UiBaselineFixtures.kt",
 }
 
 ADD_TARGETS.update({target: BACKEND_CORE_BATCH for target in BACKEND_CORE_FILE_MOVES.values()})
@@ -526,233 +526,233 @@ ADD_TARGETS.update({target: BACKEND_CORE_BATCH for target in BACKEND_CORE_ADD_TA
 SETTINGS_BATCH = "P-SETTINGS-IO-001/批次01"
 
 SETTINGS_FILE_MOVES = {
-    "app/src/test/kotlin/com/ghostlock/app/data/payload/PayloadDocumentRepositoryTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/data/payload/DataStorePayloadRepositoryTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/finish/FinishDocumentRepositoryTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/data/finish/DataStoreFinishRepositoryTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/settings/OperationalPreferencesExportContractTest.kt":
-        "app/src/androidTest/kotlin/com/ghostlock/app/data/settings/TypedDataStorePersistenceTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/payload/PayloadDocumentRepositoryTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/data/payload/DataStorePayloadRepositoryTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/finish/FinishDocumentRepositoryTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/data/finish/DataStoreFinishRepositoryTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/settings/OperationalPreferencesExportContractTest.kt":
+        "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/settings/TypedDataStorePersistenceTest.kt",
 }
 
 SETTINGS_FILE_DELETES = {
-    "app/src/main/kotlin/com/ghostlock/app/data/settings/SharedPreferencesUiPreferencesRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/settings/SharedPreferencesOperationalPreferencesAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/payload/PayloadDocumentRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/payload/PayloadDocumentCodec.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/finish/FinishDocumentRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/finish/FinishDocumentCodec.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/payload/PayloadDocumentV3.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/FinishDocumentV3.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/settings/SharedPreferencesUiPreferencesRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/settings/SharedPreferencesOperationalPreferencesAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/payload/PayloadDocumentRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/payload/PayloadDocumentCodec.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/finish/FinishDocumentRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/finish/FinishDocumentCodec.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/payload/PayloadDocumentV3.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/FinishDocumentV3.kt",
 }
 
 SETTINGS_ADD_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/AppSelection.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/AppSelectionPort.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/settings/KotlinxDataStoreSerializer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/settings/DataStoreCommitTracker.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/settings/DataStoreUiPreferencesRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/settings/DataStoreOperationalPreferencesRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/settings/DataStoreAppSelectionRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/payload/DataStorePayloadRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/finish/DataStoreFinishRepository.kt",
-    "app/src/test/kotlin/com/ghostlock/app/AppContainerInitializationTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/GhostLockProcessOwnerTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/settings/KotlinxDataStoreSerializerTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/settings/DataStoreUiPreferencesRepositoryTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/settings/DataStoreAppSelectionRepositoryTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/domain/run/PreviewRootScriptUseCaseTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/run/RunInputFreezerPersistenceTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/PayloadViewModelPersistenceTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/AppSelection.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/AppSelectionPort.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/settings/KotlinxDataStoreSerializer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/settings/DataStoreCommitTracker.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/settings/DataStoreUiPreferencesRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/settings/DataStoreOperationalPreferencesRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/settings/DataStoreAppSelectionRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/payload/DataStorePayloadRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/finish/DataStoreFinishRepository.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/AppContainerInitializationTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/LSPrivilegeProcessOwnerTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/settings/KotlinxDataStoreSerializerTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/settings/DataStoreUiPreferencesRepositoryTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/settings/DataStoreAppSelectionRepositoryTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/domain/run/PreviewRootScriptUseCaseTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/RunInputFreezerPersistenceTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/ui/viewmodel/PayloadViewModelPersistenceTest.kt",
 }
 
 SETTINGS_MODIFY_TARGETS = {
     "app/src/main/AndroidManifest.xml",
-    "app/src/main/kotlin/com/ghostlock/app/GhostLockApp.kt",
-    "app/src/main/kotlin/com/ghostlock/app/AppContainer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/MainActivity.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/UiPreferences.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/OperationalPreferences.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/UiPreferencesPort.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/OperationalPreferencesPort.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/SaveUiPreferencesUseCase.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/SetNavigationRailExpandedUseCase.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/OperationalPreferencesUseCases.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/privilege/PrivilegeState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/privilege/PrivilegePort.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/privilege/PrivilegeUseCases.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/privilege/AndroidPrivilegeAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendSelectionPort.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/SelectBackendUseCase.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendSessionStore.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendSelectionAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/payload/PayloadDefinition.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/payload/PayloadRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/payload/ReadPayloadEditorUseCase.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/payload/SavePayloadEditorUseCase.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/FinishDefinition.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/FinishRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/FinishSettings.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/ReadFinishSettingsUseCase.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/finish/SaveFinishSettingsUseCase.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/PreviewRootScriptUseCase.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunInputFreezer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunSessionPort.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunBackendUseCase.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendRunSessionAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/MainActivityViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/SettingsViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/PayloadViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/FinishSettingsViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/HomeViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/PathViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/RunViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/LSPrivilegeApp.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/AppContainer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/MainActivity.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/UiPreferences.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/OperationalPreferences.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/UiPreferencesPort.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/OperationalPreferencesPort.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/SaveUiPreferencesUseCase.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/SetNavigationRailExpandedUseCase.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/OperationalPreferencesUseCases.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/privilege/PrivilegeState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/privilege/PrivilegePort.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/privilege/PrivilegeUseCases.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/privilege/AndroidPrivilegeAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendSelectionPort.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/SelectBackendUseCase.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStore.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendSelectionAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/payload/PayloadDefinition.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/payload/PayloadRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/payload/ReadPayloadEditorUseCase.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/payload/SavePayloadEditorUseCase.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/FinishDefinition.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/FinishRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/FinishSettings.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/ReadFinishSettingsUseCase.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/finish/SaveFinishSettingsUseCase.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/PreviewRootScriptUseCase.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunInputFreezer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunSessionPort.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunBackendUseCase.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendRunSessionAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/MainActivityViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/SettingsViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/PayloadViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/FinishSettingsViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/HomeViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/PathViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/RunViewModel.kt",
 }
 
 RUNHOST_OWNER_BATCH = "P-RUN-X-001/批次02"
 
 RUNHOST_OWNER_FILE_MOVES = {
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/AppRunHostClient.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AppRunHostClient.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/FdLogConnector.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/log/FdLogConnector.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostExecutionDomainVerifier.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/runhost/host/ExecutionDomainVerifier.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostLogConnector.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostLogConnector.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostLogCursor.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostLogCursor.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostParcelBudget.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostParcelBudget.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostProductPipeline.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/runhost/host/ProductRunPreparer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostProtocol.kt":
-        "app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostProtocol.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostRequest.kt":
-        "app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostRequest.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostService.kt":
-        "app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostSnapshot.kt":
-        "app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostSnapshot.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostSnapshotPoller.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostSnapshotPoller.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostSnapshotReply.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostClientOutcome.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/ShizukuRunHostClient.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/ShizukuRunHostClient.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/launcher/BackendRunGate.kt":
-        "app/src/main/kotlin/com/ghostlock/app/core/run/RunAdmissionPolicy.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendRunSessionAdapter.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunSessionAdapter.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/transport/RunHostExecutionDomainTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/core/run/RunAdmissionPolicyTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/transport/RunHostProductPipelineTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/data/runhost/host/ProductRunPreparerTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/transport/RunHostProtocolTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostProtocolTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/transport/RunHostRequestValidationTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostRequestValidationTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/transport/RunHostSharedWireTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/RunHostSharedWireTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/transport/RunHostSnapshotContractTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostSnapshotContractTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/transport/RunHostStateMachineTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostStateMachineTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/backend/BackendRunSessionAdapterTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/data/run/AndroidRunSessionAdapterTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/transport/AppRunHostSmokeTest.kt":
-        "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/AppRunHostSmokeTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/transport/RunHostCancellationTest.kt":
-        "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostCancellationTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/transport/RunHostHostDeathTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/transport/RunHostLifecycleTest.kt":
-        "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostLifecycleTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/transport/RunHostTestFixtures.kt":
-        "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostTestFixtures.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/transport/ShizukuRunHostSmokeTest.kt":
-        "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/ShizukuRunHostSmokeTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/AppRunHostClient.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AppRunHostClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/FdLogConnector.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/log/FdLogConnector.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostExecutionDomainVerifier.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/host/ExecutionDomainVerifier.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostLogConnector.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostLogConnector.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostLogCursor.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostLogCursor.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostParcelBudget.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostParcelBudget.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostProductPipeline.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/host/ProductRunPreparer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostProtocol.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostProtocol.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostRequest.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostRequest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostService.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshot.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostSnapshot.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshotPoller.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostSnapshotPoller.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshotReply.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostClientOutcome.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/ShizukuRunHostClient.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/ShizukuRunHostClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/launcher/BackendRunGate.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunAdmissionPolicy.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendRunSessionAdapter.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunSessionAdapter.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostExecutionDomainTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/RunAdmissionPolicyTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostProductPipelineTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/ProductRunPreparerTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostProtocolTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostProtocolTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostRequestValidationTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostRequestValidationTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSharedWireTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostSharedWireTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshotContractTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostSnapshotContractTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostStateMachineTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostStateMachineTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/backend/BackendRunSessionAdapterTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunSessionAdapterTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/transport/AppRunHostSmokeTest.kt":
+        "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/AppRunHostSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostCancellationTest.kt":
+        "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostCancellationTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostHostDeathTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostHostDeathTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostLifecycleTest.kt":
+        "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostLifecycleTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostTestFixtures.kt":
+        "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostTestFixtures.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/transport/ShizukuRunHostSmokeTest.kt":
+        "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/ShizukuRunHostSmokeTest.kt",
 }
 
 RUNHOST_OWNER_FILE_DELETES = {
-    "app/src/main/kotlin/com/ghostlock/app/data/log/FdLogConnector.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/BackendProcessCarrier.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/transport/BackendProcessCarrierTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/log/FdLogConnector.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/BackendProcessCarrier.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/BackendProcessCarrierTest.kt",
 }
 
 RUNHOST_OWNER_ADD_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostRequestWireCodec.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/host/ExecutionDomainVerifierTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostRequestWireCodec.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/ExecutionDomainVerifierTest.kt",
 }
 
 H6_LOGGING_ADD_TARGETS = {
-    "app/src/test/kotlin/com/ghostlock/app/data/logging/RunHostLoggingHostTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/logging/RunHostLoggingHostTest.kt",
 }
 
 H6_LOGGING_RPC_BATCH = "gl-sbg/logging-rpc"
 H6_LOGGING_RPC_ADD_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostLoggingClientOwner.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostKrpcBinderEndpoint.kt",
-    "app/src/main/kotlin/com/ghostlock/app/run/RunHostKrpcMessage.kt",
-    "app/src/main/kotlin/com/ghostlock/logging/rpc/AndroidKrpcTransport.kt",
-    "app/src/main/kotlin/com/ghostlock/logging/rpc/AndroidRunHostLoggingClient.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/client/RunHostLoggingProjectionTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/AndroidKrpcTransportTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostLoggingClientOwner.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostKrpcBinderEndpoint.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/run/RunHostKrpcMessage.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/logging/rpc/AndroidKrpcTransport.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/logging/rpc/AndroidRunHostLoggingClient.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostLoggingProjectionTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/AndroidKrpcTransportTest.kt",
 }
 
 H6_EXECUTION_TEST_SUPPORT_ADD_TARGETS = {
-    "app/src/debug/kotlin/com/ghostlock/app/data/runhost/FixtureAcquisitionOwner.kt",
-    "app/src/debug/kotlin/com/ghostlock/app/data/runhost/FixtureHostAcquisitionOrchestrator.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostTestSupport.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/HostFixtureSemanticRootTest.kt",
-    "app/src/testDebug/kotlin/com/ghostlock/app/data/runhost/FixtureHostAcquisitionOrchestratorTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/CompositeExecutionInstrumentationTest.kt",
+    "app/src/debug/kotlin/org/lsposed/lsprivilege/data/runhost/FixtureAcquisitionOwner.kt",
+    "app/src/debug/kotlin/org/lsposed/lsprivilege/data/runhost/FixtureHostAcquisitionOrchestrator.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostTestSupport.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/HostFixtureSemanticRootTest.kt",
+    "app/src/testDebug/kotlin/org/lsposed/lsprivilege/data/runhost/FixtureHostAcquisitionOrchestratorTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/CompositeExecutionInstrumentationTest.kt",
 }
 
 H6_LOGGING_RPC_MODIFY_TARGETS = {
-    "app/src/main/aidl/com/ghostlock/app/run/IRunHost.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/IRunHostCallback.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostSnapshot.aidl",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/RunHostSession.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AppRunHostClient.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostClientOutcome.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostLogConnector.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/ShizukuRunHostClient.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpoint.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostSnapshotWireCodec.kt",
-    "app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt",
-    "app/src/main/kotlin/com/ghostlock/app/runhost/shizukushell/ShizukuShellRunHostService.kt",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHost.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHostCallback.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostSnapshot.aidl",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostSession.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AppRunHostClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostClientOutcome.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostLogConnector.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/ShizukuRunHostClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpoint.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostSnapshotWireCodec.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/shizukushell/ShizukuShellRunHostService.kt",
 }
 H6_LOGGING_RPC_DELETE_TARGETS = {
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostLogRecord.aidl",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostLogCursor.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/client/RunHostLogCursorTest.kt",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostLogRecord.aidl",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostLogCursor.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostLogCursorTest.kt",
 }
 
 RUNHOST_OWNER_MODIFY_TARGETS = {
     "app/src/main/AndroidManifest.xml",
-    "app/src/main/kotlin/com/ghostlock/app/AppContainer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunWorkspace.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/runhost/shizukushell/ShizukuShellRunHostService.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/module/BackendPage.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/run/LogConnectorTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapterTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/AppContainer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunWorkspace.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/shizukushell/ShizukuShellRunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/BackendPage.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/LogConnectorTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapterTest.kt",
 }
 
 RUNHOST_OWNER_FROZEN_AIDL = {
-    "app/src/main/aidl/com/ghostlock/app/run/FinishItemParcel.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/IRunHost.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/IRunHostCallback.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/ItemResultParcel.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/PayloadItemParcel.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostLogRecord.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostRequest.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostSnapshot.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostSnapshotReply.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/RunInputArtifactParcel.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/StageResultParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/FinishItemParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHost.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHostCallback.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/ItemResultParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/PayloadItemParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostLogRecord.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostRequest.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostSnapshot.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostSnapshotReply.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunInputArtifactParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/StageResultParcel.aidl",
 }
 
 ADD_TARGETS.update({target: RUNHOST_OWNER_BATCH for target in RUNHOST_OWNER_FILE_MOVES.values()})
@@ -762,116 +762,116 @@ ADD_TARGETS.update({target: "P-BACKEND-X-002/H6/batch02" for target in H6_LOGGIN
 RUN_CORE_BATCH = "P-RUN-CORE-001/批次02"
 
 RUN_CORE_FILE_MOVES = {
-    "app/src/main/kotlin/com/ghostlock/app/core/run/FrozenRunInputLease.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidFrozenRunInputLease.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/KotlinLogConnector.kt":
-        "app/src/main/kotlin/com/ghostlock/app/core/log/KotlinLogConnector.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/LogHub.kt":
-        "app/src/main/kotlin/com/ghostlock/app/core/log/LogHub.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunInputFreezer.kt":
-        "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunInputFreezer.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/flow/FlowRequestTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/core/flow/SequentialFlowTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/rootscript/PublishedArtifactIdentityTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/data/rootscript/PublishedArtifactAccessTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/run/FrozenRunInputLeaseTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/data/run/AndroidFrozenRunInputLeaseTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/run/LogConnectorTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/core/log/LogConnectorTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/run/LogHubSinkTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/core/log/LogHubSinkTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/run/RunInputFreezerPersistenceTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/core/run/RunSessionCoordinatorTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/FrozenRunInputLease.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLease.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/KotlinLogConnector.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/core/log/KotlinLogConnector.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/LogHub.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/core/log/LogHub.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunInputFreezer.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunInputFreezer.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/FlowRequestTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/SequentialFlowTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/rootscript/PublishedArtifactIdentityTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/data/rootscript/PublishedArtifactAccessTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/FrozenRunInputLeaseTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLeaseTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/LogConnectorTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/log/LogConnectorTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/LogHubSinkTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/log/LogHubSinkTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/RunInputFreezerPersistenceTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/RunSessionCoordinatorTest.kt",
 }
 
 RUN_CORE_FILE_DELETES = {
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/FlowRequest.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunSessionAdapter.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/run/AndroidRunSessionAdapterTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/FlowRequest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunSessionAdapter.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunSessionAdapterTest.kt",
 }
 
 RUN_CORE_ADD_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/RootScriptResultReader.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/LogSinkProvider.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunDispatchPort.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AndroidRunHostDispatchAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunInputCutoff.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunSessionCoordinator.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/runhost/ProductRootScriptPlanMapper.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/rootscript/AndroidRootScriptResultReader.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/rootscript/PreviewRootScriptPublisher.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/rootscript/PublishedArtifactAccess.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/rootscript/RootScriptArtifactPublisher.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunPresentationAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AndroidRunHostDispatchAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunPresentationPort.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/flow/BackendFlowInputResultReaderTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/runhost/ProductRootScriptPlanMapperTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/rootscript/AndroidRootScriptResultReaderTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/rootscript/PreviewRootScriptPublisherTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/rootscript/RootScriptArtifactPublisherTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/run/AndroidRunInputFreezerTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/run/AndroidRunPresentationAdapterTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/RunHostRequestWireCodecTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/rootscript/RootScriptPhysicalIoTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidFrozenRunInputLeaseDeviceTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/RootScriptResultReader.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/LogSinkProvider.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunDispatchPort.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AndroidRunHostDispatchAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunInputCutoff.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunSessionCoordinator.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/ProductRootScriptPlanMapper.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/rootscript/AndroidRootScriptResultReader.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/rootscript/PreviewRootScriptPublisher.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/rootscript/PublishedArtifactAccess.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/rootscript/RootScriptArtifactPublisher.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunPresentationAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AndroidRunHostDispatchAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunPresentationPort.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/BackendFlowInputResultReaderTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/ProductRootScriptPlanMapperTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/rootscript/AndroidRootScriptResultReaderTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/rootscript/PreviewRootScriptPublisherTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/rootscript/RootScriptArtifactPublisherTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunInputFreezerTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunPresentationAdapterTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostRequestWireCodecTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/rootscript/RootScriptPhysicalIoTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLeaseDeviceTest.kt",
 }
 
 RUN_CORE_MODIFY_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/AppContainer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/BackendFlowInput.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/PublishedArtifactIdentity.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptRenderer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptResultCodec.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostSnapshot.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidLogSinkFactory.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/RootManagerArtifactResolver.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/host/ProductRunPreparer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostRequestWireCodec.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunBackendUseCase.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunSessionPort.kt",
-    "app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt",
-    "app/src/main/kotlin/com/ghostlock/app/runhost/shizukushell/ShizukuShellRunHostService.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/rootscript/RootScriptRendererTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/rootscript/RootScriptResultCodecTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostSnapshotContractTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/host/ProductRunPreparerTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidLogSinkFactoryTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/run/LogHubMediaStoreIntegrationTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/run/RootArtifactStagingAdapterTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/AppContainer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/BackendFlowInput.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/PublishedArtifactIdentity.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptRenderer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptResultCodec.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostSnapshot.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidLogSinkFactory.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootManagerArtifactResolver.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/host/ProductRunPreparer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostRequestWireCodec.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunBackendUseCase.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunSessionPort.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/shizukushell/ShizukuShellRunHostService.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseFlowTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptRendererTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptResultCodecTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostSnapshotContractTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/ProductRunPreparerTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/AndroidLogSinkFactoryTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/LogHubMediaStoreIntegrationTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapterTest.kt",
 }
 
 RUN_CORE_FROZEN_TARGETS = {
-    "app/src/main/aidl/com/ghostlock/app/run/FinishItemParcel.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/IRunHost.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/IRunHostCallback.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/ItemResultParcel.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/PayloadItemParcel.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostLogRecord.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostRequest.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostSnapshot.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostSnapshotReply.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/RunInputArtifactParcel.aidl",
-    "app/src/main/aidl/com/ghostlock/app/run/StageResultParcel.aidl",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/RunReportComposer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptArtifact.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptExecutionPlan.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/rootscript/RootScriptResult.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostProtocol.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostRequest.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunWorkspace.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AppRunHostClient.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostClientOutcome.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostLogConnector.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/RunHostSnapshotPoller.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/ShizukuRunHostClient.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostParcelBudget.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostSnapshotWireCodec.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/FrozenRunInput.kt",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/FinishItemParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHost.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHostCallback.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/ItemResultParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/PayloadItemParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostLogRecord.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostRequest.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostSnapshot.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostSnapshotReply.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunInputArtifactParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/StageResultParcel.aidl",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/RunReportComposer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptArtifact.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptExecutionPlan.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptResult.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostProtocol.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostRequest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunWorkspace.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AppRunHostClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostClientOutcome.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostLogConnector.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostSnapshotPoller.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/ShizukuRunHostClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostParcelBudget.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostSnapshotWireCodec.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/FrozenRunInput.kt",
 }
 
 ADD_TARGETS.update({target: RUN_CORE_BATCH for target in RUN_CORE_ADD_TARGETS})
@@ -879,144 +879,144 @@ ADD_TARGETS.update({target: RUN_CORE_BATCH for target in RUN_CORE_ADD_TARGETS})
 RUNHOST_DEDUP_BATCH = "P-RUN-X-001/批次03"
 
 RUNHOST_DEDUP_ADD_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostController.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/host/AndroidRunHostPreparationAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpoint.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostControllerTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/host/AndroidRunHostPreparationAdapterTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpointTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostController.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/host/AndroidRunHostPreparationAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpoint.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostControllerTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/AndroidRunHostPreparationAdapterTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpointTest.kt",
 }
 
 RUNHOST_DEDUP_MODIFY_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt",
-    "app/src/main/kotlin/com/ghostlock/app/runhost/shizukushell/ShizukuShellRunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/shizukushell/ShizukuShellRunHostService.kt",
 }
 
 BXP3_B1_BATCH = "P-BACKEND-X-002/BXP3-B1"
 
 HOST_GENERIC_DELETE_BATCH = "bfd7570/第二批A"
 HOST_GENERIC_DELETE_PATHS = {
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunDispatchPort.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunSessionCoordinator.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunPresentationAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunBackendUseCase.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunPresentationPort.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunSessionPort.kt",
-    "app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/run/RunSessionCoordinatorTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/backend/BackendSessionStoreAuthorityTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/backend/BackendSessionStoreLegacySelectionTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/run/AndroidRunPresentationAdapterTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/ui/backend/BackendUiCatalogTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/ui/backend/BackendUiTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/plugin/BuiltinPluginBootstrapTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunDispatchPort.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunSessionCoordinator.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunPresentationAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunBackendUseCase.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunPresentationPort.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunSessionPort.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/composition/backend/BackendCatalogProjectionTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/RunSessionCoordinatorTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStoreAuthorityTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStoreLegacySelectionTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunPresentationAdapterTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/ui/backend/BackendUiCatalogTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/ui/backend/BackendUiTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/plugin/BuiltinPluginBootstrapTest.kt",
 }
 
 BXP3_B1_FILE_MOVES = {
-    "app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendDefinitionTest.kt":
-        "app/src/test/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjectionTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/composition/backend/BackendDefinitionTest.kt":
+        "app/src/test/kotlin/org/lsposed/lsprivilege/composition/backend/BackendCatalogProjectionTest.kt",
 }
 
 BXP3_B1_FILE_DELETES = {
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/CustomBackendUi.kt",
-    "app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendDefinition.kt",
-    "app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendRegistry.kt",
-    "app/src/main/kotlin/com/ghostlock/app/composition/backend/DiagnoseBackendDefinition.kt",
-    "app/src/main/kotlin/com/ghostlock/app/composition/backend/CustomBackendDefinition.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendRuntime.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/lua/CustomBackendRuntime.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseBackendRuntime.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlow.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseFlowTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/CustomBackendUi.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendDefinition.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendRegistry.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/DiagnoseBackendDefinition.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/CustomBackendDefinition.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendRuntime.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/lua/CustomBackendRuntime.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseBackendRuntime.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseFlow.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/jna/DiagnoseJnaLibrary.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/jna/DiagnoseNativeBinding.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseFlowTest.kt",
 }
 
 BXP3_B1_ADD_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/core/plugin/PluginCatalogState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifier.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/plugin/AndroidPluginCatalogStore.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/plugin/BuiltinPluginSeeder.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/plugin/PluginObjectSource.kt",
-    "app/src/main/kotlin/com/ghostlock/app/composition/plugin/PluginCatalogCoordinator.kt",
-    "app/src/main/kotlin/com/ghostlock/app/composition/backend/BackendCatalogProjection.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendPresentationRegistry.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/plugin/PluginApiParentClassLoader.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/plugin/RunHostPluginLoader.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/plugin/PluginRunResourceOwner.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/plugin/PluginBackendFlow.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/plugin/AndroidPluginArchiveVerifierTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/plugin/AndroidPluginCatalogStoreTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/plugin/BuiltinPluginSeederTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/PathViewModelTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/ui/viewmodel/HomeViewModelTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/plugin/PluginBackendFlowTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidRunWorkspaceTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/PluginRunHostProcessLifecycleTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/plugin/PluginCatalogState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifier.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginCatalogStore.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/BuiltinPluginSeeder.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/PluginObjectSource.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/composition/plugin/PluginCatalogCoordinator.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendCatalogProjection.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendPresentationRegistry.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginApiParentClassLoader.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/RunHostPluginLoader.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginRunResourceOwner.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginBackendFlow.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifierTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginCatalogStoreTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/BuiltinPluginSeederTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/ui/viewmodel/PathViewModelTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/ui/viewmodel/HomeViewModelTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginBackendFlowTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunWorkspaceTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/PluginRunHostProcessLifecycleTest.kt",
 }
 
 BXP3_B1_MODIFY_TARGETS = {
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendUi.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendUiCatalog.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/DiagnoseBackendUi.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/module/BackendPageUiState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/PathViewModel.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/screen/module/BackendPage.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/component/material/SegmentedList.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/viewmodel/HomeViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendUi.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendUiCatalog.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/DiagnoseBackendUi.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/BackendPageUiState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/PathViewModel.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/BackendPage.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/component/material/SegmentedList.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/viewmodel/HomeViewModel.kt",
     "app/src/main/res/values/strings.xml",
     "app/src/main/res/values-zh-rCN/strings.xml",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendDescriptor.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendAvailability.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/settings/AppSelection.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/settings/DataStoreAppSelectionRepository.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendSessionStore.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/BackendSelectionAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunInputCutoff.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunSessionCoordinator.kt",
-    "app/src/main/kotlin/com/ghostlock/app/AppContainer.kt",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostRequest.aidl",
-    "app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostRequest.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/FrozenRunInput.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidFrozenRunInputLease.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunInputFreezer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostRequestWireCodec.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpoint.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidRunWorkspace.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/host/AndroidRunHostPreparationAdapter.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/runhost/RunHostController.kt",
-    "app/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt",
-    "app/src/main/kotlin/com/ghostlock/app/runhost/shizukushell/ShizukuShellRunHostService.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AppRunHostClient.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/ShizukuRunHostClient.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/runhost/client/AndroidRunHostDispatchAdapter.kt",
-    "app/src/test/kotlin/com/ghostlock/app/AppContainerInitializationTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/run/RunSessionCoordinatorTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/settings/DataStoreAppSelectionRepositoryTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/settings/KotlinxDataStoreSerializerTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/backend/BackendSessionStoreAuthorityTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/backend/BackendSessionStoreLegacySelectionTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/ui/backend/BackendUiCatalogTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/run/AndroidRunInputFreezerTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/run/AndroidFrozenRunInputLeaseTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidFrozenRunInputLeaseDeviceTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/RunHostRequestWireCodecTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostRequestValidationTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/RunHostSharedWireTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpointTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/runhost/ProductRootScriptPlanMapperTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/host/ProductRunPreparerTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/host/AndroidRunHostPreparationAdapterTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/runhost/RunHostControllerTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/RunHostTestFixtures.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/AppRunHostSmokeTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/data/runhost/ShizukuRunHostSmokeTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/data/runhost/RunHostHostDeathTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/architecture/UiBaselineFixtures.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendDescriptor.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendAvailability.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/settings/AppSelection.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/settings/DataStoreAppSelectionRepository.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStore.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/BackendSelectionAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunInputCutoff.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunSessionCoordinator.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/AppContainer.kt",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostRequest.aidl",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostRequest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/FrozenRunInput.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLease.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunInputFreezer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostRequestWireCodec.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpoint.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunWorkspace.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/host/AndroidRunHostPreparationAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostController.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/shizukushell/ShizukuShellRunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AppRunHostClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/ShizukuRunHostClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AndroidRunHostDispatchAdapter.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/AppContainerInitializationTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/RunSessionCoordinatorTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/settings/DataStoreAppSelectionRepositoryTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/settings/KotlinxDataStoreSerializerTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStoreAuthorityTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/backend/BackendSessionStoreLegacySelectionTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/ui/backend/BackendUiCatalogTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunInputFreezerTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLeaseTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLeaseDeviceTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostRequestWireCodecTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostRequestValidationTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostSharedWireTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpointTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/ProductRootScriptPlanMapperTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/ProductRunPreparerTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/AndroidRunHostPreparationAdapterTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostControllerTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostTestFixtures.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/AppRunHostSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/ShizukuRunHostSmokeTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostHostDeathTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/architecture/UiBaselineFixtures.kt",
 }
 
 R1_FILE_DELETES = {
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
 }
 
 BXP3_B1_SUPERSEDED_PATHS = (
@@ -1029,122 +1029,122 @@ BXP3_B1_SUPERSEDED_PATHS = (
     | R1_FILE_DELETES
     # Logging Batch C deletes the former log processor and keeps only run-source transport.
     | {
-        "app/src/main/kotlin/com/ghostlock/app/core/log/KotlinLogConnector.kt",
-        "app/src/main/kotlin/com/ghostlock/app/core/log/LogHub.kt",
-        "app/src/main/kotlin/com/ghostlock/app/core/run/LogSinkProvider.kt",
-        "app/src/main/kotlin/com/ghostlock/app/data/run/AndroidLogSinkFactory.kt",
-        "app/src/main/kotlin/com/ghostlock/app/domain/run/LogDocumentFormatter.kt",
-        "app/src/main/kotlin/com/ghostlock/app/domain/run/LogSink.kt",
-        "app/src/test/kotlin/com/ghostlock/app/core/log/LogHubSinkTest.kt",
-        "app/src/test/kotlin/com/ghostlock/app/core/log/LogConnectorTest.kt",
-        "app/src/test/kotlin/com/ghostlock/app/core/flow/SequentialFlowTest.kt",
-        "app/src/test/kotlin/com/ghostlock/app/core/run/RunSessionCoordinatorTest.kt",
-        "app/src/test/kotlin/com/ghostlock/app/data/run/AndroidRunPresentationAdapterTest.kt",
-        "app/src/test/kotlin/com/ghostlock/app/domain/run/LogDocumentFormatterTest.kt",
-        "app/src/androidTest/kotlin/com/ghostlock/app/data/run/AndroidLogSinkFactoryTest.kt",
-        "app/src/androidTest/kotlin/com/ghostlock/app/data/run/LogHubMediaStoreIntegrationTest.kt",
+        "app/src/main/kotlin/org/lsposed/lsprivilege/core/log/KotlinLogConnector.kt",
+        "app/src/main/kotlin/org/lsposed/lsprivilege/core/log/LogHub.kt",
+        "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/LogSinkProvider.kt",
+        "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidLogSinkFactory.kt",
+        "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/LogDocumentFormatter.kt",
+        "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/LogSink.kt",
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/log/LogHubSinkTest.kt",
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/log/LogConnectorTest.kt",
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/SequentialFlowTest.kt",
+        "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/RunSessionCoordinatorTest.kt",
+        "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunPresentationAdapterTest.kt",
+        "app/src/test/kotlin/org/lsposed/lsprivilege/domain/run/LogDocumentFormatterTest.kt",
+        "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/AndroidLogSinkFactoryTest.kt",
+        "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/LogHubMediaStoreIntegrationTest.kt",
     }
 )
 
 D7_FILE_MOVES = {
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/Backend43284ConfigCard.kt":
-        "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendToggleConfigCard.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/backend/Backend43499GluedProfileCard.kt":
-        "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendChoiceDocumentConfigCard.kt",
-    "app/src/main/kotlin/com/ghostlock/app/ui/component/backend/CustomLuaConfig.kt":
-        "app/src/main/kotlin/com/ghostlock/app/ui/backend/BackendDocumentConfigCard.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/Backend43284ConfigCard.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendToggleConfigCard.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/Backend43499GluedProfileCard.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendChoiceDocumentConfigCard.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/component/backend/CustomLuaConfig.kt":
+        "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendDocumentConfigCard.kt",
 }
 
 D7_FILE_DELETES = {
-    "app/src/main/kotlin/com/ghostlock/app/core/finish/FinishExecution.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/finish/FinishExecution.kt",
 }
 
 R3_FILE_DELETES = {
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/backends/cve43284glued/AndroidIpSecRuntimeSmokeTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/core/Flow43284GluedHostSmokeTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/core/Flow43284TimeoutKeepaliveTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/core/Flow43499GluedHostSmokeTest.kt",
-    "app/src/androidTest/kotlin/com/ghostlock/app/backend/core/Real43499GateTest.kt",
-    "app/src/main/aidl/com/ghostlock/app/flow/IFlowHost.aidl",
-    "app/src/main/aidl/com/ghostlock/app/flow/IFlowHostCallback.aidl",
-    "app/src/main/aidl/com/ghostlock/app/shizuku/IGhostlockCallback.aidl",
-    "app/src/main/aidl/com/ghostlock/app/shizuku/IShizukuShellRunHostService.aidl",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/cve43284glued/AndroidIpSecRuntime.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/cve43284glued/BackendCve43284Glued.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/cve43284glued/Flow43284GluedEntry.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/cve43499glued/BackendCve43499Glued.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/cve43499glued/Flow43499GluedEntry.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/cve43499glued/Glued43499ExecParams.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/cve43499glued/Glued43499ProfileCodec.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/lua/LuaNew.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/backends/lua/LuaReflect.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendFlowParams.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/BackendRegistryIdentityFactory.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/FlowEntryRegistryAssembly.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/declarations/UnfinishedBackend.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/diagnostics/DiagnosticFlowEntries.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/host/FlowEntryParams.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/host/FlowHostProtocol.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/host/HostRunPaths.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/launcher/BackendExecutionState.kt",
-    "app/src/main/kotlin/com/ghostlock/app/backend/launcher/FlowLaunchParent.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/FlowEntry.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/FlowEntryRegistry.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/FlowHostParams.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/FlowSymbol.kt",
-    "app/src/main/kotlin/com/ghostlock/app/data/backend/SharedPreferencesBackendConfigStore.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendRegistryIdentity.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/backend/BackendRuntimeSpec.kt",
-    "app/src/main/kotlin/com/ghostlock/app/shizuku/ShizukuBackendClient.kt",
-    "app/src/main/kotlin/com/ghostlock/app/shizuku/ShizukuFlowHostClient.kt",
-    "app/src/main/kotlin/com/ghostlock/app/shizuku/host/ShizukuBackendHost.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/backends/BackendConfigurationCommitOrderingTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/backends/cve43284glued/IpSecCliArgumentsTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/backends/cve43499glued/Glued43499ExecParamsTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/backends/cve43499glued/Glued43499ProfileCodecMergeTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/core/FlowEntryParamsTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/declarations/FlowEntryRegistryAssemblyTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/declarations/UnfinishedBackendAnnotationTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/backend/registry/DynamicBackendsTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/flow/FlowEntryRegistryTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/flow/FlowEntryValidationTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/flow/FlowHostParamsTest.kt",
-    "app/src/test/kotlin/com/ghostlock/app/core/flow/FlowSymbolTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/backends/cve43284glued/AndroidIpSecRuntimeSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/core/Flow43284GluedHostSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/core/Flow43284TimeoutKeepaliveTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/core/Flow43499GluedHostSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/core/Real43499GateTest.kt",
+    "app/src/main/aidl/org/lsposed/lsprivilege/flow/IFlowHost.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/flow/IFlowHostCallback.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/shizuku/ILSPrivilegeCallback.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/shizuku/IShizukuShellRunHostService.aidl",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/cve43284glued/AndroidIpSecRuntime.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/cve43284glued/BackendCve43284Glued.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/cve43284glued/Flow43284GluedEntry.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/cve43499glued/BackendCve43499Glued.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/cve43499glued/Flow43499GluedEntry.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/cve43499glued/Glued43499ExecParams.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/cve43499glued/Glued43499ProfileCodec.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/lua/LuaNew.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/backends/lua/LuaReflect.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendFlowParams.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/BackendRegistryIdentityFactory.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/FlowEntryRegistryAssembly.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/declarations/UnfinishedBackend.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/diagnostics/DiagnosticFlowEntries.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/host/FlowEntryParams.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/host/FlowHostProtocol.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/host/HostRunPaths.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/launcher/BackendExecutionState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/launcher/FlowLaunchParent.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/FlowEntry.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/FlowEntryRegistry.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/FlowHostParams.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/FlowSymbol.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/backend/SharedPreferencesBackendConfigStore.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendRegistryIdentity.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/backend/BackendRuntimeSpec.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/shizuku/ShizukuBackendClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/shizuku/ShizukuFlowHostClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/shizuku/host/ShizukuBackendHost.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/backends/BackendConfigurationCommitOrderingTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/backends/cve43284glued/IpSecCliArgumentsTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/backends/cve43499glued/Glued43499ExecParamsTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/backends/cve43499glued/Glued43499ProfileCodecMergeTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/core/FlowEntryParamsTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/declarations/FlowEntryRegistryAssemblyTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/declarations/UnfinishedBackendAnnotationTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/registry/DynamicBackendsTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/FlowEntryRegistryTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/FlowEntryValidationTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/FlowHostParamsTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/FlowSymbolTest.kt",
 }
 
 R4_FILE_DELETES = {
-    "app/src/main/kotlin/com/ghostlock/app/core/SessionPhase.kt",
-    "app/src/main/aidl/com/ghostlock/app/run/RunHostEvent.aidl",
-    "app/src/main/kotlin/com/ghostlock/app/backend/transport/RunHostEventCursor.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/flow/FlowProgress.kt",
-    "app/src/main/kotlin/com/ghostlock/app/core/run/RunReportComposer.kt",
-    "app/src/main/kotlin/com/ghostlock/app/domain/run/RunEvent.kt",
-    "app/src/main/kotlin/com/ghostlock/app/log/FileSink.kt",
-    "app/src/main/kotlin/com/ghostlock/app/log/LogFile.kt",
-    "app/src/main/kotlin/com/ghostlock/app/log/LogOrigin.kt",
-    "app/src/main/kotlin/com/ghostlock/app/log/log.kt",
-    "app/src/main/kotlin/com/ghostlock/app/log/LogExport.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/SessionPhase.kt",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostEvent.aidl",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostEventCursor.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/FlowProgress.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunReportComposer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/domain/run/RunEvent.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/log/FileSink.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/log/LogFile.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/log/LogOrigin.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/log/log.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/log/LogExport.kt",
 }
 
 OLD_AIDL_CONTRACTS = {
-    "IFlowHost": "app/src/main/aidl/com/ghostlock/app/flow/IFlowHost.aidl",
-    "IFlowHostCallback": "app/src/main/aidl/com/ghostlock/app/flow/IFlowHostCallback.aidl",
-    "IGhostlockCallback": "app/src/main/aidl/com/ghostlock/app/shizuku/IGhostlockCallback.aidl",
-    "IShizukuShellRunHostService": "app/src/main/aidl/com/ghostlock/app/shizuku/IShizukuShellRunHostService.aidl",
+    "IFlowHost": "app/src/main/aidl/org/lsposed/lsprivilege/flow/IFlowHost.aidl",
+    "IFlowHostCallback": "app/src/main/aidl/org/lsposed/lsprivilege/flow/IFlowHostCallback.aidl",
+    "ILSPrivilegeCallback": "app/src/main/aidl/org/lsposed/lsprivilege/shizuku/ILSPrivilegeCallback.aidl",
+    "IShizukuShellRunHostService": "app/src/main/aidl/org/lsposed/lsprivilege/shizuku/IShizukuShellRunHostService.aidl",
 }
 
 D7_COMPONENT_SOURCE_PATH = (
-    "app/src/main/kotlin/com/ghostlock/app/ui/component/backend/CustomLuaConfig.kt"
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/component/backend/CustomLuaConfig.kt"
 )
 D7_COMPONENT_TARGET_PATH = (
-    "shared/src/androidMain/kotlin/com/ghostlock/app/ui/backend/BackendDocumentConfigCard.kt"
+    "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/ui/backend/BackendDocumentConfigCard.kt"
 )
 D7_COMPONENT_SOURCE_API_KEY = (
-    "fun|com.ghostlock.app.ui.component.backend|CustomLuaConfig||0|"
+    "fun|org.lsposed.lsprivilege.ui.component.backend|CustomLuaConfig||0|"
     "BackendConfiguration.Document,(String) -> BackendConfigMutationResult,"
 )
 D7_COMPONENT_TARGET_API_KEY = (
-    "fun|com.ghostlock.app.ui.backend|BackendDocumentConfigCard||0|"
+    "fun|org.lsposed.lsprivilege.ui.backend|BackendDocumentConfigCard||0|"
     "BackendConfiguration.Document,(String) -> BackendConfigMutationResult,"
 )
 D7_COMPONENT_SOURCE_FILE_SHA = "8b9285776b92e126e0f28c8d4427440fd01339ca9a4342d56c383d8c2d6e0fa0"
@@ -1441,8 +1441,8 @@ def normalized_parameter_types(header: str) -> str:
 
 def component_rows(repo: Path) -> list[dict[str, object]]:
     roots = (
-        repo / "shared/src/androidMain/kotlin/com/ghostlock/app/ui/component",
-        repo / "androidApp/src/main/kotlin/com/ghostlock/app/ui/component",
+        repo / "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/ui/component",
+        repo / "androidApp/src/main/kotlin/org/lsposed/lsprivilege/ui/component",
     )
     files = sorted(path for root in roots for path in root.rglob("*.kt"))
     d7_target = repo / D7_COMPONENT_TARGET_PATH
@@ -1596,7 +1596,7 @@ def component_rows(repo: Path) -> list[dict[str, object]]:
             "row_type": "file",
             "path": D7_COMPONENT_SOURCE_PATH,
             "kind": "file",
-            "owner_fqn": "com.ghostlock.app.ui.component.backend",
+            "owner_fqn": "org.lsposed.lsprivilege.ui.component.backend",
             "name": "CustomLuaConfig.kt",
             "receiver_type": "",
             "type_parameter_arity": 0,
@@ -1619,7 +1619,7 @@ def component_rows(repo: Path) -> list[dict[str, object]]:
             "row_type": "api",
             "path": D7_COMPONENT_SOURCE_PATH,
             "kind": "fun",
-            "owner_fqn": "com.ghostlock.app.ui.component.backend",
+            "owner_fqn": "org.lsposed.lsprivilege.ui.component.backend",
             "name": "CustomLuaConfig",
             "receiver_type": "",
             "type_parameter_arity": 0,
@@ -1707,7 +1707,7 @@ def android_source_path(repo: Path, logical_path: str) -> Path:
 
 def is_reflection_forbidden_scope(relative_path: str) -> bool:
     """Return whether one source belongs to the typed backend execution spine."""
-    if relative_path == "shared/src/androidMain/kotlin/com/ghostlock/app/data/runhost/plugin/RunHostPluginLoader.kt":
+    if relative_path == "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/RunHostPluginLoader.kt":
         return False
     return relative_path in REFLECTION_FORBIDDEN_FILES or relative_path.startswith(
         REFLECTION_FORBIDDEN_PREFIXES
@@ -1716,9 +1716,9 @@ def is_reflection_forbidden_scope(relative_path: str) -> bool:
 
 def architecture_violations(repo: Path) -> list[str]:
     """Return forbidden Kotlin, AIDL, and native edges with stable source locations."""
-    source_prefix = "app/src/main/kotlin/com/ghostlock/app/"
+    source_prefix = "app/src/main/kotlin/org/lsposed/lsprivilege/"
     icon_authority = source_prefix + "ui/icon/Icons.kt"
-    composition_prefix = "com.ghostlock.app.composition.backend."
+    composition_prefix = "org.lsposed.lsprivilege.composition.backend."
     import_pattern = re.compile(r"(?m)^\s*import\s+([A-Za-z_][A-Za-z0-9_.]*)")
     violations: list[str] = []
     log_hub_declarations: list[str] = []
@@ -1733,7 +1733,7 @@ def architecture_violations(repo: Path) -> list[str]:
         raw_text = path.read_text(encoding="utf-8")
         stripped = strip_kotlin(raw_text)
         reflection_forbidden = is_reflection_forbidden_scope(physical_rel) or physical_rel == (
-            "shared/src/androidMain/kotlin/com/ghostlock/app/ui/icon/Icons.kt"
+            "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/ui/icon/Icons.kt"
         )
 
         if rel.startswith((
@@ -1863,32 +1863,32 @@ def architecture_violations(repo: Path) -> list[str]:
             ].strip()
             rule = ""
             if imported.startswith((
-                "com.ghostlock.app.backend.transport.",
-                "com.ghostlock.app.backend.launcher.",
+                "org.lsposed.lsprivilege.backend.transport.",
+                "org.lsposed.lsprivilege.backend.launcher.",
             )):
                 rule = "runhost-owner-boundary"
             elif layer == "core" and imported.startswith((
                 "android.",
                 "androidx.",
-                "com.ghostlock.app.data.",
-                "com.ghostlock.app.run.",
+                "org.lsposed.lsprivilege.data.",
+                "org.lsposed.lsprivilege.run.",
                 "java.io.File",
             )):
                 rule = "core-outer-dependency"
             elif rel.startswith(source_prefix + "core/runhost/") and imported.startswith((
                 "android.",
                 "androidx.",
-                "com.ghostlock.app.data.",
-                "com.ghostlock.app.run.",
-                "com.ghostlock.app.composition.",
+                "org.lsposed.lsprivilege.data.",
+                "org.lsposed.lsprivilege.run.",
+                "org.lsposed.lsprivilege.composition.",
             )):
                 rule = "runhost-owner-boundary"
             elif rel.startswith(source_prefix + "data/run/") and imported.startswith(
-                "com.ghostlock.app.backend."
+                "org.lsposed.lsprivilege.backend."
             ):
                 rule = "runhost-owner-boundary"
             elif rel.startswith(source_prefix + "backend/backends/") and imported.startswith(
-                "com.ghostlock.app.run."
+                "org.lsposed.lsprivilege.run."
             ):
                 rule = "runhost-owner-boundary"
             elif reflection_forbidden and imported.startswith(("java.lang.reflect.", "kotlin.reflect.")):
@@ -1906,13 +1906,13 @@ def architecture_violations(repo: Path) -> list[str]:
             elif (
                 rel.startswith(source_prefix + "domain/backend/")
                 or rel.startswith(source_prefix + "backend/declarations/")
-            ) and imported.startswith("com.ghostlock.app.backend.backends."):
+            ) and imported.startswith("org.lsposed.lsprivilege.backend.backends."):
                 rule = "backend-declaration-concrete-implementation"
             elif rel.startswith(source_prefix + "backend/backends/") and imported.startswith(
                 (
-                    "com.ghostlock.app.core.rootscript.",
-                    "com.ghostlock.app.domain.finish.",
-                    "com.ghostlock.app.domain.payload.",
+                    "org.lsposed.lsprivilege.core.rootscript.",
+                    "org.lsposed.lsprivilege.domain.finish.",
+                    "org.lsposed.lsprivilege.domain.payload.",
                 )
             ):
                 rule = "backend-product-script-authority"
@@ -1921,38 +1921,38 @@ def architecture_violations(repo: Path) -> list[str]:
                 or imported.startswith("androidx.compose.")
                 or imported.startswith(
                     (
-                        "com.ghostlock.app.ui.",
-                        "com.ghostlock.app.data.",
-                        "com.ghostlock.app.backend.",
-                        "com.ghostlock.app.core.",
+                        "org.lsposed.lsprivilege.ui.",
+                        "org.lsposed.lsprivilege.data.",
+                        "org.lsposed.lsprivilege.backend.",
+                        "org.lsposed.lsprivilege.core.",
                     ),
                 )
             ):
                 rule = "domain-outer-dependency"
             elif (
                 rel.startswith(source_prefix + "data/backend/")
-                and imported.startswith("com.ghostlock.app.backend.backends.")
+                and imported.startswith("org.lsposed.lsprivilege.backend.backends.")
             ):
                 rule = "data-backend-concrete-implementation"
             elif (
                 layer == "core"
-                and imported.startswith("com.ghostlock.app.backend.backends.")
+                and imported.startswith("org.lsposed.lsprivilege.backend.backends.")
             ):
                 rule = "core-concrete-backend-implementation"
             elif (
                 rel.startswith(source_prefix + "backend/backends/")
-                and imported.startswith("com.ghostlock.app.data.cve")
+                and imported.startswith("org.lsposed.lsprivilege.data.cve")
             ):
                 rule = "backend-data-cve-reverse-dependency"
-            elif layer in {"data", "backend"} and imported.startswith("com.ghostlock.app.ui."):
+            elif layer in {"data", "backend"} and imported.startswith("org.lsposed.lsprivilege.ui."):
                 rule = f"{layer}-ui-reverse-dependency"
             elif layer in {"data", "backend", "core"} and imported.startswith("androidx.compose."):
                 rule = "non-ui-compose-dependency"
             elif layer == "ui" and imported.startswith(
                 (
-                    "com.ghostlock.app.data.",
-                    "com.ghostlock.app.backend.",
-                    "com.ghostlock.app.core.",
+                    "org.lsposed.lsprivilege.data.",
+                    "org.lsposed.lsprivilege.backend.",
+                    "org.lsposed.lsprivilege.core.",
                 ),
             ):
                 rule = "ui-implementation-dependency"
@@ -1967,7 +1967,7 @@ def architecture_violations(repo: Path) -> list[str]:
         body_without_imports = re.sub(r"(?m)^\s*import\s+[^\n]+$", "", stripped)
         if layer == "core":
             for match in re.finditer(
-                r"\b(?:androidx?\.|com\.ghostlock\.app\.(?:data|run)\.|"
+                r"\b(?:androidx?\.|com\.lsprivilege\.app\.(?:data|run)\.|"
                 r"java\.io\.File\b|ParcelFileDescriptor\b)",
                 body_without_imports,
             ):
@@ -2200,7 +2200,7 @@ def architecture_violations(repo: Path) -> list[str]:
     if binding_path.is_file():
         binding_text = binding_path.read_text(encoding="utf-8")
         exact_loads = re.findall(
-            r'Native\s*\.\s*load\s*\(\s*"ghostlock_diagnose"\s*,\s*'
+            r'Native\s*\.\s*load\s*\(\s*"lsprivilege_diagnose"\s*,\s*'
             r'DiagnoseJnaLibrary::class\.java\s*\)',
             binding_text,
         )
@@ -2259,7 +2259,7 @@ def architecture_violations(repo: Path) -> list[str]:
             if path.suffix not in {".kt", ".java", ".c", ".cc", ".cpp", ".h", ".hpp"}:
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")
-            match = re.search(r"\bcom\.ghostlock\.app(?:\.|\b)", strip_kotlin(text))
+            match = re.search(r"\bcom\.lsprivilege\.app(?:\.|\b)", strip_kotlin(text))
             if match:
                 rel = relative(path, repo)
                 line = text.count("\n", 0, match.start()) + 1
@@ -2280,12 +2280,12 @@ def architecture_violations(repo: Path) -> list[str]:
             )
 
     runhost_paths = {
-        "controller": "shared/src/androidMain/kotlin/com/ghostlock/app/core/runhost/RunHostController.kt",
-        "preparation": "shared/src/androidMain/kotlin/com/ghostlock/app/data/runhost/host/AndroidRunHostPreparationAdapter.kt",
-        "session": "shared/src/androidMain/kotlin/com/ghostlock/app/data/runhost/RunHostSession.kt",
-        "endpoint": "androidApp/src/main/kotlin/com/ghostlock/app/data/runhost/wire/RunHostBinderEndpoint.kt",
-        "app_entry": "androidApp/src/main/kotlin/com/ghostlock/app/runhost/appuid/AppUidRunHostService.kt",
-        "shizuku_entry": "androidApp/src/main/kotlin/com/ghostlock/app/runhost/shizukushell/ShizukuShellRunHostService.kt",
+        "controller": "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostController.kt",
+        "preparation": "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/runhost/host/AndroidRunHostPreparationAdapter.kt",
+        "session": "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostSession.kt",
+        "endpoint": "androidApp/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpoint.kt",
+        "app_entry": "androidApp/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt",
+        "shizuku_entry": "androidApp/src/main/kotlin/org/lsposed/lsprivilege/runhost/shizukushell/ShizukuShellRunHostService.kt",
     }
     runhost_texts: dict[str, str] = {}
     for owner, rel in runhost_paths.items():
@@ -2582,8 +2582,8 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
     paths += [repo / "androidApp/src/main/AndroidManifest.xml"]
     rows: list[dict[str, object]] = []
     component_roots = (
-        "shared/src/androidMain/kotlin/com/ghostlock/app/ui/component/",
-        "androidApp/src/main/kotlin/com/ghostlock/app/ui/component/",
+        "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/ui/component/",
+        "androidApp/src/main/kotlin/org/lsposed/lsprivilege/ui/component/",
     )
     d7_move_targets = set(D7_FILE_MOVES.values())
     r6_move_targets = set(R6_FILE_MOVES.values())
@@ -4190,7 +4190,7 @@ def capture(args: argparse.Namespace) -> None:
                 str(adb), "-s", serial, "shell", "am", "instrument", "-w",
                 "-e", "class", args.test_class,
                 "-e", "suite", suite,
-                "com.ghostlock.app.test/androidx.test.runner.AndroidJUnitRunner",
+                "org.lsposed.lsprivilege.test/androidx.test.runner.AndroidJUnitRunner",
             ]
             completed = run(instrument, check=False, timeout=900)
             print(completed.stdout, end="")
@@ -4209,7 +4209,7 @@ def capture(args: argparse.Namespace) -> None:
                 remote = "files/d0-capture/" + row[key]
                 destination = output / row[key]
                 completed = subprocess.run(
-                    [str(adb), "-s", serial, "exec-out", "run-as", "com.ghostlock.app", "cat", remote],
+                    [str(adb), "-s", serial, "exec-out", "run-as", "org.lsposed.lsprivilege", "cat", remote],
                     check=False,
                     capture_output=True,
                     timeout=60,
@@ -4399,8 +4399,8 @@ D0_ALLOWED_PATHS = {
 }
 
 D0_ALLOWED_PREFIXES = (
-    "androidApp/src/test/kotlin/com/ghostlock/app/architecture/",
-    "androidApp/src/androidTest/kotlin/com/ghostlock/app/architecture/",
+    "androidApp/src/test/kotlin/org/lsposed/lsprivilege/architecture/",
+    "androidApp/src/androidTest/kotlin/org/lsposed/lsprivilege/architecture/",
     "androidApp/src/test/resources/architecture/",
 )
 
@@ -4501,7 +4501,7 @@ def command_final(args: argparse.Namespace) -> None:
     baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
     if outside_scope_status(repo) != baseline["outside_scope_status"]:
         raise ValueError("out-of-scope git status changed since D0 inventory")
-    with tempfile.TemporaryDirectory(prefix="ghostlock-d0-final-") as temporary_directory:
+    with tempfile.TemporaryDirectory(prefix="lsprivilege-d0-final-") as temporary_directory:
         regenerated = Path(temporary_directory)
         shutil.copy2(fixtures / "ui-surface-matrix-v1.tsv", regenerated / "ui-surface-matrix-v1.tsv")
         write_inventory(repo, regenerated)

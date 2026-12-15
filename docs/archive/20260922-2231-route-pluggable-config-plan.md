@@ -58,7 +58,7 @@
 
 ## 5. 验证
 
-- Native：`make ghostlock` / `make native-host-tests` / `make lint-tidy` 通过（`kRouteCatalog` 改动后产物 `384e7eed…`，非字节一致，需真机门禁）
+- Native：`make lsprivilege` / `make native-host-tests` / `make lint-tidy` 通过（`kRouteCatalog` 改动后产物 `384e7eed…`，非字节一致，需真机门禁）
 - Kotlin：改动为一行等价替换（`RouteKind.fromToken`），需在本机跑 `./gradlew :app:testDebugUnitTest`
 
 ## 6. 进度续（2026-09-22）
@@ -75,7 +75,7 @@
 
 - `legacy/offsets_json.cpp` 的 `apply_route_branch_values` 由 `switch(route_kind)` 改为 `kRouteBranchDecoders` 注册表（`route_branch_decoder{ kind, apply }`）：`decode_tcp_branch` / `decode_select_branch` / `decode_multicast_branch`；新增 route 分支 = 加一个 decoder 并注册
 - `profile/binary.cpp` 无 route 几何分支（route 仅为 1 字节 + flat execution），无需改
-- 验证：`make ghostlock` / `make native-host-tests` / `make lint-tidy` 通过。产物 `fb11b375…`（需真机门禁）
+- 验证：`make lsprivilege` / `make native-host-tests` / `make lint-tidy` 通过。产物 `fb11b375…`（需真机门禁）
 - 剩余（可选）：UI/`FieldLabels.kt` 的 route 展示改为由 `RouteKind` 目录驱动；execution route 键已按 token 拼键
 
 ## 8. A 方案收敛（2026-09-22）
@@ -88,7 +88,7 @@
   - 删除 `route/{select,tcp,multicast}_procedure.{hpp,cpp}`（6 个文件）
 - `route/route_api.hpp` 声明 `make_*_procedure`；`exploit_procedure.cpp` 工厂改调它们
 - 说明：Policy 必须 host-safe（`route_controller.cpp` 被 host 编译），Procedure 依赖 common.h/session，故二者不能同文件；A 的上限即「Procedure 进 route 文件」
-- 验证：`make ghostlock` / `make native-host-tests` / `make lint-tidy` 通过。产物 `1db4f517…`（需真机门禁）
+- 验证：`make lsprivilege` / `make native-host-tests` / `make lint-tidy` 通过。产物 `1db4f517…`（需真机门禁）
 - 开发指南已同步简化：`docs/analysis/adding-a-route.md`
 
 ## 9. GLK1 v4：公共槽 + route 扩展节（2026-09-22）
@@ -99,5 +99,5 @@
 - Kotlin `NativeProfile.kt`：`flattenCommon()` + `routeEntries()`/`applyRouteEntry()`；`Version = 4`
 - route 专属字段（multicast 几何/`off_mcast_fake_bss`/resident、`pselect_waiter_shift`、tcp/select/multicast 的 execution 调参）从共享槽位移出，放入各自节
 - **remote/main legacy 未动**（`legacy/offsets_json.cpp` + `LegacyProfileConverter.kt`）
-- 验证：`make ghostlock` / `make native-host-tests`（含更新后的 `profile_binary_test`）/ `make lint-tidy` / `./gradlew :app:testDebugUnitTest --offline`（含更新后的 `ProfileRoundTripTest`）全通过
+- 验证：`make lsprivilege` / `make native-host-tests`（含更新后的 `profile_binary_test`）/ `make lint-tidy` / `./gradlew :app:testDebugUnitTest --offline`（含更新后的 `ProfileRoundTripTest`）全通过
 - 产物 `…`（需真机门禁；App 与 native 同版本，真机解析 App 生成的 profile 即验证）

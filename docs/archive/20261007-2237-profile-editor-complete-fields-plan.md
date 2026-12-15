@@ -17,7 +17,7 @@
   `kernel_phys_load` 在 UI 找不到、extractor conf 无法被 Kotlin 读取。
 - 当前行为（已核实）：
   1. UI「参数覆盖」页（`ProfileOverrideScreen`）只渲染 `ExecutionEditor`，字段来自
-     `ProfileConfig.GeneralPaths`（`GhostlockModels.kt:95`），共 9 个 `execution.*` 项 +
+     `ProfileConfig.GeneralPaths`（`LSPrivilegeModels.kt:95`），共 9 个 `execution.*` 项 +
      当前 route 调参；`kernel_phys_load`、`task_struct.*`、`cred.*`、`offset.*` 均不出现。
   2. UI「高级参数覆盖」页（`AdvancedOverrideScreen`）用 `buildTree(full)`（`AndroidProfileConfigController.kt:695`）
      只遍历**已解析 profile 里存在的键**；字符串值被 `value is Number` / `value == null`
@@ -54,7 +54,7 @@
 | `tools/extract_rs/src/main.rs` | conf 组装处传入完整字段集合（含 null 占位） | 配合上一条 |
 | `app/src/main/assets/profile/*.conf` | 逐份补齐公共/route 字段；未知写 `null` | 满足「所有配置包含每一项」 |
 | `app/src/main/kotlin/.../data/AndroidProfileConfigController.kt` | `buildTree`/`generalFields`/`routeTuningPaths`：以「当前 route + fallback + 公共字段」全集的**权威列表**渲染，缺失补 `null` 行 | UI 完整加载 |
-| `app/src/main/kotlin/.../domain/model/GhostlockModels.kt` | 定义「route 可编辑字段全集」常量（route 几何 + 公共几何） | 单一权威 |
+| `app/src/main/kotlin/.../domain/model/LSPrivilegeModels.kt` | 定义「route 可编辑字段全集」常量（route 几何 + 公共几何） | 单一权威 |
 | `profile-core/.../data/NativeProfile.kt` | 明确 `null` 的写入语义（见决策点 D3） | 跨层契约 |
 | `profile-core/.../data/HoconSupport.kt` | 核对 `render` 对 `null` 的输出（已支持，补测试） | 导出保留 null |
 | `core/src/route/route_policy.hpp` | `MulticastPolicy::allows_fallback = true`（5.x mcast→select 回退） | 放开 5.15 fallback（攻击路径，见专节） |
@@ -176,5 +176,5 @@ GLK1 v2 是 Kotlin↔native 的**传输（wire）格式**，也是内置预编�
 - **判定：丙（混合）⇒ 留住，不归档**（本件整体仍是有效路线图；含少量路径已变的引用）。
 - **三类事实分别记**：
   - **【已迁移】**： ⇒ （find app profile-core 实测；本件正文引用的是旧位置）；
-  - **省略号路径 = 检查口径问题（非产物缺失）**：`app/src/main/kotlin/.../data/AndroidProfileConfigController.kt`、`.../domain/model/GhostlockModels.kt` ⇒ 二者经裸名归一化**均在**（`app/src/main/kotlin/com/ghostlock/app/data/AndroidProfileConfigController.kt`、`app/src/main/kotlin/com/ghostlock/app/domain/model/GhostlockModels.kt`）✓；
+  - **省略号路径 = 检查口径问题（非产物缺失）**：`app/src/main/kotlin/.../data/AndroidProfileConfigController.kt`、`.../domain/model/LSPrivilegeModels.kt` ⇒ 二者经裸名归一化**均在**（`app/src/main/kotlin/org/lsposed/lsprivilege/data/AndroidProfileConfigController.kt`、`app/src/main/kotlin/org/lsposed/lsprivilege/domain/model/LSPrivilegeModels.kt`）✓；
 - **结论**：上述片段**不影响本件作为路线图的效力** ⇒ **不归档**；正文未改（只追加本节）。

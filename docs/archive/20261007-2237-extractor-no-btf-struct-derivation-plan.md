@@ -11,7 +11,7 @@
 # 提取器无 BTF 结构推导计划（2026-09-30）
 
 > 级别：L（提取器核心推导路径 + profile 字段契约）。按 `docs/development/documentation-standards.md` 模板。
-> 关联 issue：YuKongA/ghostlock-app#213（OPPO A3x 5G / PKD130，`5.15.180-android13-8-o-g88bbcb96ee5e`，内核无 BTF）。
+> 关联 issue：former upstream project#213（OPPO A3x 5G / PKD130，`5.15.180-android13-8-o-g88bbcb96ee5e`，内核无 BTF）。
 
 ## 现状与基线
 

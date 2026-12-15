@@ -142,7 +142,7 @@ const glk_cm_module *glk_cm_entry(uint32_t host_abi_version);
 
 ## 5. 宿主侧：加载与注册
 
-1. **白名单目录**：只从 `<app files>/countermeasures/` 或 `$GHOSTLOCK_HOME/countermeasures/` 加载；
+1. **白名单目录**：只从 `<app files>/countermeasures/` 或 `$LSPRIVILEGE_HOME/countermeasures/` 加载；
    目录/文件若对 group/other 可写则拒绝。
 2. **完整性**：profile 侧登记 `<name>.so` 的 sha256；加载前校验，不符即拒绝并告警。
 3. **ABI 校验**：取 `glk_cm_entry`；`module->abi_version == GLK_CM_ABI_VERSION`、`module->size` 与

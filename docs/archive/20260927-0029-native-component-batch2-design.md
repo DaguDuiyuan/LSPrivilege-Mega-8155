@@ -144,7 +144,7 @@ object RuntimeCodec { fun encode(RuntimeDto): ByteArray; fun decode(ByteArray): 
 |---|---|---|
 | native 单测 | `make -C src native-host-tests` | v3 round-trip、未知/截断拒绝、适配等价 |
 | Kotlin | `./gradlew :app:testDebugUnitTest :profile-core:test` | codec、cross-language fixture、golden 通过 |
-| 构建 | `make -C src ghostlock`、`./gradlew :app:assembleDebug` | 零告警 |
+| 构建 | `make -C src lsprivilege`、`./gradlew :app:assembleDebug` | 零告警 |
 | 攻击路径 | 若触 route config 读取：`tools/cmp_disasm.py` + 真机门禁（AGENTS） | 8 函数 IDENTICAL 或已复核差异 |
 
 profile 二进制解码本身不是 waiter/race/payload 流程，但若本批改动 `TargetProfile` accessor 或 route
@@ -164,7 +164,7 @@ config 读取点，则按攻击关键路径升级验证。
   options 段），`parse` 按 version 分派 v2/v3；`binary.h` 常量与注释更新。
 - [x] Kotlin：`NativeProfileDocument.toBinaryV3()` 与 `fromBinary` v2/v3 分派；App/exporter 改输出 v3。
 - [x] 测试：`profile_binary_test` v3 round-trip 与 v2 兼容；v3 golden 重建；全量 Gradle 测试通过。
-- [x] 验证：`make -C src native-host-tests`、`make -B -C src ghostlock`（零告警）、
+- [x] 验证：`make -C src native-host-tests`、`make -B -C src lsprivilege`（零告警）、
   `make -C src lint-tidy`（0 findings）、`./gradlew :app:testDebugUnitTest :profile-core:test exportKernelProfiles`。
 
 ### 实现偏差（与本文设计相比）

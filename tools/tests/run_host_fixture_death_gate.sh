@@ -22,7 +22,7 @@ valid_worker_identity() {
 }
 
 if [ "${1:-}" = "--self-test" ]; then
-  fixture=$(mktemp "${TMPDIR:-/tmp}/ghostlock-gate-marker.XXXXXX")
+  fixture=$(mktemp "${TMPDIR:-/tmp}/lsprivilege-gate-marker.XXXXXX")
   trap 'rm -f "$fixture"' EXIT HUP INT TERM
   cat >"$fixture" <<'MARKER'
 nonce=0123456789abcdef
@@ -30,40 +30,40 @@ state=STAGED
 runId=0123456789abcdef0123456789abcdef
 testPid=1234
 workerPid=2345
-targetPackage=com.ghostlock.app
-testPackage=com.ghostlock.app.test
+targetPackage=org.lsposed.lsprivilege
+testPackage=org.lsposed.lsprivilege.test
 targetUid=10123
 testUid=10123
-testCmdline=com.ghostlock.app
+testCmdline=org.lsposed.lsprivilege
 MARKER
   [ "$(field "$fixture" nonce)" = 0123456789abcdef ]
   valid_run_id "$(field "$fixture" runId)"
   valid_test_identity "$(field "$fixture" testPid)" "$(field "$fixture" workerPid)" \
     "$(field "$fixture" testUid)" "$(field "$fixture" targetUid)" "$(field "$fixture" testCmdline)" \
     "$(field "$fixture" targetPackage)" "$(field "$fixture" testPackage)"
-  valid_worker_identity "$(field "$fixture" workerPid)" 10123 10123 com.ghostlock.app:flowhost com.ghostlock.app
-  if valid_test_identity 1 2345 10123 10123 com.ghostlock.app com.ghostlock.app com.ghostlock.app.test; then exit 1; fi
-  if valid_test_identity 1234 1234 10123 10123 com.ghostlock.app com.ghostlock.app com.ghostlock.app.test; then exit 1; fi
-  if valid_test_identity 1234 2345 10124 10123 com.ghostlock.app com.ghostlock.app com.ghostlock.app.test; then exit 1; fi
-  if valid_worker_identity 2345 10123 10123 com.ghostlock.app com.ghostlock.app; then exit 1; fi
+  valid_worker_identity "$(field "$fixture" workerPid)" 10123 10123 org.lsposed.lsprivilege:flowhost org.lsposed.lsprivilege
+  if valid_test_identity 1 2345 10123 10123 org.lsposed.lsprivilege org.lsposed.lsprivilege org.lsposed.lsprivilege.test; then exit 1; fi
+  if valid_test_identity 1234 1234 10123 10123 org.lsposed.lsprivilege org.lsposed.lsprivilege org.lsposed.lsprivilege.test; then exit 1; fi
+  if valid_test_identity 1234 2345 10124 10123 org.lsposed.lsprivilege org.lsposed.lsprivilege org.lsposed.lsprivilege.test; then exit 1; fi
+  if valid_worker_identity 2345 10123 10123 org.lsposed.lsprivilege org.lsposed.lsprivilege; then exit 1; fi
   echo "HOST_DEATH_GATE_SELF_TEST=PASS pidParsing=PASS uidAndCmdlineChecks=PASS"
   exit 0
 fi
 
 serial=${ANDROID_SERIAL:?set ANDROID_SERIAL to an AVD serial}
-nonce=${GHOSTLOCK_HOST_DEATH_NONCE:?set a fresh 16-80 character nonce}
-target_package=${GHOSTLOCK_TARGET_PACKAGE:?set the target application package}
-test_package=${GHOSTLOCK_TEST_PACKAGE:?set the instrumentation test package}
+nonce=${LSPRIVILEGE_HOST_DEATH_NONCE:?set a fresh 16-80 character nonce}
+target_package=${LSPRIVILEGE_TARGET_PACKAGE:?set the target application package}
+test_package=${LSPRIVILEGE_TEST_PACKAGE:?set the instrumentation test package}
 case "$serial" in emulator-*) ;; *) echo "refusing non-emulator serial: $serial" >&2; exit 2;; esac
 case "$nonce" in *[!A-Za-z0-9_-]*|'') echo "invalid nonce" >&2; exit 2;; esac
 [ "${#nonce}" -ge 16 ] && [ "${#nonce}" -le 80 ] || { echo "invalid nonce length" >&2; exit 2; }
 case "$target_package:$test_package" in *[!A-Za-z0-9._:]*|:*|*:) echo "invalid package arguments" >&2; exit 2;; esac
 runner=androidx.test.runner.AndroidJUnitRunner
-test_class=com.ghostlock.app.data.runhost.CompositeExecutionInstrumentationTest
+test_class=org.lsposed.lsprivilege.data.runhost.CompositeExecutionInstrumentationTest
 normal_method=normalLoadedProfileUsesOneCompositeExecutionAndClosesFreshHost
 stage_method=stageHostDeathEvidenceForExternalGateOnly
-timeout_seconds=${GHOSTLOCK_HOST_DEATH_TIMEOUT_SECONDS:-90}
-temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/ghostlock-host-death.XXXXXX")
+timeout_seconds=${LSPRIVILEGE_HOST_DEATH_TIMEOUT_SECONDS:-90}
+temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/lsprivilege-host-death.XXXXXX")
 stage_client_pid=
 normal_client_pid=
 test_pid=
@@ -183,7 +183,7 @@ normal_marker="host-death-gate-$nonce-normal.marker"
 adb -s "$serial" shell run-as "$target_package" rm -f "no_backup/$marker" "no_backup/$normal_marker"
 adb -s "$serial" logcat -c
 adb -s "$serial" shell am instrument -w \
-  -e ghostlock.host.deathGate true -e ghostlock.host.deathGateNonce "$nonce" \
+  -e lsprivilege.host.deathGate true -e lsprivilege.host.deathGateNonce "$nonce" \
   -e class "$test_class#$stage_method" "$test_package/$runner" >"$temp_dir/stage.out" 2>&1 &
 stage_client_pid=$!
 stage_started=1
@@ -236,7 +236,7 @@ wait_for_absence "$test_pid" "staged instrumentation PID absence"
 test_pid=
 
 log_has() {
-  adb -s "$serial" logcat -d -s GhostLockHostFixture:I '*:S' |
+  adb -s "$serial" logcat -d -s LSPrivilegeHostFixture:I '*:S' |
     grep -F "runId=$run_id pid=$worker_pid" | grep -F "$1" >/dev/null
 }
 wait_until_log() {
@@ -256,7 +256,7 @@ worker_pid=
 
 adb -s "$serial" logcat -c
 adb -s "$serial" shell am instrument -w \
-  -e ghostlock.host.deathGateNonce "$nonce" \
+  -e lsprivilege.host.deathGateNonce "$nonce" \
   -e class "$test_class#$normal_method" "$test_package/$runner" >"$temp_dir/normal.out" 2>&1 &
 normal_client_pid=$!
 elapsed=0

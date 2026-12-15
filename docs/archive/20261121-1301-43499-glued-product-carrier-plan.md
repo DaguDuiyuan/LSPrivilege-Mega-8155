@@ -185,7 +185,7 @@ lib43499-Glued.so
   --root-script-dev <u64> --root-script-ino <u64> --root-script-size <u64> --root-script-mode <u32>
 ```
 
-unknown、duplicate、missing-value、empty、relative、oversize或overflow均在attack前返回exit 20。旧参数disposition固定为：main删除`--ghostlock-app-call`生产入口，既有stdin GLK1/frame helper因`profile/**`冻结暂时保留为无caller代码并由profile-v3 closure最终处置；删除`--enable-status-record`；删除`--force-attack`且永不绕过already-rooted guard；删除`--dump-kernel-log`。`support::run_state`仍可保留为默认disabled的内部attack-stage instrumentation，不再由production argv启用，也不拥有本链路stdin。
+unknown、duplicate、missing-value、empty、relative、oversize或overflow均在attack前返回exit 20。旧参数disposition固定为：main删除`--lsprivilege-app-call`生产入口，既有stdin GLK1/frame helper因`profile/**`冻结暂时保留为无caller代码并由profile-v3 closure最终处置；删除`--enable-status-record`；删除`--force-attack`且永不绕过already-rooted guard；删除`--dump-kernel-log`。`support::run_state`仍可保留为默认disabled的内部attack-stage instrumentation，不再由production argv启用，也不拥有本链路stdin。
 
 native在attack前分别open profile与script：`O_RDONLY|O_CLOEXEC|O_NOFOLLOW`，`fstat`逐项核device/inode/size/full mode。profile decoder只从`/proc/self/fd/<profile-fd>`读该pinned object，decode后立即close；script fd写入`ExploitSession`并保持到worker handoff。Flow在spawn紧前各调用一次`identity.matches()`；SHA-256只在publish/stage边界按既有identity规则计算，不轮询。
 
@@ -204,13 +204,13 @@ current native profile decoder仍是旧wire物证，故本grammar在canonical pr
 | policy source | `/sys/fs/selinux/policy`，每次attempt重新open/read；长度`24..67108864` bytes |
 | header | bytes 0..15必须为`8c ff 7c f9 08 00 00 00 53 45 20 4c 69 6e 75 78`；bytes 16..23任意 |
 | mutation | byte offset 23执行`value |= 0xc0`，其它bytes不得改变 |
-| temp | root-script workspace内exclusive `.ghostlock_policy.<pid>.<nonce>` ordinary file，`0600`，worker独占，fsync后交给child，只在cleanup unlink |
+| temp | root-script workspace内exclusive `.lsprivilege_policy.<pid>.<nonce>` ordinary file，`0600`，worker独占，fsync后交给child，只在cleanup unlink |
 | status proof | `/sys/fs/selinux/status` offset 12的little-endian `uint32_t sequence`，每次exec前后exact pread；after必须不同于before |
 | executable | direct `/system/bin/load_policy`，argv恰为`load_policy <temp-path>`；无PATH lookup/shell |
 | retry | 10 attempts；每个child 8,000 ms deadline，超时`SIGKILL`并wait；任何失败后sleep 2,000 ms，含第10次，以保留旧行为 |
 | prepare success | child exit 0 且status sequence改变；仅此允许dispatch common script |
 | enforce cleanup | script正常返回或prepare失败后，向`/sys/fs/selinux/enforce`写`1\n`，随后readback恰为`1`；失败=`cleanup FAILED/CLEANUP_INCOMPLETE` |
-| iomem cache | RunHost创建稳定、非symlink、0700的`<host-root>/backend-state/43499-Glued`并作为`persistentStateDirectory`传给Flow；Flow固定`GHOSTLOCK_HOME`为该目录。worker best-effort写同目录`.ghostlock_iomem.new`：首行恰为`# <profile.uname_r>\n`，随后是`/proc/iomem`且必须含`System RAM`；fsync后atomic rename为`.ghostlock_iomem`并chmod 0644。下次run的现有`apply_iomem_cache()`从完全相同的`runtime_config.home_dir`读取；失败不改变prepare/dispatch/cleanup fact |
+| iomem cache | RunHost创建稳定、非symlink、0700的`<host-root>/backend-state/43499-Glued`并作为`persistentStateDirectory`传给Flow；Flow固定`LSPRIVILEGE_HOME`为该目录。worker best-effort写同目录`.lsprivilege_iomem.new`：首行恰为`# <profile.uname_r>\n`，随后是`/proc/iomem`且必须含`System RAM`；fsync后atomic rename为`.lsprivilege_iomem`并chmod 0644。下次run的现有`apply_iomem_cache()`从完全相同的`runtime_config.home_dir`读取；失败不改变prepare/dispatch/cleanup fact |
 
 prepare失败且enforcing恢复成功映射exit 22；prepare失败且恢复失败映射exit 23；script已exec但enforcing恢复失败映射exit 24。所有fork/exec child都由worker wait；temp file在成功、失败、超时、exec失败路径均unlink。仍permissive不能升级成功。
 
@@ -447,7 +447,7 @@ R5 不得修改：
 | R5-02 | 阻断 | `sourceToken`改opaque lease token；一次open后同一fd做fstat/digest，wire只dup master；AppContainer注入resolver并冻结close/delete所有权 | D2、§6；ledger增加AppContainer/FrozenRunInputLease/FrozenRunInput closure | 待复评 |
 | R5-03 | 阻断 | main pin script fd，script child只保留该fd跨exec并用`/proc/self/fd/N`交给shell，禁止verified-open后path-exec | D5、D7、§6 | 待复评 |
 | R5-04 | 阻断 | 冻结32-byte report及全部worker/script分支；第四轮补tagged exec status；第五轮把status write失败固定reserved exit126，并要求successful wait才能证明reap/exec，tag+wait error与EOF+wait error均UNKNOWN/code25 | D5、D7、D10 | CLOSED（第六轮） |
-| R5-05 | 阻断→第二轮重要 | 把旧policy exact合同冻结；第二轮再把iomem writer固定到与reader同一persistent `GHOSTLOCK_HOME`，补release stamp、owner与atomic rename | D6 | 待第三轮复评 |
+| R5-05 | 阻断→第二轮重要 | 把旧policy exact合同冻结；第二轮再把iomem writer固定到与reader同一persistent `LSPRIVILEGE_HOME`，补release stamp、owner与atomic rename | D6 | 待第三轮复评 |
 | R5-06 | 阻断→第三轮重要 | 为0/20-25、spawn、unknown exit、collector incomplete列完整合法StageResult；把host NotReady独立并删除Java signal推断；第三轮同步ledger删除signal observation字样 | D8-D9、child ledger v2 | 待第四轮复评 |
 | R5-07 | 阻断 | 固定唯一argv grammar；删除stdin/status/force/debug flags，补齐route/backend caller closure；profile-v3 parser继续作为独立enable blocker | D5、§5；ledger native caller rows | 待复评 |
 | R5-08 | 阻断 | 重生成exact ledger；第二轮再冻结`BackendPlugin.carrierArtifact=null`、`BackendFlowInput.artifacts=emptyMap()`与nullable state directory constructor defaults，既有constructor无需伪数据或额外caller改动 | D1-D2、child ledger v2 | 待第三轮复评 |

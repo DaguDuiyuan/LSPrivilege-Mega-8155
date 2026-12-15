@@ -7,7 +7,7 @@
 
 - A301SO；`5.15.189-android13-8-00016-g51bba4309aac-ab14546557`；冷启动 `boot_ms=34548`；KernelSU 未加载、Enforcing。
 - profile：`/tmp/p0-steps.bin` = 仓库导出件追加 `backend.cve_2026_43499` 段 `steps=2`（W1W3）；sections 12→13。
-- 入口：`GHOSTLOCK_HOME=/data/local/tmp /data/local/tmp/ghostlock-t3 --load-prebuilt-profile /data/local/tmp/p0-steps.bin`。
+- 入口：`LSPRIVILEGE_HOME=/data/local/tmp /data/local/tmp/lsprivilege-t3 --load-prebuilt-profile /data/local/tmp/p0-steps.bin`。
 
 ## 结果
 

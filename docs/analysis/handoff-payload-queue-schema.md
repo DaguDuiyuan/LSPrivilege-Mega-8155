@@ -31,7 +31,7 @@ queue = [
 
 - **现状**：`document.hpp:82-85` 的 `DeclaredArrayField` 只有 `{section, key}`——只声明「哪些键是数组」，**不含成员名单**。
 - **扩展为**：`{section, key, members}`，`members` = **`constexpr span<const string_view>`**（7 键，顺序同 §1）；新增 `declared_array_members(section,key)`。
-- **两侧共用同一份名单**：native 侧 = `kDeclaredArrayFields`（结构 `document.hpp:82-85`、表 `:87-98`）；**Kotlin 镜像点名 = `profile-core/src/main/kotlin/com/ghostlock/app/data/profile/NativeProfileGlkv3Adapter.kt`（:28）** 内新增同名单常量表，两侧**逐项同序**。
+- **两侧共用同一份名单**：native 侧 = `kDeclaredArrayFields`（结构 `document.hpp:82-85`、表 `:87-98`）；**Kotlin 镜像点名 = `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/profile/NativeProfileGlkv3Adapter.kt`（:28）** 内新增同名单常量表，两侧**逐项同序**。
 - **新增对拍测试（白盒）**：`QueueElementShapeTest`（native 侧，放 `core/src/tests/`） + `QueueElementShapeAgreementTest`（Kotlin 侧，命名沿用既有对拍风格：`FieldLabelsManifestAgreementTest` / `ManifestWidthCrossModuleTest`）——断言两侧成员名单**逐项同名同序**；极端输入（改序/改名/缺项）必失败。
 - **不改 manifest 语义**（R2）：成员表**不**进 manifest 行；一致性靠上述对拍。
 
@@ -68,5 +68,5 @@ queue = [
 ## 7. 破坏面与文档同步（本轮）
 
 - **代码触点**：`document.hpp:55-98`、`glkv3_parse.cpp:151-202`（含 `:168` 具名诊断）、`include_firewall_test.cpp:43-47`（职责回收）。
-- **Kotlin 触点**：`NativeProfileGlkv3Adapter.kt`（成员名单镜像）、`app/src/test/kotlin/com/ghostlock/app/ui/FieldLabelsManifestAgreementTest.kt:19` 与 `app/src/test/kotlin/com/ghostlock/app/data/ManifestWidthCrossModuleTest.kt:23`（对拍面扩展：新增 `QueueElementShapeAgreementTest`）。
+- **Kotlin 触点**：`NativeProfileGlkv3Adapter.kt`（成员名单镜像）、`app/src/test/kotlin/org/lsposed/lsprivilege/ui/FieldLabelsManifestAgreementTest.kt:19` 与 `app/src/test/kotlin/org/lsposed/lsprivilege/data/ManifestWidthCrossModuleTest.kt:23`（对拍面扩展：新增 `QueueElementShapeAgreementTest`）。
 - **文档同步（第五–八轮累计）**：plan §10 D16/§3、b0 §3/§6/§7、b1b2 §B1.3、kotlin §3、params-dispatch §4.1/§8、batch-plan §4；**未落地项按 batch-plan 待办跟踪**。

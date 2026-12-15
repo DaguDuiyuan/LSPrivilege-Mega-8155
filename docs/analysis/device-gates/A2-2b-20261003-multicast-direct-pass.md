@@ -6,8 +6,8 @@
 ## 设备与入口
 
 - A301SO；`5.15.189-android13-8-00016-g51bba4309aac-ab14546557`；route = multicast_waiter；CPU 对 0/1。
-- 入口：`GHOSTLOCK_HOME=/data/local/tmp /data/local/tmp/ghostlock-a2c --load-prebuilt-profile
-  /data/local/tmp/p0.bin`；`GHOSTLOCK_HOME` 下已有上次 root 跑出的 `.ghostlock_iomem`。
+- 入口：`LSPRIVILEGE_HOME=/data/local/tmp /data/local/tmp/lsprivilege-a2c --load-prebuilt-profile
+  /data/local/tmp/p0.bin`；`LSPRIVILEGE_HOME` 下已有上次 root 跑出的 `.lsprivilege_iomem`。
 
 ## 结果
 

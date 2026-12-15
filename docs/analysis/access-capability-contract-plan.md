@@ -12,7 +12,7 @@
 
 ## 影响文件与行为差异
 
-- 新增 `app/src/main/kotlin/com/ghostlock/app/core/{AccessCapability,AccessDescriptor,AccessResult,KernelMemoryAccess,PageCacheAccess,AccessSession,AccessSessionFactory}.kt`。
+- 新增 `app/src/main/kotlin/org/lsposed/lsprivilege/core/{AccessCapability,AccessDescriptor,AccessResult,KernelMemoryAccess,PageCacheAccess,AccessSession,AccessSessionFactory}.kt`。
 - 新增独立 Kotlin 类型与接口；没有修改既有 JNI 入口、C++、profile、UI 或现有运行路径。
 - 内核虚拟地址与页缓存目标分型；读/写分别声明限制，缺席不推导为可用；写结果区分已确认、无效果和未知。
 - Kotlin `AccessSession` 是生命周期权威，native 资源仍由 backend 持有；关闭后借用能力必须失效。当前只定义契约，尚无可运行的 session 实现。

@@ -54,9 +54,9 @@
 
 ```sh
 make -C core -B android NDK_TOOLCHAIN=$HOME/Library/Android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/darwin-x86_64/bin
-adb -s QV770MFGJ1 push build/native/ghostlock /data/local/tmp/
+adb -s QV770MFGJ1 push build/native/lsprivilege /data/local/tmp/
 adb -s QV770MFGJ1 push core/fixtures/wire-43499-window-{full,groups1}.framed /data/local/tmp/
-adb -s QV770MFGJ1 shell 'cd /data/local/tmp && ./ghostlock < wire-43499-window-full.framed'
+adb -s QV770MFGJ1 shell 'cd /data/local/tmp && ./lsprivilege < wire-43499-window-full.framed'
 make -C core -j1 check && ./gradlew markdownlint
 ```
 

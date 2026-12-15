@@ -13,14 +13,14 @@
 - 当前 `--format json`（`report.rs::build_report`）输出 legacy 形状：`release` /
   `kimage_text_base` / `kernel_phys_load` / `pselect_waiter_shift` / `symbols.off_*` /
   `struct_fields.task_*` / `btf_size`。
-- App `AndroidGhostlockRepository` 以 `--format json` 调用并把 JSON 原样存为用户文档；导出/编辑时
+- App `AndroidLSPrivilegeRepository` 以 `--format json` 调用并把 JSON 原样存为用户文档；导出/编辑时
   才由 `LegacyProfileConverter` 转成 HOCON。
 - 新流程：extractor 输出即 profile（HOCON），存储/导出不再经过 legacy 转换。
 
 ## 目标输出形状（对齐现有格式）
 
 ```hocon
-# GhostLock kernel profile: <release> (HOCON, self-contained).
+# LSPrivilege kernel profile: <release> (HOCON, self-contained).
 release = "<release>"
 schema_version = 1
 kernel_major = <5|6>
@@ -75,7 +75,7 @@ flatten 规则（实现时必须遵守）：
 |---|---|
 | `tools/extract_rs/src/report.rs` | 新增 `render_conf()`（flatten：无 `include`，6.x 凭据/探针常量内联；键名/结构与现有 profile 对齐；offset 十进制、phys `0x`）；`--format` 增加 `conf` |
 | `tools/extract_rs/src/main.rs` | `--format conf` 分支；`--route <name>`（可选）决定是否写 route 分支/几何 |
-| App `AndroidGhostlockRepository` | extractor 参数改 `--format conf`、生成文档名 `.conf`；`parseEntries` 支持 HOCON；存储即 profile（v2，无 legacy 转换） |
+| App `AndroidLSPrivilegeRepository` | extractor 参数改 `--format conf`、生成文档名 `.conf`；`parseEntries` 支持 HOCON；存储即 profile（v2，无 legacy 转换） |
 | 测试 | Rust：`render_conf` 单测（flatten/无 include/cred 常量/6.1 特例/5.x BTF 部分 cred/route 几何）；App：`UserProfileStoreTest` 断言 extractor conf parse→export 不被转换或注入 |
 | 兼容 | `--format json` / `LegacyProfileConverter` 保留（旧 extractor 导入） |
 
@@ -83,7 +83,7 @@ flatten 规则（实现时必须遵守）：
 
 > 回答"开发者怎么知道用哪条 route"：先落地从内核证据推断的能力，`--route` 只作覆盖。
 
-`ghostlock-extract <image> --analysis` 输出只读报告（不写 offsets）：
+`lsprivilege-extract <image> --analysis` 输出只读报告（不写 offsets）：
 
 - **release 提取修复**：跳过 `Linux version %s` 之类的格式串，取真实 `major.minor.patch-…` banner
   （A301SO 5.15 之前被命中为 `%s`，导致 family/major 全退化）。

@@ -10,7 +10,7 @@
 |---|---|---|
 | hook 目标可读（app uid） | `/system/lib64/libc++.so` 1083168 B，open=ok | 本轮探针 |
 | patch#1 目标可读（app uid） | `/apex/com.android.runtime/bin/crash_dump64` 482904 B，open=ok | 本轮探针 |
-| 开发载体可读写（app uid） | `/data/local/tmp/ghostlock-carrier` 16384 B，open=ok | 本轮探针 |
+| 开发载体可读写（app uid） | `/data/local/tmp/lsprivilege-carrier` 16384 B，open=ok | 本轮探针 |
 | 生产载体被拒 | `/vendor/lib64/libbinderdebug.so` EACCES | 本轮探针 |
 | 拼装可跑通（app uid） | open=1 / socket=1 / surface=1 / landing=1 / bringUp=true | 阶段①日志 |
 | Access 线可跑通（app uid） | access=1、accessInit=true、write 写满 16 B | 阶段③日志 |
@@ -23,7 +23,7 @@
 
 | stage | 做什么 | 权限来源 | 依据 |
 |---|---|---|---|
-| 0 准备 | 读 `/data/local/tmp/ghostlock-carrier` 写入 LKM 镜像（12304 B） | app 自身文件权限（可读写 ✓） | 本轮探针 |
+| 0 准备 | 读 `/data/local/tmp/lsprivilege-carrier` 写入 LKM 镜像（12304 B） | app 自身文件权限（可读写 ✓） | 本轮探针 |
 | 1 write | patch#1 → `crash_dump64`（页缓存写，O_RDONLY 打开目标即可） | 只读打开 + 页缓存原语（不需写权限） | 探针（可读 ✓）+ real_ops:75 注释 |
 | 2 trigger | hook `libc++.so` @ 0xb70a8（跳过 bti c，打在 0xb70ac），double-fork 让 init 命中，shellcode 以 vendor_modprobe 执行 `insmod 载体` | 只读打开 + 页缓存原语 | 同上 |
 | 3 LKM | kprobe 取 kallsyms_lookup_name → selinux permissive → UMH 跑 ksud late-load → 恢复 Enforcing → 自卸载 | 内核态（LKM 自身） | 退役树已证 |
@@ -41,8 +41,8 @@
 
 ## 四、开工前要核实的四件（只读勘察）
 
-1. `ghostlock.ko` 的**源码与构建链**是否在本树（AGENTS 提到 `buildLkmImages` / `verifyLkmLedger`）；
-2. ksud 发现脚本（退役树用 `/data/local/tmp/.ghostlock_lkm_cmd.sh`）是否在本树，或需重新生成；
+1. `lsprivilege.ko` 的**源码与构建链**是否在本树（AGENTS 提到 `buildLkmImages` / `verifyLkmLedger`）；
+2. ksud 发现脚本（退役树用 `/data/local/tmp/.lsprivilege_lkm_cmd.sh`）是否在本树，或需重新生成；
 3. shellcode（480 B）与 payload_max=2520 的来源文件；
 4. 退役树 `step/chain` 的 stage 语义与 `GLK_STATUS` 字段在本树是否有对应实现（或需按薄原语重写）。
 
@@ -61,7 +61,7 @@
 
 | # | 问题 | 结果 |
 |---|---|---|
-| 1 | ghostlock.ko 的源码与构建链 | **本树已有**：core/src/backend/cve_2026_43284/lkm/（另有 tools/lkm）；Gradle 里没找到 buildLkmImages/verifyLkmLedger 这两个任务名（需再确认构建入口） |
+| 1 | lsprivilege.ko 的源码与构建链 | **本树已有**：core/src/backend/cve_2026_43284/lkm/（另有 tools/lkm）；Gradle 里没找到 buildLkmImages/verifyLkmLedger 这两个任务名（需再确认构建入口） |
 | 2 | ksud 发现脚本 | **不在本树**（只有 profile/key_catalog.hpp 提到 ksud）⇒ 需按裁定在 **Kotlin 侧生成**脚本、再交给 LKM 阶段执行 |
 | 3 | shellcode 与 hook 载荷 | **本树已有**：core/src/backend/cve_2026_43284/embed/libcxx_blob.{hpp,cpp}（libc++ 载荷）+ steps/pagecache_steps.* + 测试 sentry_hook_test.cpp |
 | 4 | stage 语义与步骤实现 | 本树有 steps/pagecache_step_runner.cpp；**退役树的 chain / crash_dump / elf_hook / hook_patch 四个步骤本树没有** ⇒ 需移植（作为薄原语；顺序与收尾按裁定放 Kotlin） |
@@ -77,11 +77,11 @@
 
 - core/src/backend/cve_2026_43284/lkm/ 里只有 module_facts.cpp 与 module_facts.hpp —— 那是「关于模块的事实」的桥，
   不是 LKM 源码本身；它被编进 core（core/CMakeLists.txt 第 71 行）；
-- LKM 源码在 tools/lkm/ghostlock/ 目录下；
+- LKM 源码在 tools/lkm/lsprivilege/ 目录下；
 - Gradle 侧没有退役树的 buildLkmImages 与 verifyLkmLedger 两个任务 ⇒ LKM 的构建入口需要重建，
-  并且按项目规则「构建逻辑一律 Gradle KTS」，应做成 Gradle 任务（DDK android13-5.15 构建，产出 ghostlock.ko 并核对 sha256）。
+  并且按项目规则「构建逻辑一律 Gradle KTS」，应做成 Gradle 任务（DDK android13-5.15 构建，产出 lsprivilege.ko 并核对 sha256）。
 
-因此开工前的最后一环：把 tools/lkm/ghostlock 的构建接到 Gradle 任务上，产出 ghostlock.ko 并记账
+因此开工前的最后一环：把 tools/lkm/lsprivilege 的构建接到 Gradle 任务上，产出 lsprivilege.ko 并记账
 （退役树那次是 12304 字节，sha256 以 d557fe11 开头）。这一步做完，移植的四个项目就都有落点。
 
 ## 八、载荷库与 hook 目标都做成可选（用户 2026-10-15 提问后的设计修正）
@@ -90,7 +90,7 @@
 
 | 组 | 候选 | 作用 |
 |---|---|---|
-| 载荷载体（要 insmod 的东西从哪来） | dirtyfrag 那四个 vendor 库 + 开发载体 /data/local/tmp/ghostlock-carrier | 把 .ko 的字节写进去，再由特权域 insmod 这个路径 |
+| 载荷载体（要 insmod 的东西从哪来） | dirtyfrag 那四个 vendor 库 + 开发载体 /data/local/tmp/lsprivilege-carrier | 把 .ko 的字节写进去，再由特权域 insmod 这个路径 |
 | hook 目标（sentry 模式所在库） | /system/lib64/libc++.so、/system/lib64/libutils.so、/system/lib64/libbinder.so | 在它的 sentry 构造处打 4 字节跳转，让 init 的某次输出命中 shellcode |
 
 ### 8.2 「可用」的判定准则（每条都能在 Kotlin 里读出来）
@@ -111,7 +111,7 @@
     /vendor/lib64/libstagefrighthw.so        exists **拒读** EACCES   ← dirtyfrag 候选② ✗
     /vendor/lib64/libstagefright_aidl_bufferpool2.so  不存在 ENOENT  ← 候选③ ✗
     /vendor/lib64/libbsp_module.so                    不存在 ENOENT  ← 候选④ ✗
-    /data/local/tmp/ghostlock-carrier        exists 可读 16384 B    ← 开发载体 ✓
+    /data/local/tmp/lsprivilege-carrier        exists 可读 16384 B    ← 开发载体 ✓
 
 **结论**：在我们这台设备的 app uid 下，dirtyfrag 那四个 vendor 载体**全部不可用**（两个被 SELinux 拒读、两个本机不存在），
 而**开发载体可用**；hook 侧 libc++ 可用且有两条系统库备选 ⇒「libcxx 不可用」时能自动换。
@@ -159,7 +159,7 @@ probeReadPath 除了「打开 + splice」还应当回**文件尺寸**（fstat）
 | carrier | /vendor/lib64/libstagefrighthw.so | dirtyfrag 的上游通过经验 | Kotlin 视角 EACCES，待原语判定 |
 | carrier | /vendor/lib64/libstagefright_aidl_bufferpool2.so | dirtyfrag 的上游通过经验 | 本机不存在 |
 | carrier | /vendor/lib64/libbsp_module.so | dirtyfrag 的上游通过经验 | 本机不存在 |
-| carrier（回退） | /data/local/tmp/ghostlock-carrier | 我们自己的开发载体（本机可读写可 splice） | ✓ |
+| carrier（回退） | /data/local/tmp/lsprivilege-carrier | 我们自己的开发载体（本机可读写可 splice） | ✓ |
 
 **检测顺序**（按用户修正）：
 
@@ -203,7 +203,7 @@ SELinux 不允许从 /data/local/tmp 加载内核模块，所以那里的文件�
 
 退役树的做法其实正是这么分的：
 
-    --run-cve-2026-43284 /data/local/tmp/ghostlock.ko  /vendor/lib64/libbinderdebug.so
+    --run-cve-2026-43284 /data/local/tmp/lsprivilege.ko  /vendor/lib64/libbinderdebug.so
                              ^^^^^^^^^^^ 源（读到字节）      ^^^^^^^^^^^^^^^^^^ 装载路径（insmod 的就是它）
 
 ⇒ carrier 的两个条件必须**同时**成立：

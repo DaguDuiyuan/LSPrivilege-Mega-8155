@@ -17,13 +17,13 @@
 ## 对拍前缀
 
 ```text
-GhostLock: <~> [KOTLIN] / <*> [KOTLIN] / <V> [KOTLIN] / <V> [NATIVE]
+LSPrivilege: <~> [KOTLIN] / <*> [KOTLIN] / <V> [KOTLIN] / <V> [NATIVE]
 DFRoot:    <I> [NATIVE]（当前全部 info）
 ```
 
 ## 语义映射
 
-| DFRoot | GhostLock Stage |
+| DFRoot | LSPrivilege Stage |
 |---|---|
 | `=== exploit (patching files) ===` | `Stage page cache engine started` |
 | `patch: crash_dump64 <- splicehelper` | `WriteStage.run name=helper` |
@@ -49,7 +49,7 @@ clang -std=c11 -Wall -Wextra -fsyntax-only app/src/main/jni/df_log.c
 
 1. 给 `patch_helper/patch_ko/patch_hook/do_one_write_cbc/createOrphanProcess/cleanup` 加入 `DF_LOGD`/`DF_LOGV` 的符号/分支/参数。
 2. 把明显的失败消息改为 `DF_LOGE`/`DF_LOGW`，每个只留一个 reason。
-3. 用同一 A301SO 跑 DFRoot 和 GhostLock，按上表做逐条对拍。
+3. 用同一 A301SO 跑 DFRoot 和 LSPrivilege，按上表做逐条对拍。
 
 ## 未验证
 

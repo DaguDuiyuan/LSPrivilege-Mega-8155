@@ -107,7 +107,7 @@ GLKv3 就是一个 MessagePack 值，根为 **map**：
 
 - native：**只读/只写 v3**（`schema == 3`）。`profile/binary.cpp`（v2 framer + writer）与
 
-  `-DGHOSTLOCK_ENABLE_V2_WRITER` 已删除；`entry.cpp` 不再有 v2 回退——非 map 根或 `schema != 3`
+  `-DLSPRIVILEGE_ENABLE_V2_WRITER` 已删除；`entry.cpp` 不再有 v2 回退——非 map 根或 `schema != 3`
   一律拒绝（`error == -1`），负向证据见 `device-gates/s4-r2c-20261005-pass.md`；
 
 - Kotlin：生产与导出一律 v3（`AndroidProfileConfigController.nativeDocument()`、

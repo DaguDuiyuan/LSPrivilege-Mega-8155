@@ -33,11 +33,11 @@ Linux 安装器面向 Ubuntu 24.04+、Debian 13+、Fedora 43+、openSUSE Tumblew
 已有 Git 时：
 
 ```sh
-git clone https://github.com/YuKongA/ghostlock-app.git
-cd ghostlock-app
+git clone https://github.com/LSPosed/LSPrivilege.git
+cd LSPrivilege
 ```
 
-没有 Git 时，从[仓库页面](https://github.com/YuKongA/ghostlock-app)下载 ZIP 并解压，先在解压目录运行第 3 节的安装器。安装完成后 Git 即可用，再执行上面的 clone 命令。正式开发使用 Git 工作副本，并在其中重跑所需安装命令，生成该工作副本的环境入口；ZIP 没有项目计算 versionCode 所需的 Git 历史。
+没有 Git 时，从[仓库页面](https://github.com/LSPosed/LSPrivilege)下载 ZIP 并解压，先在解压目录运行第 3 节的安装器。安装完成后 Git 即可用，再执行上面的 clone 命令。正式开发使用 Git 工作副本，并在其中重跑所需安装命令，生成该工作副本的环境入口；ZIP 没有项目计算 versionCode 所需的 Git 历史。
 
 Windows 下，正式工作副本建议放在 WSL 的 Linux home，而不是 Windows 挂载盘。已有 Windows 工作副本也可从下面的 PowerShell 入口开始安装。
 
@@ -320,7 +320,7 @@ planning安装左列；android/full在同一包安装命令中追加右列。
 | `--accept-licenses` / PowerShell `-AcceptLicenses` | 明确允许自动接受Android SDK许可证；默认交互确认 |
 | `--system-image` / PowerShell `-SystemImage` | 安装指定镜像和emulator，不创建或启动AVD |
 | `--plan` | 仅显示需求，不联网、不安装；此预览需要已有Python3 |
-| `~/.local/share/ghostlock-development/` | Node、JDK、默认SDK及专用Gradle user home |
+| `~/.local/share/lsprivilege-development/` | Node、JDK、默认SDK及专用Gradle user home |
 | `build/engineering/env-<profile>.sh` | 当前checkout/profile的激活文件，设置PATH及对应工具环境变量 |
 | `tools/engineering/node_modules/` | lockfile安装的工程CLI |
 

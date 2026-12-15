@@ -5,7 +5,7 @@
 set -e
 
 echo "=========================================="
-echo "GhostLock 反 vr.ko 模块 - PR 验证"
+echo "LSPrivilege 反 vr.ko 模块 - PR 验证"
 echo "=========================================="
 echo ""
 
@@ -24,7 +24,7 @@ echo ""
 
 # 2. 编译真机二进制
 echo "[2/7] 编译真机二进制..."
-make -C core ghostlock
+make -C core lsprivilege
 if [ $? -eq 0 ]; then
     echo "✅ 真机二进制编译成功"
 else
@@ -35,7 +35,7 @@ echo ""
 
 # 3. cmp_disasm 形状验证
 echo "[3/7] 运行 cmp_disasm 形状验证..."
-python3 tools/cmp_disasm.py baseline/build/native/ghostlock build/native/ghostlock
+python3 tools/cmp_disasm.py baseline/build/native/lsprivilege build/native/lsprivilege
 if [ $? -eq 0 ]; then
     echo "✅ cmp_disasm 形状验证通过"
 else
@@ -70,9 +70,9 @@ if adb devices | grep -q "device$"; then
     echo "✅ 检测到设备"
     echo ""
     echo "请手动执行以下步骤："
-    echo "  1. adb push build/native/ghostlock /data/local/tmp/"
-    echo "  2. adb shell chmod +x /data/local/tmp/ghostlock"
-    echo "  3. adb shell /data/local/tmp/ghostlock --load-prebuilt-profile /data/local/tmp/profile.bin"
+    echo "  1. adb push build/native/lsprivilege /data/local/tmp/"
+    echo "  2. adb shell chmod +x /data/local/tmp/lsprivilege"
+    echo "  3. adb shell /data/local/tmp/lsprivilege --load-prebuilt-profile /data/local/tmp/profile.bin"
     echo "  4. adb logcat | grep -E 'vr neutralize|cfi'"
     echo "  5. adb shell su -c 'whoami'  # 应返回 root"
     echo ""

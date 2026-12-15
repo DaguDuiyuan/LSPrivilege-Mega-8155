@@ -21,7 +21,7 @@
 ```
 · `prepared.base` 为负 ⇒ 页面基址**未取得**或**取错** ✓ ⇒ 查 `prepare_runner` 的 base 来源 ✓
 · `payload_delta` 负 ⇒ 与 base 同源 ✓ ⇒ 同上 ✓
-· 参照：ref 的 prepare（⇒ `ghostlock-app-ref/src/core/` 的对应段 ✓）⇒ 两边 base 的**取得方式**是否不同 ✓
+· 参照：ref 的 prepare（⇒ `lsprivilege-app-ref/src/core/` 的对应段 ✓）⇒ 两边 base 的**取得方式**是否不同 ✓
 · 判据（可失败 ✓）：修复后真机出现 `prepare parity try a=N b=1`（⇒ `ok=1` ✓）任意一次 ✓
 ```
 

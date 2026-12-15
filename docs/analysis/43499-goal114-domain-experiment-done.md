@@ -3,11 +3,11 @@
 ## 一、怎么做到的（✓，一条此前没走过的路 ✓）
 
 ```
-① 装机版 app **可启动** ✓（`com.ghostlock.app/.ui.MainActivity` ✓）；
-② 且它 **debuggable** ✓（`flags=[ DEBUGGABLE … ]` ✓）⇒ ⇒ **`run-as com.ghostlock.app` 可用** ✓；
+① 装机版 app **可启动** ✓（`org.lsposed.lsprivilege/.ui.MainActivity` ✓）；
+② 且它 **debuggable** ✓（`flags=[ DEBUGGABLE … ]` ✓）⇒ ⇒ **`run-as org.lsposed.lsprivilege` 可用** ✓；
 ③ 其域 = **`u:r:runas_app:s0:c23,c258,c512,c768`** ✓（⇒ **应用侧域** ✓，与归档的 `untrusted_app` **同族** ✓）；
 ④ 但它**读不了** `/data/local/tmp` ✗ 与 `/sdcard/Download` ✗（SELinux ✓）⇒ ⇒ **⇒ 用管道过桥** ✓：
-   `cat /data/local/tmp/ghostlock | run-as … sh -c "cat > files/ghostlock"` ✓ ⇒ 落到 `/data/user/0/com.ghostlock.app/files/` ✓
+   `cat /data/local/tmp/lsprivilege | run-as … sh -c "cat > files/lsprivilege"` ✓ ⇒ 落到 `/data/user/0/org.lsposed.lsprivilege/files/` ✓
    （★ 这正是**归档那次运行的路径形态** ✓ —— `docs/archive/…multicast-pass.native.log` ✓）。
 ```
 

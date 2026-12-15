@@ -1,4 +1,4 @@
-# GhostLock 工程与设计规范（Engineering & Design Standards）
+# LSPrivilege 工程与设计规范（Engineering & Design Standards）
 
 <a id="e-review-rule-002"></a>
 
@@ -125,7 +125,7 @@ L 级改动**必须**先给出设计并获得用户认可，再写代码。计�
 横切 `platform`（厂商/设备/内核对策，profile 门控）· `capabilities`（可选能力）。
 
 **命名空间（目标）**：
-`ghostlock::{contract, memory, session, pipeline, backend, platform, ancillary, terminal, profile, support}`（`kernel` 并入 `memory`）。
+`lsprivilege::{contract, memory, session, pipeline, backend, platform, ancillary, terminal, profile, support}`（`kernel` 并入 `memory`）。
 
 - `contract`：真通用值（`StageResult`、身份词汇 `BackendKind`/`TerminalKind`）+ **可选能力公共父接口**（`RunResult`/`RunCode`/`RunStage` 在 `pipeline`）
   （`CapabilityKind`/`Capability` concept/`Capabilities` + 能力 `KernelMemoryOps`/`AddressDiscoveryOps`）。
@@ -154,7 +154,7 @@ App legacy native source 与 Rust extractor 已于 2026-12-02 按用户明确要
   不是生产 wire。新增跨层状态必须走参数或显式文件，不得发明新环境变量（§3.1）。
 - Kotlin 分层：`ui → domain → data`；平台 I/O 只允许在 `data/`；`shizuku/` 是执行入口的变体，
   不承载业务规则。
-- Native 命名空间分层：`ghostlock::{route,session,memory,attack,race,support,profile}`（**重写目标见
+- Native 命名空间分层：`lsprivilege::{route,session,memory,attack,race,support,profile}`（**重写目标见
   §2.0**）；include 一律相对 `core/src`（`#include "route/..."`），让所有权在调用点可见。
 
 ### 2.2 route 结构（本项目核心扩展点）
@@ -208,7 +208,7 @@ App legacy native source 与 Rust extractor 已于 2026-12-02 按用户明确要
 
 ### 3.1 配置数据流：单一权威
 
-- **配置权威按 backend 是否依赖系统内核偏移划分（2026-11-08 用户裁定）**：只有需要系统内核偏移信息的 backend，其配置才以 GLK profile（JSON 源 + JCS wire + **人工维护的 schema**）为权威；不需要系统内核偏移的 backend（包括 43284、Diagnose）以及其它应用设置不进入 GLK profile，各自由具名 typed data class 或专项文件作为唯一权威。执行层不得读配置类环境变量（只允许 `GHOSTLOCK_HOME`/`TMPDIR`/`GHOSTLOCK_KSU_LOG`）；新增内核偏移型 backend 状态时扩展其 GLK profile，其它状态扩展所属具名权威，禁止镜像双写。
+- **配置权威按 backend 是否依赖系统内核偏移划分（2026-11-08 用户裁定）**：只有需要系统内核偏移信息的 backend，其配置才以 GLK profile（JSON 源 + JCS wire + **人工维护的 schema**）为权威；不需要系统内核偏移的 backend（包括 43284、Diagnose）以及其它应用设置不进入 GLK profile，各自由具名 typed data class 或专项文件作为唯一权威。执行层不得读配置类环境变量（只允许 `LSPRIVILEGE_HOME`/`TMPDIR`/`LSPRIVILEGE_KSU_LOG`）；新增内核偏移型 backend 状态时扩展其 GLK profile，其它状态扩展所属具名权威，禁止镜像双写。
 - 旧 profile v3 约定只作历史参考：App `LegacyProfileConverter` 与 Rust extractor 已于 2026-12-02 按用户明确要求删除；替代尚未实现。**静态策略进文档，运行时密钥/SPI/端口绝不进文档**（走会话帧，用后清零）。
 
 <details>
@@ -335,7 +335,7 @@ setup → W1（SELinux）→ W2（凭据）→ W3（seccomp）→ handoff（root
 
 | 缺陷 | 原错误位置 / 对应性质 |
 |---|---|
-| `recommend_shizuku` 升级崩溃 | `profile-core/src/main/kotlin/com/ghostlock/app/data/ProfileLayout.kt:480`，`ProfileLayout.validateLegacy` 对旧数据使用 `require`；对应历史数据容忍 |
+| `recommend_shizuku` 升级崩溃 | `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/ProfileLayout.kt:480`，`ProfileLayout.validateLegacy` 对旧数据使用 `require`；对应历史数据容忍 |
 | `enabledPlugins()` 冷启动异常 | 文档构建失败抛异常，缓存只在插件页填充；对应失败结果化与缓存填充 |
 | 插件“关掉后自己变灰，无法再次开启” | `PluginPresentation.kt:235` 的 `selectable = descriptor != null && errors.isEmpty()` 被 `PluginSettingsUI.kt:174` 当作可交互性；对应 `runUsable/toggleable` 分离与可见诊断 |
 
@@ -400,7 +400,7 @@ setup → W1（SELinux）→ W2（凭据）→ W3（seccomp）→ handoff（root
 
 ### 6.1 C++（`core/src`）
 
-- **禁用 `using`**（别名 · using 声明 · 其它 `using namespace`）；唯一例外 `using namespace ghostlock;`。
+- **禁用 `using`**（别名 · using 声明 · 其它 `using namespace`）；唯一例外 `using namespace lsprivilege;`。
 - **新代码不得引入任何告警**；编译配置以当前获批构建配置为准。
 
 <details>
@@ -410,7 +410,7 @@ setup → W1（SELinux）→ W2（凭据）→ W3（seccomp）→ handoff（root
   **新代码不得引入任何告警**。禁止 RTTI/异常/非标准扩展。
 </details>
 
-- 头文件：`#ifndef GHOSTLOCK_<PATH>_<FILE>_HPP` guard、自包含、`#include` 相对 `core/src`
+- 头文件：`#ifndef LSPRIVILEGE_<PATH>_<FILE>_HPP` guard、自包含、`#include` 相对 `core/src`
   （项目头）、组内按字母序（沿用现有文件的实际风格，不做无关重排）。
 - 命名：函数/变量 `snake_case`；类型 `PascalCase`；编译期常量 `kCamelCase`；
   成员变量 `name_`；宏仅限已保留的移植头。
@@ -450,7 +450,7 @@ setup → W1（SELinux）→ W2（凭据）→ W3（seccomp）→ handoff（root
 ### 6.5 构建脚本：Gradle-only 与跨平台（用户指令 2026-10-05）
 
 - **构建逻辑一律写进 Gradle KTS**（`*.gradle.kts`）：LKM/DDK、插件产物、native 准备等都由 Gradle 任务承担；**禁止独立 `.sh` 构建脚本**。
-- **`.sh` 仅限设备端与运维**：例如 `tools/lkm/ghostlock/root_cmd.sh`（经 `call_usermodehelper` 执行的设备载荷）、`tools/device-guard/*`、`.github/scripts/*`；**第三方/参考项目自己的 `build.sh` 与本规约无关**，文档中照原样引用。
+- **`.sh` 仅限设备端与运维**：例如 `tools/lkm/lsprivilege/root_cmd.sh`（经 `call_usermodehelper` 执行的设备载荷）、`tools/device-guard/*`、`.github/scripts/*`；**第三方/参考项目自己的 `build.sh` 与本规约无关**，文档中照原样引用。
 - **跨平台硬要求**：不得依赖 `shasum` / `sha256sum` / `mkdir -p` / `mv` / `cp` / `find` / bash —— 一律用 JVM/Gradle API（`MessageDigest`、`Copy`/`Sync`、`FileTree`）。
 - **工具链路径不依赖 PATH**：Android native producer 通过 `androidComponents.sdkComponents.ndkDirectory` 取得与 AGP 一致的 NDK，再从 `toolchains/llvm/prebuilt/*/bin` 定位所需工具；不得硬编码 prebuilt host tag。
 - **容器引擎**：探测 `podman` → `docker`，允许 `-PcontainerEngine=` 覆盖；需要容器的任务（如 `buildLkmImages`）必须**显式**执行，**不挂** `preBuild`。
@@ -552,7 +552,7 @@ setup → W1（SELinux）→ W2（凭据）→ W3（seccomp）→ handoff（root
 ### 8.2 攻击函数形状对比（可选诊断，**非门槛**）
 
 ```sh
-python3 tools/cmp_disasm.py <baseline-binary> build/native/ghostlock
+python3 tools/cmp_disasm.py <baseline-binary> build/native/lsprivilege
 ```
 
 `TARGETS` 覆盖 8 个攻击函数，可加入新函数；只定位受影响函数、位移/形状差异，不以反汇编差异阻断批次。运行后结论记入原提交信息/计划，攻击路径判据仍是真机门禁。
@@ -563,7 +563,7 @@ python3 tools/cmp_disasm.py <baseline-binary> build/native/ghostlock
 
 - **前置**：冷机、固定 CPU 对、单 route、KernelSU 未加载；记录设备 uptime。
 - **判定**：确认 route 命中与写验证；`route_done status=0 clean=1/1`、`child is root!`、`exploit complete`、handoff `KernelSU ready`，无 kernel panic；至少重复运行并记录次数。
-- **证据与归档**：取设备 `Download/ghostlock-debug-log/<时间>/*.log.txt`（含 `profile.conf` / `profile.bin`）；按 [既有门禁模板](documentation-standards.md#documentation-templates) 写入 `docs/analysis/device-gates/*.md`，记录与日志对应。失败/panic 与通过同等归档、格式一致。
+- **证据与归档**：取设备 `Download/lsprivilege-debug-log/<时间>/*.log.txt`（含 `profile.conf` / `profile.bin`）；按 [既有门禁模板](documentation-standards.md#documentation-templates) 写入 `docs/analysis/device-gates/*.md`，记录与日志对应。失败/panic 与通过同等归档、格式一致。
 - **结论边界**：新 profile 未过真机不得标 `supported`；设计审核、host 或构建通过不代替真机通过。
 
 <a id="engineering-causality"></a>

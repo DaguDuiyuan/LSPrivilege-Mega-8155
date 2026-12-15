@@ -26,7 +26,7 @@ typed: ipsec encap closed
 1. Kotlin 侧写一个**帧装配**：按冻结格式拼 84 字节（payload_len 前缀 84、version=1、kind=1、reserved、spi、encap_port、
    sender_port、icv_len=16、reserved2[3]、aes_key[32]、hmac_key[32]、trailer=0x34383238，整数大端）；
    两把密钥用 Kotlin 侧随机生成（或固定测试值 ✓ 先跑通）；
-2. 落盘 `/data/local/tmp/ghostlock-sa.frame`（既有 `read_session_secret_frame` 就读这个路径 ✓）；
+2. 落盘 `/data/local/tmp/lsprivilege-sa.frame`（既有 `read_session_secret_frame` 就读这个路径 ✓）；
 3. 重跑 patch#1 —— 判据：`crash_dump64` 的 offset 16 窗口与 `embeddedImage(0)` 一致；
 4. 之后 carrier 写测试 → hook → trigger → wait（终态对齐 B5-9h）。
 

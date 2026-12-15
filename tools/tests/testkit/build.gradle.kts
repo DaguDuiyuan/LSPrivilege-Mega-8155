@@ -20,7 +20,7 @@ kotlin {
     }
 
     android {
-        namespace = "com.ghostlock.plugin.testkit"
+        namespace = "org.lsposed.lsprivilege.plugin.testkit"
         compileSdk {
             version = release(37) {
                 minorApiLevel = 2
@@ -52,7 +52,7 @@ kotlin {
 }
 
 tasks.named<Test>("jvmTest") {
-    systemProperty("ghostlock.plugin.v2.schema.source", pluginV2SchemaSource.absolutePath)
+    systemProperty("lsprivilege.plugin.v2.schema.source", pluginV2SchemaSource.absolutePath)
 }
 
 tasks.named("check") {

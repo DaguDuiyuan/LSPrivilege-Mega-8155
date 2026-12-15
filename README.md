@@ -1,4 +1,4 @@
-# GhostLock-App
+# LSPrivilege
 
 > 中文: [README_ZH.md](README_ZH.md)
 
@@ -6,7 +6,7 @@
 
 - [Development environment](docs/development/development-environment.md) — task-specific setup, pinned dependency sources, official installation links, and known checkout wiring issues (Chinese).
 
-- [Kernel Profile Porting Guide](docs/profile/README.md) - add support for a new kernel. GhostLock matches kernels by exact `uname -r` and rejects unsupported builds, showing the status at the top. Profile authoring/import is currently unavailable after the user-directed removal of the legacy App profile path; see the porting guide status notice.
+- [Kernel Profile Porting Guide](docs/profile/README.md) - add support for a new kernel. LSPrivilege matches kernels by exact `uname -r` and rejects unsupported builds, showing the status at the top. Profile authoring/import is currently unavailable after the user-directed removal of the legacy App profile path; see the porting guide status notice.
 - [Supported devices](docs/profile/SUPPORTED_DEVICES.md) - the built-in kernel list.
 - [Shared execution defaults](docs/profile/defaults.md) - every execution-tuning field, its default, and why.
 - [Profile schema](docs/profile/PROFILE_SCHEMA.md) - full profile structure and data flow.
@@ -24,7 +24,7 @@ For the complete device-porting workflow, kernel-family template links, and tuni
 ## Repository modules
 
 - `androidApp/` owns the Android application, manifest, launcher resources, AIDL, and Android RunHost transport endpoints.
-- `shared/` owns the KMP runtime, Android UI/application composition, plugin Host runtime, and Log4j runtime across its Kotlin source sets; its Kotlin package remains `com.ghostlock.app`.
+- `shared/` owns the KMP runtime, Android UI/application composition, plugin Host runtime, and Log4j runtime across its Kotlin source sets; its Kotlin package remains `org.lsposed.lsprivilege`.
 - `plugin-devel/` contains plugin APIs, KSP tooling, shared UI API, and the package Gradle plugin build.
 - `bundled-plugins/` contains APK-bundled production plugins.
 - `tools/tests/` contains shared test fixtures and host-side support.
@@ -43,7 +43,7 @@ App-process and Shizuku-shell execution use the same typed RunHost request, even
 
 Payload and Finish are independent version-3 documents. The common renderer publishes one root script; a concrete backend is responsible only for reaching its root execution point, dispatching that exact artifact, and reporting backend-private cleanup facts. R4 removed the caller-zero legacy SessionPhase. Automatic log export is a product capability, not dead residue: each Host component uses its named Log4j2 Logger in the single App-configured Context. The chain independently projects UI rows, the application-private file, the run-private file, optional MediaStore export, and Android Logcat. Run-private and MediaStore output consume the same run-filtered events with the same encoding rules, while their I/O and failures stay independent. Manual sharing and diagnostics copy only the run-private file's completed stable prefix. Explicit diagnostic-report creation, manual sharing, and automatic export remain diagnostic outputs and never become run-result authorities.
 
-Current membership deliberately contains no selectable production-root backend. The only installed package is the APK builtin, ARM64 `DIAGNOSE` plugin, which remains `DIAGNOSTIC_ONLY` in both build types. Its Kotlin entry, JNA classes, `libjnidispatch.so`, and `libghostlock_diagnose.so` are package-owned and are loaded only inside the selected one-shot RunHost; the host keeps only the shared API, verifier/loader, and generic Flow adapter. CUSTOM, providers, external import, additional ABIs, and real attack backends are not implemented. Legacy App native backends, profile migration assets, and the Rust extractor were removed on 2026-12-02 by explicit user direction; this does not mean plugin replacements are implemented. The pre-removal baseline is available in `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app` at commit `23247e414d3b811ea9668ff366396a235a5f43d4`.
+Current membership deliberately contains no selectable production-root backend. The only installed package is the APK builtin, ARM64 `DIAGNOSE` plugin, which remains `DIAGNOSTIC_ONLY` in both build types. Its Kotlin entry, JNA classes, `libjnidispatch.so`, and `liblsprivilege_diagnose.so` are package-owned and are loaded only inside the selected one-shot RunHost; the host keeps only the shared API, verifier/loader, and generic Flow adapter. CUSTOM, providers, external import, additional ABIs, and real attack backends are not implemented. Legacy App native backends, profile migration assets, and the Rust extractor were removed on 2026-12-02 by explicit user direction; this does not mean plugin replacements are implemented. The pre-removal baseline is commit `23247e414d3b811ea9668ff366396a235a5f43d4`.
 
 ## Quick Start
 
@@ -59,7 +59,7 @@ The retained native executable trees are frozen carrier candidates and are not a
 
 ## Profile tooling status
 
-The App no longer contains the legacy native backend candidates, profile converter/assets, or the Rust image/OTA extractor. No replacement profile authoring or extraction flow is currently implemented. The pre-removal baseline is available at `/Users/nickji/.codex/worktrees/backup-app-plugin-residue-20261202/ghostlock-app` (commit `23247e414d3b811ea9668ff366396a235a5f43d4`).
+The App no longer contains the legacy native backend candidates, profile converter/assets, or the Rust image/OTA extractor. No replacement profile authoring or extraction flow is currently implemented. The pre-removal baseline is commit `23247e414d3b811ea9668ff366396a235a5f43d4`.
 
 ## Plugins
 
@@ -72,7 +72,7 @@ The APK carries one builtin Diagnose package and index. On first startup the app
 Based on the following projects, licensed under Apache License 2.0 (see [LICENSE](LICENSE)):
 
 - [NebuSec/CyberMeowfia](https://github.com/NebuSec/CyberMeowfia)
-- [JoinChang/ghostlock-oneplus](https://github.com/JoinChang/ghostlock-oneplus)
+- [OnePlus adaptation by JoinChang](https://github.com/JoinChang)
 - [x-spy/CVE-2026-43499-popsicle](https://github.com/x-spy/CVE-2026-43499-popsicle)
 
 ### CVE-2026-43284 references

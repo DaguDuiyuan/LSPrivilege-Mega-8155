@@ -292,13 +292,13 @@ static int32_t glk43499_read_primitive(
     (*env)->DeleteLocalRef(env, frame);
 
     if (glk43499_is_instance(env, source,
-            "com/ghostlock/app/jni/Native43499MulticastSpec")) {
+            "org/lsposed/lsprivilege/jni/Native43499MulticastSpec")) {
         target->kind = GLK43499_PRIMITIVE_MULTICAST_SENDMSG;
     } else if (glk43499_is_instance(env, source,
-                   "com/ghostlock/app/jni/Native43499PselectSpec")) {
+                   "org/lsposed/lsprivilege/jni/Native43499PselectSpec")) {
         target->kind = GLK43499_PRIMITIVE_PSELECT;
     } else if (glk43499_is_instance(env, source,
-                   "com/ghostlock/app/jni/Native43499TcpZerocopySpec")) {
+                   "org/lsposed/lsprivilege/jni/Native43499TcpZerocopySpec")) {
         target->kind = GLK43499_PRIMITIVE_TCP_ZEROCOPY_RECEIVE;
     } else {
         return 0;
@@ -439,7 +439,7 @@ static int32_t glk43499_write_actor_execute_result(
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_ghostlock_app_jni_Native43499Jni_preparePlacement(
+Java_com_lsprivilege_app_jni_Native43499Jni_preparePlacement(
     JNIEnv *env, jclass clazz, jobject request_object, jobject result_object) {
     (void) clazz;
     struct glk43499_placement_request request;
@@ -474,21 +474,21 @@ static jint glk43499_placement_close_call(JNIEnv *env, jlong handle,
 }
 
 JNIEXPORT jint JNICALL
-Java_com_ghostlock_app_jni_Native43499Jni_cancelPlacement(
+Java_com_lsprivilege_app_jni_Native43499Jni_cancelPlacement(
     JNIEnv *env, jclass clazz, jlong handle, jobject result_object) {
     (void) clazz;
     return glk43499_placement_close_call(env, handle, result_object, 0);
 }
 
 JNIEXPORT jint JNICALL
-Java_com_ghostlock_app_jni_Native43499Jni_closePlacement(
+Java_com_lsprivilege_app_jni_Native43499Jni_closePlacement(
     JNIEnv *env, jclass clazz, jlong handle, jobject result_object) {
     (void) clazz;
     return glk43499_placement_close_call(env, handle, result_object, 1);
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_ghostlock_app_jni_Native43499Jni_landPage(
+Java_com_lsprivilege_app_jni_Native43499Jni_landPage(
     JNIEnv *env, jclass clazz, jlong placement, jobject request_object,
     jbyteArray final_bytes, jlong content_generation, jobject result_object) {
     (void) clazz;
@@ -523,7 +523,7 @@ Java_com_ghostlock_app_jni_Native43499Jni_landPage(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_ghostlock_app_jni_Native43499Jni_closePage(
+Java_com_lsprivilege_app_jni_Native43499Jni_closePage(
     JNIEnv *env, jclass clazz, jlong page, jobject result_object) {
     (void) clazz;
     struct glk43499_close_result result;
@@ -539,7 +539,7 @@ Java_com_ghostlock_app_jni_Native43499Jni_closePage(
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_ghostlock_app_jni_Native43499Jni_prepareActor(
+Java_com_lsprivilege_app_jni_Native43499Jni_prepareActor(
     JNIEnv *env, jclass clazz, jlong page, jobject setup_object,
     jobject primitive_object, jobject result_object) {
     (void) clazz;
@@ -568,7 +568,7 @@ Java_com_ghostlock_app_jni_Native43499Jni_prepareActor(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_ghostlock_app_jni_Native43499Jni_executeActor(
+Java_com_lsprivilege_app_jni_Native43499Jni_executeActor(
     JNIEnv *env, jclass clazz, jlong actor, jobject result_object) {
     (void) clazz;
     struct glk43499_actor_execute_result result;
@@ -601,14 +601,14 @@ static jint glk43499_actor_close_call(JNIEnv *env, jlong handle,
 }
 
 JNIEXPORT jint JNICALL
-Java_com_ghostlock_app_jni_Native43499Jni_cancelActor(
+Java_com_lsprivilege_app_jni_Native43499Jni_cancelActor(
     JNIEnv *env, jclass clazz, jlong actor, jobject result_object) {
     (void) clazz;
     return glk43499_actor_close_call(env, actor, result_object, 0);
 }
 
 JNIEXPORT jint JNICALL
-Java_com_ghostlock_app_jni_Native43499Jni_closeActor(
+Java_com_lsprivilege_app_jni_Native43499Jni_closeActor(
     JNIEnv *env, jclass clazz, jlong actor, jobject result_object) {
     (void) clazz;
     return glk43499_actor_close_call(env, actor, result_object, 1);

@@ -8,7 +8,7 @@
 [  557.244343] KernelSU: tp_marker: unmark process: pid:10334, uid: 10249, comm:DSEServiceExecu
 [  557.244347] KernelSU: tp_marker: unmark process: pid:10335, uid: 10249, comm:binder:10250_3
 [  557.244350] KernelSU: tp_marker: unmark process: pid:11570, uid: 10249, comm:Primes-2
-[  557.244356] KernelSU: tp_marker: unmark process: pid:10268, uid: 10510, comm:m.ghostlock.app
+[  557.244356] KernelSU: tp_marker: unmark process: pid:10268, uid: 10510, comm:m.lsprivilege.app
 [  557.244360] KernelSU: tp_marker: unmark process: pid:10275, uid: 10510, comm:Signal Catcher
 [  557.244363] KernelSU: tp_marker: unmark process: pid:10280, uid: 10510, comm:perfetto_hprof_
 [  557.244366] KernelSU: tp_marker: unmark process: pid:10281, uid: 10510, comm:ADB-JDWP Connec
@@ -1704,15 +1704,15 @@
 [  557.250469] KernelSU: tp_marker: unmark process: pid:12803, uid: 10505, comm:Cleaner-8
 [  557.250472] KernelSU: tp_marker: unmark process: pid:12814, uid: 10505, comm:Cache2 I/O
 [  557.250476] KernelSU: tp_marker: unmark process: pid:12815, uid: 10505, comm:Cookie
-[  557.250480] KernelSU: tp_marker: unmark process: pid:12819, uid: 10505, comm:TaskController 
-[  557.250483] KernelSU: tp_marker: unmark process: pid:12820, uid: 10505, comm:TaskController 
-[  557.250487] KernelSU: tp_marker: unmark process: pid:12821, uid: 10505, comm:TaskController 
-[  557.250490] KernelSU: tp_marker: unmark process: pid:12822, uid: 10505, comm:TaskController 
-[  557.250494] KernelSU: tp_marker: unmark process: pid:12823, uid: 10505, comm:TaskController 
-[  557.250498] KernelSU: tp_marker: unmark process: pid:12824, uid: 10505, comm:TaskController 
-[  557.250501] KernelSU: tp_marker: unmark process: pid:12825, uid: 10505, comm:TaskController 
-[  557.250504] KernelSU: tp_marker: unmark process: pid:12826, uid: 10505, comm:TaskController 
-[  557.250507] KernelSU: tp_marker: unmark process: pid:12835, uid: 10505, comm:BgIOThreadPool 
+[  557.250480] KernelSU: tp_marker: unmark process: pid:12819, uid: 10505, comm:TaskController
+[  557.250483] KernelSU: tp_marker: unmark process: pid:12820, uid: 10505, comm:TaskController
+[  557.250487] KernelSU: tp_marker: unmark process: pid:12821, uid: 10505, comm:TaskController
+[  557.250490] KernelSU: tp_marker: unmark process: pid:12822, uid: 10505, comm:TaskController
+[  557.250494] KernelSU: tp_marker: unmark process: pid:12823, uid: 10505, comm:TaskController
+[  557.250498] KernelSU: tp_marker: unmark process: pid:12824, uid: 10505, comm:TaskController
+[  557.250501] KernelSU: tp_marker: unmark process: pid:12825, uid: 10505, comm:TaskController
+[  557.250504] KernelSU: tp_marker: unmark process: pid:12826, uid: 10505, comm:TaskController
+[  557.250507] KernelSU: tp_marker: unmark process: pid:12835, uid: 10505, comm:BgIOThreadPool
 [  557.250510] KernelSU: tp_marker: unmark process: pid:12837, uid: 10505, comm:StreamTrans #2
 [  557.250513] KernelSU: tp_marker: unmark process: pid:12838, uid: 10505, comm:StreamTrans #3
 [  557.250516] KernelSU: tp_marker: unmark process: pid:12843, uid: 10505, comm:Worker Launcher
@@ -1969,7 +1969,7 @@
 [  557.251469] KernelSU: tp_marker: unmark process: pid:14373, uid: 10501, comm:jc2 TaskRunner
 [  557.251475] KernelSU: tp_marker: unmark process: pid:14155, uid: 10501, comm:sh
 [  557.251482] KernelSU: tp_marker: unmark process: pid:14169, uid: 10501, comm:sh
-[  557.251511] KernelSU: tp_marker: unmark process: pid:14570, uid: 10510, comm:libghostlock.so
+[  557.251511] KernelSU: tp_marker: unmark process: pid:14570, uid: 10510, comm:liblsprivilege.so
 [  557.251519] KernelSU: tp_marker: unmark process: pid:22570, uid: 10510, comm:ghostleaf_01234
 [  557.251527] KernelSU: tp_marker: unmark process: pid:759, uid: 0, comm:sh
 [  557.251533] KernelSU: tp_marker: unmark process: pid:760, uid: 0, comm:sleep
@@ -2027,7 +2027,7 @@
 [  557.332083] KernelSU: Stop searching
 [  557.332110] KernelSU: Search manager finished
 [  557.332303] KernelSU: Permissive SELinux, enforcing
-[  557.365456] audit: type=1400 audit(1789703409.244:1849): avc:  denied  { write } for  pid=22570 comm="ghostleaf_01234" path="/data/data/com.ghostlock.app/files/.ghostlock_native.log" dev="dm-54" ino=206076 scontext=u:r:kernel:s0 tcontext=u:object_r:app_data_file:s0:c254,c257,c512,c768 tclass=file permissive=1
+[  557.365456] audit: type=1400 audit(1789703409.244:1849): avc:  denied  { write } for  pid=22570 comm="ghostleaf_01234" path="/data/data/org.lsposed.lsprivilege/files/.lsprivilege_native.log" dev="dm-54" ino=206076 scontext=u:r:kernel:s0 tcontext=u:object_r:app_data_file:s0:c254,c257,c512,c768 tclass=file permissive=1
 [  557.365488] audit: type=1400 audit(1789703409.244:1850): avc:  denied  { search } for  pid=22570 comm="ghostleaf_01234" name="22570" dev="proc" ino=147915 scontext=u:r:kernel:s0 tcontext=u:r:untrusted_app:s0:c254,c257,c512,c768 tclass=dir permissive=1
 [  557.500585] KernelSU: ksu fd installed: 5 for pid 771
 [  557.500602] KernelSU: [771] install ksu fd: 5
@@ -2121,9 +2121,9 @@
 [  558.781520] KernelSU: ksu fd installed: 4 for pid 1237
 [  558.781526] KernelSU: [1237] install ksu fd: 4
 [  558.781769] KernelSU: ksu fd released
-[  559.098130] (virq:irq_count)- GICv3:IPI(1):493945 GICv3:arch_timer(11):399442 GICv3:IPI(6):155848 GICv3:ufshcd(35):109765 GICv3:IPI(2):84103 GICv3:apps_rsc-drv-2(20):45674 GICv3:ipcc_0(37):17878 ipcc:glink-native-adsp(385):16574 ITS-MSI:pci0_wlan_ce_7(323):11344 GICv3:msm_drm(243):8140 
-[  559.098175] (cpu:irq_count)- 0:389207 1:205749 2:207003 3:124265 4:121142 5:103922 6:110153 7:129072 
-[  559.098193] (ipi:irq_count)- 0:493945 1:84103 2:0 3:0 4:0 5:155848 6:0 
+[  559.098130] (virq:irq_count)- GICv3:IPI(1):493945 GICv3:arch_timer(11):399442 GICv3:IPI(6):155848 GICv3:ufshcd(35):109765 GICv3:IPI(2):84103 GICv3:apps_rsc-drv-2(20):45674 GICv3:ipcc_0(37):17878 ipcc:glink-native-adsp(385):16574 ITS-MSI:pci0_wlan_ce_7(323):11344 GICv3:msm_drm(243):8140
+[  559.098175] (cpu:irq_count)- 0:389207 1:205749 2:207003 3:124265 4:121142 5:103922 6:110153 7:129072
+[  559.098193] (ipi:irq_count)- 0:493945 1:84103 2:0 3:0 4:0 5:155848 6:0
 [  559.146927] logd: logdr: UID=0 GID=0 PID=824 b tail=0 logMask=11 pid=0 start=0ns deadline=0ns
 [  559.633469] kauditd_printk_skb: 11 callbacks suppressed
 [  559.633483] audit: type=1400 audit(1789703411.876:1943): avc:  denied  { read } for  pid=851 comm="main" name="u:object_r:adbd_config_prop:s0" dev="tmpfs" ino=112 scontext=u:r:untrusted_app:s0:c245,c257,c512,c768 tcontext=u:object_r:device:s0 tclass=file permissive=0
@@ -2306,9 +2306,9 @@
 [  568.057561] [soft_i][0x290e88404][03:50:21.833555] wlan: [0:I:WMA] wma_log_pkt_ipv4: Pkt_len: 40, src_port: 56574, dst_port: 37343
 [  568.058029] cnss: Runtime resume status: 0
 [  568.503362] audit: type=1400 audit(1789703418.584:2205): avc:  denied  { read } for  pid=4273 comm="ndroid.systemui" name="u:object_r:vendor_display_prop:s0" dev="tmpfs" ino=488 scontext=u:r:platform_app:s0:c512,c768 tcontext=u:object_r:vendor_display_prop:s0 tclass=file permissive=0
-[  568.569990] (virq:irq_count)- GICv3:IPI(1):519152 GICv3:arch_timer(11):408453 GICv3:IPI(6):159779 GICv3:ufshcd(35):110784 GICv3:IPI(2):85398 GICv3:apps_rsc-drv-2(20):46986 GICv3:ipcc_0(37):17938 ipcc:glink-native-adsp(385):16638 ITS-MSI:pci0_wlan_ce_7(323):11716 GICv3:msm_drm(243):9590 
-[  568.570087] (cpu:irq_count)- 0:399267 1:217809 2:220132 3:128146 4:123805 5:105537 6:111927 7:129913 
-[  568.570126] (ipi:irq_count)- 0:519152 1:85398 2:0 3:0 4:0 5:159779 6:0 
+[  568.569990] (virq:irq_count)- GICv3:IPI(1):519152 GICv3:arch_timer(11):408453 GICv3:IPI(6):159779 GICv3:ufshcd(35):110784 GICv3:IPI(2):85398 GICv3:apps_rsc-drv-2(20):46986 GICv3:ipcc_0(37):17938 ipcc:glink-native-adsp(385):16638 ITS-MSI:pci0_wlan_ce_7(323):11716 GICv3:msm_drm(243):9590
+[  568.570087] (cpu:irq_count)- 0:399267 1:217809 2:220132 3:128146 4:123805 5:105537 6:111927 7:129913
+[  568.570126] (ipi:irq_count)- 0:519152 1:85398 2:0 3:0 4:0 5:159779 6:0
 [  568.837349] SELinux: avc:  denied  { find } for pid=2168 uid=1000 name=vendor.qti.hardware.servicetrackeraidl.IServicetracker/default scontext=u:r:system_server:s0 tcontext=u:object_r:default_android_service:s0 tclass=service_manager permissive=0
 [  568.838365] SELinux: avc:  denied  { find } for pid=2168 uid=1000 name=vendor.qti.hardware.servicetrackeraidl.IServicetracker/default scontext=u:r:system_server:s0 tcontext=u:object_r:default_android_service:s0 tclass=service_manager permissive=0
 [  569.463364] [soft_i][0x292845d61][03:50:23.239333] wlan: [0:E:REGULATORY] reg_freq_to_chan_for_chlist: invalid frequency 5945
@@ -2379,9 +2379,9 @@
 [  577.786759] [soft_i][0x29c0add92][03:50:31.562749] wlan: [0:I:WMA] 00000090: 07 5f 64 6e
 [  577.786871] [soft_i][0x29c0ae601][03:50:31.562861] wlan: [0:I:WMA] wma_log_pkt_ipv6: Pkt_len: 325, src_port: 5353, dst_port: 5353
 [  577.789123] cnss: Runtime resume status: 0
-[  578.043111] (virq:irq_count)- GICv3:IPI(1):528613 GICv3:arch_timer(11):412791 GICv3:IPI(6):161522 GICv3:ufshcd(35):111077 GICv3:IPI(2):85995 GICv3:apps_rsc-drv-2(20):47634 GICv3:ipcc_0(37):17978 ipcc:glink-native-adsp(385):16681 ITS-MSI:pci0_wlan_ce_7(323):11868 GICv3:msm_drm(243):10181 
-[  578.043262] (cpu:irq_count)- 0:405053 1:222838 2:225247 3:130310 4:124134 5:105540 6:112255 7:129916 
-[  578.043310] (ipi:irq_count)- 0:528613 1:85995 2:0 3:0 4:0 5:161522 6:0 
+[  578.043111] (virq:irq_count)- GICv3:IPI(1):528613 GICv3:arch_timer(11):412791 GICv3:IPI(6):161522 GICv3:ufshcd(35):111077 GICv3:IPI(2):85995 GICv3:apps_rsc-drv-2(20):47634 GICv3:ipcc_0(37):17978 ipcc:glink-native-adsp(385):16681 ITS-MSI:pci0_wlan_ce_7(323):11868 GICv3:msm_drm(243):10181
+[  578.043262] (cpu:irq_count)- 0:405053 1:222838 2:225247 3:130310 4:124134 5:105540 6:112255 7:129916
+[  578.043310] (ipi:irq_count)- 0:528613 1:85995 2:0 3:0 4:0 5:161522 6:0
 [  579.876636] cnss: Runtime suspend start
 [  579.877438] [kworke][0x29e6f5e69][03:50:33.653427] wlan: [1969:I:PMO] pmo_core_enable_wow_in_fw: drv wow is enabled
 [  579.919000] [kworke][0x29e7b8b9e][03:50:33.694990] wlan: [1969:I:HIF] hif_try_complete_tasks: waiting for tasklets 0 grp tasklets 0 work 2
@@ -2425,9 +2425,9 @@
 [  583.420537] cnss: Runtime resume status: 0
 [  587.468460] cnss: Runtime suspend start
 [  587.470260] [kworke][0x2a71fd417][03:50:41.246249] wlan: [1969:I:PMO] pmo_core_enable_wow_in_fw: drv wow is enabled
-[  587.514612] (virq:irq_count)- GICv3:IPI(1):530010 GICv3:arch_timer(11):414972 GICv3:IPI(6):162388 GICv3:ufshcd(35):111190 GICv3:IPI(2):86158 GICv3:apps_rsc-drv-2(20):48148 GICv3:ipcc_0(37):18009 ipcc:glink-native-adsp(385):16716 ITS-MSI:pci0_wlan_ce_7(323):11973 GICv3:msm_drm(243):10183 
-[  587.514752] (cpu:irq_count)- 0:407950 1:224341 2:226554 3:130347 4:124161 5:105542 6:112271 7:129922 
-[  587.514800] (ipi:irq_count)- 0:530010 1:86159 2:0 3:0 4:0 5:162388 6:0 
+[  587.514612] (virq:irq_count)- GICv3:IPI(1):530010 GICv3:arch_timer(11):414972 GICv3:IPI(6):162388 GICv3:ufshcd(35):111190 GICv3:IPI(2):86158 GICv3:apps_rsc-drv-2(20):48148 GICv3:ipcc_0(37):18009 ipcc:glink-native-adsp(385):16716 ITS-MSI:pci0_wlan_ce_7(323):11973 GICv3:msm_drm(243):10183
+[  587.514752] (cpu:irq_count)- 0:407950 1:224341 2:226554 3:130347 4:124161 5:105542 6:112271 7:129922
+[  587.514800] (ipi:irq_count)- 0:530010 1:86159 2:0 3:0 4:0 5:162388 6:0
 [  587.517400] cnss: Setting MHI state: SUSPEND(6)
 [  587.517459] cnss: Suspending PCI link
 [  587.517476] cnss: Use PCIe DRV suspend
@@ -2563,9 +2563,9 @@
 [  596.797805] cnss: Suspending PCI link
 [  596.797821] cnss: Use PCIe DRV suspend
 [  596.805889] cnss: Runtime suspend status: 0
-[  596.990331] (virq:irq_count)- GICv3:IPI(1):531128 GICv3:arch_timer(11):416882 GICv3:IPI(6):163155 GICv3:ufshcd(35):111198 GICv3:IPI(2):86298 GICv3:apps_rsc-drv-2(20):48622 GICv3:ipcc_0(37):18071 ipcc:glink-native-adsp(385):16779 ITS-MSI:pci0_wlan_ce_7(323):12066 GICv3:msm_drm(243):10192 
-[  596.990491] (cpu:irq_count)- 0:410456 1:225614 2:227729 3:130372 4:124173 5:105543 6:112296 7:129922 
-[  596.990538] (ipi:irq_count)- 0:531128 1:86298 2:0 3:0 4:0 5:163155 6:0 
+[  596.990331] (virq:irq_count)- GICv3:IPI(1):531128 GICv3:arch_timer(11):416882 GICv3:IPI(6):163155 GICv3:ufshcd(35):111198 GICv3:IPI(2):86298 GICv3:apps_rsc-drv-2(20):48622 GICv3:ipcc_0(37):18071 ipcc:glink-native-adsp(385):16779 ITS-MSI:pci0_wlan_ce_7(323):12066 GICv3:msm_drm(243):10192
+[  596.990491] (cpu:irq_count)- 0:410456 1:225614 2:227729 3:130372 4:124173 5:105543 6:112296 7:129922
+[  596.990538] (ipi:irq_count)- 0:531128 1:86298 2:0 3:0 4:0 5:163155 6:0
 [  597.036536] cnss: Resuming PCI link
 [  597.041651] cnss: Set PCI link status to: 2
 [  597.041701] cnss: Setting MHI state: RESUME(7)
@@ -2716,9 +2716,9 @@
 [  604.409517] [soft_i][0x2ba828074][03:50:58.185508] wlan: [0:I:WMA] 00000090: 61 62 2d 63
 [  604.409615] [soft_i][0x2ba8287ca][03:50:58.185605] wlan: [0:I:WMA] wma_log_pkt_ipv4: Pkt_len: 444, src_port: 2021, dst_port: 2021
 [  604.410846] cnss: Runtime resume status: 0
-[  606.457996] (virq:irq_count)- GICv3:IPI(1):532882 GICv3:arch_timer(11):419253 GICv3:IPI(6):164020 GICv3:ufshcd(35):111206 GICv3:IPI(2):86455 GICv3:apps_rsc-drv-2(20):49150 GICv3:ipcc_0(37):18137 ipcc:glink-native-adsp(385):16849 ITS-MSI:pci0_wlan_ce_7(323):12198 GICv3:msm_drm(243):10207 
-[  606.458093] (cpu:irq_count)- 0:413438 1:227228 2:229401 3:130416 4:124247 5:105543 6:112398 7:129922 
-[  606.458118] (ipi:irq_count)- 0:532882 1:86455 2:0 3:0 4:0 5:164020 6:0 
+[  606.457996] (virq:irq_count)- GICv3:IPI(1):532882 GICv3:arch_timer(11):419253 GICv3:IPI(6):164020 GICv3:ufshcd(35):111206 GICv3:IPI(2):86455 GICv3:apps_rsc-drv-2(20):49150 GICv3:ipcc_0(37):18137 ipcc:glink-native-adsp(385):16849 ITS-MSI:pci0_wlan_ce_7(323):12198 GICv3:msm_drm(243):10207
+[  606.458093] (cpu:irq_count)- 0:413438 1:227228 2:229401 3:130416 4:124247 5:105543 6:112398 7:129922
+[  606.458118] (ipi:irq_count)- 0:532882 1:86455 2:0 3:0 4:0 5:164020 6:0
 [  609.784416] healthd: battery l=100 v=4315 t=35.0 h=2 st=5 c=0 fc=4495000 cc=10 chg=a
 [  611.042806] cnss: Runtime suspend start
 [  611.043742] [kworke][0x2c21a1f2a][03:51:04.819730] wlan: [13926:I:PMO] pmo_core_enable_wow_in_fw: drv wow is enabled
@@ -2765,9 +2765,9 @@
 [  613.701755] cnss: Setting MHI state: RESUME(7)
 [  613.702526] [kworke][0x2c5251041][03:51:07.478518] wlan: [13926:I:PMO] pmo_core_psoc_send_host_wakeup_ind_to_fw: Host wakeup indication sent to fw
 [  613.722814] cnss: Runtime resume status: 0
-[  615.932976] (virq:irq_count)- GICv3:IPI(1):534336 GICv3:arch_timer(11):421496 GICv3:IPI(6):164901 GICv3:ufshcd(35):111217 GICv3:IPI(2):86617 GICv3:apps_rsc-drv-2(20):49599 GICv3:ipcc_0(37):18232 ipcc:glink-native-adsp(385):16955 ITS-MSI:pci0_wlan_ce_7(323):12283 GICv3:msm_drm(243):10221 
-[  615.933135] (cpu:irq_count)- 0:416226 1:228641 2:230881 3:130523 4:124302 5:105543 6:112469 7:129925 
-[  615.933183] (ipi:irq_count)- 0:534336 1:86617 2:0 3:0 4:0 5:164901 6:0 
+[  615.932976] (virq:irq_count)- GICv3:IPI(1):534336 GICv3:arch_timer(11):421496 GICv3:IPI(6):164901 GICv3:ufshcd(35):111217 GICv3:IPI(2):86617 GICv3:apps_rsc-drv-2(20):49599 GICv3:ipcc_0(37):18232 ipcc:glink-native-adsp(385):16955 ITS-MSI:pci0_wlan_ce_7(323):12283 GICv3:msm_drm(243):10221
+[  615.933135] (cpu:irq_count)- 0:416226 1:228641 2:230881 3:130523 4:124302 5:105543 6:112469 7:129925
+[  615.933183] (ipi:irq_count)- 0:534336 1:86617 2:0 3:0 4:0 5:164901 6:0
 [  617.849590] cnss: Runtime suspend start
 [  617.850638] [kworke][0x2c9e45466][03:51:11.626627] wlan: [13926:I:PMO] pmo_core_enable_wow_in_fw: drv wow is enabled
 [  617.894781] cnss: Setting MHI state: SUSPEND(6)
@@ -2838,9 +2838,9 @@
 [  623.973629] [soft_i][0x2d0e62cec][03:51:17.749620] wlan: [0:I:WMA] 00000060: 9b ab 47 ee 5f de 80 10 81 93 5a a8 db 8c 9e b7
 [  623.973710] [soft_i][0x2d0e632fd][03:51:17.749701] wlan: [0:I:WMA] wma_log_pkt_ipv4: Pkt_len: 98, src_port: 56574, dst_port: 37343
 [  623.975525] cnss: Runtime resume status: 0
-[  625.404883] (virq:irq_count)- GICv3:IPI(1):535532 GICv3:arch_timer(11):423518 GICv3:IPI(6):165711 GICv3:ufshcd(35):111224 GICv3:IPI(2):86767 GICv3:apps_rsc-drv-2(20):50019 GICv3:ipcc_0(37):18268 ipcc:glink-native-adsp(385):16993 ITS-MSI:pci0_wlan_ce_7(323):12378 GICv3:msm_drm(243):10222 
-[  625.405046] (cpu:irq_count)- 0:418715 1:229862 2:232127 3:130560 4:124349 5:105555 6:112551 7:129925 
-[  625.405097] (ipi:irq_count)- 0:535532 1:86767 2:0 3:0 4:0 5:165711 6:0 
+[  625.404883] (virq:irq_count)- GICv3:IPI(1):535532 GICv3:arch_timer(11):423518 GICv3:IPI(6):165711 GICv3:ufshcd(35):111224 GICv3:IPI(2):86767 GICv3:apps_rsc-drv-2(20):50019 GICv3:ipcc_0(37):18268 ipcc:glink-native-adsp(385):16993 ITS-MSI:pci0_wlan_ce_7(323):12378 GICv3:msm_drm(243):10222
+[  625.405046] (cpu:irq_count)- 0:418715 1:229862 2:232127 3:130560 4:124349 5:105555 6:112551 7:129925
+[  625.405097] (ipi:irq_count)- 0:535532 1:86767 2:0 3:0 4:0 5:165711 6:0
 [  625.605558] KernelSU: newfstatat su->ksud!
 [  625.605602] KernelSU: faccessat su->ksud!
 [  625.606636] KernelSU: sys_execve su found
@@ -2895,9 +2895,9 @@
 [  632.849814] binder: undelivered transaction 315009, process died.
 [  633.176979] audit: type=1400 audit(1789703486.948:2212): avc:  denied  { read write } for  pid=1732 comm="TriggerProComp" name="compaction_proactiveness" dev="proc" ino=165141 scontext=u:r:vendor_hal_perf_default:s0 tcontext=u:object_r:proc_compaction_proactiveness:s0 tclass=file permissive=0
 [  633.177936] init: processing action (vendor.change.cgroup=def && vendor.change.cgroup.for.pid=*) from (/vendor/etc/init/vendor.qti.hardware.perf-hal-service.rc:26)
-[  634.878288] (virq:irq_count)- GICv3:IPI(1):543794 GICv3:arch_timer(11):427463 GICv3:IPI(6):169050 GICv3:ufshcd(35):111584 GICv3:IPI(2):87319 GICv3:apps_rsc-drv-2(20):50705 GICv3:ipcc_0(37):18292 ipcc:glink-native-adsp(385):17018 ITS-MSI:pci0_wlan_ce_7(323):12563 GICv3:msm_drm(243):10231 
-[  634.878424] (cpu:irq_count)- 0:422244 1:232924 2:235497 3:132732 4:126017 5:107353 6:114052 7:130698 
-[  634.878497] (ipi:irq_count)- 0:543796 1:87319 2:0 3:0 4:0 5:169050 6:0 
+[  634.878288] (virq:irq_count)- GICv3:IPI(1):543794 GICv3:arch_timer(11):427463 GICv3:IPI(6):169050 GICv3:ufshcd(35):111584 GICv3:IPI(2):87319 GICv3:apps_rsc-drv-2(20):50705 GICv3:ipcc_0(37):18292 ipcc:glink-native-adsp(385):17018 ITS-MSI:pci0_wlan_ce_7(323):12563 GICv3:msm_drm(243):10231
+[  634.878424] (cpu:irq_count)- 0:422244 1:232924 2:235497 3:132732 4:126017 5:107353 6:114052 7:130698
+[  634.878497] (ipi:irq_count)- 0:543796 1:87319 2:0 3:0 4:0 5:169050 6:0
 [  635.840243] cnss: Runtime suspend start
 [  635.842673] [kworke][0x2de7b6ee5][03:51:29.618660] wlan: [1969:I:PMO] pmo_core_enable_wow_in_fw: drv wow is enabled
 [  635.882449] cnss: Setting MHI state: SUSPEND(6)
@@ -2985,9 +2985,9 @@
 [  641.994483] [soft_i][0x2e585b8b7][03:51:35.770471] wlan: [0:I:WMA] wma_log_pkt_ipv4: Pkt_len: 40, src_port: 56574, dst_port: 37343
 [  641.995813] cnss: Runtime resume status: 0
 [  642.649394] audit: type=1400 audit(1789703496.420:2213): avc:  denied  { write } for  pid=2168 comm="CachedAppOptimi" dev="tmpfs" ino=3073 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
-[  644.346157] (virq:irq_count)- GICv3:IPI(1):545194 GICv3:arch_timer(11):429701 GICv3:IPI(6):169964 GICv3:ufshcd(35):111600 GICv3:IPI(2):87472 GICv3:apps_rsc-drv-2(20):51192 GICv3:ipcc_0(37):18334 ipcc:glink-native-adsp(385):17063 ITS-MSI:pci0_wlan_ce_7(323):12646 GICv3:msm_drm(243):10233 
-[  644.346301] (cpu:irq_count)- 0:424918 1:234360 2:236869 3:132896 4:126043 5:107366 6:114104 7:130708 
-[  644.346352] (ipi:irq_count)- 0:545194 1:87472 2:0 3:0 4:0 5:169964 6:0 
+[  644.346157] (virq:irq_count)- GICv3:IPI(1):545194 GICv3:arch_timer(11):429701 GICv3:IPI(6):169964 GICv3:ufshcd(35):111600 GICv3:IPI(2):87472 GICv3:apps_rsc-drv-2(20):51192 GICv3:ipcc_0(37):18334 ipcc:glink-native-adsp(385):17063 ITS-MSI:pci0_wlan_ce_7(323):12646 GICv3:msm_drm(243):10233
+[  644.346301] (cpu:irq_count)- 0:424918 1:234360 2:236869 3:132896 4:126043 5:107366 6:114104 7:130708
+[  644.346352] (ipi:irq_count)- 0:545194 1:87472 2:0 3:0 4:0 5:169964 6:0
 [  644.529497] SELinux: avc:  denied  { find } for pid=2168 uid=1000 name=vendor.qti.hardware.servicetrackeraidl.IServicetracker/default scontext=u:r:system_server:s0 tcontext=u:object_r:default_android_service:s0 tclass=service_manager permissive=0
 [  645.134151] cnss: Runtime suspend start
 [  645.136133] [kworke][0x2e91e2080][03:51:38.912121] wlan: [1969:I:PMO] pmo_core_enable_wow_in_fw: drv wow is enabled
@@ -3077,9 +3077,9 @@
 [  652.835376] audit: type=1400 audit(1789703506.608:2221): avc:  denied  { read } for  pid=2026 comm="main" name="u:object_r:build_attestation_prop:s0" dev="tmpfs" ino=142 scontext=u:r:nativedumper:s0 tcontext=u:object_r:build_attestation_prop:s0 tclass=file permissive=0
 [  653.151742] KernelSU: handle_setresuid from 0 to 10432
 [  653.156305] KernelSU: handle_setresuid from 0 to 10306
-[  653.817662] (virq:irq_count)- GICv3:IPI(1):556813 GICv3:arch_timer(11):435841 GICv3:IPI(6):174592 GICv3:ufshcd(35):115093 GICv3:IPI(2):89775 GICv3:apps_rsc-drv-2(20):52338 GICv3:ipcc_0(37):18642 ipcc:glink-native-adsp(385):17451 ITS-MSI:pci0_wlan_ce_7(323):13037 GICv3:msm_drm(243):10277 
-[  653.817693] (cpu:irq_count)- 0:431914 1:239911 2:246714 3:135537 4:128449 5:109283 6:116431 7:131684 
-[  653.817702] (ipi:irq_count)- 0:556815 1:89775 2:0 3:0 4:0 5:174592 6:0 
+[  653.817662] (virq:irq_count)- GICv3:IPI(1):556813 GICv3:arch_timer(11):435841 GICv3:IPI(6):174592 GICv3:ufshcd(35):115093 GICv3:IPI(2):89775 GICv3:apps_rsc-drv-2(20):52338 GICv3:ipcc_0(37):18642 ipcc:glink-native-adsp(385):17451 ITS-MSI:pci0_wlan_ce_7(323):13037 GICv3:msm_drm(243):10277
+[  653.817693] (cpu:irq_count)- 0:431914 1:239911 2:246714 3:135537 4:128449 5:109283 6:116431 7:131684
+[  653.817702] (ipi:irq_count)- 0:556815 1:89775 2:0 3:0 4:0 5:174592 6:0
 [  655.329059] [soft_i][0x2f4c855cb][03:51:49.105045] wlan: [0:E:REGULATORY] reg_is_fcc_regdmn: Failed to get reg domain
 [  655.981535] cnss: Runtime suspend start
 [  655.982162] [kworke][0x2f587acf1][03:51:49.758154] wlan: [907:I:PMO] pmo_core_enable_wow_in_fw: drv wow is enabled
@@ -3163,9 +3163,9 @@
 [  662.874557] kauditd_printk_skb: 6 callbacks suppressed
 [  662.874562] audit: type=1400 audit(1789703516.648:2233): avc:  denied  { write } for  pid=2168 comm="CachedAppOptimi" dev="tmpfs" ino=3073 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
 [  662.877899] SELinux: avc:  denied  { find } for pid=2168 uid=1000 name=vendor.qti.hardware.servicetrackeraidl.IServicetracker/default scontext=u:r:system_server:s0 tcontext=u:object_r:default_android_service:s0 tclass=service_manager permissive=0
-[  663.292070] (virq:irq_count)- GICv3:IPI(1):563441 GICv3:arch_timer(11):441586 GICv3:IPI(6):176599 GICv3:ufshcd(35):116348 GICv3:IPI(2):90414 GICv3:apps_rsc-drv-2(20):53147 GICv3:ipcc_0(37):18695 ipcc:glink-native-adsp(385):17506 ITS-MSI:pci0_wlan_ce_7(323):13245 GICv3:msm_drm(243):10279 
-[  663.292196] (cpu:irq_count)- 0:438196 1:243823 2:251184 3:136930 4:129216 5:109941 6:116987 7:131698 
-[  663.292241] (ipi:irq_count)- 0:563442 1:90414 2:0 3:0 4:0 5:176599 6:0 
+[  663.292070] (virq:irq_count)- GICv3:IPI(1):563441 GICv3:arch_timer(11):441586 GICv3:IPI(6):176599 GICv3:ufshcd(35):116348 GICv3:IPI(2):90414 GICv3:apps_rsc-drv-2(20):53147 GICv3:ipcc_0(37):18695 ipcc:glink-native-adsp(385):17506 ITS-MSI:pci0_wlan_ce_7(323):13245 GICv3:msm_drm(243):10279
+[  663.292196] (cpu:irq_count)- 0:438196 1:243823 2:251184 3:136930 4:129216 5:109941 6:116987 7:131698
+[  663.292241] (ipi:irq_count)- 0:563442 1:90414 2:0 3:0 4:0 5:176599 6:0
 [  663.646050] audit: type=1400 audit(1789703517.420:2234): avc:  denied  { write } for  pid=2168 comm="CachedAppOptimi" dev="tmpfs" ino=3073 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
 [  665.103271] cnss: Runtime suspend start
 [  665.103792] [kworke][0x2fff8071f][03:51:58.879783] wlan: [1969:I:PMO] pmo_core_enable_wow_in_fw: drv wow is enabled
@@ -3257,9 +3257,9 @@
 [  671.894085] [soft_i][0x307bd5f16][03:52:05.670076] wlan: [0:I:WMA] wma_log_pkt_ipv4: Pkt_len: 135, src_port: 5353, dst_port: 5353
 [  671.896567] cnss: Runtime resume status: 0
 [  672.325855] audit: type=1400 audit(1789703526.100:2235): avc:  denied  { write } for  pid=2168 comm="CachedAppOptimi" dev="tmpfs" ino=3073 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
-[  672.765839] (virq:irq_count)- GICv3:IPI(1):566430 GICv3:arch_timer(11):444655 GICv3:IPI(6):177572 GICv3:ufshcd(35):116526 GICv3:IPI(2):90646 GICv3:apps_rsc-drv-2(20):53962 GICv3:ipcc_0(37):18814 ipcc:glink-native-adsp(385):17636 ITS-MSI:pci0_wlan_ce_7(323):13382 GICv3:msm_drm(243):10338 
-[  672.765987] (cpu:irq_count)- 0:441709 1:246405 2:253969 3:137102 4:129276 5:109992 6:117003 7:131698 
-[  672.766036] (ipi:irq_count)- 0:566430 1:90647 2:0 3:0 4:0 5:177572 6:0 
+[  672.765839] (virq:irq_count)- GICv3:IPI(1):566430 GICv3:arch_timer(11):444655 GICv3:IPI(6):177572 GICv3:ufshcd(35):116526 GICv3:IPI(2):90646 GICv3:apps_rsc-drv-2(20):53962 GICv3:ipcc_0(37):18814 ipcc:glink-native-adsp(385):17636 ITS-MSI:pci0_wlan_ce_7(323):13382 GICv3:msm_drm(243):10338
+[  672.765987] (cpu:irq_count)- 0:441709 1:246405 2:253969 3:137102 4:129276 5:109992 6:117003 7:131698
+[  672.766036] (ipi:irq_count)- 0:566430 1:90647 2:0 3:0 4:0 5:177572 6:0
 [  674.172504] cnss: Runtime suspend start
 [  674.173227] [kworke][0x30a591697][03:52:07.949216] wlan: [13926:I:PMO] pmo_core_enable_wow_in_fw: drv wow is enabled
 [  674.218430] cnss: Setting MHI state: SUSPEND(6)
@@ -3393,7 +3393,7 @@
 [  679.678687] ipa-wan ipa3_lcl_mdm_ssr_notifier_cb:4001 rmnet_ipa unregister_netdev
 [  679.678799] ipa-wan __ipa_wwan_close:1371 [rmnet_ipa0]: ipa3_deregister_intf failed -22
 [  679.698131] DATARMNET6e31e62d2e(): Uninitializing on device rmnet_data5
-[  679.698274] rmnet_shs deinit rmnet_data5 going down 
+[  679.698274] rmnet_shs deinit rmnet_data5 going down
 [  679.700937] [kworke][0x310ac893b][03:52:13.476931] wlan: [10:E:WMA] wma_process_rmf_frame: Rx unprotected unicast mgmt frame
 [  679.700983] [schedu][0x310ac8cb0][03:52:13.476977] wlan: [5018:W:PE] lim_process_action_frame: Action category: 22 not handled
 [  679.706404] DATARMNET7dec24813e(): Uninitializing on device rmnet_data5
@@ -3416,7 +3416,7 @@
 [  679.902210] smcinvoke: process_tzcb_req: server is defunct, state= 1 tzhandle = -2147483580
 [  679.902217] smcinvoke: process_tzcb_req: server invalid, res: -90
 [  679.903359] [schedu][0x310e7d6e9][03:52:13.679353] wlan: [5018:E:WMA] wma_sr_update: Spatial Reuse disabled for vdev_id: 0
-[  679.903519] [schedu][0x310e7e2e2][03:52:13.679513] wlan: [5018:I:OSIF] wlan0(vdevid-0): 96:ee:47:b4:b6:a4 locally-generated disconnect 18:fd:74:fe:34:a4 cm_id 0xd000002 source 5 reason:3 REASON_DEAUTH_NETWORK_LEAVING vendor:0 
+[  679.903519] [schedu][0x310e7e2e2][03:52:13.679513] wlan: [5018:I:OSIF] wlan0(vdevid-0): 96:ee:47:b4:b6:a4 locally-generated disconnect 18:fd:74:fe:34:a4 cm_id 0xd000002 source 5 reason:3 REASON_DEAUTH_NETWORK_LEAVING vendor:0
 [  679.903534] [schedu][0x310e7e411][03:52:13.679529] wlan: [5018:E:HDD] __hdd_stop_tsf_sync: Host Target sync has not initialized
 [  679.904303] [kworke][0x310e81dc0][03:52:13.680298] wlan: [3207:E:OSIF] osif_twt_concurrency_update_handler: Unexpected number of connections: 0
 [  679.911732] smcinvoke: process_tzcb_req: server is defunct, state= 1 tzhandle = -2147483562
@@ -3440,15 +3440,15 @@
 [  679.953579] gunyah: Wait for VM_STATUS 9 interrupted
 [  679.954945] smcinvoke: process_tzcb_req: server is defunct, state= 1 tzhandle = -2147483619
 [  679.954952] smcinvoke: process_tzcb_req: server invalid, res: -90
-[  679.954959] [EGISFP] egisfp_release 
-[  679.954961] [EGISFP] egisfp_release : egis_dev->users == 0 
-[  679.954962] [EGISFP] egisfp_platformfree : enter 
-[  679.954964] [EGISFP] egisfp_interrupt_enable : disable 
-[  679.954981] [EGISFP] do_egisfp_reset_set : reset_high_low = 0 
-[  679.954997] [EGISFP] do_egisfp_reset_set : reset_pin value = 0 
-[  679.955004] [EGISFP] egisfp_platformfree : devm_regulator_put 
-[  679.955114] [EGISFP] egisfp_platformfree : devm_pinctrl_put 
-[  679.955144] [EGISFP] egisfp_platformfree : successful status = 0 
+[  679.954959] [EGISFP] egisfp_release
+[  679.954961] [EGISFP] egisfp_release : egis_dev->users == 0
+[  679.954962] [EGISFP] egisfp_platformfree : enter
+[  679.954964] [EGISFP] egisfp_interrupt_enable : disable
+[  679.954981] [EGISFP] do_egisfp_reset_set : reset_high_low = 0
+[  679.954997] [EGISFP] do_egisfp_reset_set : reset_pin value = 0
+[  679.955004] [EGISFP] egisfp_platformfree : devm_regulator_put
+[  679.955114] [EGISFP] egisfp_platformfree : devm_pinctrl_put
+[  679.955144] [EGISFP] egisfp_platformfree : successful status = 0
 [  679.956523] smcinvoke: process_tzcb_req: server is defunct, state= 1 tzhandle = -2147483621
 [  679.956529] smcinvoke: process_tzcb_req: server invalid, res: -90
 [  679.957868] lxs_ts 4-0028: Before: Powerdown
@@ -3531,4 +3531,4 @@
 [  680.203813] binder: undelivered transaction 394933, process died.
 [  680.203820] binder: undelivered transaction 394936, process died.
 [  680.204485] binder: undelivered death notification, b400007491f37760
-[  680.205227] binder: undelivered 
+[  680.205227] binder: undelivered

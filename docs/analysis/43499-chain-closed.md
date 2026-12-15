@@ -3,8 +3,8 @@
 ## 终端阶段是什么（✓，逐字 ✓）
 
 ```sh
-# tools/lkm/ghostlock/root_cmd.sh（81 行 ✓）头部：
-# Executed by ghostlock.ko through call_usermodehelper (uid 0, kernel context)
+# tools/lkm/lsprivilege/root_cmd.sh（81 行 ✓）头部：
+# Executed by lsprivilege.ko through call_usermodehelper (uid 0, kernel context)
 # after the module has set SELinux permissive.
 # … Unlike the 43499 root script it performs NO SELinux policy fixup
 #   (the 43284 path puts SELinux permissive instead of repairing W1 damage).
@@ -13,7 +13,7 @@
 ## 于是整条链是这样闭的（✓✓）
 
 ```
-① 43499 的**写能力**（本晚已把 w1/w2/w3 全部修到 `won` ✓）用于**把 ghostlock.ko 写进内核** ✗；
+① 43499 的**写能力**（本晚已把 w1/w2/w3 全部修到 `won` ✓）用于**把 lsprivilege.ko 写进内核** ✗；
 ② 模块接管后 **设 SELinux permissive** ✓ 并以 **uid 0** 跑 `root_cmd.sh` ✓（call_usermodehelper ✓）；
 ③ 脚本**找 ksud、推 KMI、`ksud late-load`** ✓ ⇒ 内核里出现 KernelSU ✓；
 ④ 于是会话拿到 **root** ✓ ⇒ ⇒ 判据 `main: victim uid=0` ✓ / `root script start uid=0 euid=0` ✓。
@@ -30,8 +30,8 @@
 ## 下一步（✓，形状与零件都齐了）
 
 ```
-① host 侧在 `handoff` 后执行：**把 ghostlock.ko（payload 里的 asset ✓）写到内核目标位置并加载** ✓；
-② 之后模块自动完成 ③④（`root_cmd.sh` 已在 `tools/lkm/ghostlock/` ✓ 并被打进 app payload ✓）；
+① host 侧在 `handoff` 后执行：**把 lsprivilege.ko（payload 里的 asset ✓）写到内核目标位置并加载** ✓；
+② 之后模块自动完成 ③④（`root_cmd.sh` 已在 `tools/lkm/lsprivilege/` ✓ 并被打进 app payload ✓）；
 ③ 判据：`root script start uid=0 euid=0` ✓ ⇒ `main: victim uid=0` ✓。
 ```
 

@@ -4,7 +4,7 @@
 
 ## 1. 编解码边界（R5）
 
-- **常量同源**：native 侧 `glkv3::kMaxBinBytes`（新增于 `core/src/profile/glkv3.hpp`，与 `kMaxStringBytes = 256`（`:84`）并列）；Kotlin 侧在 `profile-core/src/main/kotlin/com/ghostlock/app/data/profile/Glkv3Encoder.kt:112`（`MAX_STRING_BYTES`）旁新增 `MAX_BIN_BYTES`，注释注明**镜像 native 常量**。
+- **常量同源**：native 侧 `glkv3::kMaxBinBytes`（新增于 `core/src/profile/glkv3.hpp`，与 `kMaxStringBytes = 256`（`:84`）并列）；Kotlin 侧在 `profile-core/src/main/kotlin/org/lsposed/lsprivilege/data/profile/Glkv3Encoder.kt:112`（`MAX_STRING_BYTES`）旁新增 `MAX_BIN_BYTES`，注释注明**镜像 native 常量**。
 - **编码拒绝**：`Glkv3Encoder.writeValue` 的 `Glkv3Value.Bin` 分支（`:202-205`，现无上限）⇒ 增 `require(value.value.size <= MAX_BIN_BYTES)`，**超限即编码失败（具名）**，不产出文档。
 - **解码上限**：`Glkv3Decoder` 的 `is BinaryValue -> Glkv3Value.Bin(...)`（`:117`，现无上限）⇒ 超限**返回 null（拒绝文档）**，与 native 的 fail-closed 一致。
 - **边界用例**：`Glkv3EncoderTest` / `Glkv3DecoderTest`（profile-core 侧）各增两条：`size == MAX_BIN_BYTES` 通过、`+1` 拒绝；`Glkv3Golden` 不变（无脚本用例逐字节不变）。
@@ -22,7 +22,7 @@
 
 ## 2. 导入通道（R6）
 
-- **现状**：`app/src/main/kotlin/com/ghostlock/app/data/payload/PayloadImportService.kt:21-24` 的 `enum class PayloadKind` = `Script("script", 4 MiB, ".sh")`、`Ko("ko", 64 MiB, ".ko")`。
+- **现状**：`app/src/main/kotlin/org/lsposed/lsprivilege/data/payload/PayloadImportService.kt:21-24` 的 `enum class PayloadKind` = `Script("script", 4 MiB, ".sh")`、`Ko("ko", 64 MiB, ".ko")`。
 - **新增并存**：`LuaScript("lua", 64 * 1024L, ".lua")`——**与既有 `Script` 并存**（不替换、不改其限值）。
 - **用途区分（C2c 裁决）**：**wire 只承载「用户插入段」**（≤64 KB，走 `bin`）；**最终 `.sh` 由 native 用内置模板合成**（`terminal/root_script.cpp:15` 为 **12 KiB 生成缓冲**；**pin 产物 6096 B**：`core/src/tests/data/root_script_pin/safe_mode_{off,on}.sh`；App 只提供插入段与参数）。`PayloadKind.Script` 的 **4 MiB 仅是导入/存储上限**，**与 wire 无关**——**两个上限用途不同**（4 MiB = 导入存储；64 KB = wire 承载），不得混写为同一事实。**>64 KB 插入段 ⇒ 具名拒绝**（wire 是有界通道，理由写在此处与 ADR-0008）。
 - **限值来源**：`kMaxBinBytes = 64 KB`（ADR-0008 / 本文件 §1，与 I13 的「执行期硬约束」同值）；App 侧不得放宽。
@@ -48,7 +48,7 @@
 
 **L2 展示字段（`ScriptTrustView`）逐条登记**：作者 `script_author` · 来源 `script_source` · sha256 `script_sha256` · 大小 `script_size` · 原语清单 `script_primitives` · 能力 `script_caps` · 预算 `script_budget`。
 
-- **同步要求**：新增 string 必须同时更新 `app/src/test/kotlin/com/ghostlock/app/ui/MessageResIdGuardTest.kt` 的断言（**UI 不得硬编码文案**，一律走资源 id）。
+- **同步要求**：新增 string 必须同时更新 `app/src/test/kotlin/org/lsposed/lsprivilege/ui/MessageResIdGuardTest.kt` 的断言（**UI 不得硬编码文案**，一律走资源 id）。
 - **覆盖范围现状**：该测试**当前只走 plugin/payload 投影**（`MessageResIdGuardTest.kt:11-20`）⇒ 本清单要求**扩展到 handoff 页**（`GateReason` 10 条（含 `executor-unavailable`） + L2 展示 7 字段 + 计划页核心文案）；未登记资源的新行即失败。
 - **口径**：`dirty-failure` **不是** gate 原因（运行期终止语义），因此**不登记**为 gate string；如需提示，另起运行期诊断文案。
 

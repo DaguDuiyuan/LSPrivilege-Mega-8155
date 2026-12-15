@@ -39,12 +39,12 @@ class DiagnoseHostVerticalTest {
         }
         compose.onNodeWithTag("main.nav.run").performClick()
         compose.waitUntil(timeoutMillis = 60_000) {
-            compose.onAllNodesWithTag("plugin.attack.candidate").fetchSemanticsNodes().size == 1
-        }
-        compose.onNodeWithTag("plugin.attack.candidate").performClick()
-        compose.waitUntil(timeoutMillis = 60_000) {
             compose.onAllNodesWithTag("diagnose.create-plan").fetchSemanticsNodes().isNotEmpty()
         }
+        assertTrue(
+            "the sole eligible Attack should activate without a candidate tap",
+            compose.onAllNodesWithTag("plugin.attack.candidate").fetchSemanticsNodes().isEmpty(),
+        )
 
         assertTrue("both bundled plugin packages must be installed", Files.exists(diagnosePackage) && Files.exists(providerPackage))
 

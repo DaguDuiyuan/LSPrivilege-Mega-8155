@@ -1,0 +1,41 @@
+package org.lsposed.lsprivilege.data.plugin
+
+import org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
+import org.lsposed.lsprivilege.plugin.api.PluginArchitecture
+import org.lsposed.lsprivilege.plugin.api.PluginCoordinate
+import org.lsposed.lsprivilege.plugin.api.PluginIdentity
+import org.lsposed.lsprivilege.plugin.api.PluginPlatform
+import org.lsposed.lsprivilege.plugin.api.PluginRuntimeTarget
+import org.lsposed.lsprivilege.plugin.host.AttackRuntimeEntry
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class FirstAttackActivationTest {
+    @Test
+    fun automaticActivationRequiresExactlyOneEligibleAttack() {
+        val one = entry("only", "group.one", "attack", 1)
+
+        assertNull(singleAttackForFirstActivation(emptyList()), "zero candidates remain unselected")
+        assertEquals(one, singleAttackForFirstActivation(listOf(one)))
+        assertNull(
+            singleAttackForFirstActivation(listOf(one, entry("other", "group.two", "attack", 2))),
+            "multiple candidates require an explicit exact selection",
+        )
+    }
+
+    private fun entry(id: String, groupId: String, pluginId: String, versionCode: Long) =
+        AttackRuntimeEntry(
+            id,
+            ExactExtensionRef(
+                plugin = PluginIdentity(
+                    PluginCoordinate(groupId, pluginId),
+                    versionCode,
+                    PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 26),
+                ),
+                moduleId = "main",
+                extensionPointId = "lsprivilege.attack",
+                extensionId = id,
+            ),
+        )
+}

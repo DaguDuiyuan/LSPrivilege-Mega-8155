@@ -8,6 +8,7 @@ import org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
 import org.lsposed.lsprivilege.plugin.api.PluginApi
 import org.lsposed.lsprivilege.plugin.host.AndroidModuleClassLoaderFactory
 import org.lsposed.lsprivilege.plugin.host.AttackRuntimeHost
+import org.lsposed.lsprivilege.plugin.host.AttackRuntimeEntry
 import org.lsposed.lsprivilege.plugin.host.HostCompatibility
 import org.lsposed.lsprivilege.plugin.host.PluginActivationRecord
 import org.lsposed.lsprivilege.plugin.host.PluginActivationStore
@@ -35,6 +36,9 @@ internal sealed interface PluginHostBootstrapState {
     data class Ready(val runtime: PluginHostRuntime) : PluginHostBootstrapState
     data class Unavailable(val reason: String) : PluginHostBootstrapState
 }
+
+internal fun singleAttackForFirstActivation(entries: List<AttackRuntimeEntry>): AttackRuntimeEntry? =
+    entries.singleOrNull()
 
 internal data class PluginHostRuntime(
     val runtime: PluginRuntimeSet,
@@ -141,32 +145,44 @@ internal class AndroidPluginHostBootstrap(
                     executionDomain,
                     discoveryPlan,
                 )
-                val activation = activationStore.read(hostDomainId)
+                var activation = activationStore.read(hostDomainId)
                 if (activation == null) {
-                    manager.markReady(runtime.pluginSet)
-                    val opened = PluginHostRuntime(runtime, dataRuntime, coordinator, attacks, null)
-                    dataRuntime = null
-                    attacks = null
-                    return PluginHostBootstrapState.NoAttackSelected(opened)
+                    val candidates = attacks.entries()
+                    val soleCandidate = singleAttackForFirstActivation(candidates)
+                    if (soleCandidate != null) {
+                        activation = attacks.defaultActivationRecord(
+                            soleCandidate.exactRef,
+                            hostDomainId,
+                            executionDomain,
+                        )
+                        activationStore.write(requireNotNull(activation))
+                    } else {
+                        manager.markReady(runtime.pluginSet)
+                        val opened = PluginHostRuntime(runtime, dataRuntime, coordinator, attacks, null)
+                        dataRuntime = null
+                        attacks = null
+                        return PluginHostBootstrapState.NoAttackSelected(opened)
+                    }
                 }
-                require(activation.hostDomainId == hostDomainId && activation.executionDomain == executionDomain) {
+                val selectedActivation = requireNotNull(activation)
+                require(selectedActivation.hostDomainId == hostDomainId && selectedActivation.executionDomain == executionDomain) {
                     "saved activation belongs to another Host execution domain"
                 }
-                require(activation.domainEnabledInstallations.all { identity -> enabled.contains(identity) }) {
+                require(selectedActivation.domainEnabledInstallations.all { identity -> enabled.contains(identity) }) {
                     "saved activation references a missing or inactive exact plugin installation"
                 }
-                activation.requireAvailableAttack(attacks.entries().map { it.exactRef })
+                selectedActivation.requireAvailableAttack(attacks.entries().map { it.exactRef })
                 attacks.close()
                 attacks = runtime.openAttackHost(
                     dataRuntime,
                     coordinator,
                     hostDomainId,
                     executionDomain,
-                    activation.bindingPlan(),
+                    selectedActivation.bindingPlan(),
                 )
-                attacks.open(activation.attack).close()
+                attacks.open(selectedActivation.attack).close()
                 manager.markReady(runtime.pluginSet)
-                val opened = PluginHostRuntime(runtime, dataRuntime, coordinator, attacks, activation)
+                val opened = PluginHostRuntime(runtime, dataRuntime, coordinator, attacks, selectedActivation)
                 dataRuntime = null
                 attacks = null
                 return PluginHostBootstrapState.Ready(opened)

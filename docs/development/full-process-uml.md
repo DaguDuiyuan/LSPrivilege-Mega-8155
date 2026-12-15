@@ -23,6 +23,8 @@
 > 全新 Store/PluginManager/runtime 恢复及卸载后不回退。Android 侧仍只有上述
 > Diagnose AVD 纵切；Shizuku、Desktop、外部导入 UI、冷启动 resource selection、
 > 真实后端仍未验证。
+
+> **首次 Attack 激活实现更新（2026-12-15）**：没有 activation 且仅有一个 eligible Attack 时，Android bootstrap 现在生成并持久化其 exact default APP_UID activation，再从同一 runtime 重开并验证 Attack/UI/Operation/Extension refs。候选为零或多个时仍显示 `NoAttackSelected` 并等待 exact 用户选择。新的 Diagnose AVD 首启断言已改为不点击候选直接进入准备页；此设备回归尚待运行，现有 AVD 证据不覆盖本次改动。
 >
 **Host 最终验证更新（2026-12-15，`042ec244`–`7f194d56`）**：bundle
 测试覆盖重复 archive path、缺失 asset、批次安装失败后的保留与重试，以及
@@ -190,7 +192,7 @@ flowchart TB
 
 - APK paths-only index 只列归档路径；各插件 manifest 是身份、版本、target 和 contribution 的唯一 authority。所有归档进入同一 `PluginManager.installBundled`、Registry 和 module runtime。
 - 全局 enable 由 `PluginSelectionStore` 持有；`PluginActivationStore` 按 Host domain 持有 domain installations 与 exact Attack/Operation/Extension refs。它不复制全局 enable 状态。
-- Attack 候选使用 `ExactExtensionRef` 标识和打开；业务 ID 重复的不同安装不会被当成同一对象。无 activation record 时始终进入 `NoAttackSelected`：候选列表为空则显示无可用项，存在候选则用户选择 exact ref；选择经 `PluginActivationStore` 持久化并关闭/重开 runtime 后恢复。
+- Attack 候选使用 `ExactExtensionRef` 标识和打开；业务 ID 重复的不同安装不会被当成同一对象。无 activation record 且恰有一个 eligible Attack 时，Host 生成并保存 exact default APP_UID activation，再验证并打开该 Attack；候选为零或多个时进入 `NoAttackSelected`，用户选择 exact ref 后持久化并关闭/重开 runtime。
 - App/RunPage 使用通用 `PluginRunController`；`NoAttackSelected`、`Loading`、`Unavailable` 都不发起攻击，只有 `Ready` 调用保存的 exact Attack。当前源码没有 controller 缺失时回落旧 Run action 的接线。
 - 旧产品 `BackendUiCatalog`、catalog/backend projection/selection/presentation、`RunSessionCoordinator`、`RunViewModel` 与对应旧 UI 已删除；AppContainer 的攻击权威是 `AndroidPluginHostBootstrap` / `PluginRunPanel` / `PluginRunController`。Payload/Finish 选择仍由应用选择仓库提供。`PluginRunLauncher` 已由 Host 显式注入，Android 产品使用 `AppUidPluginRunLauncher` 经物理 RunHost 启动；旧 v1 `RunHostPluginLoader` / API 已从生产树删除。正式源码不含旧 v1/v2 package directories 或 `.java` source，SDK API 与 Host path 均为 generation-neutral。
 - Diagnose core 与 plan Provider 是独立插件包，APK bundled archive 列表现已包含两个包。Android `CODE` code root 由官方 package Gradle 插件转换为含 `classes.dex` 的 JAR，并保留 KSP operation metadata；Diagnose Provider 准备与 plan 提交已有 AVD 纵切。JVM Host 的外部插件证据来自独立非 Diagnose fixture；它覆盖 installer、module loader、AttackHost 与冻结 snapshot，不覆盖 physical worker。
@@ -230,7 +232,8 @@ stateDiagram-v2
   state "one generic Host domain" as PluginHost {
     [*] --> LOADING
     LOADING --> NO_ATTACK_SELECTED: no saved activation
-    NO_ATTACK_SELECTED --> LOADING: choose exact candidate; persist activation; close/reopen runtime
+    LOADING --> READY: no record + exactly one eligible Attack; persist exact default activation; reopen/verify
+    NO_ATTACK_SELECTED --> LOADING: zero or multiple eligible Attacks; user chooses exact candidate and persists activation
     LOADING --> READY: saved exact activation restored
     LOADING --> UNAVAILABLE: index / install / activation failure
     UNAVAILABLE --> [*]: no execution action; report reason

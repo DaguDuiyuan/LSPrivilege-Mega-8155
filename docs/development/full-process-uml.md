@@ -6,46 +6,15 @@
 >
 > **导航**：开发环境、Beads / OpenSpec 日常用法与工程工具职责见[开发环境与规划工具](development-environment.md#planning-tools)和[规划工具职责分工](documentation-standards.md#planning-tool-authority)。历史旧图只在[归档快照](../archive/20261203-1934-old-full-process-uml.md)保留。
 >
-> **当前截面（`f953ab22`）**：Android APK 构建以可扩展插件项目列表生成 paths-only `lsprivilege-plugins/index.json` 与编号归档，包含 Diagnose core 和独立 plan Provider。Android `CODE` 由 package Gradle 插件用 D8 转成含 `classes.dex` 的 code-root JAR，并保留 KSP Operation metadata。`AndroidPluginHostBootstrap` 经统一 `PluginManager` 安装并构建 runtime。SDK API 与 Host path 不带 v1/v2 package generation；正式源码无 `.java` 文件。`PluginActivationStore` 持久化 exact Attack；无记录时 RunPage 展示 exact Attack 候选，用户选择后写入默认 activation record，关闭并重开 runtime，再恢复选择。零候选显示无可用 Attack，只有 Ready 启用统一 Run 按钮。旧产品 catalog/backend/RunViewModel 与对应 UI 已删除，Payload/Finish 应用选择仍保留。
+> **当前实现截面（源码基线 `cc5a81b4`）**：Android APK 构建以 paths-only `lsprivilege-plugins/index.json` 收录产品选择的 bundled archives；各插件由普通 `PluginManager` installer/runtime 加载。Android `CODE` 由 package Gradle 插件用 D8 转成含 `classes.dex` 的 code-root JAR，并保留 KSP Operation metadata。SDK API 与 Host path 不带 v1/v2 package generation；正式源码没有 `.java` 源码。Host 统一发现 exact Attack、按 exact activation 绑定 Operation/Extension、创建 AttackSession，并通过 `PluginRunController` 给 RunPage 提供统一运行入口。无 activation 且只有一个 eligible Attack 时，bootstrap 自动持久化其 exact default APP_UID activation 并验证后进入 Ready；零个或多个候选时保持 `NoAttackSelected`，由用户明确选择。旧产品 catalog/backend/RunViewModel 与对应 UI 已删除，Payload/Finish 应用选择仍保留。
 >
 > App UID 执行由 `LSPrivilegeApp` 显式注入 `AppUidPluginRunLauncher`：`FrozenRunSnapshot` 经 `PreparedPluginRun` 转成物理 descriptor、只读输入与独立 Operation invocation，随后通过 `IRunHost.prepareExecution` 交给 `:flowhost`；execution 与日志使用同一个 composite KRPC transport。停止请求沿 KRPC `Cancel` 交给插件协作清理。收到业务 terminal 后，Host 请求关闭、等待日志收尾并关闭 transport、destroy/unbind、观察 worker 退出；收尾故障只记 Host warning 并隔离存活 worker，不改写已收到的插件结果。JVM Host fixtures 显式选择本地 launcher。Marker recovery 按当前恢复路径实现。
 >
-> 当前验证记录：App targeted 27/27、recovery 20/20、shared JVM 110/110、AndroidHost 63/63、API 14/UI 1/package 15、architecture 15 项且 verify violations=0；`compileDebugAndroidTestKotlin`、`assembleDebug` 及四项 OpenSpec strict validation 通过。APK paths-only index 指向 Diagnose core 与独立 Provider，两个 Android code root 均含 `classes.dex`。AVD `GhostLock_6_6`（API 35 / Android 15）真实运行 1/1：bundled Diagnose core 与独立 plan Provider 经 unique Resource 的 exact type/UUID/revision/SHA/content，由 `@RunDocument` 到达对应 plan check；main PID/UID 为 4737/10214，flowhost PID/UID 为 4823/10214。source sidecar fix 后 6 项 JVM tests 通过。此证据仅限该 AVD 纵切；Shizuku、Desktop、真实攻击后端及冷重启后的 resource selection 仍 `NOT_RUN` / 未关闭。
+> Host 通用化已由普通外部插件 JVM fixture、跨插件多 profile、Provider 按需打开与关闭、跨 domain exact Provider 选择、activation runtime/store 重开、卸载后不回退和 bundled 安装失败恢复测试覆盖。最终软件门：shared JVM 105/105、Android Host 65/65、Android App unit 51/51；AndroidTest Kotlin 编译与 Debug APK/AndroidTest APK 装配通过，architecture violations/unclassified 均为 0，Host/SDK OpenSpec strict validation 通过。KSP configuration-cache 下 `DefaultProject` 序列化是既有工具链问题，这组 Gradle 验证使用 `--no-configuration-cache`。
 >
-> **Host 通用化实现更新（2026-12-15，`b9f9facd`–`d5ed1bf1`）**：
-> 普通外部插件归档已有独立 JVM fixture，经 `PluginManager.installExternal`
-> 与真实 module classloader 进入 `AttackRuntimeHost`，并核对 exact Attack/UI、
-> 生成 Operation 与冻结的 `ATTACK_ROOT` snapshot；launcher 为 fake，不覆盖
-> physical RunHost。UI profile 由 Attack extension point 的实际贡献解析并按
-> `attackId` 归属，支持跨插件/模块及多 exact profile；切换保留同一 session。
-> Provider 延迟到被请求时构造/open，close 会取消并等待 handle-owned
-> preparation。JVM activation 测试覆盖跨 domain 的不同 exact Provider 版本、
-> 全新 Store/PluginManager/runtime 恢复及卸载后不回退。Android 侧仍只有上述
-> Diagnose AVD 纵切；Shizuku、Desktop、外部导入 UI、冷启动 resource selection、
-> 真实后端仍未验证。
-
-> **首次 Attack 激活实现更新（2026-12-15，`e7daf0ff`）**：没有 activation 且仅有
-> 一个 eligible Attack 时，Android bootstrap 生成并持久化其 exact default APP_UID
-> activation，再从同一 runtime 重开并验证 Attack/UI/Operation/Extension refs。候选为
-> 零或多个时仍显示 `NoAttackSelected` 并等待 exact 用户选择。
+> `GhostLock_6_6`（API 35 / Android 15）上的 `DiagnoseHostVerticalTest` 在清除数据后的首次唯一 Attack 自动激活、以及保留 activation 的第二次恢复各运行 1/1，instrumentation exit 均为 0。main/flowhost PID 分别为 4276/4349 与 4447/4501，UID 均为 10209；两个 flowhost 均正常退出。第二轮验证 activation 恢复但仍新建 Resource，因此冷启动后选择已有 Resource 仍为 `NOT_RUN`。该设备证据仅证明 Diagnose/AppUid Host vertical，不证明真实攻击、Shizuku、Desktop 或任意第三方 Android 插件。
 >
-**Host 最终验证更新（2026-12-15，`042ec244`–`7f194d56`）**：bundle
-测试覆盖重复 archive path、缺失 asset、批次安装失败后的保留与重试，以及
-active PluginSet 期间同身份替换拒绝/释放后替换。软件门在关闭 Gradle
-configuration cache 时通过：shared JVM 105/105、Android Host 64/64、Android
-App unit 51/51；Android 编译与 APK 装配通过，architecture
-violations/unclassified 均为 0，Host/SDK OpenSpec strict validation 通过。
-
-KSP configuration-cache 下的 `DefaultProject` 序列化是既有工具链警告；本次
-验证使用 `--no-configuration-cache`，不作为 Host 阻断。提交 `e7daf0ff` 后，
-`GhostLock_6_6`（API 35 / Android 15）上的 `DiagnoseHostVerticalTest` 在清除数据
-后的首次自动激活和保留 activation 的第二次恢复各通过 1/1，instrumentation
-exit 均为 0。main/flowhost PID 分别为 4276/4349 与 4447/4501，UID 均为 10209；
-两个 flowhost 均正常退出。第二轮验证 activation 恢复，但测试仍新建 Resource，
-冷启动后选择已有 Resource 仍为 `NOT_RUN`。此 AVD 证据只证明 Diagnose/AppUid
-Host vertical，不证明真实攻击、Shizuku、Desktop 或任意第三方 Android 插件。
-
-> **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 `f953ab22` 当前修正。
+> **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；旧内容不得覆盖本节当前状态。
 
 <a id="run-current-views"></a>
 
@@ -56,7 +25,7 @@ Host vertical，不证明真实攻击、Shizuku、Desktop 或任意第三方 And
 > **本文件是当前时间视点的唯一全局权威 UML**；目标时间视点另见[活跃计划最终目标全局 UML](active-plan-target-uml.md#global-active-plan-target-view)。旧实现 UML 已归档为[历史快照](../archive/20261203-1934-old-full-process-uml.md)（**仅历史对照**，结构与本件不同）。
 > 依据：`rewrite-plan-v2`（A0–A6）· `lua-surface-design`（暴露面 7 条）· `lua-surface-annex-document/-target/-route-switch` · ADR-0008/0009/0010 · `A6-baseline-approval`。日期 2026-10-08。
 
-## 0. 2026-12-14 当前工作树全局视图
+## 0. 2026-12-15 当前工作树全局视图
 
 ### 0.1 组件与 owner
 

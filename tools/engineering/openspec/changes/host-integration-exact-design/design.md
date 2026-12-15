@@ -182,7 +182,7 @@ Host parent loader为SDK及其明确共享依赖提供稳定identity，包括选
 ## 9. 验证
 
 - 通用化 product：generated bundled index中至少有 Diagnose core 与独立 provider 两个真实 archive；通用 bootstrap 不含 Diagnose ID/path/class，exact Attack/default-domain record从 generic store恢复，Provider从另一 installation/classloader产生Document并经 ResourceLibrary/Container得到final report。
-- 通用化 fixtures：0/1/2 Attack first-install seed；missing/index/install failure；generic record round-trip/corruption/missing ref；same provider versionCode conflict、per-domain exact selection与runtime reopen；selected provider卸载后不得load-order fallback；`UiCompositionOwner`/App/RunPage通用签名 fresh compile。
+- 通用化 fixtures：0/1/2 Attack first-install seed；missing/index/install failure；generic record round-trip/corruption/missing ref；同一精确安装身份（坐标、`versionCode` 与 target 相同）的内容替换在 active `PluginSet` 保留期间必须拒绝、释放后按 installer policy 替换；不同 `versionCode` 可并存并由 per-domain exact selection 选择，runtime reopen 后保持选择；selected provider 卸载后不得 load-order fallback；`UiCompositionOwner`/App/RunPage 通用签名 fresh compile。
 - 后续Registry/binding：部分安装/升级/多版本、global+domain UI、contract conflict、SINGLE/MULTIPLE与per-caller selection在相应Diagnose consumer到达时验证。
 - 后续UI/Resource/context：existing/import、codec/matcher/editor/CRUD hooks、Artifact、Fluent/settings/files/storage、decision/MinimalRunLog逐项与Diagnose production caller同批验证。
 - 后续Android：Shizuku、PFD/workspace、cooperative stop、host death、panic/no-outcome和logging barrier按相应consumer增量验证，不阻断App UID首闭环。

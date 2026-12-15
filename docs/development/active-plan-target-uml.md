@@ -4,7 +4,9 @@
 
 > 时间视点：当前有效活跃计划按依赖顺序完成后的合并目标；当前事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> 状态边界（`f953ab22`）：bundled Diagnose core 与独立 plan Provider package/APK 装配、generic per-domain activation store、exact-ref Attack panel、旧业务 catalog/run UI 清理、AppUid `PreparedPluginRun`/`IRunHost.prepareExecution`/composite KRPC execution and logging 均已实现。Android `CODE` 由 package Gradle 插件转为含 `classes.dex` 的 code-root JAR并保留 KSP Operation metadata。当前 API/Host 路径不带代际 package 名；旧 v1 RunHost/plugin/catalog/loader/Java API 已删除，正式源码无 v1/v2 package directories 或 `.java` source。验证：App targeted 27/27、recovery 20/20、shared JVM 110/110、AndroidHost 63/63、API 14/UI 1/package 15、architecture 15 项且 violations=0；`compileDebugAndroidTestKotlin`、`assembleDebug` 与四项 OpenSpec strict validation 通过。无 AVD/device；Android Provider 真实运行、Shizuku、外部插件导入 UI、i18n 与 Desktop Container 仍未验证或未完成。完整管理 UI、真实 43499/Extractor、optional native Diagnose probe、writer/post-processing、contract 工件对外发布与 advanced KRPC/custom scripting 均为后继项目。
+> 状态边界（`f953ab22` 历史构建基线）：bundled Diagnose core 与独立 plan Provider package/APK 装配、generic per-domain activation store、exact-ref Attack panel、旧业务 catalog/run UI 清理、AppUid `PreparedPluginRun`/`IRunHost.prepareExecution`/composite KRPC execution and logging 均已实现。Android `CODE` 由 package Gradle 插件转为含 `classes.dex` 的 code-root JAR并保留 KSP Operation metadata。当前 API/Host 路径不带代际 package 名；旧 v1 RunHost/plugin/catalog/loader/Java API 已删除，正式源码无 v1/v2 package directories 或 `.java` source。验证：App targeted 27/27、recovery 20/20、shared JVM 110/110、AndroidHost 63/63、API 14/UI 1/package 15、architecture 15 项且 violations=0；`compileDebugAndroidTestKotlin`、`assembleDebug` 与四项 OpenSpec strict validation 通过。该基线无 AVD/device；完整管理 UI、真实 43499/Extractor、optional native Diagnose probe、writer/post-processing、contract 工件对外发布与 advanced KRPC/custom scripting 均为后继项目。
+>
+> 当前 AVD 证据（2026-12-15）：Diagnose core + independent Provider → committed `ResourceRef` → AppUid flowhost 纵切 1/1 通过。Shizuku、Desktop、real backend、external import、cold-restart existing-resource selection 仍 `NOT_RUN`。本状态注释不改变下方目标拓扑。
 
 ## 1. 包、安装、Registry 与 isolation domain
 

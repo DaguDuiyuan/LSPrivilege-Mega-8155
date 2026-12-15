@@ -17,3 +17,5 @@ The unpublished v2 draft still exposes OperationClient/Executor, public Service 
 ## Impact
 
 Implementation status at `f953ab22`: the generation-neutral public SDK API and Android Host mapping to the AppUid Container are implemented, and the bundled Diagnose core plus independent plan Provider are packaged. Android Provider runtime, AVD/device, Shizuku, Desktop and real backend execution remain `NOT_RUN` or deferred. Historic v1/v2 names in this change identify design lineage, not current API/package generations.
+
+Current status (2026-12-15): the Diagnose core and independent Provider → committed `ResourceRef` → AppUid flowhost vertical passed 1/1 on the Android 15 AVD. Shizuku, Desktop, real backend execution, external plugin import and cold-restart selection of an existing resource remain `NOT_RUN`.

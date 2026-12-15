@@ -19,3 +19,5 @@ Host integration drafts still assume ProviderSlot, mandatory interaction/termina
 ## Impact
 
 Implementation status at `f953ab22`: generic Host activation, exact Attack state, legacy business Host removal, independent Provider package and AppUid prepared execution through composite KRPC are implemented. Android Provider product execution, AVD/device, Shizuku, native and Desktop evidence remain `NOT_RUN` or deferred. See the implementation evidence in this change's design.
+
+Current status (2026-12-15): the Diagnose core and independent Provider → committed `ResourceRef` → AppUid flowhost vertical passed 1/1 on the Android 15 AVD. Shizuku, Desktop, real backend execution, external plugin import and cold-restart selection of an existing resource remain `NOT_RUN`.

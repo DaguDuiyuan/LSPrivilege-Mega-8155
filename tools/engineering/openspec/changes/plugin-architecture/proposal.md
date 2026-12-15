@@ -19,3 +19,5 @@ The approved IntelliJ-style Plugin/Module/Dependency/Extension/Service foundatio
 ## Impact
 
 Implementation status at `f953ab22`: the generation-neutral SDK/Host path, generic Host activation, independent Diagnose plan Provider package and AppUid prepared execution through composite KRPC are implemented. Android Provider runtime, AVD/device, Shizuku, native product execution and Desktop remain `NOT_RUN` or deferred. See the current UML and Host integration design for evidence.
+
+Current status (2026-12-15): the Diagnose core and independent Provider → committed `ResourceRef` → AppUid flowhost vertical passed 1/1 on the Android 15 AVD. Shizuku, Desktop, real backend execution, external plugin import and cold-restart selection of an existing resource remain `NOT_RUN`.

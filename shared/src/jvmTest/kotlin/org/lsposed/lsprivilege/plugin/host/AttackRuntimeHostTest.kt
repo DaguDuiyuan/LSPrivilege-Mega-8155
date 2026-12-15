@@ -20,15 +20,201 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class AttackRuntimeHostTest {
+    @Test
+    fun closingAttackCancelsProviderThatWouldOtherwiseRemainSuspended() = runBlocking {
+        val root = createTempDirectory("attack-provider-cancel")
+        val manager = PluginManager(root, ANDROID_ARM64_HOST)
+        val installed = manager.installExternal(packageArchive(root.resolve("fixture.glplugin.zip")))
+        val installedUi = manager.installExternal(packageUiArchive(root.resolve("fixture-ui.glplugin.zip")))
+        val runtimeBuild = manager.buildRuntime(
+            JvmModuleClassLoaderFactory(),
+            PluginRuntimeEnvironment(
+                messages = object : PluginMessages {
+                    override val locale = MutableStateFlow("en-CA")
+                    override fun message(key: String, arguments: Map<String, org.lsposed.lsprivilege.plugin.api.PluginValue>) = key
+                },
+                loggerProvider = org.apache.logging.log4j.LogManager::getLogger,
+            ),
+        )
+        val runtime = assertNotNull(runtimeBuild.runtime, runtimeBuild.minimalHostReason)
+        val data = runtime.openDataRuntime(object : PluginDataIo {
+            override suspend fun openImport(request: PluginDataImportRequest) = null
+            override suspend fun openExport(request: PluginDataExportRequest): ArtifactWriter? = null
+        })
+        val coordinator = runtime.runCoordinator(
+            data,
+            root.resolve("runs"),
+            PluginRunLauncher(runtime.localRunLauncher(root.resolve("runs"))::start),
+        )
+        val discoveryHost = runtime.openAttackHost(
+            data,
+            coordinator,
+            "provider-cancel-host",
+            ExecutionDomain.APP_UID,
+            OperationBindingPlan(domainEnabledInstallations = setOf(installed.identity, installedUi.identity)),
+        )
+        val activation = discoveryHost.defaultActivationRecord(
+            discoveryHost.entries().single().exactRef,
+            "provider-cancel-host",
+            ExecutionDomain.APP_UID,
+        )
+        discoveryHost.close()
+        val host = runtime.openAttackHost(
+            data,
+            coordinator,
+            "provider-cancel-host",
+            ExecutionDomain.APP_UID,
+            activation.bindingPlan(),
+        )
+        val handle = host.open(host.entries().single().exactRef)
+        val providerClass = runtime.modules.loader(RuntimeModuleId(installed.identity, "main"))
+            .loadClass("dev.lsprivilege.hostfixture.HostFixturePrimaryProviderDefinition")
+        val entered = providerClass.getField("prepareEntered").get(null) as java.util.concurrent.CountDownLatch
+        val blockNextPrepare = providerClass.getField("blockNextPrepare").get(null) as java.util.concurrent.atomic.AtomicBoolean
+        val session = handle.session
+        blockNextPrepare.set(true)
+
+        val preparation = async(Dispatchers.IO) {
+            runCatching { handle.prepareProvider("fixture.provider.primary") }
+        }
+        try {
+            assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS), "Provider did not enter its suspended prepare")
+            val close = async(Dispatchers.IO) { handle.close() }
+            withTimeout(5_000) { close.await() }
+            assertTrue(preparation.await().isFailure, "closing should cancel the handle-owned provider task")
+            val selectedResources = session.javaClass.getMethod("getSelectedResources").invoke(session) as List<*>
+            assertTrue(selectedResources.isEmpty(), "cancelled preparation must not update AttackSession")
+            host.close()
+            data.close()
+            runtime.close()
+        } finally {
+            preparation.cancel()
+            runCatching { handle.close() }
+            runCatching { host.close() }
+            runCatching { discoveryHost.close() }
+            runCatching { data.close() }
+            runCatching { runtime.close() }
+        }
+    }
+
+    @Test
+    fun closingAttackWaitsForProviderCommitAndPreventsLateSessionCallback() = runBlocking {
+        val root = createTempDirectory("attack-provider-close")
+        val archive = packageArchive(root.resolve("fixture.glplugin.zip"))
+        val uiArchive = packageUiArchive(root.resolve("fixture-ui.glplugin.zip"))
+        val manager = PluginManager(root, ANDROID_ARM64_HOST)
+        val installed = manager.installExternal(archive)
+        val installedUi = manager.installExternal(uiArchive)
+        val runtimeBuild = manager.buildRuntime(
+            JvmModuleClassLoaderFactory(),
+            PluginRuntimeEnvironment(
+                messages = object : PluginMessages {
+                    override val locale = MutableStateFlow("en-CA")
+                    override fun message(key: String, arguments: Map<String, org.lsposed.lsprivilege.plugin.api.PluginValue>) = key
+                },
+                loggerProvider = org.apache.logging.log4j.LogManager::getLogger,
+            ),
+        )
+        val runtime = assertNotNull(runtimeBuild.runtime, runtimeBuild.minimalHostReason)
+        val data = runtime.openDataRuntime(object : PluginDataIo {
+            override suspend fun openImport(request: PluginDataImportRequest) = null
+            override suspend fun openExport(request: PluginDataExportRequest): ArtifactWriter? = null
+        })
+        val localLauncher = runtime.localRunLauncher(root.resolve("runs"))
+        val coordinator = runtime.runCoordinator(data, root.resolve("runs"), PluginRunLauncher(localLauncher::start))
+        val initialBindings = OperationBindingPlan(
+            domainEnabledInstallations = setOf(installed.identity, installedUi.identity),
+        )
+        val discoveryHost = runtime.openAttackHost(
+            data,
+            coordinator,
+            "provider-close-host",
+            ExecutionDomain.APP_UID,
+            initialBindings,
+        )
+        val activation = discoveryHost.defaultActivationRecord(
+            discoveryHost.entries().single().exactRef,
+            "provider-close-host",
+            ExecutionDomain.APP_UID,
+        )
+        discoveryHost.close()
+        val host = runtime.openAttackHost(
+            data,
+            coordinator,
+            "provider-close-host",
+            ExecutionDomain.APP_UID,
+            activation.bindingPlan(),
+        )
+        val handle = host.open(host.entries().single().exactRef)
+        val providerClass = runtime.modules.loader(RuntimeModuleId(installed.identity, "main"))
+            .loadClass("dev.lsprivilege.hostfixture.HostFixturePrimaryProviderDefinition")
+        val entered = providerClass.getField("encodeEntered").get(null) as java.util.concurrent.CountDownLatch
+        val release = providerClass.getField("releaseEncode").get(null) as java.util.concurrent.CountDownLatch
+        val blockNextEncode = providerClass.getField("blockNextEncode").get(null) as java.util.concurrent.atomic.AtomicBoolean
+        val session = handle.session
+        blockNextEncode.set(true)
+
+        var preparation: kotlinx.coroutines.Deferred<Result<Unit>>? = null
+        var closing: kotlinx.coroutines.Deferred<Unit>? = null
+        try {
+            preparation = async(Dispatchers.IO) {
+                runCatching { handle.prepareProvider("fixture.provider.primary") }
+            }
+            assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS), "provider commit codec did not pause")
+            val closedField = handle.javaClass.getDeclaredField("closed").apply { isAccessible = true }
+            val lifecycleLock = handle.javaClass.getDeclaredField("lifecycleLock")
+                .apply { isAccessible = true }
+                .get(handle) as java.util.concurrent.locks.ReentrantLock
+            closing = async(Dispatchers.IO) { handle.close() }
+            withTimeout(5_000) {
+                while (true) {
+                    if (lifecycleLock.tryLock()) {
+                        val closed = try {
+                            closedField.getBoolean(handle)
+                        } finally {
+                            lifecycleLock.unlock()
+                        }
+                        if (closed) break
+                    }
+                    yield()
+                }
+            }
+            assertFalse(closing.isCompleted, "close must wait while provider commit is in progress")
+
+            release.countDown()
+            val preparationResult = requireNotNull(preparation).await()
+            assertIs<IllegalStateException>(preparationResult.exceptionOrNull())
+            requireNotNull(closing).await()
+            val selectedResources = session.javaClass.getMethod("getSelectedResources").invoke(session) as List<*>
+            assertTrue(selectedResources.isEmpty(), "close must prevent a post-close resource callback")
+
+            host.close()
+            data.close()
+            runtime.close()
+        } finally {
+            release.countDown()
+            runCatching { preparation?.await() }
+            runCatching { closing?.await() }
+            runCatching { handle.close() }
+            runCatching { host.close() }
+            runCatching { discoveryHost.close() }
+            runCatching { data.close() }
+            runCatching { runtime.close() }
+        }
+    }
+
     @Test
     fun genericAttackFromInstalledPluginUsesGeneratedOperationAndFrozenAttackRootSnapshot() = runBlocking {
         val root = createTempDirectory("generic-attack-runtime-host")

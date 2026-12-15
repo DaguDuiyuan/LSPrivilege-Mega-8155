@@ -25,6 +25,7 @@ import org.lsposed.lsprivilege.generated.LSPrivilegeGeneratedOperationRefs
 import org.lsposed.lsprivilege.plugin.api.OperationOutcome.Completed
 import java.util.concurrent.CountDownLatch
 import kotlinx.serialization.Serializable
+import kotlinx.coroutines.awaitCancellation
 
 private const val PLUGIN_ID = "dev.lsprivilege.hostfixture"
 
@@ -66,7 +67,13 @@ private fun providerPoint(id: String): ExtensionPointName<ProviderDefinition<*>>
     ExtensionPointName(id, ProviderDefinition::class.java as Class<ProviderDefinition<*>>)
 
 private object HostFixtureStringCodec : ResourceCodec<String> {
-    override fun encode(value: String): ByteArray = value.encodeToByteArray()
+    override fun encode(value: String): ByteArray {
+        if (HostFixturePrimaryProviderDefinition.blockNextEncode.compareAndSet(true, false)) {
+            HostFixturePrimaryProviderDefinition.encodeEntered.countDown()
+            HostFixturePrimaryProviderDefinition.releaseEncode.await()
+        }
+        return value.encodeToByteArray()
+    }
     override fun decode(bytes: ByteArray): String = bytes.decodeToString()
 }
 
@@ -80,6 +87,10 @@ class HostFixturePrimaryProviderDefinition(private val plugin: PluginContext) : 
         return object : ResourceProvider<String> {
             override suspend fun prepare(scope: ResourceProviderScope<String>) {
                 prepareCount.incrementAndGet()
+                if (blockNextPrepare.compareAndSet(true, false)) {
+                    prepareEntered.countDown()
+                    awaitCancellation()
+                }
                 scope.publish("primary-resource")
             }
         }
@@ -89,6 +100,11 @@ class HostFixturePrimaryProviderDefinition(private val plugin: PluginContext) : 
         @JvmField val constructionCount = java.util.concurrent.atomic.AtomicInteger()
         @JvmField val openCount = java.util.concurrent.atomic.AtomicInteger()
         @JvmField val prepareCount = java.util.concurrent.atomic.AtomicInteger()
+        @JvmField val blockNextEncode = java.util.concurrent.atomic.AtomicBoolean(false)
+        @JvmField val encodeEntered = CountDownLatch(1)
+        @JvmField val releaseEncode = CountDownLatch(1)
+        @JvmField val blockNextPrepare = java.util.concurrent.atomic.AtomicBoolean(false)
+        @JvmField val prepareEntered = CountDownLatch(1)
     }
 }
 

@@ -132,7 +132,9 @@ class AppContainer(
                 val handle = remember(current.runtime, generation) {
                     current.runtime.attacks.open(requireNotNull(current.runtime.activation).attack)
                 }
-                DisposableEffect(handle) { onDispose(handle::close) }
+                DisposableEffect(handle) {
+                    onDispose { applicationScope.launch { handle.close() } }
+                }
                 var phase by remember(handle) {
                     mutableStateOf(PluginRunPhase.Idle)
                 }

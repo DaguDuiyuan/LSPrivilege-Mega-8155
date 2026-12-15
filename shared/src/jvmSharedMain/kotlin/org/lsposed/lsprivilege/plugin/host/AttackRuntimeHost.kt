@@ -27,9 +27,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.serialization.json.jsonPrimitive
+import java.util.concurrent.locks.ReentrantLock
 
 data class AttackRuntimeEntry(val id: String, val exactRef: ExactExtensionRef)
 
@@ -309,16 +315,20 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
     override val outcome: OperationOutcome<R>? get() = outcomeState.value
     override val infrastructureFailure: RunInfrastructureFailure? get() = infrastructureFailureState.value
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val providerScope = CoroutineScope(SupervisorJob())
+    private val lifecycleLock = ReentrantLock()
+    private val lifecycleChanged = lifecycleLock.newCondition()
     private var running = false
     private var executed = false
     private var closed = false
-    private var activeProviderPreparations = 0
+    private var closeComplete = false
     private var job: Job? = null
     private val providerLocks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
     private val openedProviders = mutableMapOf<String, OpenedProvider>()
+    private val providerPreparations = LinkedHashSet<Deferred<Unit>>()
 
     fun selectProfile(exactRef: ExactExtensionRef) {
-        synchronized(this) {
+        withLifecycleLock {
             check(!closed) { "Attack session is closed" }
             check(!running) { "Attack UI profile cannot change while a run is active" }
             require(uiProfiles.any { it.exactRef == exactRef }) {
@@ -329,9 +339,9 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
     }
 
     suspend fun execute() {
-        synchronized(this) {
+        withLifecycleLock {
             check(!closed) { "Attack session is closed" }
-            check(activeProviderPreparations == 0) { "provider preparation is still active" }
+            check(providerPreparations.isEmpty()) { "provider preparation is still active" }
             check(selectedProfileRef.value != null) { "select an Attack UI profile before running" }
             check(!executed) { "Attack session already executed" }
             check(!running) { "Attack session already owns a run" }
@@ -354,14 +364,14 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
                 failure,
             )
         } finally {
-            synchronized(this) { running = false }
+            withLifecycleLock { running = false }
         }
     }
 
     override fun requestRun() {
-        synchronized(this) {
+        withLifecycleLock {
             check(!closed) { "Attack session is closed" }
-            check(activeProviderPreparations == 0) { "provider preparation is still active" }
+            check(providerPreparations.isEmpty()) { "provider preparation is still active" }
             check(selectedProfileRef.value != null) { "select an Attack UI profile before running" }
             check(job == null || job?.isCompleted == true) { "Attack run is already requested" }
             job = scope.launch { execute() }
@@ -369,42 +379,64 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
     }
 
     override suspend fun prepareProvider(pointId: String) {
-        val lock = providerLocks.computeIfAbsent(pointId) { Mutex() }
-        synchronized(this) {
-            check(!closed && !running) { "provider preparation requires an idle Attack" }
-            activeProviderPreparations++
+        val callerContext = currentCoroutineContext().minusKey(Job)
+        val preparationParent = requireNotNull(providerScope.coroutineContext[Job])
+        val preparation = CoroutineScope(callerContext + preparationParent).async(start = CoroutineStart.LAZY) {
+            prepareProviderNow(pointId)
         }
         try {
-            lock.withLock {
-                synchronized(this) {
+            withLifecycleLock {
+                check(!closed && !running) { "provider preparation requires an idle Attack" }
+                providerPreparations += preparation
+            }
+        } catch (failure: Throwable) {
+            preparation.cancel()
+            throw failure
+        }
+        preparation.invokeOnCompletion {
+            withLifecycleLock {
+                providerPreparations.remove(preparation)
+                lifecycleChanged.signalAll()
+            }
+        }
+        preparation.start()
+        try {
+            preparation.await()
+        } catch (cancelled: CancellationException) {
+            preparation.cancel(cancelled)
+            throw cancelled
+        }
+    }
+
+    private suspend fun prepareProviderNow(pointId: String) {
+        val lock = providerLocks.computeIfAbsent(pointId) { Mutex() }
+        lock.withLock {
+            withLifecycleLock {
+                check(!closed && !running) { "provider preparation requires an idle Attack" }
+            }
+            val point = providerPoints.singleOrNull { it.name == pointId }
+                ?: throw IllegalStateException("provider point is not active: $pointId")
+            val definition = pluginContext.extensions.extensions(point).singleOrNull()
+                ?: throw IllegalStateException("provider point is not active or is ambiguous: $pointId")
+            val opened = withLifecycleLock { openedProviders[pointId] } ?: run {
+                val created = OpenedProvider(definition.resourceType, definition.open(pluginContext))
+                withLifecycleLock {
                     check(!closed && !running) { "provider preparation requires an idle Attack" }
+                    openedProviders[pointId] ?: created.also { openedProviders[pointId] = it }
                 }
-                val point = providerPoints.singleOrNull { it.name == pointId }
-                    ?: throw IllegalStateException("provider point is not active: $pointId")
-                val definition = pluginContext.extensions.extensions(point).singleOrNull()
-                    ?: throw IllegalStateException("provider point is not active or is ambiguous: $pointId")
-                val opened = synchronized(this) { openedProviders[pointId] } ?: run {
-                    val created = OpenedProvider(definition.resourceType, definition.open(pluginContext))
-                    synchronized(this) {
-                        check(!closed && !running) { "provider preparation requires an idle Attack" }
-                        openedProviders[pointId] ?: created.also { openedProviders[pointId] = it }
-                    }
-                }
-                val publisher = PendingResourcePublisher<Any>()
-                @Suppress("UNCHECKED_CAST")
-                (opened.provider as ResourceProvider<Any>).prepare(publisher)
-                synchronized(this) {
-                    check(!closed && !running) { "Attack closed or started during provider preparation" }
-                }
-                val value = requireNotNull(publisher.value) { "provider completed without publishing a resource" }
-                val ref = commitErased(resourceLibrary, opened.resourceType, value)
-                synchronized(this) {
-                    check(!closed && !running) { "Attack closed or started during provider publication" }
-                }
+            }
+            val publisher = PendingResourcePublisher<Any>()
+            @Suppress("UNCHECKED_CAST")
+            (opened.provider as ResourceProvider<Any>).prepare(publisher)
+            withLifecycleLock {
+                check(!closed && !running) { "Attack closed or started during provider preparation" }
+            }
+            val value = requireNotNull(publisher.value) { "provider completed without publishing a resource" }
+            val ref = commitErased(resourceLibrary, opened.resourceType, value)
+            withLifecycleLock {
+                check(!closed && !running) { "Attack closed or started during provider publication" }
                 session.onResourceSelected(ref)
             }
-        } finally {
-            synchronized(this) { activeProviderPreparations-- }
         }
     }
 
@@ -415,17 +447,57 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
     fun Runtime() = profile.Runtime(this)
 
     override fun close() {
-        val active = synchronized(this) {
-            if (closed) return
-            closed = true
-            openedProviders.clear()
-            job
+        var closeOwner = false
+        var active: Job? = null
+        var providersToCancel: List<Deferred<Unit>> = emptyList()
+        lifecycleLock.lock()
+        try {
+            if (closeComplete) return
+            if (!closed) {
+                closed = true
+                openedProviders.clear()
+                active = job
+                providersToCancel = providerPreparations.toList()
+                closeOwner = true
+            }
+            if (!closeOwner) {
+                while (!closeComplete) lifecycleChanged.awaitUninterruptibly()
+                return
+            }
+        } finally {
+            lifecycleLock.unlock()
         }
-        runBlocking { active?.cancelAndJoin() }
-        scope.coroutineContext[Job]?.cancel()
-        (container as? AutoCloseable)?.close()
-        onClose(this)
+        try {
+            providersToCancel.forEach { it.cancel() }
+            runBlocking { providersToCancel.joinAll() }
+            lifecycleLock.lock()
+            try {
+                while (providerPreparations.isNotEmpty()) lifecycleChanged.awaitUninterruptibly()
+            } finally {
+                lifecycleLock.unlock()
+            }
+            providerScope.coroutineContext[Job]?.cancel()
+            runBlocking { active?.cancelAndJoin() }
+            scope.coroutineContext[Job]?.cancel()
+            (container as? AutoCloseable)?.close()
+            onClose(this)
+        } finally {
+            withLifecycleLock {
+                closeComplete = true
+                lifecycleChanged.signalAll()
+            }
+        }
     }
+
+    private inline fun <T> withLifecycleLock(action: () -> T): T {
+        lifecycleLock.lock()
+        return try {
+            action()
+        } finally {
+            lifecycleLock.unlock()
+        }
+    }
+
 }
 
 private data class OpenedProvider(

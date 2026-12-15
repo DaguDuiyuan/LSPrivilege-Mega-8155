@@ -3,6 +3,7 @@ package org.lsposed.lsprivilege.plugin.host
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class BundledPluginArchiveIndexTest {
     @Test
@@ -34,10 +35,17 @@ class BundledPluginArchiveIndexTest {
 
     @Test
     fun rejectsDuplicateArchivePaths() {
-        assertFailsWith<IllegalArgumentException> {
+        val duplicateA = "lsprivilege-plugins/archives/a.glplugin.zip"
+        val duplicateB = "lsprivilege-plugins/archives/b.glplugin.zip"
+        val failure = assertFailsWith<IllegalArgumentException> {
             BundledPluginArchiveIndex.parse(
-                """{"archives":["lsprivilege-plugins/archives/a.glplugin.zip","lsprivilege-plugins/archives/a.glplugin.zip"]}""",
+                """{"archives":["$duplicateA","$duplicateB","$duplicateA","$duplicateB"]}""",
             )
         }
+
+        val message = requireNotNull(failure.message)
+        assertTrue(message.contains(duplicateA))
+        assertTrue(message.contains(duplicateB))
+        assertTrue(message.indexOf(duplicateA) < message.indexOf(duplicateB))
     }
 }

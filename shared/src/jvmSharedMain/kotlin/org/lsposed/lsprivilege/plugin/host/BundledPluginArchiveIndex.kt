@@ -11,7 +11,12 @@ internal object BundledPluginArchiveIndex {
         val root = Json.parseToJsonElement(source).jsonObject
         require(root.keys == setOf("archives")) { "bundled plugin index must contain only archive paths" }
         val paths = root.getValue("archives").jsonArray.map { it.jsonPrimitive.content }
-        require(paths.distinct().size == paths.size) { "bundled plugin index contains duplicate archive paths" }
+        val seen = HashSet<String>()
+        val duplicates = linkedSetOf<String>()
+        paths.forEach { path -> if (!seen.add(path)) duplicates += path }
+        require(duplicates.isEmpty()) {
+            "bundled plugin index contains duplicate archive paths: ${duplicates.joinToString()}"
+        }
         paths.forEach { path ->
             require(path.startsWith("lsprivilege-plugins/archives/")) { "archive path is outside the bundled plugin directory" }
             require(!path.contains('\\') && path.split('/').none { it.isEmpty() || it == "." || it == ".." }) {

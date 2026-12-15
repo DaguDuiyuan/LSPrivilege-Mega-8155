@@ -1,6 +1,5 @@
 package org.lsposed.lsprivilege.plugin.host
 
-import org.lsposed.lsprivilege.plugin.ui.PluginNavigation
 import java.nio.file.Path
 
 class PluginRuntimeSet private constructor(
@@ -15,8 +14,6 @@ class PluginRuntimeSet private constructor(
     private val hostApiMajor: Int,
     private val hostApiMinor: Int,
 ) : AutoCloseable {
-    private val uiHosts = ArrayList<PluginUiHost>()
-    private var activeUiHostOpenCalls = 0
     private var dataRuntime: PluginDataRuntime? = null
     private var activeDataRuntimeOpenCalls = 0
     private var state = RuntimeSetState.OPEN
@@ -85,46 +82,6 @@ class PluginRuntimeSet private constructor(
         dataRuntime = null
     }
 
-    fun openUiHost(
-        dataRuntime: PluginDataRuntime,
-        navigation: PluginNavigation,
-    ): PluginUiHost {
-        synchronized(this) {
-            requireOpen("open a UI Host")
-            require(this.dataRuntime === dataRuntime && dataRuntime.owner === this) {
-                "UI Host data runtime is not owned by this plugin runtime"
-            }
-            activeUiHostOpenCalls++
-        }
-        var leaseAcquired = false
-        var registered = false
-        try {
-            dataRuntime.acquireUiLease()
-            leaseAcquired = true
-            synchronized(this) {
-                requireOpen("open a UI Host")
-                check(this.dataRuntime === dataRuntime) { "data runtime closed while opening a UI Host" }
-            }
-            val host = PluginUiHost.open(
-                owner = this,
-                modules = modules,
-                extensions = extensions,
-                contexts = contexts,
-                dataRuntime = dataRuntime,
-                navigation = navigation,
-            )
-            synchronized(this) {
-                check(state == RuntimeSetState.OPEN) { "plugin runtime closed while opening a UI Host" }
-                uiHosts += host
-                registered = true
-            }
-            return host
-        } finally {
-            synchronized(this) { activeUiHostOpenCalls-- }
-            if (leaseAcquired && !registered) dataRuntime.releaseUiLease()
-        }
-    }
-
     internal fun contextForAttack(
         module: RuntimeModuleId,
         activation: OperationActivationScope,
@@ -146,27 +103,16 @@ class PluginRuntimeSet private constructor(
         return AttackRuntimeHost(this, dataRuntime, coordinator, hostDomainId, executionDomain, bindings)
     }
 
-    internal fun uiHostClosed(host: PluginUiHost) {
-        synchronized(this) {
-            check(host in uiHosts) { "UI Host is not owned by this runtime" }
-            check(uiHosts.remove(host))
-        }
-        host.runtimeUnregistered()
-    }
-
     override fun close() {
         synchronized(this) {
             when (state) {
                 RuntimeSetState.CLOSED -> return
-                RuntimeSetState.CLOSING -> throw PluginUiBusyException("plugin runtime close is already in progress")
+                RuntimeSetState.CLOSING -> throw IllegalStateException("plugin runtime close is already in progress")
                 RuntimeSetState.OPEN -> Unit
             }
-            if (activeUiHostOpenCalls != 0 || uiHosts.isNotEmpty() ||
-                activeDataRuntimeOpenCalls != 0 || dataRuntime != null
-            ) {
-                throw PluginUiBusyException(
-                    "plugin runtime still has $activeUiHostOpenCalls UI Host open call(s) and " +
-                        "${uiHosts.size} open UI Host(s), plus $activeDataRuntimeOpenCalls data runtime open call(s) " +
+            if (activeDataRuntimeOpenCalls != 0 || dataRuntime != null) {
+                throw IllegalStateException(
+                    "plugin runtime still has $activeDataRuntimeOpenCalls data runtime open call(s) " +
                         "and ${if (dataRuntime == null) 0 else 1} open data runtime",
                 )
             }

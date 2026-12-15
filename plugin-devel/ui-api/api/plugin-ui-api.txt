@@ -26,56 +26,5 @@ TYPE org.lsposed.lsprivilege.plugin.ui.AttackUiScope interface public abstract
   KOTLIN_FUNCTION prepareProvider(pointId:kotlin.String):kotlin.Unit suspend
   KOTLIN_FUNCTION requestRun():kotlin.Unit
 
-TYPE org.lsposed.lsprivilege.plugin.ui.ConsumerModalContentFactory interface public abstract
-  METHOD public abstract org.lsposed.lsprivilege.plugin.ui.ConsumerModalContentSession create(org.lsposed.lsprivilege.plugin.ui.ConsumerUiContext)
-  KOTLIN_FUNCTION create(context:org.lsposed.lsprivilege.plugin.ui.ConsumerUiContext):org.lsposed.lsprivilege.plugin.ui.ConsumerModalContentSession
-
-TYPE org.lsposed.lsprivilege.plugin.ui.ConsumerModalContentSession interface public abstract
-  IMPLEMENTS java.lang.AutoCloseable
-  METHOD public abstract void Content(androidx.compose.runtime.Composer,int)
-  METHOD public abstract void close()
-  KOTLIN_FUNCTION Content():kotlin.Unit
-  KOTLIN_FUNCTION close():kotlin.Unit
-
-TYPE org.lsposed.lsprivilege.plugin.ui.ConsumerOptionsSession interface public abstract
-  IMPLEMENTS java.lang.AutoCloseable
-  METHOD public abstract void Content(androidx.compose.runtime.Composer,int)
-  METHOD public abstract void close()
-  METHOD public abstract org.lsposed.lsprivilege.plugin.api.ConsumerOptions options()
-  KOTLIN_FUNCTION Content():kotlin.Unit
-  KOTLIN_FUNCTION close():kotlin.Unit
-  KOTLIN_FUNCTION options():org.lsposed.lsprivilege.plugin.api.ConsumerOptions
-
-TYPE org.lsposed.lsprivilege.plugin.ui.ConsumerUiContext interface public abstract
-  IMPLEMENTS org.lsposed.lsprivilege.plugin.ui.PluginUiContext
-
-TYPE org.lsposed.lsprivilege.plugin.ui.ConsumerUiFactory interface public abstract
-  METHOD public abstract org.lsposed.lsprivilege.plugin.ui.ConsumerOptionsSession create(org.lsposed.lsprivilege.plugin.ui.ConsumerUiContext)
-  KOTLIN_FUNCTION create(context:org.lsposed.lsprivilege.plugin.ui.ConsumerUiContext):org.lsposed.lsprivilege.plugin.ui.ConsumerOptionsSession
-
-TYPE org.lsposed.lsprivilege.plugin.ui.InteractiveConfigurationSource interface public abstract
-  IMPLEMENTS org.lsposed.lsprivilege.plugin.api.ConfigurationSource<T>
-  METHOD public abstract void Content(androidx.compose.runtime.Composer,int)
-  KOTLIN_FUNCTION Content():kotlin.Unit
-
-TYPE org.lsposed.lsprivilege.plugin.ui.InteractiveConfigurationSourceFactory interface public abstract
-  IMPLEMENTS org.lsposed.lsprivilege.plugin.api.ConfigurationSourceFactory<T>
-  METHOD public abstract org.lsposed.lsprivilege.plugin.ui.InteractiveConfigurationSource<T> open(org.lsposed.lsprivilege.plugin.api.SourceOpenInput,org.lsposed.lsprivilege.plugin.api.SourceContext)
-  KOTLIN_FUNCTION open(input:org.lsposed.lsprivilege.plugin.api.SourceOpenInput,context:org.lsposed.lsprivilege.plugin.api.SourceContext):org.lsposed.lsprivilege.plugin.ui.InteractiveConfigurationSource<T>
-
-TYPE org.lsposed.lsprivilege.plugin.ui.PluginNavigation interface public abstract
-  METHOD public abstract boolean back()
-  METHOD public abstract void open(java.lang.String)
-  KOTLIN_FUNCTION back():kotlin.Boolean
-  KOTLIN_FUNCTION open(route:kotlin.String):kotlin.Unit
-
-TYPE org.lsposed.lsprivilege.plugin.ui.PluginUiContext interface public abstract
-  METHOD public abstract org.lsposed.lsprivilege.plugin.api.ExactExtensionRef getExtension()
-  METHOD public abstract org.lsposed.lsprivilege.plugin.ui.PluginNavigation getNavigation()
-  METHOD public abstract org.lsposed.lsprivilege.plugin.api.PluginContext getPlugin()
-  KOTLIN_PROPERTY extension:org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
-  KOTLIN_PROPERTY navigation:org.lsposed.lsprivilege.plugin.ui.PluginNavigation
-  KOTLIN_PROPERTY plugin:org.lsposed.lsprivilege.plugin.api.PluginContext
-
 TYPE org.lsposed.lsprivilege.plugin.ui.ResourceProviderScopeUi interface public abstract
   IMPLEMENTS org.lsposed.lsprivilege.plugin.api.ResourceProviderScope<T>

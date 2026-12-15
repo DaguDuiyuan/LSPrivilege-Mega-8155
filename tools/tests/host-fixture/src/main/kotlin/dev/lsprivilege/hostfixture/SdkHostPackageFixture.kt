@@ -1,6 +1,5 @@
 package dev.lsprivilege.hostfixture
 
-import androidx.compose.runtime.Composable
 import org.lsposed.lsprivilege.plugin.api.ConfigurationCommitResult
 import org.lsposed.lsprivilege.plugin.api.ConfigurationCreate
 import org.lsposed.lsprivilege.plugin.api.ConfigurationDeleteResult
@@ -39,11 +38,6 @@ import org.lsposed.lsprivilege.plugin.api.PluginContext
 import org.lsposed.lsprivilege.plugin.api.RequestSlot
 import org.lsposed.lsprivilege.plugin.api.RunDocument
 import org.lsposed.lsprivilege.plugin.api.*
-import org.lsposed.lsprivilege.plugin.ui.ConsumerOptionsSession
-import org.lsposed.lsprivilege.plugin.ui.ConsumerUiContext
-import org.lsposed.lsprivilege.plugin.ui.ConsumerUiFactory
-import org.lsposed.lsprivilege.plugin.ui.InteractiveConfigurationSource
-import org.lsposed.lsprivilege.plugin.ui.InteractiveConfigurationSourceFactory
 import kotlin.reflect.KClass
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.flow.Flow
@@ -148,39 +142,6 @@ class HostFixtureConsumerAssembler(private val plugin: PluginContext) : Consumer
         @Suppress("UNCHECKED_CAST")
         return HostFixtureRequest(input.ref as ConfigurationRef<HostFixtureProfile>, document = null)
     }
-}
-
-class HostFixtureConsumerUiFactory(private val plugin: PluginContext) : ConsumerUiFactory {
-    private val logger = plugin.logger("$PLUGIN_ID.consumer-ui")
-
-    override fun create(context: ConsumerUiContext): ConsumerOptionsSession = object : ConsumerOptionsSession {
-        @Composable
-        override fun Content() = Unit
-        override fun options(): ConsumerOptions = HostFixtureOptions("integration")
-        override fun close() {
-            logger.info("FIXTURE_CONSUMER_UI_CLOSED closed")
-        }
-    }
-}
-
-class HostFixtureSourceFactory(private val plugin: PluginContext) :
-    InteractiveConfigurationSourceFactory<HostFixtureProfile> {
-    override val outputClass: KClass<HostFixtureProfile> = HostFixtureProfile::class
-    private val logger = plugin.logger("$PLUGIN_ID.source")
-
-    override fun open(input: SourceOpenInput, context: SourceContext): InteractiveConfigurationSource<HostFixtureProfile> =
-        object : InteractiveConfigurationSource<HostFixtureProfile> {
-            @Composable
-            override fun Content() = Unit
-            override suspend fun produce(): SourceResult<HostFixtureProfile> =
-                SourceResult.Complete(
-                    HostFixtureProfile(System.getProperty("lsprivilege.host.fixture.profile", "loaded-profile")),
-                    emptyList(),
-                )
-            override fun close() {
-                logger.info("FIXTURE_SOURCE_CLOSED ${input.slot.id}")
-            }
-        }
 }
 
 class HostFixtureRepositoryFactory(private val plugin: PluginContext) :

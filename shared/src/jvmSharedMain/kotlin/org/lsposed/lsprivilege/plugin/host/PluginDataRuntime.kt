@@ -142,10 +142,6 @@ class PluginDataRuntime private constructor(
         )
     }
 
-    internal fun acquireUiLease() = acquirePayloadLease()
-
-    internal fun releaseUiLease() = releasePayloadLease()
-
     internal suspend fun freezeRunConfiguration(
         ref: ConfigurationRef<*>,
         activation: OperationActivationScope,

@@ -23,8 +23,6 @@ import org.lsposed.lsprivilege.plugin.api.PluginTypeId
 import org.lsposed.lsprivilege.plugin.core.ConsumerExtensionBeanModel
 import org.lsposed.lsprivilege.plugin.core.ModuleModel
 import org.lsposed.lsprivilege.plugin.core.OperationRefModel
-import org.lsposed.lsprivilege.plugin.api.RequestSlotId
-import org.lsposed.lsprivilege.plugin.api.SelectedSourceInput
 import org.lsposed.lsprivilege.plugin.api.ReadablePayload
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -408,117 +406,6 @@ class PluginRunCoordinator internal constructor(
                     "Attack root could not be invoked through its frozen run snapshot",
                     failure,
                 )
-            }
-        }
-    }
-
-    suspend fun freezeConsumer(
-        uiHost: PluginUiHost,
-        session: ConsumerPluginUiSession,
-        selectedSources: Map<RequestSlotId, SelectedSourceInput>,
-        executionDomain: ExecutionDomain,
-        hostDomainId: String,
-    ): FrozenRunSnapshot {
-        require(uiHost.dataRuntime === dataRuntime) { "backend UI and run coordinator use different data runtimes" }
-        require(session.entry.role == PluginUiRole.CONSUMER) { "run caller is not a Consumer session" }
-        val contribution = source.extensions.requireCoreContribution(session.entry.exactRef)
-        require(contribution.model.point == CONSUMER_POINT) { "run caller is not a Consumer" }
-        val bean = contribution.properties as ConsumerExtensionBeanModel
-        val operation = bean.rootOperation.toApi()
-        require(bean.operationContracts.contains(operation.contractId)) {
-            "Consumer root operation contract is not declared by the Consumer"
-        }
-        val activationDomain = OperationActivationDomain(session.entry.exactRef, hostDomainId)
-        val bindingPlan = (session as? OwnedConsumerSession)?.bindingPlan
-            ?: OperationBindingPlan.EMPTY
-        val activation = OperationActivationScope(
-            caller = session.entry.exactRef,
-            domain = activationDomain,
-            contracts = source.operations.contracts,
-            route = dataRuntime.operationRoute(session.entry.exactRef, activationDomain, executionDomain),
-            bindingPlan = bindingPlan,
-        )
-        dataRuntime.activate(activation)
-        val admitted = source.operations.activate(activationDomain, session.entry.exactRef, bindingPlan)
-            .runtime(operation)
-        val operationDescriptor = requireNotNull(admitted.descriptor.operations.singleOrNull { it.ref == operation }) {
-            "Consumer root operation is not admitted"
-        }
-        require(executionDomain in operationDescriptor.domains) {
-            "Consumer root operation is unavailable in $executionDomain"
-        }
-        requireProviderVisible(contribution.owner, admitted.owner)
-        val slotIds = operationDescriptor.requestSlots.mapTo(linkedSetOf()) { RequestSlotId(it.id) }
-        require(selectedSources.keys.all { it in slotIds }) { "selected source contains an unknown request slot" }
-        operationDescriptor.requestSlots.filter { it.required }.forEach { slot ->
-            require(RequestSlotId(slot.id) in selectedSources) { "required request slot ${slot.id} is empty" }
-        }
-        validateSelectedSources(operationDescriptor.requestSlots, selectedSources, activation)
-        val encoder = admitted.requestEncoderConstructor.newInstance() as OperationRequestEncoder
-        val request = session.request(selectedSources)
-        @Suppress("UNCHECKED_CAST")
-        val binder = encoder.requestBinder(operation) as? RootRequestBinder<Any>
-            ?: error("Consumer root operation has no generated RootRequestBinder")
-        val encoded = binder.encode(request)
-        require(encoded.operation == operation) { "request encoder changed the operation identity" }
-        return freeze(
-            kind = PluginRunKind.CONSUMER_ROOT,
-            caller = session.entry.exactRef,
-            executionDomain = executionDomain,
-            activationDomain = activationDomain,
-            operation = operation,
-            request = encoded.value,
-            root = admitted.owner,
-            configurationRefs = encoded.configurationRefs,
-            artifactRefs = encoded.artifactRefs,
-        )
-    }
-
-    private suspend fun validateSelectedSources(
-        slots: List<org.lsposed.lsprivilege.plugin.api.RequestSlotDescriptor>,
-        selectedSources: Map<RequestSlotId, SelectedSourceInput>,
-        activation: OperationActivationScope,
-    ) {
-        val slotsById = slots.associateBy { RequestSlotId(it.id) }
-        selectedSources.forEach { (slotId, input) ->
-            val slot = requireNotNull(slotsById[slotId]) { "selected source contains an unknown request slot" }
-            when (val type = slot.type) {
-                is OperationType.ConfigurationRefType -> {
-                    val selected = input as? SelectedSourceInput.Configuration
-                        ?: error("request slot ${slot.id} requires a configuration ref")
-                    val ref = selected.ref
-                    require(ref.typeId.owner == type.valueType.coordinate) {
-                        "configuration ref owner differs from request slot ${slot.id}"
-                    }
-                    val repository = dataRuntime.configurationRepository(ref.typeId, activation)
-                    val owner = source.modules.ownerOf(repository.documentClass.java)
-                    require(repository.documentClass.java.name == type.valueType.className &&
-                        owner.coordinate == type.valueType.coordinate && owner.moduleId == type.valueType.moduleId) {
-                        "configuration repository owner differs from request slot ${slot.id}"
-                    }
-                    when (val resolution = repository.resolve(ConfigurationSelectionRequest.Pinned(ref))) {
-                        is ConfigurationSelectionResult.Selected -> require(resolution.ref == ref) {
-                            "configuration repository resolved another ref for request slot ${slot.id}"
-                        }
-                        is ConfigurationSelectionResult.Blocked -> error(resolution.message)
-                        is ConfigurationSelectionResult.NeedsChoice -> error("configuration ref for request slot ${slot.id} needs a choice")
-                        ConfigurationSelectionResult.NoCandidate -> error("configuration ref for request slot ${slot.id} is unavailable")
-                    }
-                }
-                is OperationType.ArtifactRefType -> {
-                    val selected = input as? SelectedSourceInput.Artifact
-                        ?: error("request slot ${slot.id} requires an artifact ref")
-                    require(selected.ref.kind == slot.artifactKind) {
-                        "artifact kind differs from request slot ${slot.id}"
-                    }
-                    require(dataRuntime.artifacts.observe(slot.artifactKind).first().any {
-                        it.ref == selected.ref && it.available
-                    }) { "artifact ref for request slot ${slot.id} is unavailable" }
-                }
-                is OperationType.ResourceRefType -> error(
-                    "ResourceRef values are committed through ResourceLibrary, not request-slot sources",
-                )
-                else -> error("request slot ${slot.id} has an unsupported generated type")
             }
         }
     }

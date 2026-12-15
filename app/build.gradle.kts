@@ -194,4 +194,6 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("io.github.nickji2019:kernel-symbol-extractor:0.1.0-SNAPSHOT")
+    testImplementation("io.github.nickji2019:kernel-symbol-extractor-android:0.1.0-SNAPSHOT")
 }

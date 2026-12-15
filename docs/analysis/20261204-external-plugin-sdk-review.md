@@ -20,13 +20,13 @@
 
 ## 可接受的观察
 
-以下观点与当前设计方向相容，可作为首个真实 v2 插件和 ABI 冻结前的开发者体验观察项；本段不新增设计合同或实现承诺：
+以下观点与当前设计方向相容，可作为首个真实插件和 ABI 冻结前的开发者体验观察项；本段不新增设计合同或实现承诺：
 
 1. 以类型、domain 和输出种类匹配 Provider 与 Consumer request slot，有利于把错误连接挡在运行前；当前设计保留 Host 按 generated slot 和 exact PluginSet 筛选 source 的方向。
 2. 能力组合比互斥插件类别更能表达一个插件同时提供多种贡献的需要；当前架构保留 Plugin/Module 上的多种 contribution。
 3. 单一 typed root `Q` 与 KSP 生成的 binder、client、dispatcher 和 ref collector，若能让插件作者主要编写普通类型和业务方法，可减少接线样板。
 4. 受限且受强制的插件 ABI、文件 bytes 作为内容权威、无需所有插件强制采用同一种 serializer，以及 Operation 返回成功不等于产品成功，均与现行边界相容。
-5. 开发者体验需用真实插件验证，而不能只从设计文档推断。建议在首个真实 v2 插件实际编写时观察：最小 Consumer 的必要代码量和概念数；request/value/type 与 Operation identity 的生成代码是否对作者透明；类型/source/Operation 的发现和导航是否足够；Provider 产出到 Host 校验提交的常用路径是否易用。
+5. 开发者体验需用真实插件验证，而不能只从设计文档推断。建议在首个真实插件实际编写时观察：最小 Consumer 的必要代码量和概念数；request/value/type 与 Operation identity 的生成代码是否对作者透明；类型/source/Operation 的发现和导航是否足够；Provider 产出到 Host 校验提交的常用路径是否易用。
 
 ## 受旧状态或旧表述影响的意见
 
@@ -39,9 +39,9 @@
 
 ## 后续裁定
 
-2026-12-04 用户裁定：**外部评审不阻断继续将 v2 插件系统与 SDK 接入 production；但必须在首个真实 v2 插件完成、并冻结 ABI 之前，验收开发者体验。** 因此，本存档中的易用性观察应在该验收时点结合真实插件作者路径检查并留结果。该裁定不改变当前批准设计、SDK/H6 的任务范围或现有阶段门；不等同于宣布已完成开发者体验验收，也不代替实现、集成、设备或生产门禁。
+2026-12-04 用户裁定：**外部评审不阻断继续将 v2 插件系统与 SDK 接入 production；但必须在首个真实 v2 插件完成、并冻结 ABI 之前，验收开发者体验。** 这里的“v2”是当时的用语，当前仅有一套现行设计，不表示存在并行的 v2 代际。当前工作项表述为继续将插件系统与 SDK 接入 production，并在首个真实插件完成、冻结 ABI 之前验收开发者体验。该裁定不改变当前批准设计、SDK 的任务范围或现有阶段门；不等同于宣布已完成开发者体验验收，也不代替实现、集成、设备或生产门禁。
 
 ## 权威记录位置
 
 - 设计权威：上述三份 OpenSpec 设计。此存档只作外部评审沿革与用户后续裁定的索引。
-- 执行/批准证据：`gl-p2y`（SDK exact design）与 `gl-sbg`（Host H6 / v2 production integration）的原 Beads notes；本次同步仅追加存档引用和裁定，不修改任务状态、验收标准、spec_id 或设计批准状态。
+- 执行/批准证据：`gl-p2y`（SDK exact design）与 `gl-sbg`（Host production integration）的原 Beads notes；本次同步仅追加存档引用和裁定，不修改任务状态、验收标准、spec_id 或设计批准状态。

@@ -46,6 +46,18 @@ class RunHostKrpcTest {
                 request: RunExecuteRequest,
                 hostCommands: Flow<RunHostCommand>,
             ): Flow<WorkerEvent> = channelFlow {
+                assertEquals(
+                    RunExecuteRequest(
+                        "composite-run",
+                        OperationCallerWire(
+                            "com.example", "fixture", 9, "ANDROID", "ARM64", 35,
+                            "main", "lsprivilege.attack", "fixture-attack",
+                        ),
+                        OperationRefWire("dev.test.surface", "run"),
+                        OperationValueWire.StringValue("exact-request"),
+                    ),
+                    request,
+                )
                 send(WorkerEvent.Started(request.runId))
                 check(hostCommands.first() == RunHostCommand.Cancel)
                 send(
@@ -53,7 +65,15 @@ class RunHostKrpcTest {
                         PluginRunTerminalWire(
                             request.runId,
                             primaryOutcome = null,
-                            facts = emptyList(),
+                            facts = listOf(
+                                org.lsposed.lsprivilege.plugin.host.rpc.OperationFactWire(
+                                    4,
+                                    OperationRefWire("dev.test.surface", "run"),
+                                    org.lsposed.lsprivilege.plugin.host.rpc.OperationTerminalWire.COMPLETED,
+                                    org.lsposed.lsprivilege.plugin.host.rpc.ExternalEffectStateWire.NONE,
+                                    null,
+                                ),
+                            ),
                             runtimeFailure = null,
                         ),
                     ),
@@ -76,11 +96,11 @@ class RunHostKrpcTest {
         val request = RunExecuteRequest(
             "composite-run",
             OperationCallerWire(
-                "com.example", "fixture", 1, "ANDROID", "ARM64", 31,
+                "com.example", "fixture", 9, "ANDROID", "ARM64", 35,
                 "main", "lsprivilege.attack", "fixture-attack",
             ),
             OperationRefWire("dev.test.surface", "run"),
-            OperationValueWire.Null,
+            OperationValueWire.StringValue("exact-request"),
         )
         val events = async { client.execution.execute(request, commands.receiveAsFlow()).toList() }
         try {
@@ -90,7 +110,10 @@ class RunHostKrpcTest {
             commands.send(RunHostCommand.Cancel)
             val result = events.await()
             assertIs<WorkerEvent.Started>(result.first())
-            assertEquals("composite-run", assertIs<WorkerEvent.Terminal>(result.last()).terminal.runId)
+            val terminal = assertIs<WorkerEvent.Terminal>(result.last()).terminal
+            assertEquals("composite-run", terminal.runId)
+            assertEquals(4, terminal.facts.single().invocationSequence)
+            assertEquals("run", terminal.facts.single().ref.dispatchKey)
             assertFalse(logCall.isCompleted, "execution Cancel must not terminate logging")
         } finally {
             logging.close()

@@ -5,7 +5,7 @@ plugins {
 }
 
 val pluginSchemaSource = rootProject.file(
-    "tools/engineering/openspec/changes/plugin-sdk-v2-exact-design/schemas/plugin-package-v2.schema.json",
+    "tools/engineering/openspec/changes/plugin-sdk-exact-design/schemas/plugin-package.schema.json",
 )
 
 kotlin {

@@ -216,7 +216,7 @@ private class PluginStartupRecovery(private val root: Path) {
 
     fun finishAttempt(id: String) {
         if (!Files.exists(marker)) return
-        if (Files.readString(marker) != id) return
+        if (marker.readUtf8Text() != id) return
         if (!Files.deleteIfExists(marker)) return
         FileChannel.open(root, StandardOpenOption.READ).use { it.force(true) }
     }

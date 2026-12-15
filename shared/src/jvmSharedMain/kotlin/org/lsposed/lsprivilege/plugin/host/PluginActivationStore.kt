@@ -52,7 +52,7 @@ internal fun PluginActivationRecord.requireAvailableAttack(available: Collection
 
 /** Persists one exact activation record per Host domain. */
 internal class PluginActivationStore(private val root: Path) {
-    private val directory = root.resolve("plugin-activations-v2")
+    private val directory = root.resolve("plugin-activations")
     private val json = Json { prettyPrint = false }
 
     @Synchronized
@@ -64,7 +64,7 @@ internal class PluginActivationStore(private val root: Path) {
             "activation record is not a regular file: $file"
         }
         return try {
-            decode(Files.readString(file, StandardCharsets.UTF_8)).also { record ->
+            decode(file.readUtf8Text()).also { record ->
                 require(record.hostDomainId == hostDomainId) { "activation filename differs from its Host domain ID" }
             }
         } catch (error: Exception) {

@@ -15,6 +15,7 @@ import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import org.lsposed.lsprivilege.ui.LocalMainPagerState
@@ -40,6 +41,7 @@ fun BottomBarMaterial(
         items.forEachIndexed { index, destination ->
             val selected = mainPagerState.selectedPage == index
             ShortNavigationBarItem(
+                modifier = if (destination == MainNavigationDestination.Run) androidx.compose.ui.Modifier.testTag("main.nav.run") else androidx.compose.ui.Modifier,
                 selected = selected,
                 onClick = {
                     if (!selected) {

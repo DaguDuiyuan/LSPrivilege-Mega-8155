@@ -5,8 +5,8 @@
 This change is the current vertical-slice authority below:
 
 - [plugin architecture](../plugin-architecture/design.md#p-backend-x-002-decision-06), which owns system boundaries;
-- [SDK v2 exact design](../plugin-sdk-v2-exact-design/design.md#sdk-v2-exact-design), which owns public API/generated contracts;
-- [Host v2 integration](../host-v2-integration-exact-design/design.md), which owns physical installation, activation, UI hosting and Android carriers.
+- [SDK exact design](../plugin-sdk-exact-design/design.md#sdk-exact-design), which owns public API/generated contracts;
+- [Host integration](../host-integration-exact-design/design.md), which owns physical installation, activation, UI hosting and Android carriers.
 
 Mode: **CDA EVOLUTION**. The repository stays in service while a real Attack replaces the empty-product state and later retired v1 residues. This document does not create parallel SDK types.
 

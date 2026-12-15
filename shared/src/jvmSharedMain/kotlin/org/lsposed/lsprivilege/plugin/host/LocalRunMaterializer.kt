@@ -162,7 +162,7 @@ class LocalRunMaterializer(private val root: Path) {
             }
             val plugins = preparation.modules.map(FrozenRunModule::plugin).distinct().map { identity ->
                 val directory = pluginPath(destination, identity)
-                val manifestSource = Files.readString(directory.resolve("manifest.json"))
+                val manifestSource = directory.resolve("manifest.json").readUtf8Text()
                 val decoded = PluginMetadataCodec.decodeManifest(manifestSource)
                 val included = preparation.modules.filter { it.plugin == identity }
                 val includedIds = included.mapTo(linkedSetOf()) { it.id.moduleId }
@@ -263,7 +263,7 @@ internal fun validateFrozenPhysicalPreparation(preparation: FrozenPhysicalRunPre
         val manifestFile = pluginFiles.singleOrNull {
             it.role == FrozenRunFileRole.MANIFEST && it.relativePath == "manifest.json"
         } ?: throw IllegalArgumentException("run plugin must have exactly one manifest")
-        val manifestSource = Files.readString(manifestFile.source)
+        val manifestSource = manifestFile.source.readUtf8Text()
         val decoded = PluginMetadataCodec.decodeManifest(manifestSource)
         val includedIds = modules.mapTo(linkedSetOf()) { it.id.moduleId }
         val admitted = PluginMetadataCodec.admitManifestClosure(manifestSource, includedIds) { moduleId, path ->

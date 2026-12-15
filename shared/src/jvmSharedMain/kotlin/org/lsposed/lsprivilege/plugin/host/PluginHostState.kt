@@ -42,7 +42,7 @@ internal class PluginSelectionStore(private val root: Path) {
                     require(Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
                         "selection is not a regular file"
                     }
-                    val selection = decode(Files.readString(file, StandardCharsets.UTF_8))
+                    val selection = decode(file.readUtf8Text())
                     require(selection.coordinate == coordinate) { "selection filename differs from plugin coordinate" }
                     selections[coordinate] = selection
                 } catch (_: Exception) {
@@ -142,7 +142,7 @@ internal class PluginSelectionStore(private val root: Path) {
             "global installation enable state is not a regular file"
         }
         val identities = json.parseToJsonElement(
-            Files.readString(enabledInstallationsPath, StandardCharsets.UTF_8),
+            enabledInstallationsPath.readUtf8Text(),
         ).jsonArray.mapNotNull { element ->
             element.identityOrNull()
         }
@@ -180,7 +180,7 @@ internal class DisabledPluginsStore(private val root: Path) {
             require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
                 "disabled state is not a regular file"
             }
-            val coordinates = Json.parseToJsonElement(Files.readString(path, StandardCharsets.UTF_8)).jsonArray.map { item ->
+            val coordinates = Json.parseToJsonElement(path.readUtf8Text()).jsonArray.map { item ->
                 val coordinate = item.jsonObject
                 require(coordinate.keys == setOf("groupId", "pluginId"))
                 PluginCoordinate(

@@ -610,7 +610,7 @@ private class LSPrivilegeOperationProcessor(
         const val GROUP_ID_OPTION = "lsprivilege.groupId"
         const val MODULE_MAPPING_OPTION = "lsprivilege.operationModuleByContract"
         const val DEFAULT_MODULE_ID_OPTION = "lsprivilege.moduleId"
-        // Canonical manifest identifier grammar: plugin-package-v2.schema.json#/$defs/id.
+        // Canonical manifest identifier grammar: plugin-package.schema.json#/$defs/id.
         val STABLE_CODE = Regex("[A-Za-z][A-Za-z0-9_.-]{0,127}")
     }
 }

@@ -58,6 +58,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import org.lsposed.lsprivilege.shared.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,7 +118,7 @@ class AppContainer(
                         Text(stringResource(R.string.run_attack_none_available))
                     } else {
                         selection.entries.forEach { entry ->
-                            TextButton(onClick = {
+                            TextButton(modifier = Modifier.testTag("plugin.attack.candidate"), onClick = {
                                 selectAttack(current.runtime, selection.requireCandidate(entry.exactRef).exactRef)
                             }) {
                                 Text(selection.label(entry))

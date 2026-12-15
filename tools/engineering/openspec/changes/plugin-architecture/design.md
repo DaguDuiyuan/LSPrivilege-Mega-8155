@@ -1,14 +1,14 @@
-# P-BACKEND-X-002/决策06：可信插件架构与 SDK v2 收缩
+# P-BACKEND-X-002/决策06：可信插件架构与 SDK 收缩
 
 <a id="p-backend-x-002-decision-06"></a>
 
 ## 0. Authority、模式与状态
 
-本设计是插件系统的上层唯一当前架构 authority；`plugin-sdk-v2-exact-design` 细化公开合同，`host-v2-integration-exact-design` 细化 Host 消费与 Android carrier，不得另立平行 SDK。模式为 **CDA EVOLUTION**：复用安装、类加载、App/Shizuku RunHost、Compose、Log4j2 与 Gradle producer 资产，替换未发布且已被用户裁定推翻的旧 v2 表面。
+本设计是插件系统的上层唯一当前架构 authority；`plugin-sdk-exact-design` 细化公开合同，`host-integration-exact-design` 细化 Host 消费与 Android carrier，不得另立平行 SDK。模式为 **CDA EVOLUTION**：复用安装、类加载、App/Shizuku RunHost、Compose、Log4j2 与 Gradle producer 资产，替换未发布且已被用户裁定推翻的旧 v2 表面。
 
-2026-12-13 用户确认本次收缩：typed Operation proxy、普通 Extension Point/Contribution、`AttackDefinition`/`AttackSession`、Host 绑定后注入的 `Container`、`ResourceLibrary`/`ArtifactStore`/`PluginStorage`/`PluginFiles`、Provider 只产出 `T`、Compose Multiplatform UI、Fluent 推荐集成、Log4j2 统一日志、HOCON `plugin.conf` 与独立多版本安装。随后用户明确批准创建真正 bundled [Diagnose v2](../builtin-diagnose-plugin/design.md)作为第一条产品/SDK纵切，再继续实现。它取代 public `OperationClient`/`OperationExecutor`/`OperationCatalog`、public Service、`ProviderSlot`、`PluginStateComponent`/`PersistentStateStore`、SDK-wide interaction lane、`RunCleanupFact`、aggregate `semanticContentRoot` 及 Diagnose 专用路线。
+2026-12-13 用户确认本次收缩：typed Operation proxy、普通 Extension Point/Contribution、`AttackDefinition`/`AttackSession`、Host 绑定后注入的 `Container`、`ResourceLibrary`/`ArtifactStore`/`PluginStorage`/`PluginFiles`、Provider 只产出 `T`、Compose Multiplatform UI、Fluent 推荐集成、Log4j2 统一日志、HOCON `plugin.conf` 与独立多版本安装。随后用户明确批准创建真正 bundled [Diagnose](../builtin-diagnose-plugin/design.md)作为第一条产品/SDK纵切，再继续实现。它取代 public `OperationClient`/`OperationExecutor`/`OperationCatalog`、public Service、`ProviderSlot`、`PluginStateComponent`/`PersistentStateStore`、SDK-wide interaction lane、`RunCleanupFact`、aggregate `semanticContentRoot` 及 Diagnose 专用路线。
 
-实现状态更新（`f953ab22`）：旧 v1 RunHost/plugin/catalog/loader/Java API 已从生产树删除；正式源码无 v1/v2 package directories 或 `.java` source，SDK API 与 Host path 不带代际 package 名。bundled Diagnose core 与独立 plan Provider、通用 bootstrap/activation/exact Attack panel、AppUid `PreparedPluginRun` 与 composite KRPC execution/logging 已实现。Android Provider 真实运行、AVD、Shizuku、Desktop、真实攻击 backend 仍 `NOT_RUN` 或后续工作。当前实现与证据见[Host exact design](../host-v2-integration-exact-design/design.md#0-authority-与状态)及[当前 UML](../../../../../docs/development/full-process-uml.md#global-current-view)。
+实现状态更新（`f953ab22`）：旧 v1 RunHost/plugin/catalog/loader/Java API 已从生产树删除；正式源码无 v1/v2 package directories 或 `.java` source，SDK API 与 Host path 不带代际 package 名。bundled Diagnose core 与独立 plan Provider、通用 bootstrap/activation/exact Attack panel、AppUid `PreparedPluginRun` 与 composite KRPC execution/logging 已实现。Android Provider 真实运行、AVD、Shizuku、Desktop、真实攻击 backend 仍 `NOT_RUN` 或后续工作。当前实现与证据见[Host exact design](../host-integration-exact-design/design.md#0-authority-与状态)及[当前 UML](../../../../../docs/development/full-process-uml.md#global-current-view)。
 
 ## 1. 能力与不变量
 

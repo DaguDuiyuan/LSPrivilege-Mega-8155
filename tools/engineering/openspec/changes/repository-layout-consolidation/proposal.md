@@ -10,7 +10,7 @@ APK 打包、共享产品逻辑和插件作者工具是三种不同的用途。�
 
 ## Capabilities
 
-无用户行为或公共 API 增量，使用 `skip_specs: true`。实施时取代[内置插件原设计](../builtin-diagnose-plugin/design.md)的旧物理分组，保留其打包隔离、所有权与验收；不替代[日志](../logging-runtime/design.md)、[插件 SDK](../plugin-sdk-v2-exact-design/design.md)及[宿主](../host-v2-integration-exact-design/design.md)的业务批准或设备门禁。
+无用户行为或公共 API 增量，使用 `skip_specs: true`。实施时取代[内置插件原设计](../builtin-diagnose-plugin/design.md)的旧物理分组，保留其打包隔离、所有权与验收；不替代[日志](../logging-runtime/design.md)、[插件 SDK](../plugin-sdk-exact-design/design.md)及[宿主](../host-integration-exact-design/design.md)的业务批准或设备门禁。
 
 ## Impact
 

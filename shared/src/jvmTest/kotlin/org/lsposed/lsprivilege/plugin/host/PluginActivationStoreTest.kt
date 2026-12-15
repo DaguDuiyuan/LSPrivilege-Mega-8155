@@ -37,7 +37,7 @@ class PluginActivationStoreTest {
     @Test
     fun corruptRecordFailsInsteadOfSelectingAnotherAttack() {
         val root = Files.createTempDirectory("activation-store-corrupt-")
-        val path = root.resolve("plugin-activations-v2/domain-a.json")
+        val path = root.resolve("plugin-activations/domain-a.json")
         Files.createDirectories(path.parent)
         Files.writeString(path, "{broken")
 

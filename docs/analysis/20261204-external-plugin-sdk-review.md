@@ -1,6 +1,6 @@
 # 外部插件 SDK 评审存档（2026-12-04）
 
-> 本文保存外部评审及其后续裁定，供追溯；不是插件 API、生产成熟度或验收合同的权威来源。当前设计与合同仍以 [plugin-architecture](../../tools/engineering/openspec/changes/plugin-architecture/design.md)、[plugin-sdk-v2-exact-design](../../tools/engineering/openspec/changes/plugin-sdk-v2-exact-design/design.md) 和 [host-v2-integration-exact-design](../../tools/engineering/openspec/changes/host-v2-integration-exact-design/design.md) 为准。本文不改变其批准状态、任务范围、实现状态或 ABI。
+> 本文保存外部评审及其后续裁定，供追溯；不是插件 API、生产成熟度或验收合同的权威来源。当前设计与合同仍以 [plugin-architecture](../../tools/engineering/openspec/changes/plugin-architecture/design.md)、[plugin-sdk-exact-design](../../tools/engineering/openspec/changes/plugin-sdk-exact-design/design.md) 和 [host-integration-exact-design](../../tools/engineering/openspec/changes/host-integration-exact-design/design.md) 为准。本文不改变其批准状态、任务范围、实现状态或 ABI。
 
 ## 来源与评审基准
 

@@ -317,7 +317,7 @@ internal class PluginDataCatalog(
             .filterValues { it.size > 1 }.keys
         val duplicateIds = candidates.mapNotNull { path ->
             runCatching {
-                json.decodeFromString(SignedCommit.serializer(), Files.readString(path, StandardCharsets.UTF_8)).id
+                json.decodeFromString(SignedCommit.serializer(), path.readUtf8Text()).id
             }.getOrNull()
         }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
         candidates.forEach { path ->

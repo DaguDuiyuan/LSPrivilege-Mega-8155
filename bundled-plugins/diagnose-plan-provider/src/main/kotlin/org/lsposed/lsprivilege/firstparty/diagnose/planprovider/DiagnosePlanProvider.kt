@@ -20,6 +20,7 @@ class DiagnosePlanProviderDefinition(@Suppress("unused") private val pluginConte
 
 private class DefaultDiagnosePlanProvider : ResourceProvider<DiagnosePlanDocument> {
     override suspend fun prepare(scope: ResourceProviderScope<DiagnosePlanDocument>) {
-        scope.publish(DiagnosePlanDocument.defaultPlan())
+        val uniqueName = "Default checks ${java.util.UUID.randomUUID()}"
+        scope.publish(DiagnosePlanDocument.defaultPlan().copy(displayName = uniqueName))
     }
 }

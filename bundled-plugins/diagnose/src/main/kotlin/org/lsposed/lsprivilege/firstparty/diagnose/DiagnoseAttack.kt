@@ -1,5 +1,7 @@
 package org.lsposed.lsprivilege.firstparty.diagnose
 
+import androidx.compose.ui.platform.testTag
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import org.lsposed.lsprivilege.plugin.api.AttackDefinition
@@ -81,23 +83,27 @@ class DiagnoseUiProfile(@Suppress("unused") private val pluginContext: PluginCon
         val session = scope.session as DiagnoseSession
         val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
         androidx.compose.material3.OutlinedTextField(
+            modifier = androidx.compose.ui.Modifier.testTag("diagnose.label"),
             value = session.label.value,
             onValueChange = { session.label.value = it },
             label = { androidx.compose.material3.Text("Report label") },
         )
-        androidx.compose.material3.Button(onClick = {
+        androidx.compose.material3.Button(modifier = androidx.compose.ui.Modifier.testTag("diagnose.create-plan"), onClick = {
             coroutineScope.launch { scope.prepareProvider(session.providerPointId) }
         }) {
             androidx.compose.material3.Text("Create default plan")
         }
-        androidx.compose.material3.Text(session.plan.value.displayName)
+        androidx.compose.material3.Text(session.plan.value.displayName, modifier = androidx.compose.ui.Modifier.testTag("diagnose.plan-name"))
     }
 
     @Composable override fun Runtime(scope: AttackUiScope<DiagnoseRequest, DiagnoseReport>) {
         val outcome = scope.outcomeState.value
         val failure = scope.infrastructureFailureState.value
         val inputFailure = scope.inputFailureState.value
-        androidx.compose.material3.Text(outcome?.toString() ?: failure?.message ?: inputFailure?.message ?: "Waiting")
+        androidx.compose.material3.Text(
+            outcome?.toString() ?: failure?.message ?: inputFailure?.message ?: "Waiting",
+            modifier = androidx.compose.ui.Modifier.testTag("diagnose.runtime-result"),
+        )
     }
 }
 

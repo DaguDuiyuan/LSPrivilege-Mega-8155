@@ -34,7 +34,7 @@ The Host SHALL apply the standard usage mappings defined by the SDK manifest spe
 
 ### Requirement: Build outputs are described by the manifest
 
-The Gradle package producer SHALL combine plugin project outputs and declared artifact inputs into a `.glplugin.zip`. JAR, DEX and multidex roots MAY be referenced. AAR inputs are expanded at build time. Mixed Kotlin/Java/C/C++ project outputs, including generated native libraries outside source directories, SHALL be represented as ordinary manifest file entries with standard usage and target conditions. Maven dependencies are not implicitly flattened into a fat JAR.
+The Gradle package producer SHALL combine compiled outputs and declared artifact inputs into a `.glplugin.zip`. JAR, DEX and multidex roots MAY be referenced; AAR inputs are expanded. Each packaged output, including generated native libraries, SHALL have a manifest file entry with its usage and target. Packaging follows declared outputs and files regardless of source language or project layout. Maven dependencies are not flattened automatically.
 
 #### Scenario: AAR or native build output is packaged
 

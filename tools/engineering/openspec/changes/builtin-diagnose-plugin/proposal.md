@@ -18,7 +18,7 @@ The bundled Diagnose core now connects packaging, unified installer, exact Attac
 
 ### Added Capabilities
 
-- `bundled-diagnose-v2`: the product-shipped Diagnose Attack and its end-to-end user/developer contract (contract identifier retained).
+- `bundled-diagnose`: the product-shipped Diagnose Attack and its end-to-end user/developer contract (contract identifier retained).
 
 ### Modified Capabilities
 
@@ -26,6 +26,6 @@ The bundled Diagnose core now connects packaging, unified installer, exact Attac
 
 ## Impact
 
-- Design authorities: `plugin-architecture`, `plugin-sdk-v2-exact-design`, `host-v2-integration-exact-design`, this change, the format-2 parsed-manifest schema and the active-plan target UML.
+- Design authorities: `plugin-architecture`, `plugin-sdk-exact-design`, `host-integration-exact-design`, this change, the format-2 parsed-manifest schema and the active-plan target UML.
 - Expected implementation areas: `bundled-plugins/{diagnose,diagnose-plan-provider}`, `shared` Host/runtime/resource/UI integration, Android App generated bundled discovery and product UI; public SDK changes are not required by Host generalization.
 - Implementation status at `f953ab22`: generic bootstrap, activation record, exact Attack panel, independent Provider package and AppUid `PreparedPluginRun` execution are implemented. Android Provider runtime, AVD/device, Shizuku, native and Desktop results remain unclaimed.

@@ -3,6 +3,7 @@ package org.lsposed.lsprivilege.ui.component.bottombar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import org.lsposed.lsprivilege.shared.R
 import org.lsposed.lsprivilege.ui.LocalMainPagerState
@@ -49,6 +50,7 @@ fun NavigationRailMiuix(
     ) {
         items.forEachIndexed { index, (label, icon) ->
             NavigationRailItem(
+                modifier = if (destinations[index] == MainNavigationDestination.Run) Modifier.testTag("main.nav.run") else Modifier,
                 selected = mainState.selectedPage == index,
                 onClick = {
                     mainState.animateToPage(index)

@@ -239,7 +239,7 @@ internal object PluginDirectoryReader {
         require(Files.isRegularFile(manifestPath, LinkOption.NOFOLLOW_LINKS)) {
             "manifest is not a regular file"
         }
-        val manifest = PluginMetadataCodec.decodeManifest(Files.readString(manifestPath, StandardCharsets.UTF_8))
+        val manifest = PluginMetadataCodec.decodeManifest(manifestPath.readUtf8Text())
         return PluginPackageIdentity(
             coordinate = manifest.plugin.coordinate,
             versionCode = manifest.plugin.versionCode,
@@ -251,14 +251,26 @@ internal object PluginDirectoryReader {
         require(Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) { "installed package is not a directory" }
         val manifestPath = directory.resolve("manifest.json")
         require(Files.isRegularFile(manifestPath, LinkOption.NOFOLLOW_LINKS)) { "manifest is not a regular file" }
-        val manifestSource = Files.readString(manifestPath, StandardCharsets.UTF_8)
+        val manifestSource = manifestPath.readUtf8Text()
         val decoded = PluginMetadataCodec.decodeManifest(manifestSource)
         val declared = decoded.files.associateBy { it.path }
+        val runtimeProfileSidecars = if (decoded.target.platform == PlatformModel.ANDROID) {
+            decoded.modules.flatMap { it.codeRoots }
+                .filter { it in declared && it.endsWith(".jar") }
+                .mapTo(hashSetOf()) { codeRoot ->
+                    val parent = codeRoot.substringBeforeLast('/', missingDelimiterValue = "")
+                    listOf(parent, "oat", "${codeRoot.substringAfterLast('/')}.cur.prof")
+                        .filter(String::isNotEmpty)
+                        .joinToString("/")
+                }
+        } else {
+            emptySet()
+        }
         val actual = Files.walk(directory).use { paths ->
             paths.peek { path -> require(!Files.isSymbolicLink(path)) { "installed package contains a symbolic link" } }
                 .filter { Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) }
                 .map { directory.relativize(it).joinToString("/") }
-                .filter { it != "manifest.json" }
+                .filter { it != "manifest.json" && it !in runtimeProfileSidecars }
                 .toList()
                 .toSet()
         }

@@ -166,7 +166,7 @@ internal fun physicalPreparationFromCarrier(
     val manifestFiles = descriptor.files.filter { it.role == FrozenRunFileRole.MANIFEST.name }
     require(manifestFiles.map { it.plugin }.toSet().size == manifestFiles.size) { "duplicate plugin identity" }
     val manifestByPlugin = manifestFiles
-        .associate { it.plugin.toIdentity() to PluginMetadataCodec.decodeManifest(Files.readString(sources.getValue(it.id))) }
+        .associate { it.plugin.toIdentity() to PluginMetadataCodec.decodeManifest(sources.getValue(it.id).readUtf8Text()) }
     val identities = manifestByPlugin.mapValues { (identity, manifest) ->
         require(manifest.toPackageIdentity() == identity) { "manifest package identity differs from descriptor" }
         require(descriptor.modules.any { it.plugin.toIdentity() == identity }) { "manifest has no included module" }

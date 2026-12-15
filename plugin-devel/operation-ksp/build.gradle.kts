@@ -37,8 +37,8 @@ tasks.test {
             include("src/main/**")
         },
         rootProject.layout.projectDirectory.file(
-            "tools/engineering/openspec/changes/plugin-sdk-v2-exact-design/" +
-                "schemas/plugin-package-v2.schema.json",
+            "tools/engineering/openspec/changes/plugin-sdk-exact-design/" +
+                "schemas/plugin-package.schema.json",
         ),
     ).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("lsprivilege.repository.root", rootDir.absolutePath)

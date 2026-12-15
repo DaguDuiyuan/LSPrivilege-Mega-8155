@@ -1,12 +1,12 @@
-# SDK v2 exact design：typed proxy、AttackSession、Resource 与 Container
+# SDK exact design：typed proxy、AttackSession、Resource 与 Container
 
-<a id="sdk-v2-exact-design"></a>
+<a id="sdk-exact-design"></a>
 
 ## 0. Authority 与状态
 
-本设计细化 [P-BACKEND-X-002/决策06](../plugin-architecture/design.md#p-backend-x-002-decision-06)，模式为 **CDA EVOLUTION**。它是公开 SDK class/interface、生成合同、manifest 和插件开发体验的唯一 current authority；Host 物理实现只在 host-v2-integration-exact-design 细化。
+本设计细化 [P-BACKEND-X-002/决策06](../plugin-architecture/design.md#p-backend-x-002-decision-06)，模式为 **CDA EVOLUTION**。它是公开 SDK class/interface、生成合同、manifest 和插件开发体验的唯一 current authority；Host 物理实现只在 host-integration-exact-design 细化。
 
-实现状态更新（`f953ab22`）：SDK API 及 Android Host path 已落为不带代际 package 名的合同与实现；旧 v1 API/loader 和 Java API 已删除。typed Operation proxy、Attack/Provider/ResourceLibrary、通用 activation 与 AppUid `PreparedPluginRun` execution path 已实现。Android Provider 真实运行、AVD、Shizuku 与 Desktop 仍 `NOT_RUN`。旧草案的结构命名仅作沿革，不能作为当前 package/API 定义。具体源码与门禁见[Host exact design](../host-v2-integration-exact-design/design.md#0-authority-与状态)和[当前 UML](../../../../../docs/development/full-process-uml.md#global-current-view)。
+实现状态更新（`f953ab22`）：SDK API 及 Android Host path 已落为不带代际 package 名的合同与实现；旧 v1 API/loader 和 Java API 已删除。typed Operation proxy、Attack/Provider/ResourceLibrary、通用 activation 与 AppUid `PreparedPluginRun` execution path 已实现。Android Provider 真实运行、AVD、Shizuku 与 Desktop 仍 `NOT_RUN`。旧草案的结构命名仅作沿革，不能作为当前 package/API 定义。具体源码与门禁见[Host exact design](../host-integration-exact-design/design.md#0-authority-与状态)和[当前 UML](../../../../../docs/development/full-process-uml.md#global-current-view)。
 
 ## 1. 最小公开类型
 

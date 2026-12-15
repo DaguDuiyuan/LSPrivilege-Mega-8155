@@ -70,7 +70,7 @@ class LSPrivilegePluginPackagePlugin : Plugin<Project> {
         with(project) {
         val extension = extensions.create("lsprivilegePluginPackage", LSPrivilegePluginPackageExtension::class.java, project)
         extension.schemaFile.convention(rootProject.layout.projectDirectory.file(
-            "tools/engineering/openspec/changes/plugin-sdk-v2-exact-design/schemas/plugin-package-v2.schema.json",
+            "tools/engineering/openspec/changes/plugin-sdk-exact-design/schemas/plugin-package.schema.json",
         ))
         val sourcePluginCoordinate = providers.fileContents(extension.sourceManifest).asText.map { text ->
             val plugin = JsonMapper.builder().build().readTree(text)?.path("plugin")

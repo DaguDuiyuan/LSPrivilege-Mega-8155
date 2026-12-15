@@ -1,14 +1,16 @@
-# Host v2 replacement design：消费 typed SDK 与绑定 Container
+# Host integration design：消费 typed SDK 与绑定 Container
 
 ## 0. Authority 与状态
 
-本设计只定义 Host 如何消费 [SDK v2 exact design](../plugin-sdk-v2-exact-design/design.md#sdk-v2-exact-design)。SDK 类型、Provider/Resource语义与manifest不在此重复定义。
+本设计只定义 Host 如何消费 [SDK exact design](../plugin-sdk-exact-design/design.md#sdk-exact-design)。SDK 类型、Provider/Resource语义与manifest不在此重复定义。
 
 设计起点记录（截至 `6ca1e64acd61ba631e8a2e9118cbb12bcd8ffd20`）：真正 bundled Diagnose 已经过标准 package、APK asset、installer、runtime、ResourceLibrary、APP_UID Container 与 RunPage 纵切；JVM/Android 构建证据不等于设备运行。该时点 Android Host 仍通过 `AndroidDiagnoseV2Bootstrap`、`DiagnoseAttackBindingStore`、`DiagnoseV2RunPanel` 按 Diagnose 命名和选择，因此只证明首条纵切，不是可复用 Host；旧业务 catalog/run 投影和 Diagnose v1 loader/API/assets/tests 仍在工作树。本设计要求删除旧产品路径，以 Attack 为唯一产品运行权威，并让通用 App/Shizuku RunHost physical carrier、Binder/PFD/workspace、RPC transport 与日志基础设施由 Host Container 使用。该历史状态由下方实现状态更新覆盖；此前保留的 v1 loader/API 已于 2026-12-14 从生产树删除，当前产品链不保留兼容 loader。
 
 实现状态更新（2026-12-14，源码/构建证据，不替代设备验证）：Android Host 已用通用 bootstrap、per-domain activation store 与 exact Attack panel 替换 Diagnose 专用产品链；APK bundled index 由可扩展 archive 列表生成，包含独立 Diagnose core/plan-provider 包，Android `CODE` 由 package Gradle 插件通过 D8 生成 dex code root。`PluginRunCoordinator` 要求显式 `PluginRunLauncher`；Android 产品通过 `PreparedPluginRun`、`IRunHost.prepareExecution`、`:flowhost` 和同一 composite KRPC 的 execution/logging 执行，停止请求走 cooperative command。定向 JVM/Robolectric、`compileDebugAndroidTestKotlin`、Android compile 与 APK assembly 检查通过；无 AVD/device，故真实 Android Host 加载/调用 Provider 与设备执行仍 `NOT_RUN`。Shizuku、外部插件导入 UI、i18n 与 native 设备行为也未由这些构建/测试证明。旧 v1 `RunHostPluginLoader` / API 已从生产树移除，当前产品运行不保留兼容 loader。
 
 实现状态与验证更新（`f953ab22`）：正式源码无 v1/v2 package directories 或 `.java` source；当前 API/Host path 与 AppUid launcher 不带代际 package 名。marker recovery 已实现。App targeted 27/27、recovery 20/20、shared JVM 110/110、AndroidHost 63/63、API 14/UI 1/package 15、architecture 15 项且 violations=0；`compileDebugAndroidTestKotlin`、`assembleDebug` 与四项 OpenSpec strict validation 通过。无 AVD/device，Android Provider 真实运行、Shizuku、Desktop 与 i18n 仍 `NOT_RUN` 或未完成。设备边界以此记录为准。
+
+实现状态与 AVD 纵切更新（2026-12-15）：`GhostLock_6_6`（API 35 / Android 15）运行 1/1，bundled Diagnose core 与独立 plan Provider 经 unique Resource 的 exact type/UUID/revision/SHA/content，通过 `@RunDocument` 到达对应 plan check；main PID/UID 为 4737/10214，flowhost PID/UID 为 4823/10214。source sidecar fix 后 6 项 JVM tests 通过。该证据只证明此 AVD 纵切；Shizuku、Desktop、真实攻击后端与冷重启后的 resource selection 仍 `NOT_RUN` / 未关闭，不据此宣称产品攻击闭环或实体设备成功。
 
 ## 1. 可复用资产与必须退出的合同
 
@@ -25,6 +27,8 @@
 ## 2. 安装、Registry 与 isolation domain
 
 Host把builtin与外部.glplugin.zip交给同一installer。每个group内plugin独立解压到versioned directory；安装目录是authority，Registry是持久化可重建cache。扫描只需解析plugin.conf建立索引；使用文件前按其非空sha256验证，空/缺省sha不检查。
+
+本系统尚未发布；本批运行目录去代际化不读取或迁移旧 `*-v2` 开发数据，已有本地开发态 activation/resource/data 可能重置。这是用户明确接受的唯一基准切换，不定义发布后的升级策略。
 
 Host分开保存global enabled与domain enabled。首闭环只写入/读取单一bundled Diagnose exact Attack + default App UID domain所需的最终binding record，并在普通run page显示选中Attack；不先造完整管理中心。后续多版本增量才通过窄产品管理/绑定 UI 暴露已安装版本、两层enable及需消歧的exact bindings，复用同一store；这些状态必须重启后保留，不能只存在于fixture。准备期isolation domain根为用户选定的精确Attack contribution/installation与Host domain ID。
 

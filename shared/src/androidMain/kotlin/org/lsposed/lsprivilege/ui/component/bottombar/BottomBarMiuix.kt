@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -61,7 +62,9 @@ fun BottomBarMiuix(
                 content = {
                     items.forEachIndexed { index, item ->
                         NavigationBarItem(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).then(
+                                if (destinations[index] == MainNavigationDestination.Run) Modifier.testTag("main.nav.run") else Modifier,
+                            ),
                             icon = item.icon,
                             label = item.label,
                             selected = mainState.selectedPage == index,
@@ -96,6 +99,7 @@ fun BottomBarMiuix(
                         activateTab(index)
                     },
                     modifier = Modifier.defaultMinSize(minWidth = 76.dp)
+                        .then(if (destinations[index] == MainNavigationDestination.Run) Modifier.testTag("main.nav.run") else Modifier)
                 ) {
                     // Icon and label take LocalContentColor so the FloatingBottomBar backdrop copy
                     // can recolor them to the accent tone inside the indicator pill.

@@ -10,7 +10,7 @@
 >
 > App UID 执行由 `LSPrivilegeApp` 显式注入 `AppUidPluginRunLauncher`：`FrozenRunSnapshot` 经 `PreparedPluginRun` 转成物理 descriptor、只读输入与独立 Operation invocation，随后通过 `IRunHost.prepareExecution` 交给 `:flowhost`；execution 与日志使用同一个 composite KRPC transport。停止请求沿 KRPC `Cancel` 交给插件协作清理。收到业务 terminal 后，Host 请求关闭、等待日志收尾并关闭 transport、destroy/unbind、观察 worker 退出；收尾故障只记 Host warning 并隔离存活 worker，不改写已收到的插件结果。JVM Host fixtures 显式选择本地 launcher。Marker recovery 按当前恢复路径实现。
 >
-> 当前验证记录：App targeted 27/27、recovery 20/20、shared JVM 110/110、AndroidHost 63/63、API 14/UI 1/package 15、architecture 15 项且 verify violations=0；`compileDebugAndroidTestKotlin`、`assembleDebug` 及四项 OpenSpec strict validation 通过。APK paths-only index 指向 Diagnose core 与独立 Provider，两个 Android code root 均含 `classes.dex`。没有连接 AVD/device；Android Provider 真实运行、Shizuku、Desktop 与外部插件导入 UI 仍 `NOT_RUN` 或未完成。
+> 当前验证记录：App targeted 27/27、recovery 20/20、shared JVM 110/110、AndroidHost 63/63、API 14/UI 1/package 15、architecture 15 项且 verify violations=0；`compileDebugAndroidTestKotlin`、`assembleDebug` 及四项 OpenSpec strict validation 通过。APK paths-only index 指向 Diagnose core 与独立 Provider，两个 Android code root 均含 `classes.dex`。AVD `GhostLock_6_6`（API 35 / Android 15）真实运行 1/1：bundled Diagnose core 与独立 plan Provider 经 unique Resource 的 exact type/UUID/revision/SHA/content，由 `@RunDocument` 到达对应 plan check；main PID/UID 为 4737/10214，flowhost PID/UID 为 4823/10214。source sidecar fix 后 6 项 JVM tests 通过。此证据仅限该 AVD 纵切；Shizuku、Desktop、真实攻击后端及冷重启后的 resource selection 仍 `NOT_RUN` / 未关闭。
 >
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 `f953ab22` 当前修正。
 
@@ -1428,7 +1428,7 @@ flowchart LR
   BINDING["artifact module/role/provider/native logicalName"] --> PACKAGE
   MERGE --> PACKAGE
   MODULE --> PACKAGE
-  SCHEMA["approved plugin-package-v2 schema"] --> PACKAGE
+  SCHEMA["approved plugin-package schema"] --> PACKAGE
   PKGPRODUCER[":plugin-devel:package-gradle-plugin<br/>target-aware producer"] --> PACKAGE
   PACKAGE --> TEMP["isolated temporary ZIP<br/>schema/hash/entry verification"]
   TEMP -->|"atomic publish"| V2ZIP["target-specific .glplugin.zip"]
@@ -1758,7 +1758,7 @@ P-RUN-IO-001/批次01 owner 与行为边界：
 
 ### 11.12 2026-11-05：P-RUN-X-001 neutral backend 与 typed RunHost（历史设计）
 
-> **本节的 RunHost controller/callback/snapshot 与旧业务 AIDL 图已被 2026-12-14 实现取代，只保留决策沿革。当前合同见本页 §0 与 Host v2 integration design。**
+> **本节的 RunHost controller/callback/snapshot 与旧业务 AIDL 图已被 2026-12-14 实现取代，只保留决策沿革。当前合同见本页 §0 与 Host integration design。**
 
 本节当时取代 §11.7、§11.9 与 §11.9.1 的 execution/membership 图。旧节只保留历史沿革；current tree 不再含动态注册、Flow 反射、registry digest、Bundle host 参数、旧 AIDL 或 Glued Kotlin connector。P-RUN-X-001/批次01建立execution spine；批次02把纯合同归`core/runhost`、Android client/wire/host adapter归`data/runhost`、通用FD connector归`data/log`；批次03再以一个platform-neutral `RunHostController`、一个Android preparation adapter和一个Binder endpoint取代两份重复host orchestration，两个framework entry只保留各自构造、runtime投影与destroy差异。AIDL、既有state machine、Flow/LogHub、Payload/Finish与成功语义不变。selectable PRODUCT_ROOT backend数量仍为0；debug/release都包含`DIAGNOSTIC_ONLY`的`DIAGNOSE`，CUSTOM仍disabled。
 
@@ -2129,7 +2129,7 @@ flowchart LR
 
 ### 11.14 2026-12-03：P-LOG-X-001/批次C Host Log4j2 产品链（历史设计）
 
-> 本节记录 Batch C 的设计与当时证据。Batch C 的 `RunSessionCoordinator` caller 已退役；当前 AppUid launcher、session 与日志 owner 见 §0 和 [Host exact design](../../tools/engineering/openspec/changes/host-v2-integration-exact-design/design.md#0-authority-与状态)。
+> 本节记录 Batch C 的设计与当时证据。Batch C 的 `RunSessionCoordinator` caller 已退役；当前 AppUid launcher、session 与日志 owner 见 §0 和 [Host exact design](../../tools/engineering/openspec/changes/host-integration-exact-design/design.md#0-authority-与状态)。
 
 `RunSessionCoordinator`只拥有执行slot、accepted job/cancellation、typed result/report和lease终结。接受执行后，它通过core层`RunLoggingSessionFactory`创建run handle；handle仅设置/恢复Log4j `ThreadContext`中的run identity与来源元数据，并按序投递Start、UI clear、private-prefix barrier和End标记。Coordinator不收集日志、不编码、不分发、不等待sink I/O。执行摘要以Host execution Logger写入；RunHost日志由每次session的`RunHostLoggingRpc`双向Flow承载，worker appender只输出不可变record与barrier，App reader将record写入自身Log4j Context并把同序barrier送入各产品sink。sink成功/失败由barrier reply记录，run-private sink在reply前flush并fsync；日志传输失败不改变typed result。
 
@@ -2411,7 +2411,7 @@ R5-S1 test source已覆盖same-opened inode、owned-source终结、packaged/root
 
 ### 11.16 2026-11-06：P-DIAG-NATIVE-001/批次01 Diagnose JNA/shared-library纵向（历史设计与证据）
 
-> 本节保留当时 Diagnose/JNA 纵向的实现与证据，不是当前 API/Host authority；当前状态见 §0 与 [Host exact design](../../tools/engineering/openspec/changes/host-v2-integration-exact-design/design.md#0-authority-与状态)。
+> 本节保留当时 Diagnose/JNA 纵向的实现与证据，不是当前 API/Host authority；当前状态见 §0 与 [Host exact design](../../tools/engineering/openspec/changes/host-integration-exact-design/design.md#0-authority-与状态)。
 
 本节只取代§11.12中Diagnose membership、native-backed Flow构造和prepare提交细节；§11.12继续拥有通用RunHost/结果模型，§11.14继续拥有唯一`LogHub`与双流sink拓扑，§11.15继续拥有PRODUCT_ROOT公共资产链。`DIAGNOSE`在debug/release均可见，但固定为`DIAGNOSTIC_ONLY`：不取得root、不读取Payload/Finish结果、不恢复任何真实攻击backend，`isProductSuccess`恒为false。
 

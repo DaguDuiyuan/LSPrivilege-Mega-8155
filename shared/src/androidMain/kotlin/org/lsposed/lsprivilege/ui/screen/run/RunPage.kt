@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -104,7 +105,7 @@ internal fun RunPageMaterial(
                 modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             ) { panel() }
             Button(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("run.start"),
                 enabled = controller.canRequestRun,
                 onClick = onRun,
             ) { Text(label) }
@@ -136,7 +137,7 @@ internal fun RunPageMiuix(
                 modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             ) { panel() }
             MiuixButton(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("run.start"),
                 enabled = controller.canRequestRun,
                 onClick = onRun,
             ) { MiuixText(label, style = MiuixTheme.textStyles.button) }

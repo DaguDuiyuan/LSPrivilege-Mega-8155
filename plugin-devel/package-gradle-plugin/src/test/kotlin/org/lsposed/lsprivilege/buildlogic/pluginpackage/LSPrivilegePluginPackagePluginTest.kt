@@ -277,7 +277,7 @@ class LSPrivilegePluginPackagePluginTest {
         val project = temporaryDirectory.resolve(name)
         Files.createDirectories(project)
         val schema = Path.of(requireNotNull(System.getProperty("lsprivilege.repository.root")))
-            .resolve("tools/engineering/openspec/changes/plugin-sdk-v2-exact-design/schemas/plugin-package-v2.schema.json")
+            .resolve("tools/engineering/openspec/changes/plugin-sdk-exact-design/schemas/plugin-package.schema.json")
         Files.writeString(project.resolve("settings.gradle.kts"), "rootProject.name = \"fixture\"\n${if (includeConsumer) "include(\":consumer\")" else ""}")
         Files.writeString(project.resolve("manifest-source.json"), source)
         Files.writeString(project.resolve("source-code.txt"), "compiled-code")
@@ -481,7 +481,7 @@ class LSPrivilegePluginPackagePluginTest {
                 }
             """.trimIndent())
         }
-        val schema = repo.resolve("tools/engineering/openspec/changes/plugin-sdk-v2-exact-design/schemas/plugin-package-v2.schema.json")
+        val schema = repo.resolve("tools/engineering/openspec/changes/plugin-sdk-exact-design/schemas/plugin-package.schema.json")
         val mixedArtifactBindings = if (completeConsumer) """
             register("privateNative") {
                 moduleId.set("main")

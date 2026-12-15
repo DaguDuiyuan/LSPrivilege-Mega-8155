@@ -111,7 +111,7 @@ internal class AndroidPluginHostBootstrap(
                 { name -> LogManager.getLogger(name) },
             )
             val build = manager.buildRuntime(
-                AndroidModuleClassLoaderFactory(context.codeCacheDir.toPath().resolve("plugin-v2-dex")),
+                AndroidModuleClassLoaderFactory(context.codeCacheDir.toPath().resolve("plugin-dex")),
                 environment,
             )
             val runtime = requireNotNull(build.runtime) {
@@ -124,7 +124,7 @@ internal class AndroidPluginHostBootstrap(
                     override suspend fun openImport(request: PluginDataImportRequest) = null
                     override suspend fun openExport(request: PluginDataExportRequest) = null
                 })
-                val runWorkspace = context.cacheDir.toPath().resolve("plugin-runs-v2")
+                val runWorkspace = context.cacheDir.toPath().resolve("plugin-runs")
                 val coordinator = runtime.runCoordinator(
                     dataRuntime,
                     runWorkspace,
@@ -182,5 +182,5 @@ internal class AndroidPluginHostBootstrap(
         }
     }
 
-    private fun runtimeRoot(): Path = context.noBackupFilesDir.toPath().resolve("plugin-runtime-v2")
+    private fun runtimeRoot(): Path = context.noBackupFilesDir.toPath().resolve("plugin-runtime")
 }

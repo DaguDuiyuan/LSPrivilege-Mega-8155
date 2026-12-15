@@ -200,7 +200,7 @@ class PluginRuntimeSet private constructor(
                 val scopedEnvironment = environment.copy(
                     resourceLibraryFactory = { plugin, module ->
                         FileResourceLibrary(
-                            stateRoot.toAbsolutePath().normalize().resolve("plugin-resources-v2")
+                            stateRoot.toAbsolutePath().normalize().resolve("plugin-resources")
                                 .resolve(plugin.coordinate.groupId)
                                 .resolve("${plugin.coordinate.pluginId}-${plugin.versionCode}")
                                 .resolve(module.id),
@@ -221,7 +221,7 @@ class PluginRuntimeSet private constructor(
                     extensions,
                     operations,
                     contexts,
-                    stateRoot.toAbsolutePath().normalize().resolve("plugin-data-v2"),
+                    stateRoot.toAbsolutePath().normalize().resolve("plugin-data"),
                     classLoaders,
                     scopedEnvironment,
                     compatibility.hostApiMajor,

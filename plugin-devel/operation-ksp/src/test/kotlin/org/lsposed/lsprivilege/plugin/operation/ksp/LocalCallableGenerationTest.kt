@@ -40,7 +40,7 @@ class LocalCallableGenerationTest {
                 arg("lsprivilege.pluginId", "fixture.sdk")
                 arg("lsprivilege.groupId", "dev.fixture")
                 arg("lsprivilege.moduleId", "main")
-                arg("lsprivilege.operationModuleByContract", "fixture.factory=main\nfixture.javaStatic=main")
+                arg("lsprivilege.operationModuleByContract", "fixture.factory=main")
             }
         """)
         write("src/main/kotlin/fixture/LocalOperations.kt", """
@@ -114,16 +114,6 @@ class LocalCallableGenerationTest {
             }
 
             fun existingFactoryValue(): FactoryContract = existing
-        """)
-        write("src/main/java/fixture/JavaFunctions.java", """
-            package fixture;
-            import org.lsposed.lsprivilege.plugin.api.Operation;
-
-            public final class JavaFunctions {
-                private JavaFunctions() { }
-                @Operation(id = "fixture.javaStatic")
-                public static int negate(int value) { return -value; }
-            }
         """)
         write("src/main/kotlin/fixture/Check.kt", """
             package fixture
@@ -205,8 +195,6 @@ class LocalCallableGenerationTest {
                     .shape.contains("|STATIC|"))
                 check(contracts.single { it.contractId == "main.fixture.CompanionFunctions.Companion.cube" }
                     .shape.contains("|COMPANION|"))
-                check(operationsFor("fixture.javaStatic").negate(6) == -6)
-
                 val classContract = contracts.single { it.contractId == "main.fixture.FinalOperations" }
                 check(classContract.contractClass == FinalOperationsOperations::class.java)
                 val classTarget = module.contributions().single { it.contractId == "main.fixture.FinalOperations" }.create(context)

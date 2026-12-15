@@ -51,7 +51,7 @@ internal class OperationTypeResolver(
                     ?: fail("Map value is missing")
                 TypeNode.StringMap(resolve(value), nullable, type.renderSource())
             }
-            "org.lsposed.lsprivilege.plugin.api.v2.ConfigurationRef" -> {
+            "org.lsposed.lsprivilege.plugin.api.ConfigurationRef" -> {
                 val valueType = type.singleArgument(qualifiedName)
                 TypeNode.ConfigurationRefNode(
                     resolveOwner(valueType),
@@ -59,12 +59,12 @@ internal class OperationTypeResolver(
                     type.renderSource(),
                 )
             }
-            "org.lsposed.lsprivilege.plugin.api.v2.ResourceRef" -> TypeNode.ResourceRefNode(
+            "org.lsposed.lsprivilege.plugin.api.ResourceRef" -> TypeNode.ResourceRefNode(
                 resolveOwner(type.singleArgument(qualifiedName)),
                 nullable,
                 type.renderSource(),
             )
-            "org.lsposed.lsprivilege.plugin.api.v2.ArtifactRef" -> TypeNode.ArtifactRefNode(
+            "org.lsposed.lsprivilege.plugin.api.ArtifactRef" -> TypeNode.ArtifactRefNode(
                 nullable,
                 type.renderSource(),
             )
@@ -239,15 +239,15 @@ internal class OperationTypeResolver(
     private companion object {
         const val TYPE_OWNER_PREFIX = "lsprivilege.typeOwner."
         const val SERIALIZABLE = "kotlinx.serialization.Serializable"
-        const val RUN_DOCUMENT_ANNOTATION = "org.lsposed.lsprivilege.plugin.api.v2.RunDocument"
+        const val RUN_DOCUMENT_ANNOTATION = "org.lsposed.lsprivilege.plugin.api.RunDocument"
         val stableCode = Regex("[A-Za-z0-9][A-Za-z0-9._:/-]*")
         val genericContainers = setOf(
             "kotlin.collections.List",
             "java.util.List",
             "kotlin.collections.Map",
             "java.util.Map",
-            "org.lsposed.lsprivilege.plugin.api.v2.ConfigurationRef",
-            "org.lsposed.lsprivilege.plugin.api.v2.ResourceRef",
+            "org.lsposed.lsprivilege.plugin.api.ConfigurationRef",
+            "org.lsposed.lsprivilege.plugin.api.ResourceRef",
         )
         val unsupportedSerializationShapeAnnotations = setOf(
             "kotlinx.serialization.Contextual",

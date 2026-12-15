@@ -46,7 +46,7 @@ import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** Host-owned attack page. Plugin readiness and execution are reported by the v2 panel. */
+/** Host-owned attack page. Plugin readiness and execution are reported by the plugin panel. */
 @Composable
 fun RunPage(
     bottomInnerPadding: Dp,

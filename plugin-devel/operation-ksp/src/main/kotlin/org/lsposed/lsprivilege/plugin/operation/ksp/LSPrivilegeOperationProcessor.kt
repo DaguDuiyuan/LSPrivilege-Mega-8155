@@ -601,11 +601,11 @@ private class LSPrivilegeOperationProcessor(
     }
 
     private companion object {
-        const val OPERATION_ANNOTATION = "org.lsposed.lsprivilege.plugin.api.v2.Operation"
-        const val CONTRIBUTION_ANNOTATION = "org.lsposed.lsprivilege.plugin.api.v2.Contribution"
-        const val PLUGIN_CONTEXT_TYPE = "org.lsposed.lsprivilege.plugin.api.v2.PluginContext"
-        const val REQUEST_SLOT_ANNOTATION = "org.lsposed.lsprivilege.plugin.api.v2.RequestSlot"
-        const val OUTCOME_TYPE = "org.lsposed.lsprivilege.plugin.api.v2.OperationOutcome"
+        const val OPERATION_ANNOTATION = "org.lsposed.lsprivilege.plugin.api.Operation"
+        const val CONTRIBUTION_ANNOTATION = "org.lsposed.lsprivilege.plugin.api.Contribution"
+        const val PLUGIN_CONTEXT_TYPE = "org.lsposed.lsprivilege.plugin.api.PluginContext"
+        const val REQUEST_SLOT_ANNOTATION = "org.lsposed.lsprivilege.plugin.api.RequestSlot"
+        const val OUTCOME_TYPE = "org.lsposed.lsprivilege.plugin.api.OperationOutcome"
         const val PLUGIN_ID_OPTION = "lsprivilege.pluginId"
         const val GROUP_ID_OPTION = "lsprivilege.groupId"
         const val MODULE_MAPPING_OPTION = "lsprivilege.operationModuleByContract"

@@ -1,21 +1,21 @@
 package org.lsposed.lsprivilege.firstparty.diagnose
 
-import org.lsposed.lsprivilege.plugin.api.v2.Contribution
-import org.lsposed.lsprivilege.plugin.api.v2.ExecutionDomain
-import org.lsposed.lsprivilege.plugin.api.v2.Operation
-import org.lsposed.lsprivilege.plugin.api.v2.OperationOutcome
-import org.lsposed.lsprivilege.plugin.api.v2.ExternalEffectState
+import org.lsposed.lsprivilege.plugin.api.Contribution
+import org.lsposed.lsprivilege.plugin.api.ExecutionDomain
+import org.lsposed.lsprivilege.plugin.api.Operation
+import org.lsposed.lsprivilege.plugin.api.OperationOutcome
+import org.lsposed.lsprivilege.plugin.api.ExternalEffectState
 
 @Operation(id = "diagnose.run.v1", domains = [ExecutionDomain.APP_UID])
 interface DiagnoseOperation {
-    suspend fun run(request: DiagnoseRequestV1): OperationOutcome<DiagnoseReportV1>
+    suspend fun run(request: DiagnoseRequest): OperationOutcome<DiagnoseReport>
 }
 
 @Contribution
 class DiagnoseOperationImpl : DiagnoseOperation {
-    override suspend fun run(request: DiagnoseRequestV1): OperationOutcome<DiagnoseReportV1> =
+    override suspend fun run(request: DiagnoseRequest): OperationOutcome<DiagnoseReport> =
         OperationOutcome.Completed(
-            DiagnoseReportV1(
+            DiagnoseReport(
                 label = request.label,
                 planRevision = request.plan.revision,
                 checks = listOf(

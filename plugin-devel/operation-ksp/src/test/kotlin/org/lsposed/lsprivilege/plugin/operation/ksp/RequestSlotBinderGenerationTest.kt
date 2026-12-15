@@ -48,7 +48,7 @@ class RequestSlotBinderGenerationTest {
         write("src/main/kotlin/fixture/AttackOperations.kt", """
             package fixture
 
-            import org.lsposed.lsprivilege.plugin.api.v2.*
+            import org.lsposed.lsprivilege.plugin.api.*
             import kotlinx.serialization.Serializable
 
             @Serializable
@@ -82,7 +82,7 @@ class RequestSlotBinderGenerationTest {
         write("src/main/kotlin/fixture/ContractCheck.kt", """
             package fixture
 
-            import org.lsposed.lsprivilege.plugin.api.v2.*
+            import org.lsposed.lsprivilege.plugin.api.*
             import kotlinx.coroutines.runBlocking
             import java.security.MessageDigest
             import java.util.ServiceLoader

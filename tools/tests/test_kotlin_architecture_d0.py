@@ -128,7 +128,7 @@ class ArchitectureInputTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "surface counts=0/0/0"):
             d0.verify_inventory(self.repo, self.fixtures, "surface")
 
-    def test_bxp3_catalog_projection_allowlist_is_exact_and_handles_first_import(self):
+    def test_backend_composition_imports_are_rejected_in_feature_owners(self):
         coordinator = self.repo / (
             "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/composition/plugin/"
             "PluginCatalogCoordinator.kt"
@@ -152,10 +152,11 @@ class ArchitectureInputTests(unittest.TestCase):
             item for item in d0.architecture_violations(self.repo)
             if item.startswith("backend-composition-boundary|")
         ]
-        self.assertFalse(any("PluginCatalogCoordinator.kt" in item for item in violations), violations)
+        self.assertTrue(any("PluginCatalogCoordinator.kt:2" in item for item in violations), violations)
+        self.assertTrue(any("PluginCatalogCoordinator.kt:4" in item for item in violations), violations)
         self.assertTrue(any("data/Probe.kt" in item for item in violations), violations)
 
-    def test_bxp3_plugin_loader_is_the_only_reflection_exception(self):
+    def test_retired_runhost_plugin_loader_is_reflection_forbidden(self):
         loader = self.repo / (
             "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/RunHostPluginLoader.kt"
         )
@@ -178,7 +179,7 @@ class ArchitectureInputTests(unittest.TestCase):
             item for item in d0.architecture_violations(self.repo)
             if item.startswith("runtime-reflection|")
         ]
-        self.assertFalse(any("RunHostPluginLoader.kt" in item for item in violations), violations)
+        self.assertTrue(any("RunHostPluginLoader.kt" in item for item in violations), violations)
         self.assertTrue(any("ReflectionProbe.kt" in item for item in violations), violations)
 
     def test_plugin_owner_guard_rejects_host_native_and_plugin_reverse_edges(self):
@@ -211,19 +212,17 @@ class ArchitectureInputTests(unittest.TestCase):
         self.assertTrue(any("plugin-to-host-edge" in item for item in violations), violations)
         self.assertTrue(any("retired-host-plugin-owner" in item for item in violations), violations)
 
-    def test_bxp3_file_actions_supersede_old_batches_without_copying_old_ledger(self):
+    def test_runhost_retirement_file_actions_supersede_legacy_batches(self):
         manifest = self.repo / "androidApp/src/main/AndroidManifest.xml"
         manifest.parent.mkdir(parents=True)
         manifest.write_text("<manifest />\n", encoding="utf-8")
         present = {
-            "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifier.kt":
-                "package org.lsposed.lsprivilege.data.plugin\nclass AndroidPluginArchiveVerifier\n",
             "androidApp/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt":
                 "package org.lsposed.lsprivilege.runhost.appuid\nclass AppUidRunHostService\n",
-            "androidApp/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AppRunHostClient.kt":
-                "package org.lsposed.lsprivilege.data.runhost.client\nclass AppRunHostClient\n",
-            "androidApp/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/ShizukuRunHostClient.kt":
-                "package org.lsposed.lsprivilege.data.runhost.client\nclass ShizukuRunHostClient\n",
+            "androidApp/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpoint.kt":
+                "package org.lsposed.lsprivilege.data.runhost.wire\nclass RunHostBinderEndpoint\n",
+            "androidApp/src/main/aidl/org/lsposed/lsprivilege/run/IRunHost.aidl":
+                "package org.lsposed.lsprivilege.run; interface IRunHost {}\n",
             "androidApp/src/test/kotlin/org/lsposed/lsprivilege/composition/backend/BackendCatalogProjectionTest.kt":
                 "package org.lsposed.lsprivilege.composition.backend\nclass BackendCatalogProjectionTest\n",
         }
@@ -233,18 +232,15 @@ class ArchitectureInputTests(unittest.TestCase):
             path.write_text(content, encoding="utf-8")
 
         rows = {row["path"]: row for row in d0.file_action_rows(self.repo)}
+        archive_verifier = rows["app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifier.kt"]
+        self.assertEqual(("delete", "ABSENT", d0.RUNHOST_CURRENT_BATCH), (
+            archive_verifier["action"], archive_verifier["source_state"], archive_verifier["batch"],
+        ))
         self.assertEqual(
-            ("added-approved", d0.BXP3_B1_BATCH),
+            ("modify-in-place", d0.RUNHOST_CURRENT_BATCH),
             (
-                rows["app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifier.kt"]["action"],
-                rows["app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifier.kt"]["batch"],
-            ),
-        )
-        self.assertEqual(
-            ("modify-in-place", d0.H6_LOGGING_RPC_BATCH),
-            (
-                rows["app/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt"]["action"],
-                rows["app/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt"]["batch"],
+                rows["app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpoint.kt"]["action"],
+                rows["app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpoint.kt"]["batch"],
             ),
         )
         for relative in (
@@ -252,11 +248,15 @@ class ArchitectureInputTests(unittest.TestCase):
             "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/ShizukuRunHostClient.kt",
         ):
             with self.subTest(path=relative):
-                self.assertEqual("modify-in-place", rows[relative]["action"])
-                self.assertEqual(d0.H6_LOGGING_RPC_BATCH, rows[relative]["batch"])
-        self.assertNotIn(
-            "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/ShizukuRunHostClient.kt",
-            d0.BXP3_B1_MODIFY_TARGETS - d0.H6_LOGGING_RPC_MODIFY_TARGETS,
+                self.assertEqual("delete", rows[relative]["action"])
+                self.assertEqual("ABSENT", rows[relative]["source_state"])
+                self.assertEqual(d0.RUNHOST_CURRENT_BATCH, rows[relative]["batch"])
+        self.assertEqual(
+            ("modify-in-place", d0.RUNHOST_CURRENT_BATCH),
+            (
+                rows["app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHost.aidl"]["action"],
+                rows["app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHost.aidl"]["batch"],
+            ),
         )
         self.assertEqual(
             ("move-target-1to1", d0.BXP3_B1_BATCH),

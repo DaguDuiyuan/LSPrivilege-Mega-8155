@@ -11,12 +11,12 @@ import org.lsposed.lsprivilege.core.runhost.RunHostCode
 import org.lsposed.lsprivilege.core.runhost.RunHostIdentity
 import org.lsposed.lsprivilege.logging.rpc.PluginRunRemoteCommand
 import org.lsposed.lsprivilege.logging.rpc.PluginRunRemoteEvent
-import org.lsposed.lsprivilege.plugin.api.v2.ExecutionDomain
-import org.lsposed.lsprivilege.plugin.host.v2.PluginRunHandle
-import org.lsposed.lsprivilege.plugin.host.v2.PluginRunLauncher
-import org.lsposed.lsprivilege.plugin.host.v2.PluginRunTerminal
-import org.lsposed.lsprivilege.plugin.host.v2.PreparedPluginRun
-import org.lsposed.lsprivilege.plugin.host.v2.FrozenRunSnapshot
+import org.lsposed.lsprivilege.plugin.api.ExecutionDomain
+import org.lsposed.lsprivilege.plugin.host.PluginRunHandle
+import org.lsposed.lsprivilege.plugin.host.PluginRunLauncher
+import org.lsposed.lsprivilege.plugin.host.PluginRunTerminal
+import org.lsposed.lsprivilege.plugin.host.PreparedPluginRun
+import org.lsposed.lsprivilege.plugin.host.FrozenRunSnapshot
 import org.lsposed.lsprivilege.run.IRunHost
 import org.lsposed.lsprivilege.run.RunExecutionInputParcel
 import org.lsposed.lsprivilege.run.RunExecutionPreparation
@@ -62,7 +62,7 @@ internal fun interface AppUidRunHostBinding {
     suspend fun bind(): BoundAppUidRunHost
 }
 
-/** Host-owned Android launcher for a frozen v2 run in a fresh App UID RunHost process. */
+/** Host-owned Android launcher for a frozen run in a fresh App UID RunHost process. */
 class AppUidPluginRunLauncher internal constructor(
     context: Context,
     private val hostBinding: AppUidRunHostBinding,
@@ -226,7 +226,7 @@ internal class AppUidPluginRunHandle(
                 },
             )
 
-            inputDirectory = File.createTempFile("lsprivilege-run-v2-", ".inputs", context.cacheDir).also {
+            inputDirectory = File.createTempFile("lsprivilege-run-", ".inputs", context.cacheDir).also {
                 check(it.delete() && it.mkdir()) { "could not create physical input staging directory" }
             }
             val request = createPreparation(inputDirectory)
@@ -413,7 +413,7 @@ internal class AppUidPluginRunHandle(
     private companion object {
         const val PROCESS_DEATH_TIMEOUT_MILLIS = 10_000L
         const val LOGGING_CLOSE_TIMEOUT_MILLIS = 10_000L
-        val logger = LogManager.getLogger("lsprivilege.plugin.host.v2.appuid")
+        val logger = LogManager.getLogger("lsprivilege.plugin.host.appuid")
 
         fun mergeFailure(existing: Throwable?, next: Throwable): Throwable = existing?.also { it.addSuppressed(next) } ?: next
         fun failureMessage(failure: Throwable): String = failure.message ?: failure::class.java.simpleName

@@ -1,12 +1,12 @@
 package org.lsposed.lsprivilege.logging.rpc
 
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunHostKrpcClient
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunExecuteRequest
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunHostCommand
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.WorkerEvent
-import org.lsposed.lsprivilege.plugin.host.v2.PreparedPluginRun
-import org.lsposed.lsprivilege.plugin.host.v2.PluginRunTerminal
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunExecutionWireCodec
+import org.lsposed.lsprivilege.plugin.host.rpc.RunHostKrpcClient
+import org.lsposed.lsprivilege.plugin.host.rpc.RunExecuteRequest
+import org.lsposed.lsprivilege.plugin.host.rpc.RunHostCommand
+import org.lsposed.lsprivilege.plugin.host.rpc.WorkerEvent
+import org.lsposed.lsprivilege.plugin.host.PreparedPluginRun
+import org.lsposed.lsprivilege.plugin.host.PluginRunTerminal
+import org.lsposed.lsprivilege.plugin.host.rpc.RunExecutionWireCodec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 

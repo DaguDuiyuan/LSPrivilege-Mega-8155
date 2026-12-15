@@ -1,6 +1,5 @@
 package org.lsposed.lsprivilege.core.runhost
 
-import org.lsposed.lsprivilege.core.flow.PublishedFlowArtifact
 import org.lsposed.lsprivilege.core.rootscript.RootScriptExecutionPlan
 import org.lsposed.lsprivilege.core.rootscript.RootScriptFinishExecution
 import org.lsposed.lsprivilege.core.rootscript.RootScriptFinishKind
@@ -9,20 +8,49 @@ import org.lsposed.lsprivilege.core.rootscript.RootScriptPayloadAcceptance
 import org.lsposed.lsprivilege.core.rootscript.RootScriptPayloadExecution
 import org.lsposed.lsprivilege.core.rootscript.RootScriptPayloadKind
 
-/** Pure mapper from one validated RunHost request and staged catalog to the normalized product plan. */
+/** Product Payload and Finish inputs used by root-script preview and plan materialization. */
+data class ProductRootScriptPlanInput(
+    val payloadItems: List<ProductPayloadItem>,
+    val finishItems: List<ProductFinishItem>,
+)
+
+data class ProductPayloadItem(
+    val itemId: String,
+    val kind: ProductPayloadKind,
+    val required: Boolean,
+    val artifactId: String?,
+    val args: List<String>,
+    val acceptance: ProductPayloadAcceptance,
+)
+
+data class ProductFinishItem(
+    val itemId: String,
+    val kind: ProductFinishKind,
+    val severity: ProductFinishSeverity,
+    val alwaysRun: Boolean,
+    val artifactId: String?,
+    val args: List<String>,
+)
+
+enum class ProductPayloadKind { COMMAND, SCRIPT, ROOT_MANAGER, LKM, DETACHED_PROCESS }
+enum class ProductPayloadAcceptance { EXIT_ZERO, DAEMON_ACK, MODULE_PRESENT, TAKEOVER_ACK }
+enum class ProductFinishKind { COMMAND, SCRIPT, REBOOT }
+enum class ProductFinishSeverity { NORMAL, SAFETY_CRITICAL }
+
+/** Pure mapper from one product plan input and staged catalog to the normalized root-script plan. */
 class ProductRootScriptPlanMapper {
     /**
      * Maps and validates the sole root-script execution plan.
      *
      * @param identity Exact accepted run identity.
-     * @param request Structurally and capability validated request.
+     * @param request Product Payload and Finish data for root-script preview.
      * @param artifacts Host-published staged catalog keyed by logical id.
      * @return Validated normalized Payload and Finish plan.
      */
     fun map(
         identity: RunHostIdentity,
-        request: RunHostRequestModel,
-        artifacts: Map<String, PublishedFlowArtifact>,
+        request: ProductRootScriptPlanInput,
+        artifacts: Map<String, String>,
     ): RootScriptExecutionPlan = RootScriptExecutionPlan(
         runId = identity.runId,
         generation = identity.generation,
@@ -32,8 +60,8 @@ class ProductRootScriptPlanMapper {
     ).also(RootScriptExecutionPlan::validate)
 
     /** Maps one validated Payload request to a fully resolved execution operation. */
-    private fun RunHostPayloadItemRequest.toExecution(
-        artifacts: Map<String, PublishedFlowArtifact>,
+    private fun ProductPayloadItem.toExecution(
+        artifacts: Map<String, String>,
     ): RootScriptPayloadExecution {
         val artifact = artifactId?.let { logicalId ->
             requireNotNull(artifacts[logicalId]) { "Payload artifact was not staged" }
@@ -41,27 +69,27 @@ class ProductRootScriptPlanMapper {
         return RootScriptPayloadExecution(
             itemId = itemId,
             kind = when (kind) {
-                RunHostPayloadKind.COMMAND -> RootScriptPayloadKind.COMMAND
-                RunHostPayloadKind.SCRIPT -> RootScriptPayloadKind.SCRIPT
-                RunHostPayloadKind.ROOT_MANAGER -> RootScriptPayloadKind.ROOT_MANAGER
-                RunHostPayloadKind.LKM -> RootScriptPayloadKind.LKM
-                RunHostPayloadKind.DETACHED_PROCESS -> RootScriptPayloadKind.DETACHED_PROCESS
+                ProductPayloadKind.COMMAND -> RootScriptPayloadKind.COMMAND
+                ProductPayloadKind.SCRIPT -> RootScriptPayloadKind.SCRIPT
+                ProductPayloadKind.ROOT_MANAGER -> RootScriptPayloadKind.ROOT_MANAGER
+                ProductPayloadKind.LKM -> RootScriptPayloadKind.LKM
+                ProductPayloadKind.DETACHED_PROCESS -> RootScriptPayloadKind.DETACHED_PROCESS
             },
             required = required,
-            stagedPath = artifact?.path,
+            stagedPath = artifact,
             args = args.toList(),
             acceptance = when (acceptance) {
-                RunHostPayloadAcceptance.EXIT_ZERO -> RootScriptPayloadAcceptance.EXIT_ZERO
-                RunHostPayloadAcceptance.DAEMON_ACK -> RootScriptPayloadAcceptance.DAEMON_ACK
-                RunHostPayloadAcceptance.MODULE_PRESENT -> RootScriptPayloadAcceptance.MODULE_PRESENT
-                RunHostPayloadAcceptance.TAKEOVER_ACK -> RootScriptPayloadAcceptance.TAKEOVER_ACK
+                ProductPayloadAcceptance.EXIT_ZERO -> RootScriptPayloadAcceptance.EXIT_ZERO
+                ProductPayloadAcceptance.DAEMON_ACK -> RootScriptPayloadAcceptance.DAEMON_ACK
+                ProductPayloadAcceptance.MODULE_PRESENT -> RootScriptPayloadAcceptance.MODULE_PRESENT
+                ProductPayloadAcceptance.TAKEOVER_ACK -> RootScriptPayloadAcceptance.TAKEOVER_ACK
             },
         )
     }
 
     /** Maps one validated Finish request to a fully resolved execution operation. */
-    private fun RunHostFinishItemRequest.toExecution(
-        artifacts: Map<String, PublishedFlowArtifact>,
+    private fun ProductFinishItem.toExecution(
+        artifacts: Map<String, String>,
     ): RootScriptFinishExecution {
         val artifact = artifactId?.let { logicalId ->
             requireNotNull(artifacts[logicalId]) { "Finish artifact was not staged" }
@@ -69,16 +97,16 @@ class ProductRootScriptPlanMapper {
         return RootScriptFinishExecution(
             itemId = itemId,
             kind = when (kind) {
-                RunHostFinishKind.COMMAND -> RootScriptFinishKind.COMMAND
-                RunHostFinishKind.SCRIPT -> RootScriptFinishKind.SCRIPT
-                RunHostFinishKind.REBOOT -> RootScriptFinishKind.REBOOT
+                ProductFinishKind.COMMAND -> RootScriptFinishKind.COMMAND
+                ProductFinishKind.SCRIPT -> RootScriptFinishKind.SCRIPT
+                ProductFinishKind.REBOOT -> RootScriptFinishKind.REBOOT
             },
             severity = when (severity) {
-                RunHostFinishSeverity.NORMAL -> RootScriptFinishSeverity.NORMAL
-                RunHostFinishSeverity.SAFETY_CRITICAL -> RootScriptFinishSeverity.SAFETY_CRITICAL
+                ProductFinishSeverity.NORMAL -> RootScriptFinishSeverity.NORMAL
+                ProductFinishSeverity.SAFETY_CRITICAL -> RootScriptFinishSeverity.SAFETY_CRITICAL
             },
             alwaysRun = alwaysRun,
-            stagedPath = artifact?.path,
+            stagedPath = artifact,
             args = args.toList(),
         )
     }

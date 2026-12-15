@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val pluginV2SchemaSource = rootProject.file(
+val pluginSchemaSource = rootProject.file(
     "tools/engineering/openspec/changes/plugin-sdk-v2-exact-design/schemas/plugin-package-v2.schema.json",
 )
 
@@ -52,7 +52,7 @@ kotlin {
 }
 
 tasks.named<Test>("jvmTest") {
-    systemProperty("lsprivilege.plugin.v2.schema.source", pluginV2SchemaSource.absolutePath)
+    systemProperty("lsprivilege.plugin.schema.source", pluginSchemaSource.absolutePath)
 }
 
 tasks.named("check") {

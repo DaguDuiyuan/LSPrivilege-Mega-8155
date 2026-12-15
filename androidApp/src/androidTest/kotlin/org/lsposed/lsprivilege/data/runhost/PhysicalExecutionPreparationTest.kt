@@ -13,7 +13,7 @@ import org.lsposed.lsprivilege.run.IRunHost
 import org.lsposed.lsprivilege.run.RunExecutionInputParcel
 import org.lsposed.lsprivilege.run.RunExecutionPreparation
 import org.lsposed.lsprivilege.runhost.appuid.AppUidRunHostService
-import org.lsposed.lsprivilege.plugin.core.v2.PluginMetadataCodecV2
+import org.lsposed.lsprivilege.plugin.core.PluginMetadataCodec
 import java.nio.file.Files
 import java.security.MessageDigest
 import kotlinx.coroutines.CompletableDeferred
@@ -47,7 +47,7 @@ class PhysicalExecutionPreparationTest {
              "configurations":[],"artifacts":[]}
         """.trimIndent().encodeToByteArray()
         val source = Files.write(context.cacheDir.toPath().resolve("physical-$runId.json"), manifestBytes)
-        val workspace = context.noBackupFilesDir.toPath().resolve("plugin-run-v2/sessions/$runId")
+        val workspace = context.noBackupFilesDir.toPath().resolve("plugin-run/sessions/$runId")
         workspace.toFile().deleteRecursively()
 
         val connected = CompletableDeferred<IRunHost>()

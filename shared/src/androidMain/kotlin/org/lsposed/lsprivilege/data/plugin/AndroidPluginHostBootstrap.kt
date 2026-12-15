@@ -3,28 +3,28 @@ package org.lsposed.lsprivilege.data.plugin
 import android.content.Context
 import android.os.Build
 import org.lsposed.lsprivilege.data.runhost.frozenAndroidPluginMessages
-import org.lsposed.lsprivilege.plugin.api.v2.ExecutionDomain
-import org.lsposed.lsprivilege.plugin.api.v2.ExactExtensionRef
-import org.lsposed.lsprivilege.plugin.api.v2.PluginApi
-import org.lsposed.lsprivilege.plugin.host.v2.AndroidModuleClassLoaderFactory
-import org.lsposed.lsprivilege.plugin.host.v2.AttackRuntimeHost
-import org.lsposed.lsprivilege.plugin.host.v2.HostCompatibility
-import org.lsposed.lsprivilege.plugin.host.v2.PluginActivationRecord
-import org.lsposed.lsprivilege.plugin.host.v2.PluginActivationStore
-import org.lsposed.lsprivilege.plugin.host.v2.PluginDataExportRequest
-import org.lsposed.lsprivilege.plugin.host.v2.PluginDataImportRequest
-import org.lsposed.lsprivilege.plugin.host.v2.PluginDataIo
-import org.lsposed.lsprivilege.plugin.host.v2.PluginDataRuntime
-import org.lsposed.lsprivilege.plugin.host.v2.PluginManager
-import org.lsposed.lsprivilege.plugin.host.v2.PluginRunCoordinator
-import org.lsposed.lsprivilege.plugin.host.v2.PluginRunLauncher
-import org.lsposed.lsprivilege.plugin.host.v2.PluginRuntimeEnvironment
-import org.lsposed.lsprivilege.plugin.host.v2.PluginRuntimeSet
-import org.lsposed.lsprivilege.plugin.host.v2.OperationBindingPlan
-import org.lsposed.lsprivilege.plugin.host.v2.BundledPluginArchiveIndex
-import org.lsposed.lsprivilege.plugin.host.v2.requireAvailableAttack
-import org.lsposed.lsprivilege.plugin.core.v2.ArchitectureModel
-import org.lsposed.lsprivilege.plugin.core.v2.PlatformModel
+import org.lsposed.lsprivilege.plugin.api.ExecutionDomain
+import org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
+import org.lsposed.lsprivilege.plugin.api.PluginApi
+import org.lsposed.lsprivilege.plugin.host.AndroidModuleClassLoaderFactory
+import org.lsposed.lsprivilege.plugin.host.AttackRuntimeHost
+import org.lsposed.lsprivilege.plugin.host.HostCompatibility
+import org.lsposed.lsprivilege.plugin.host.PluginActivationRecord
+import org.lsposed.lsprivilege.plugin.host.PluginActivationStore
+import org.lsposed.lsprivilege.plugin.host.PluginDataExportRequest
+import org.lsposed.lsprivilege.plugin.host.PluginDataImportRequest
+import org.lsposed.lsprivilege.plugin.host.PluginDataIo
+import org.lsposed.lsprivilege.plugin.host.PluginDataRuntime
+import org.lsposed.lsprivilege.plugin.host.PluginManager
+import org.lsposed.lsprivilege.plugin.host.PluginRunCoordinator
+import org.lsposed.lsprivilege.plugin.host.PluginRunLauncher
+import org.lsposed.lsprivilege.plugin.host.PluginRuntimeEnvironment
+import org.lsposed.lsprivilege.plugin.host.PluginRuntimeSet
+import org.lsposed.lsprivilege.plugin.host.OperationBindingPlan
+import org.lsposed.lsprivilege.plugin.host.BundledPluginArchiveIndex
+import org.lsposed.lsprivilege.plugin.host.requireAvailableAttack
+import org.lsposed.lsprivilege.plugin.core.ArchitectureModel
+import org.lsposed.lsprivilege.plugin.core.PlatformModel
 import java.nio.file.Files
 import java.nio.file.Path
 import org.apache.logging.log4j.LogManager
@@ -173,7 +173,8 @@ internal class AndroidPluginHostBootstrap(
             } catch (failure: Throwable) {
                 runCatching { attacks?.close() }.onFailure(failure::addSuppressed)
                 runCatching { dataRuntime?.close() }.onFailure(failure::addSuppressed)
-                runtime.close()
+                runCatching { runtime.close() }.onFailure(failure::addSuppressed)
+                manager.markStartupFailed(runtime.pluginSet)
                 throw failure
             }
         } finally {

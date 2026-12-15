@@ -2,11 +2,11 @@ package org.lsposed.lsprivilege.firstparty.diagnose.planprovider
 
 import org.lsposed.lsprivilege.firstparty.diagnose.DiagnosePlanDocument
 import org.lsposed.lsprivilege.firstparty.diagnose.DiagnosePlanCodec
-import org.lsposed.lsprivilege.plugin.api.v2.PluginContext
-import org.lsposed.lsprivilege.plugin.api.v2.ProviderDefinition
-import org.lsposed.lsprivilege.plugin.api.v2.ResourceProvider
-import org.lsposed.lsprivilege.plugin.api.v2.ResourceProviderScope
-import org.lsposed.lsprivilege.plugin.api.v2.ResourceType
+import org.lsposed.lsprivilege.plugin.api.PluginContext
+import org.lsposed.lsprivilege.plugin.api.ProviderDefinition
+import org.lsposed.lsprivilege.plugin.api.ResourceProvider
+import org.lsposed.lsprivilege.plugin.api.ResourceProviderScope
+import org.lsposed.lsprivilege.plugin.api.ResourceType
 
 private val planType = ResourceType("org.lsposed.lsprivilege.firstparty.diagnose.plan", DiagnosePlanCodec)
 

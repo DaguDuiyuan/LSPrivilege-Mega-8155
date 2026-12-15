@@ -1,12 +1,12 @@
 package org.lsposed.lsprivilege.data.plugin
 
-import org.lsposed.lsprivilege.plugin.api.v2.ExactExtensionRef
-import org.lsposed.lsprivilege.plugin.api.v2.PluginArchitecture
-import org.lsposed.lsprivilege.plugin.api.v2.PluginCoordinate
-import org.lsposed.lsprivilege.plugin.api.v2.PluginIdentity
-import org.lsposed.lsprivilege.plugin.api.v2.PluginPlatform
-import org.lsposed.lsprivilege.plugin.api.v2.PluginRuntimeTarget
-import org.lsposed.lsprivilege.plugin.host.v2.AttackRuntimeEntry
+import org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
+import org.lsposed.lsprivilege.plugin.api.PluginArchitecture
+import org.lsposed.lsprivilege.plugin.api.PluginCoordinate
+import org.lsposed.lsprivilege.plugin.api.PluginIdentity
+import org.lsposed.lsprivilege.plugin.api.PluginPlatform
+import org.lsposed.lsprivilege.plugin.api.PluginRuntimeTarget
+import org.lsposed.lsprivilege.plugin.host.AttackRuntimeEntry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

@@ -37,8 +37,8 @@ import org.lsposed.lsprivilege.domain.settings.SaveOperationalPreferencesUseCase
 import org.lsposed.lsprivilege.domain.settings.SelectLogExportDirectoryUseCase
 import org.lsposed.lsprivilege.domain.settings.SetNavigationRailExpandedUseCase
 import org.lsposed.lsprivilege.domain.update.CheckAppUpdateUseCase
-import org.lsposed.lsprivilege.plugin.api.v2.ExactExtensionRef
-import org.lsposed.lsprivilege.plugin.host.v2.PluginRunLauncher
+import org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
+import org.lsposed.lsprivilege.plugin.host.PluginRunLauncher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers

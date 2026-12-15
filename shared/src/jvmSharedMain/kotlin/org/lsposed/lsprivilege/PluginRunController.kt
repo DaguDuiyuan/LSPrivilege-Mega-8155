@@ -7,11 +7,11 @@ data class PluginRunController(
     val reason: String? = null,
     val requestRun: (() -> Unit)? = null,
 ) {
-    /** Whether the Host's single run action may submit the v2 request now. */
+    /** Whether the Host's single run action may submit the current request now. */
     val canRequestRun: Boolean
         get() = readiness == PluginRunReadiness.Ready && phase == PluginRunPhase.Idle && requestRun != null
 
-    /** Submits only the v2 run action represented by a ready, idle controller. */
+    /** Submits only the run action represented by a ready, idle controller. */
     fun requestRunIfReady(): Boolean {
         if (!canRequestRun) return false
         requireNotNull(requestRun).invoke()

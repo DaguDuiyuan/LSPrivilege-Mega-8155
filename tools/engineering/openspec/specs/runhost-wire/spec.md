@@ -1,3 +1,5 @@
+> **Superseded 2026-12-14:** This spec preserves the previously approved v1 RunHost wire and lifecycle as historical design evidence. It no longer defines the current production Binder/API surface. Current production `IRunHost` retains only `requestClose=6`, `openKrpcEndpoint=7`, `prepareExecution=8`, and `destroy=16777114`; legacy request/callback/snapshot methods and their DTOs are deleted. Current execution and cleanup ownership are described in the Host v2 design and current-state UML. Do not use the historical tables below to restore v1 callers or contracts.
+
 # RunHost typed wire 基础公共规范
 
 ## Purpose

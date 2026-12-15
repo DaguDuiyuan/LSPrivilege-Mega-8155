@@ -9,29 +9,26 @@ import org.lsposed.lsprivilege.core.runhost.RunHostCode
 import org.lsposed.lsprivilege.core.runhost.RunHostIdentity
 import org.lsposed.lsprivilege.logging.rpc.PluginRunRemoteCommand
 import org.lsposed.lsprivilege.logging.rpc.PluginRunRemoteEvent
-import org.lsposed.lsprivilege.plugin.api.v2.ArtifactReader
-import org.lsposed.lsprivilege.plugin.api.v2.ExactExtensionRef
-import org.lsposed.lsprivilege.plugin.api.v2.OperationRef
-import org.lsposed.lsprivilege.plugin.api.v2.OperationValue
-import org.lsposed.lsprivilege.plugin.api.v2.OperationOutcome
-import org.lsposed.lsprivilege.plugin.api.v2.ExternalEffectState
-import org.lsposed.lsprivilege.plugin.api.v2.PluginArchitecture
-import org.lsposed.lsprivilege.plugin.api.v2.PluginCoordinate
-import org.lsposed.lsprivilege.plugin.api.v2.PluginIdentity
-import org.lsposed.lsprivilege.plugin.api.v2.PluginPlatform
-import org.lsposed.lsprivilege.plugin.api.v2.PluginRuntimeTarget
-import org.lsposed.lsprivilege.plugin.api.v2.ReadablePayload
+import org.lsposed.lsprivilege.plugin.api.ArtifactReader
+import org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
+import org.lsposed.lsprivilege.plugin.api.OperationRef
+import org.lsposed.lsprivilege.plugin.api.OperationValue
+import org.lsposed.lsprivilege.plugin.api.OperationOutcome
+import org.lsposed.lsprivilege.plugin.api.ExternalEffectState
+import org.lsposed.lsprivilege.plugin.api.PluginArchitecture
+import org.lsposed.lsprivilege.plugin.api.PluginCoordinate
+import org.lsposed.lsprivilege.plugin.api.PluginIdentity
+import org.lsposed.lsprivilege.plugin.api.PluginPlatform
+import org.lsposed.lsprivilege.plugin.api.PluginRuntimeTarget
+import org.lsposed.lsprivilege.plugin.api.ReadablePayload
 import org.lsposed.lsprivilege.run.IRunHost
-import org.lsposed.lsprivilege.run.IRunHostCallback
 import org.lsposed.lsprivilege.run.IRunHostKrpcEndpoint
 import org.lsposed.lsprivilege.run.RunExecutionInputParcel
 import org.lsposed.lsprivilege.run.RunExecutionPreparation
-import org.lsposed.lsprivilege.run.RunHostRequest
-import org.lsposed.lsprivilege.run.RunHostSnapshotReply
-import org.lsposed.lsprivilege.plugin.host.v2.PreparedPluginRun
-import org.lsposed.lsprivilege.plugin.host.v2.PreparedPluginRunInput
-import org.lsposed.lsprivilege.plugin.host.v2.PreparedPluginRunInvocation
-import org.lsposed.lsprivilege.plugin.host.v2.PluginRunTerminal
+import org.lsposed.lsprivilege.plugin.host.PreparedPluginRun
+import org.lsposed.lsprivilege.plugin.host.PreparedPluginRunInput
+import org.lsposed.lsprivilege.plugin.host.PreparedPluginRunInvocation
+import org.lsposed.lsprivilege.plugin.host.PluginRunTerminal
 import java.io.FileInputStream
 import java.security.MessageDigest
 import java.util.concurrent.CopyOnWriteArrayList
@@ -66,27 +63,10 @@ class AppUidPluginRunLauncherTest {
         val prepared = preparedRun(runId, payload, readerClosed) { events += "prepared-close" }
         val binder = Binder()
         val host = object : IRunHost.Stub() {
-            var oldStartCalled = false
             var receivedRunId: String? = null
             var receivedDescriptor: ByteArray? = null
             var receivedBytes: ByteArray? = null
             var receivedInputFd: ParcelFileDescriptor? = null
-
-            override fun setCallback(runId: String, generation: Long, callback: IRunHostCallback): Int =
-                error("callback transport is not used by v2 execution")
-
-            override fun prepare(request: RunHostRequest): Int = error("legacy prepare must not be called")
-
-            override fun start(runId: String, generation: Long): Int {
-                oldStartCalled = true
-                return RunHostCode.OK.wireValue
-            }
-
-            override fun getSnapshot(runId: String, generation: Long): RunHostSnapshotReply =
-                error("snapshot polling must not be used by v2 execution")
-
-            override fun cancel(runId: String, generation: Long): Int =
-                error("cancel is carried on the composite KRPC stream")
 
             override fun requestClose(runId: String, generation: Long): Int {
                 events += "request-close"
@@ -178,7 +158,6 @@ class AppUidPluginRunLauncherTest {
         assertEquals("descriptor".encodeToByteArray().toList(), host.receivedDescriptor?.toList())
         assertEquals(payload.toList(), host.receivedBytes?.toList())
         assertFalse(requireNotNull(host.receivedInputFd).fileDescriptor.valid())
-        assertFalse(host.oldStartCalled)
         assertTrue(readerClosed.get())
         assertEquals(
             listOf(
@@ -204,11 +183,6 @@ class AppUidPluginRunLauncherTest {
         val readerClosed = AtomicBoolean(false)
         val prepared = preparedRun(runId, "input".encodeToByteArray(), readerClosed) { events += "prepared-close" }
         val host = object : IRunHost.Stub() {
-            override fun setCallback(runId: String, generation: Long, callback: IRunHostCallback) = -1
-            override fun prepare(request: RunHostRequest) = error("legacy prepare must not be called")
-            override fun start(runId: String, generation: Long) = error("legacy start must not be called")
-            override fun getSnapshot(runId: String, generation: Long) = error("snapshot polling must not be called")
-            override fun cancel(runId: String, generation: Long) = error("legacy cancel must not be called")
             override fun requestClose(runId: String, generation: Long): Int {
                 events += "request-close"
                 return RunHostCode.OK.wireValue

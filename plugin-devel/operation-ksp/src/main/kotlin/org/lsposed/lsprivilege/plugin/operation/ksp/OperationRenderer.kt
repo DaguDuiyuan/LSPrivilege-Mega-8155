@@ -14,9 +14,9 @@ internal class OperationRenderer(
         val source = buildString {
             appendLine("package org.lsposed.lsprivilege.generated")
             appendLine()
-            appendLine("import org.lsposed.lsprivilege.plugin.api.v2.GeneratedOperationModule")
-            appendLine("import org.lsposed.lsprivilege.plugin.api.v2.GeneratedOperationContract")
-            appendLine("import org.lsposed.lsprivilege.plugin.api.v2.GeneratedOperationContribution")
+            appendLine("import org.lsposed.lsprivilege.plugin.api.GeneratedOperationModule")
+            appendLine("import org.lsposed.lsprivilege.plugin.api.GeneratedOperationContract")
+            appendLine("import org.lsposed.lsprivilege.plugin.api.GeneratedOperationContribution")
             appendLine()
             appendLine("public class LSPrivilegeGeneratedOperationModule : GeneratedOperationModule {")
             appendLine("    override fun contracts(): List<GeneratedOperationContract<*>> = listOf(")
@@ -36,7 +36,7 @@ internal class OperationRenderer(
         val refsSource = buildString {
             appendLine("package org.lsposed.lsprivilege.generated")
             appendLine()
-            appendLine("import org.lsposed.lsprivilege.plugin.api.v2.OperationRef")
+            appendLine("import org.lsposed.lsprivilege.plugin.api.OperationRef")
             appendLine()
             appendLine("public object LSPrivilegeGeneratedOperationRefs {")
             appendLine("    public val byContractId: Map<String, List<OperationRef<*, *>>> = mapOf(")
@@ -53,7 +53,7 @@ internal class OperationRenderer(
             .writeUtf8(refsSource)
         codeGenerator.createNewFileByPath(
             dependencies,
-            "META-INF/services/org.lsposed.lsprivilege.plugin.api.v2.GeneratedOperationModule",
+            "META-INF/services/org.lsposed.lsprivilege.plugin.api.GeneratedOperationModule",
             extensionName = "",
         ).writeUtf8("org.lsposed.lsprivilege.generated.LSPrivilegeGeneratedOperationModule\n")
     }
@@ -87,7 +87,7 @@ internal class OperationRenderer(
     private fun renderTransportSource(model: SurfaceModel): String = buildString {
         appendLine("package ${model.packageName}")
         appendLine()
-        appendLine("import org.lsposed.lsprivilege.plugin.api.v2.*")
+        appendLine("import org.lsposed.lsprivilege.plugin.api.*")
         appendLine("import kotlinx.serialization.decodeFromString")
         appendLine()
         appendLine("private object ${model.generatedStem}Codec {")
@@ -386,7 +386,7 @@ internal class OperationRenderer(
     private fun renderLocalSource(model: SurfaceModel): String = buildString {
         appendLine("package ${model.packageName}")
         appendLine()
-        appendLine("import org.lsposed.lsprivilege.plugin.api.v2.*")
+        appendLine("import org.lsposed.lsprivilege.plugin.api.*")
         appendLine()
         val contractName = model.interfaceName
         if (model.syntheticContract || model.contractIsClass) {

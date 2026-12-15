@@ -270,7 +270,7 @@ class Log4jRuntimeTest {
 
     @Test
     fun `plugin SDK exposes only log4j API as its public logging dependency`() {
-        val apiSource = java.io.File("../plugin-devel/api/src/main/kotlin/org/lsposed/lsprivilege/plugin/api/v2/PluginRuntimeContracts.kt")
+        val apiSource = java.io.File("../plugin-devel/api/src/main/kotlin/org/lsposed/lsprivilege/plugin/api/PluginRuntimeContracts.kt")
         val apiBuild = java.io.File("../plugin-devel/api/build.gradle.kts").readText()
         assertTrue(apiSource.readText().contains("fun logger(name: String): Logger"))
         assertTrue(apiBuild.contains("api(\"org.apache.logging.log4j:log4j-api:2.26.1\")"))

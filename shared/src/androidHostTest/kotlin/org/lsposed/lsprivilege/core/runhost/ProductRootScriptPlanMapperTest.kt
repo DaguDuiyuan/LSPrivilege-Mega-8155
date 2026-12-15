@@ -1,11 +1,8 @@
 package org.lsposed.lsprivilege.core.runhost
 
-import org.lsposed.lsprivilege.core.flow.PublishedFlowArtifact
-import org.lsposed.lsprivilege.core.rootscript.PublishedArtifactIdentity
 import org.lsposed.lsprivilege.core.rootscript.RootScriptFinishKind
 import org.lsposed.lsprivilege.core.rootscript.RootScriptPayloadAcceptance
 import org.lsposed.lsprivilege.core.rootscript.RootScriptPayloadKind
-import org.lsposed.lsprivilege.domain.run.RunInputArtifactKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -46,66 +43,45 @@ class ProductRootScriptPlanMapperTest {
     }
 
     /** Returns one structurally valid request with two artifact-backed operations. */
-    private fun request(): RunHostRequestModel = RunHostRequestModel(
-        runId = IDENTITY.runId,
-        generation = IDENTITY.generation,
-        backendKey = "fixture",
-        profileArtifactId = "profile",
+    private fun request(): ProductRootScriptPlanInput = ProductRootScriptPlanInput(
         payloadItems = listOf(
-            RunHostPayloadItemRequest(
+            ProductPayloadItem(
                 itemId = "payload-command",
-                kind = RunHostPayloadKind.COMMAND,
+                kind = ProductPayloadKind.COMMAND,
                 required = true,
                 artifactId = null,
                 args = listOf("echo", "two words"),
-                acceptance = RunHostPayloadAcceptance.EXIT_ZERO,
+                acceptance = ProductPayloadAcceptance.EXIT_ZERO,
             ),
-            RunHostPayloadItemRequest(
+            ProductPayloadItem(
                 itemId = "payload-script-item",
-                kind = RunHostPayloadKind.SCRIPT,
+                kind = ProductPayloadKind.SCRIPT,
                 required = false,
                 artifactId = "payload-script",
                 args = listOf("arg"),
-                acceptance = RunHostPayloadAcceptance.EXIT_ZERO,
+                acceptance = ProductPayloadAcceptance.EXIT_ZERO,
             ),
         ),
         finishItems = listOf(
-            RunHostFinishItemRequest(
+            ProductFinishItem(
                 itemId = "finish-script-item",
-                kind = RunHostFinishKind.SCRIPT,
-                severity = RunHostFinishSeverity.SAFETY_CRITICAL,
+                kind = ProductFinishKind.SCRIPT,
+                severity = ProductFinishSeverity.SAFETY_CRITICAL,
                 alwaysRun = true,
                 artifactId = "finish-script",
                 args = listOf("--final"),
             ),
         ),
-        artifacts = emptyList(),
     )
 
     /** Returns exact staged paths with immutable placeholder identities. */
-    private fun artifacts(): Map<String, PublishedFlowArtifact> = mapOf(
-        "profile" to artifact("profile", RunInputArtifactKind.PROFILE, "/workspace/profile"),
-        "payload-script" to artifact(
-            "payload-script",
-            RunInputArtifactKind.USER_SCRIPT,
-            "/workspace/script",
-        ),
-        "finish-script" to artifact(
-            "finish-script",
-            RunInputArtifactKind.USER_SCRIPT,
-            "/workspace/finish",
-        ),
+    private fun artifacts(): Map<String, String> = mapOf(
+        "profile" to "/workspace/profile",
+        "payload-script" to "/workspace/script",
+        "finish-script" to "/workspace/finish",
     )
-
-    /** Creates one pure staged artifact fixture. */
-    private fun artifact(
-        logicalId: String,
-        kind: RunInputArtifactKind,
-        path: String,
-    ): PublishedFlowArtifact = PublishedFlowArtifact(logicalId, kind, path, ARTIFACT_IDENTITY)
 
     private companion object {
         val IDENTITY = RunHostIdentity("0123456789abcdef0123456789abcdef", 7L)
-        val ARTIFACT_IDENTITY = PublishedArtifactIdentity(1uL, 1uL, 0L, "0".repeat(64), 0u)
     }
 }

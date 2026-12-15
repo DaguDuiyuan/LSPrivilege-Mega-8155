@@ -2,15 +2,15 @@ package org.lsposed.lsprivilege.plugin
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.lsposed.lsprivilege.plugin.api.v2.PluginCoordinate
-import org.lsposed.lsprivilege.plugin.api.v2.PluginContext
-import org.lsposed.lsprivilege.plugin.host.v2.AndroidModuleClassLoaderFactory
-import org.lsposed.lsprivilege.plugin.host.v2.ModuleCodeSource
-import org.lsposed.lsprivilege.plugin.host.v2.PluginPackageIdentity
-import org.lsposed.lsprivilege.plugin.host.v2.RuntimeModuleId
-import org.lsposed.lsprivilege.plugin.core.v2.ArchitectureModel
-import org.lsposed.lsprivilege.plugin.core.v2.PlatformModel
-import org.lsposed.lsprivilege.plugin.core.v2.TargetModel
+import org.lsposed.lsprivilege.plugin.api.PluginCoordinate
+import org.lsposed.lsprivilege.plugin.api.PluginContext
+import org.lsposed.lsprivilege.plugin.host.AndroidModuleClassLoaderFactory
+import org.lsposed.lsprivilege.plugin.host.ModuleCodeSource
+import org.lsposed.lsprivilege.plugin.host.PluginPackageIdentity
+import org.lsposed.lsprivilege.plugin.host.RuntimeModuleId
+import org.lsposed.lsprivilege.plugin.core.ArchitectureModel
+import org.lsposed.lsprivilege.plugin.core.PlatformModel
+import org.lsposed.lsprivilege.plugin.core.TargetModel
 import java.nio.file.Path
 import java.lang.reflect.Proxy
 import java.util.Collections

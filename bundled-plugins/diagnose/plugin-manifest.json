@@ -16,17 +16,17 @@
     "extensionPoints": [
       {
         "id": "lsprivilege.attack",
-        "interfaceClass": "org.lsposed.lsprivilege.plugin.api.v2.AttackDefinition",
+        "interfaceClass": "org.lsposed.lsprivilege.plugin.api.AttackDefinition",
         "cardinality": "MANY"
       },
       {
         "id": "lsprivilege.attackUiProfile",
-        "interfaceClass": "org.lsposed.lsprivilege.plugin.ui.v2.AttackUiProfile",
+        "interfaceClass": "org.lsposed.lsprivilege.plugin.ui.AttackUiProfile",
         "cardinality": "MANY"
       },
       {
         "id": "diagnose.planProviders",
-        "interfaceClass": "org.lsposed.lsprivilege.plugin.api.v2.ProviderDefinition",
+        "interfaceClass": "org.lsposed.lsprivilege.plugin.api.ProviderDefinition",
         "cardinality": "ONE"
       }
     ],

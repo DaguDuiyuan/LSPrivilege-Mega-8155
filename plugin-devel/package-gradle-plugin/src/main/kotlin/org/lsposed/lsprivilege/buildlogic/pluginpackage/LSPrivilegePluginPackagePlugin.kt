@@ -152,7 +152,7 @@ class LSPrivilegePluginPackagePlugin : Plugin<Project> {
             target.operationOutputs.buildDependencies.getDependencies(merge.get())
                 .filterIsInstance<KspAATask>()
                 .forEach { it.kspConfig.processorClasspath.from(operationProcessor) }
-            val packageTask = tasks.register("package${capitalized}GlPlugin", PackageGlPluginV2Task::class.java) {
+            val packageTask = tasks.register("package${capitalized}GlPlugin", PackageGlPluginTask::class.java) {
                 group = "build"
                 description = "Derive and atomically publish the $targetName .glplugin.zip from current target outputs."
                 sourceManifestFile.set(extension.sourceManifest)
@@ -204,7 +204,7 @@ class LSPrivilegePluginPackagePlugin : Plugin<Project> {
                     attribute(Attribute.of("org.lsposed.lsprivilege.plugin.architecture", String::class.java), target.architecture.get())
                 }
             }
-            project.artifacts.add(elements.name, packageTask.flatMap(PackageGlPluginV2Task::archiveFile)) {
+            project.artifacts.add(elements.name, packageTask.flatMap(PackageGlPluginTask::archiveFile)) {
                 builtBy(packageTask)
                 type = "glplugin.zip"
             }

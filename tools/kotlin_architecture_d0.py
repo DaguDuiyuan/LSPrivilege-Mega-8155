@@ -194,7 +194,6 @@ KEEP_KOTLIN = {
     "app/src/main/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptResultCodec.kt",
     "app/src/main/kotlin/org/lsposed/lsprivilege/data/rootscript/PreviewRootScriptPublisher.kt",
     "app/src/main/kotlin/org/lsposed/lsprivilege/data/diagnostics/AndroidDiagnosticReportBuilder.kt",
-    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootManagerArtifactResolver.kt",
     "app/src/main/kotlin/org/lsposed/lsprivilege/domain/payload/PayloadEditor.kt",
     "app/src/main/kotlin/org/lsposed/lsprivilege/domain/payload/PayloadDefinition.kt",
     "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/module/payload/PayloadUi.kt",
@@ -206,7 +205,6 @@ KEEP_TESTS = {
     "app/src/test/kotlin/org/lsposed/lsprivilege/data/rootscript/PublishedArtifactAccessTest.kt",
     "app/src/test/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptRendererTest.kt",
     "app/src/test/kotlin/org/lsposed/lsprivilege/core/rootscript/RootScriptResultCodecTest.kt",
-    "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/RootManagerArtifactResolverTest.kt",
 }
 
 ADD_TARGETS = {
@@ -345,7 +343,6 @@ ADD_TARGETS = {
     "app/src/main/kotlin/org/lsposed/lsprivilege/ui/screen/run/AnsiRunLogText.kt": "R4C",
     "app/src/test/kotlin/org/lsposed/lsprivilege/ui/screen/run/AnsiRunLogTextTest.kt": "R4C",
     "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/PackagedBackendArtifactResolver.kt": "R5-S1",
-    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootManagerArtifactResolver.kt": "R5-S1",
 }
 
 AUTOMATIC_LOG_TEST_TARGETS = {
@@ -726,6 +723,147 @@ H6_LOGGING_RPC_DELETE_TARGETS = {
     "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostLogCursorTest.kt",
 }
 
+
+RUNHOST_CURRENT_DELETE_PATHS = {
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHostCallback.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostRequest.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostSnapshot.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunHostSnapshotReply.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/FinishItemParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/ItemResultParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/PayloadItemParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/RunInputArtifactParcel.aidl",
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/StageResultParcel.aidl",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostController.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostRequest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostSnapshot.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostProtocol.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostLogSource.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/OwnedRunHostRequestDescriptors.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/host/AndroidRunHostPreparationAdapter.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/host/ProductRunPreparer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/RunHostPluginLoader.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginApiParentClassLoader.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginBackendFlow.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginRunResourceOwner.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AppRunHostClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/ShizukuRunHostClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostClientOutcome.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostSnapshotPoller.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostLogConnector.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostRequestWireCodec.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostSnapshotWireCodec.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostHostDeathTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostLogConnectorTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostRequestWireCodecTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostControllerTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostRequestValidationTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostSnapshotContractTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/ProductRunPreparerTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/AndroidRunHostPreparationAdapterTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostSharedWireTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginBackendFlowTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/OwnedRunHostRequestDescriptorsTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/AppRunHostSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/ShizukuRunHostSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/PluginRunHostProcessLifecycleTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostTestFixtures.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/RootArtifactStagingAdapterTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifier.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginCatalogStore.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/PluginObjectSource.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/plugin/PluginCatalogState.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunInputCutoff.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunInputFreezer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLease.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/host/ExecutionDomainVerifier.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostExecutionDomainVerifier.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/RunInputFreezer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/run/FrozenRunInputLease.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/composition/backend/BackendCatalogProjection.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/composition/plugin/PluginCatalogCoordinator.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/plugin/BuiltinPluginSeeder.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/ui/backend/BackendPresentationRegistry.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginArchiveVerifierTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/AndroidPluginCatalogStoreTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/plugin/BuiltinPluginSeederTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidRunInputFreezerTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLeaseTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/run/FrozenRunInputLeaseTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/host/ExecutionDomainVerifierTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/run/AndroidFrozenRunInputLeaseDeviceTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/ui/viewmodel/HomeViewModelTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/ui/viewmodel/PathViewModelTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/PluginApiParentClassLoader.kt",
+    "shared/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginPackageManifest.kt",
+    "shared/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/BuiltinPluginIndex.kt",
+    "shared/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginCatalogSnapshot.kt",
+    "shared/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginMetadataCodec.kt",
+    "shared/src/commonMain/kotlin/org/lsposed/lsprivilege/plugin/core/PluginIdentity.kt",
+    "shared/src/commonTest/kotlin/org/lsposed/lsprivilege/plugin/core/PluginMetadataCodecTest.kt",
+    "shared/src/commonTest/kotlin/org/lsposed/lsprivilege/plugin/core/PluginCatalogSnapshotTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/BackendFlowInput.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/PublishedFlowArtifact.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/FlowResult.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/FlowStep.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/FlowStepRun.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/Flow.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/BackendRunFacts.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/SequentialFlow.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/StepResult.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/StepTiming.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/RunReportComposer.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/StepContext.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/Step.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/RetryPolicy.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/run/RootManagerArtifactResolver.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/BackendFlowInputResultReaderTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/flow/SequentialFlowTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/run/RootManagerArtifactResolverTest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/flow/RootScriptResultReader.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/rootscript/AndroidRootScriptResultReader.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/rootscript/AndroidRootScriptResultReaderTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/rootscript/RootScriptPhysicalIoTest.kt",
+}
+RUNHOST_CURRENT_DELETE_PATHS.update({
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/AppRunHostClient.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostLogConnector.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostParcelBudget.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostProtocol.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostRequest.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshot.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshotPoller.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshotReply.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/backend/transport/ShizukuRunHostClient.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostProtocolTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostRequestValidationTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostSnapshotContractTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostStateMachineTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/transport/AppRunHostSmokeTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostHostDeathTest.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/transport/RunHostTestFixtures.kt",
+    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/transport/ShizukuRunHostSmokeTest.kt",
+})
+RUNHOST_CURRENT_BATCH = "B/retire-v1-host-chain"
+RUNHOST_CURRENT_ADD_PATHS = {
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostIdentity.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/ParcelSize.kt",
+}
+RUNHOST_CURRENT_MODIFY_PATHS = {
+    "app/src/main/aidl/org/lsposed/lsprivilege/run/IRunHost.aidl",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostSession.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/AppUidPluginRunLauncher.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/client/RunHostLoggingClientOwner.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpoint.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/runhost/shizukushell/ShizukuShellRunHostService.kt",
+    "app/src/main/kotlin/org/lsposed/lsprivilege/core/runhost/ProductRootScriptPlanMapper.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/core/runhost/ProductRootScriptPlanMapperTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpointTest.kt",
+    "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/wire/AndroidKrpcTransportTest.kt",
+}
 RUNHOST_OWNER_MODIFY_TARGETS = {
     "app/src/main/AndroidManifest.xml",
     "app/src/main/kotlin/org/lsposed/lsprivilege/AppContainer.kt",
@@ -1012,6 +1150,35 @@ BXP3_B1_MODIFY_TARGETS = {
     "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostHostDeathTest.kt",
     "app/src/androidTest/kotlin/org/lsposed/lsprivilege/architecture/UiBaselineFixtures.kt",
 }
+
+# Batch B retires historical RunHost ledger entries after all historical batches are declared.
+RUNHOST_OWNER_FILE_MOVES = {
+    source: target
+    for source, target in RUNHOST_OWNER_FILE_MOVES.items()
+    if source not in RUNHOST_CURRENT_DELETE_PATHS and target not in RUNHOST_CURRENT_DELETE_PATHS
+}
+RUN_CORE_FILE_MOVES = {
+    source: target
+    for source, target in RUN_CORE_FILE_MOVES.items()
+    if source not in RUNHOST_CURRENT_DELETE_PATHS and target not in RUNHOST_CURRENT_DELETE_PATHS
+}
+for retired_set in (
+    RUN_CORE_ADD_TARGETS,
+    RUN_CORE_MODIFY_TARGETS,
+    RUN_CORE_FROZEN_TARGETS,
+    RUNHOST_DEDUP_ADD_TARGETS,
+    RUNHOST_DEDUP_MODIFY_TARGETS,
+    RUNHOST_OWNER_ADD_TARGETS,
+    RUNHOST_OWNER_MODIFY_TARGETS,
+    RUNHOST_OWNER_FROZEN_AIDL,
+    H6_LOGGING_RPC_MODIFY_TARGETS,
+    H6_LOGGING_RPC_DELETE_TARGETS,
+    BXP3_B1_ADD_TARGETS,
+    BXP3_B1_MODIFY_TARGETS,
+):
+    retired_set.difference_update(RUNHOST_CURRENT_DELETE_PATHS)
+
+RUN_CORE_ADD_TARGETS.update(RUNHOST_CURRENT_ADD_PATHS)
 
 R1_FILE_DELETES = {
     "app/src/androidTest/kotlin/org/lsposed/lsprivilege/backend/backends/diagnose/DiagnoseJnaSmokeTest.kt",
@@ -1705,8 +1872,6 @@ def android_source_path(repo: Path, logical_path: str) -> Path:
 
 def is_reflection_forbidden_scope(relative_path: str) -> bool:
     """Return whether one source belongs to the typed backend execution spine."""
-    if relative_path == "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/runhost/plugin/RunHostPluginLoader.kt":
-        return False
     return relative_path in REFLECTION_FORBIDDEN_FILES or relative_path.startswith(
         REFLECTION_FORBIDDEN_PREFIXES
     )
@@ -2257,15 +2422,14 @@ def architecture_violations(repo: Path) -> list[str]:
             if path.suffix not in {".kt", ".java", ".c", ".cc", ".cpp", ".h", ".hpp"}:
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")
-            match = re.search(r"\bcom\.lsprivilege\.app(?:\.|\b)", strip_kotlin(text))
+            match = re.search(r"(?m)^\s*import\s+org\.lsposed\.lsprivilege\.(?:AppContainer(?:\.|$)|(?:core|composition|data|domain|ui|runhost|logging|backend|run)\.)", strip_kotlin(text))
             if match:
                 rel = relative(path, repo)
                 line = text.count("\n", 0, match.start()) + 1
                 violations.append(f"plugin-owner-boundary|{rel}:{line}|plugin-to-host-edge")
 
     required_plugin_owners = {
-        source_prefix + "data/plugin/AndroidPluginCatalogStore.kt": r"\bclass\s+AndroidPluginCatalogStore\b",
-        source_prefix + "data/runhost/plugin/RunHostPluginLoader.kt": r"\bclass\s+RunHostPluginLoader\b",
+        source_prefix + "data/plugin/AndroidPluginHostBootstrap.kt": r"\bclass\s+AndroidPluginHostBootstrap\b",
     }
     for rel, pattern in required_plugin_owners.items():
         path = android_source_path(repo, rel)
@@ -2273,17 +2437,14 @@ def architecture_violations(repo: Path) -> list[str]:
             re.findall(pattern, strip_kotlin(path.read_text(encoding="utf-8")))
         )
         if count != 1:
-            violations.append(
-                f"plugin-owner-boundary|{rel}:1|required-owner-declaration-count={count}"
-            )
+            violations.append(f"plugin-owner-boundary|{rel}:1|required-owner-declaration-count={count}")
 
     runhost_paths = {
-        "controller": "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/core/runhost/RunHostController.kt",
-        "preparation": "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/runhost/host/AndroidRunHostPreparationAdapter.kt",
         "session": "shared/src/androidMain/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostSession.kt",
         "endpoint": "androidApp/src/main/kotlin/org/lsposed/lsprivilege/data/runhost/wire/RunHostBinderEndpoint.kt",
         "app_entry": "androidApp/src/main/kotlin/org/lsposed/lsprivilege/runhost/appuid/AppUidRunHostService.kt",
         "shizuku_entry": "androidApp/src/main/kotlin/org/lsposed/lsprivilege/runhost/shizukushell/ShizukuShellRunHostService.kt",
+        "aidl": "androidApp/src/main/aidl/org/lsposed/lsprivilege/run/IRunHost.aidl",
     }
     runhost_texts: dict[str, str] = {}
     for owner, rel in runhost_paths.items():
@@ -2291,175 +2452,67 @@ def architecture_violations(repo: Path) -> list[str]:
         if not path.is_file():
             violations.append(f"runhost-owner-boundary|{rel}:1|missing-{owner}")
             continue
-        runhost_texts[owner] = strip_kotlin(path.read_text(encoding="utf-8"))
+        content = path.read_text(encoding="utf-8")
+        runhost_texts[owner] = strip_kotlin(content) if path.suffix in {".kt", ".aidl"} else content
 
-    def require_exact(owner: str, pattern: str, count: int, fact: str) -> None:
-        text = runhost_texts.get(owner)
-        if text is None:
-            return
-        actual = len(re.findall(pattern, text, flags=re.MULTILINE))
-        if actual != count:
-            violations.append(
-                f"runhost-owner-boundary|{runhost_paths[owner]}:1|{fact}-count={actual}"
-            )
-
-    require_exact("controller", r"\bRunHostStateMachine\s*\(\s*\)", 1, "state-machine-owner")
-    require_exact("controller", r"\bRunHostLogSource\s*\(\s*\)", 1, "runhost-log-source-owner")
-    require_exact("controller", r"\bBackendFlowInput\s*\(", 1, "flow-input-owner")
-    require_exact(
-        "controller",
-        r"private\s+var\s+inFlightPhysicalOperations\s*:\s*Int",
-        1,
-        "quiescence-counter",
-    )
-    require_exact(
-        "controller",
-        r"private\s+var\s+currentEpochCompletion\s*:\s*CompletableFuture<Unit>\?",
-        1,
-        "quiescence-barrier",
-    )
-    require_exact(
-        "controller",
-        r"private\s+var\s+\w+\s*:\s*CompletableFuture\s*<",
-        1,
-        "completion-field",
-    )
-    require_exact(
-        "controller",
-        r"\bdata\s+class\s+RunHostPreparedCandidate\b",
-        1,
-        "candidate-declaration",
-    )
-    controller_text = runhost_texts.get("controller", "")
-    for token, pattern in (
-        ("android-dependency", r"\b(?:androidx?\.|ParcelFileDescriptor|SystemClock)"),
-        ("outer-owner", r"\b(?:BackendRegistry|AndroidRunWorkspace|IRunHost|IRunHostCallback)\b"),
-        ("second-work-queue", r"\b(?:Channel|ArrayDeque|ConcurrentLinkedQueue|BlockingQueue)\b"),
-        ("timeout-retry-monitor", r"\b(?:withTimeout|retry|monitor)\w*\b"),
-    ):
-        match = re.search(pattern, controller_text)
-        if match:
-            line = controller_text.count("\n", 0, match.start()) + 1
-            violations.append(
-                f"runhost-owner-boundary|{runhost_paths['controller']}:{line}|{token}"
-            )
-
-    preparation_text = runhost_texts.get("preparation", "")
-    for token, pattern in (
-        ("preparation-lifecycle-owner", r"\b(?:RunHostStateMachine|RunHostLogSource)\b"),
-        ("preparation-wire-owner", r"\b(?:IRunHost|IRunHostCallback|RunHostLogRecord|SystemClock)\b"),
-        ("preparation-composition-owner", r"\bBackendRegistry\b"),
-        ("preparation-terminal-owner", r"\b(?:publishTerminal|droppedLogs|logSequence)\b"),
-    ):
-        match = re.search(pattern, preparation_text)
-        if match:
-            line = preparation_text.count("\n", 0, match.start()) + 1
-            violations.append(
-                f"runhost-owner-boundary|{runhost_paths['preparation']}:{line}|{token}"
-            )
-
-    session_text = runhost_texts.get("session", "")
-    require_exact("session", r"RunHostController\s*\(\s*\)", 1, "session-controller-owner")
-    require_exact("session", r"AndroidRunHostPreparationAdapter\s*\(", 1, "session-preparation-owner")
-    require_exact("session", r"contextProvider\s*\(\s*\)\s*\?\.let", 1, "live-context-provider")
-    require_exact("session", r"fun\s+forApp\s*\(", 1, "app-role-factory")
-    require_exact("session", r"fun\s+forShizukuShell\s*\(", 1, "shell-role-factory")
+    aidl_text = runhost_texts.get("aidl", "")
+    transaction_pairs = re.findall(r"\b(?:int|void|IRunHostKrpcEndpoint)\s+(\w+)\s*\([^;]*?\)\s*=\s*(\d+)\s*;", aidl_text, re.S)
+    expected_transactions = {
+        "requestClose": "6",
+        "openKrpcEndpoint": "7",
+        "prepareExecution": "8",
+        "destroy": "16777114",
+    }
+    if dict(transaction_pairs) != expected_transactions:
+        violations.append(f"runhost-owner-boundary|{runhost_paths['aidl']}:1|unexpected-transaction-map={dict(transaction_pairs)}")
 
     endpoint_text = runhost_texts.get("endpoint", "")
-    for required, pattern in (
-        ("request-parcel-budget", r"\brequest\.parcelDataSize\s*\(\s*\)"),
-        ("descriptor-duplication", r"\brequest\.duplicateDescriptors\s*\("),
-        ("bounded-snapshot", r"\btoBoundedWire\s*\(\s*\)"),
-        ("logging-rpc-bootstrap", r"openKrpcEndpoint\s*\([\s\S]*?session\.openLogging\s*\(\s*identity\s*,\s*endpoint\s*\)"),
+    for fact, pattern in (
+        ("parcel-size-check", r"request\.parcelDataSize\s*\(\s*\)"),
+        ("read-only-regular-file-check", r"requireReadOnlyRegularFileFacts\s*\("),
+        ("logging-rpc-bootstrap", r"session\.openLogging\s*\(\s*identity\s*,\s*endpoint\s*\)"),
+        ("physical-execution-prepare", r"session\.prepareExecution\s*\("),
     ):
         if re.search(pattern, endpoint_text) is None:
-            violations.append(
-                f"runhost-owner-boundary|{runhost_paths['endpoint']}:1|missing-{required}"
-            )
-    for token, pattern in (
-        ("endpoint-lifecycle-owner", r"\b(?:RunHostStateMachine|BackendFlowInput|KotlinLogConnector)\b"),
-        ("endpoint-composition-owner", r"\bBackendRegistry\b"),
-        ("endpoint-workspace-owner", r"\b(?:AndroidRunWorkspace|deleteAfterTerminal)\b"),
-        ("endpoint-framework-destroy", r"\b(?:frameworkDestroyAuthorized|stopSelf|System\.exit)\b"),
-    ):
-        match = re.search(pattern, endpoint_text)
-        if match:
-            line = endpoint_text.count("\n", 0, match.start()) + 1
-            violations.append(
-                f"runhost-owner-boundary|{runhost_paths['endpoint']}:{line}|{token}"
-            )
+            violations.append(f"runhost-owner-boundary|{runhost_paths['endpoint']}:1|missing-{fact}")
 
-    business_methods = ("setCallback", "prepare", "start", "getSnapshot", "cancel", "requestClose")
-    for owner in ("app_entry", "shizuku_entry"):
-        entry_text = runhost_texts.get(owner, "")
-        require_exact(owner, r"\bBackendRegistry\b", 0, "retired-static-registry")
-        factory = "forApp" if owner == "app_entry" else "forShizukuShell"
-        require_exact(owner, rf"\bRunHostSession\.{factory}\s*(?:\{{|\()", 1, "session-composition")
-        require_exact(owner, r"\bRunHostBinderEndpoint\s*\(", 1, "endpoint-composition")
-        for method in business_methods:
-            require_exact(owner, rf"\bendpoint\s*\.\s*{method}\s*\(", 1, f"delegate-{method}")
-        match = re.search(
-            r"\b(?:RunHostStateMachine|BackendFlowInput|KotlinLogConnector|"
-            r"RunHostPreparedCandidate|CoroutineScope)\b",
-            entry_text,
-        )
-        if match:
-            line = entry_text.count("\n", 0, match.start()) + 1
-            violations.append(
-                f"runhost-owner-boundary|{runhost_paths[owner]}:{line}|entry-business-owner"
-            )
-        require_exact(
-            owner,
-            r"\bsession\s*\.\s*frameworkDestroyAuthorized\s*\(\s*\)",
-            1,
-            "entry-local-destroy-gate",
-        )
-        require_exact(owner, r"\bAtomicBoolean\s*\(\s*false\s*\)", 1, "one-shot-exit-gate")
-    require_exact("app_entry", r"\bstopSelf\s*\(\s*\)", 1, "app-stop-self")
-    require_exact(
-        "app_entry",
-        r"\bProcess\s*\.\s*killProcess\s*\(\s*Process\s*\.\s*myPid\s*\(\s*\)\s*\)",
-        1,
-        "app-physical-process-exit",
+    forbidden_runhost = re.compile(
+        r"\b(?:setCallback|RunHostController|RunHostStateMachine|RunHostLogSource|"
+        r"RunHostRequestModel|RunHostSnapshotModel|RunHostSnapshotReply|IRunHostCallback|"
+        r"RunHostPluginLoader|PluginBackendFlow|AndroidRunHostPreparationAdapter|"
+        r"AppRunHostClient|ShizukuRunHostClient|RunHostSnapshotPoller|"
+        r"AndroidPluginArchiveVerifier|AndroidPluginCatalogStore|PluginObjectSource|"
+        r"PluginCatalogState|AndroidRunInputFreezer|AndroidFrozenRunInputLease|"
+        r"RunInputCutoff|ExecutionDomainVerifier|BackendFlowInput|PublishedFlowArtifact|"
+        r"RootManagerArtifactResolver|RunReportComposer|SequentialFlow|RootScriptResultReader|"
+        r"AndroidRootScriptResultReader|RootScriptDecodeOutcome)\b|"
+        r"org\.lsposed\.lsprivilege\.plugin\.api\.v1"
     )
-    require_exact("app_entry", r"\bIBinder\s*\.\s*DeathRecipient\s*\(", 1, "app-callback-death")
-    require_exact("shizuku_entry", r"\bSystem\s*\.\s*exit\s*\(\s*0\s*\)", 1, "shizuku-exit")
-    require_exact("shizuku_entry", r"@Volatile", 1, "live-context-volatility")
-    if "context }" not in runhost_texts.get("shizuku_entry", ""):
-        violations.append(
-            f"runhost-owner-boundary|{runhost_paths['shizuku_entry']}:1|missing-live-context-read"
-        )
-
-    runtime_callers: list[str] = []
-    state_machine_owners: list[str] = []
-    candidate_declarations: list[str] = []
     for path in kotlin_source_paths(repo):
-        rel = relative(path, repo)
-        text = strip_kotlin(path.read_text(encoding="utf-8"))
-        runtime_callers.extend(
-            [rel] * len(re.findall(r"\bBackendRegistry\s*\.\s*runtime\s*\(", text))
-        )
-        state_machine_owners.extend(
-            [rel] * len(re.findall(r"\bRunHostStateMachine\s*\(\s*\)", text))
-        )
-        candidate_declarations.extend(
-            [rel] * len(re.findall(r"\bdata\s+class\s+RunHostPreparedCandidate\b", text))
-        )
-    if runtime_callers:
-        violations.append(
-            "runhost-owner-boundary|app/src/main/kotlin:1|runtime-callers="
-            + ",".join(runtime_callers)
-        )
-    if state_machine_owners != [runhost_paths["controller"]]:
-        violations.append(
-            "runhost-owner-boundary|app/src/main/kotlin:1|state-machine-owners="
-            + ",".join(state_machine_owners)
-        )
-    if candidate_declarations != [runhost_paths["controller"]]:
-        violations.append(
-            "runhost-owner-boundary|app/src/main/kotlin:1|candidate-declarations="
-            + ",".join(candidate_declarations)
-        )
+        if path.suffix != ".kt":
+            continue
+        text = strip_kotlin(path.read_text(encoding="utf-8", errors="replace"))
+        match = forbidden_runhost.search(text)
+        if match:
+            rel = relative(path, repo)
+            line = text.count("\n", 0, match.start()) + 1
+            violations.append(f"runhost-owner-boundary|{rel}:{line}|forbidden-retired-runhost-symbol={match.group(0)}")
+
+    for owner in ("session", "endpoint", "app_entry", "shizuku_entry"):
+        text = runhost_texts.get(owner, "")
+        if re.search(r"\b(?:override\s+)?fun\s+(?:setCallback|prepare|start|getSnapshot|cancel)\s*\(", text):
+            violations.append(f"runhost-owner-boundary|{runhost_paths[owner]}:1|legacy-business-method")
+    for owner in ("app_entry", "shizuku_entry"):
+        text = runhost_texts.get(owner, "")
+        for method in ("requestClose", "openKrpcEndpoint", "prepareExecution"):
+            if method == "requestClose":
+                pattern = r"endpoint\s*\.\s*requestClose\s*\("
+            else:
+                pattern = rf"override\s+fun\s+{method}\s*\("
+            if re.search(pattern, text) is None:
+                violations.append(f"runhost-owner-boundary|{runhost_paths[owner]}:1|missing-{method}")
+        if re.search(r"session\.frameworkDestroyAuthorized\s*\(\s*\)", text) is None:
+            violations.append(f"runhost-owner-boundary|{runhost_paths[owner]}:1|missing-destroy-gate")
 
     old_aidl_pattern = re.compile(
         r"\b(?:" + "|".join(re.escape(name) for name in OLD_AIDL_CONTRACTS) + r")\b"
@@ -2523,6 +2576,8 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             | H6_LOGGING_RPC_ADD_TARGETS
             | H6_EXECUTION_TEST_SUPPORT_ADD_TARGETS
             | H6_LOGGING_RPC_MODIFY_TARGETS
+            | RUNHOST_CURRENT_ADD_PATHS
+            | RUNHOST_CURRENT_MODIFY_PATHS
         )
         if rel.startswith("app/") and android_source_path(repo, rel).is_file()
     ]
@@ -2599,7 +2654,15 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
         target = rel
         batch = "FROZEN"
         evidence = "existing-unlisted-path"
-        if rel in H6_LOGGING_RPC_MODIFY_TARGETS:
+        if rel in RUNHOST_CURRENT_MODIFY_PATHS:
+            action = "modify-in-place"
+            batch = RUNHOST_CURRENT_BATCH
+            evidence = "current-runhost-seam"
+        elif rel in RUNHOST_CURRENT_ADD_PATHS:
+            action = "added-approved"
+            batch = RUNHOST_CURRENT_BATCH
+            evidence = "current-runhost-seam"
+        elif rel in H6_LOGGING_RPC_MODIFY_TARGETS:
             action = "modify-in-place"
             batch = H6_LOGGING_RPC_BATCH
             evidence = "approved-kotlinx-rpc-logging-boundary"
@@ -2642,6 +2705,11 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             target = RUN_CORE_FILE_MOVES[rel]
             batch = RUN_CORE_BATCH
             evidence = "retired-run-core-source"
+        elif rel in RUNHOST_CURRENT_DELETE_PATHS:
+            action = "delete"
+            target = "ABSENT"
+            batch = RUNHOST_CURRENT_BATCH
+            evidence = "retired-v1-runhost-path"
         elif rel in RUN_CORE_FILE_DELETES:
             action = "delete"
             target = "ABSENT"
@@ -2800,6 +2868,19 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             "evidence": "removed-static-backend-owner",
             "source_state": "ABSENT",
         })
+    for rel in sorted(R1_FILE_DELETES):
+        if rel in current_paths:
+            continue
+        rows.append({
+            "path": rel,
+            "symbol_resource": "file",
+            "current_owner": "ABSENT",
+            "action": "delete",
+            "target": "ABSENT",
+            "batch": "R1",
+            "evidence": "removed-diagnose-legacy-jna-smoke",
+            "source_state": "ABSENT",
+        })
     for rel, target in sorted(RUN_CORE_FILE_MOVES.items()):
         if rel in current_paths:
             continue
@@ -2824,6 +2905,32 @@ def file_action_rows(repo: Path) -> list[dict[str, object]]:
             "target": "ABSENT",
             "batch": RUN_CORE_BATCH,
             "evidence": "removed-run-core-owner",
+            "source_state": "ABSENT",
+        })
+    for rel in sorted(HOST_GENERIC_DELETE_PATHS):
+        if rel in current_paths:
+            continue
+        rows.append({
+            "path": rel,
+            "symbol_resource": "file",
+            "current_owner": "ABSENT",
+            "action": "delete",
+            "target": "ABSENT",
+            "batch": HOST_GENERIC_DELETE_BATCH,
+            "evidence": "host-generic-removal",
+            "source_state": "ABSENT",
+        })
+    for rel in sorted(RUNHOST_CURRENT_DELETE_PATHS):
+        if rel in current_paths:
+            continue
+        rows.append({
+            "path": rel,
+            "symbol_resource": "file",
+            "current_owner": "ABSENT",
+            "action": "delete",
+            "target": "ABSENT",
+            "batch": RUNHOST_CURRENT_BATCH,
+            "evidence": "retired-v1-runhost-path",
             "source_state": "ABSENT",
         })
     for rel, target in sorted(RUNHOST_OWNER_FILE_MOVES.items()):
@@ -3277,107 +3384,38 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
         if unclassified:
             raise ValueError("unclassified Kotlin: " + ",".join(sorted(unclassified)))
         by_path = {row["path"]: row for row in rows}
-        for deleted in HOST_GENERIC_DELETE_PATHS:
+
+        for deleted in RUNHOST_CURRENT_DELETE_PATHS:
             deleted_row = by_path.get(deleted)
             if android_source_path(repo, deleted).exists():
-                raise ValueError("stale Host-generic deleted owner: " + deleted)
+                raise ValueError("stale Batch B deleted source: " + deleted)
             if (
                 deleted_row is None
                 or deleted_row.get("source_state") != "ABSENT"
                 or deleted_row.get("action") != "delete"
                 or deleted_row.get("target") != "ABSENT"
-                or deleted_row.get("batch") != HOST_GENERIC_DELETE_BATCH
-                or deleted_row.get("evidence") != "host-generic-removal"
+                or deleted_row.get("batch") != RUNHOST_CURRENT_BATCH
+                or deleted_row.get("evidence") != "retired-v1-runhost-path"
             ):
-                raise ValueError("invalid Host-generic delete row: " + deleted)
-        for source, target in BXP3_B1_FILE_MOVES.items():
-            source_row = by_path.get(source)
-            target_row = by_path.get(target)
-            if android_source_path(repo, source).exists():
-                raise ValueError("stale BXP3-B1 move source: " + source)
-            retired_target = (
-                target_row is not None
-                and target_row.get("source_state") == "ABSENT"
-                and target_row.get("action") == "delete"
-                and target_row.get("target") == "ABSENT"
-                and target_row.get("batch") == HOST_GENERIC_DELETE_BATCH
-                and target_row.get("evidence") == "host-generic-removal"
-            )
-            if not retired_target and not android_source_path(repo, target).is_file():
-                raise ValueError("missing BXP3-B1 move target: " + target)
-            if (
-                source_row is None
-                or source_row.get("source_state") != "ABSENT"
-                or source_row.get("action") != "move-source-1to1"
-                or source_row.get("target") != target
-                or source_row.get("batch") != BXP3_B1_BATCH
-            ):
-                raise ValueError("invalid BXP3-B1 move source row: " + source)
-            if target.startswith("app/") and not retired_target and (
-                target_row is None
-                or target_row.get("source_state") != "PRESENT"
-                or target_row.get("action") != "move-target-1to1"
-                or target_row.get("batch") != BXP3_B1_BATCH
-            ):
-                raise ValueError("invalid BXP3-B1 move target row: " + target)
-        for deleted in BXP3_B1_FILE_DELETES:
-            deleted_row = by_path.get(deleted)
-            if android_source_path(repo, deleted).exists():
-                raise ValueError("stale BXP3-B1 static backend owner: " + deleted)
-            if (
-                deleted_row is None
-                or deleted_row.get("source_state") != "ABSENT"
-                or deleted_row.get("action") != "delete"
-                or deleted_row.get("target") != "ABSENT"
-                or deleted_row.get("batch") != BXP3_B1_BATCH
-            ):
-                raise ValueError("invalid BXP3-B1 delete row: " + deleted)
-        for added in BXP3_B1_ADD_TARGETS:
-            added_row = by_path.get(added)
-            retired_target = (
-                added_row is not None
-                and added_row.get("source_state") == "ABSENT"
-                and added_row.get("action") == "delete"
-                and added_row.get("target") == "ABSENT"
-                and added_row.get("batch") == HOST_GENERIC_DELETE_BATCH
-                and added_row.get("evidence") == "host-generic-removal"
-            )
-            if retired_target:
-                if android_source_path(repo, added).exists():
-                    raise ValueError("stale BXP3-B1 later-deleted target: " + added)
-                continue
-            if not android_source_path(repo, added).is_file():
-                raise ValueError("missing BXP3-B1 added target: " + added)
-            if (
-                added_row is None
-                or added_row.get("source_state") != "PRESENT"
-                or added_row.get("action") != "added-approved"
-                or added_row.get("batch") != BXP3_B1_BATCH
-            ):
-                raise ValueError("invalid BXP3-B1 added row: " + added)
-        for modified in BXP3_B1_MODIFY_TARGETS - H6_LOGGING_RPC_MODIFY_TARGETS:
+                raise ValueError("invalid Batch B delete row: " + deleted)
+        for modified in RUNHOST_CURRENT_MODIFY_PATHS:
             modified_row = by_path.get(modified)
-            retired_target = (
-                modified_row is not None
-                and modified_row.get("source_state") == "ABSENT"
-                and modified_row.get("action") == "delete"
-                and modified_row.get("target") == "ABSENT"
-                and modified_row.get("batch") == HOST_GENERIC_DELETE_BATCH
-                and modified_row.get("evidence") == "host-generic-removal"
-            )
-            if retired_target:
-                if android_source_path(repo, modified).exists():
-                    raise ValueError("stale BXP3-B1 later-deleted target: " + modified)
-                continue
-            if not android_source_path(repo, modified).is_file():
-                raise ValueError("missing BXP3-B1 modified target: " + modified)
             if (
                 modified_row is None
                 or modified_row.get("source_state") != "PRESENT"
                 or modified_row.get("action") != "modify-in-place"
-                or modified_row.get("batch") != BXP3_B1_BATCH
+                or modified_row.get("batch") != RUNHOST_CURRENT_BATCH
             ):
-                raise ValueError("invalid BXP3-B1 modified row: " + modified)
+                raise ValueError("invalid Batch B modified row: " + modified)
+        for added in RUNHOST_CURRENT_ADD_PATHS:
+            added_row = by_path.get(added)
+            if (
+                added_row is None
+                or added_row.get("source_state") != "PRESENT"
+                or added_row.get("action") != "added-approved"
+                or added_row.get("batch") != RUNHOST_CURRENT_BATCH
+            ):
+                raise ValueError("invalid Batch B added row: " + added)
         for deleted in R1_FILE_DELETES:
             deleted_row = by_path.get(deleted)
             if android_source_path(repo, deleted).exists():
@@ -3390,88 +3428,6 @@ def verify_inventory(repo: Path, fixtures: Path | None = None, section: str = "a
                 or deleted_row.get("batch") != "R1"
             ):
                 raise ValueError("invalid R1 delete row: " + deleted)
-        for source, target in RUN_CORE_FILE_MOVES.items():
-            source_row = by_path.get(source)
-            target_row = by_path.get(target)
-            if android_source_path(repo, source).exists():
-                raise ValueError("stale run core move source: " + source)
-            if (
-                source_row is None
-                or source_row.get("source_state") != "ABSENT"
-                or source_row.get("action") != "move-source-1to1"
-                or source_row.get("target") != target
-                or source_row.get("batch") != RUN_CORE_BATCH
-            ):
-                raise ValueError("invalid run core move source row: " + source)
-            if target not in BXP3_B1_SUPERSEDED_PATHS and (
-                target_row is None
-                or target_row.get("source_state") != "PRESENT"
-                or target_row.get("action") != "move-target-1to1"
-                or target_row.get("batch") != RUN_CORE_BATCH
-            ):
-                raise ValueError("invalid run core move target row: " + target)
-        for deleted in RUN_CORE_FILE_DELETES - BXP3_B1_SUPERSEDED_PATHS:
-            deleted_row = by_path.get(deleted)
-            if android_source_path(repo, deleted).exists():
-                raise ValueError("stale run core deleted owner: " + deleted)
-            if (
-                deleted_row is None
-                or deleted_row.get("source_state") != "ABSENT"
-                or deleted_row.get("action") != "delete"
-                or deleted_row.get("target") != "ABSENT"
-                or deleted_row.get("batch") != RUN_CORE_BATCH
-            ):
-                raise ValueError("invalid run core delete row: " + deleted)
-        for added in RUN_CORE_ADD_TARGETS - BXP3_B1_SUPERSEDED_PATHS:
-            added_row = by_path.get(added)
-            if (
-                added_row is None
-                or added_row.get("source_state") != "PRESENT"
-                or added_row.get("action") != "added-approved"
-                or added_row.get("batch") != RUN_CORE_BATCH
-            ):
-                raise ValueError("invalid run core added row: " + added)
-        for modified in (
-            RUN_CORE_MODIFY_TARGETS
-            - RUNHOST_DEDUP_MODIFY_TARGETS
-            - H6_LOGGING_RPC_MODIFY_TARGETS
-            - BXP3_B1_SUPERSEDED_PATHS
-        ):
-            modified_row = by_path.get(modified)
-            if (
-                modified_row is None
-                or modified_row.get("source_state") != "PRESENT"
-                or modified_row.get("action") != "modify-in-place"
-                or modified_row.get("batch") != RUN_CORE_BATCH
-            ):
-                raise ValueError("invalid run core modified row: " + modified)
-        for frozen in RUN_CORE_FROZEN_TARGETS - H6_LOGGING_RPC_MODIFY_TARGETS - H6_LOGGING_RPC_DELETE_TARGETS - BXP3_B1_SUPERSEDED_PATHS:
-            frozen_row = by_path.get(frozen)
-            if (
-                frozen_row is None
-                or frozen_row.get("source_state") != "PRESENT"
-                or frozen_row.get("action") != "freeze"
-                or frozen_row.get("batch") != RUN_CORE_BATCH
-            ):
-                raise ValueError("invalid run core frozen row: " + frozen)
-        for added in RUNHOST_DEDUP_ADD_TARGETS - H6_LOGGING_RPC_MODIFY_TARGETS - BXP3_B1_SUPERSEDED_PATHS:
-            added_row = by_path.get(added)
-            if (
-                added_row is None
-                or added_row.get("source_state") != "PRESENT"
-                or added_row.get("action") != "added-approved"
-                or added_row.get("batch") != RUNHOST_DEDUP_BATCH
-            ):
-                raise ValueError("invalid runhost dedup added row: " + added)
-        for modified in RUNHOST_DEDUP_MODIFY_TARGETS - H6_LOGGING_RPC_MODIFY_TARGETS - BXP3_B1_SUPERSEDED_PATHS:
-            modified_row = by_path.get(modified)
-            if (
-                modified_row is None
-                or modified_row.get("source_state") != "PRESENT"
-                or modified_row.get("action") != "modify-in-place"
-                or modified_row.get("batch") != RUNHOST_DEDUP_BATCH
-            ):
-                raise ValueError("invalid runhost dedup modified row: " + modified)
         for source, target in SETTINGS_FILE_MOVES.items():
             source_row = by_path.get(source)
             target_row = by_path.get(target)

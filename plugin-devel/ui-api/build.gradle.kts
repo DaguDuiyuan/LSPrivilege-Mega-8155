@@ -19,7 +19,7 @@ abstract class VerifyUiApiDumpTask : DefaultTask() {
     @TaskAction
     fun verify() {
         check(expected.get().asFile.readBytes().contentEquals(actual.get().asFile.readBytes())) {
-            "plugin UI API v2 ABI dump changed; inspect the public surface and run updatePluginUiApiV2Dump only for an approved ABI change"
+            "plugin UI API ABI dump changed; inspect the public surface and run updatePluginUiApiDump only for an approved ABI change"
         }
     }
 }
@@ -68,42 +68,42 @@ kotlin {
 val jvmMain = kotlin.targets.getByName("jvm").compilations.getByName("main")
 val jvmTest = kotlin.targets.getByName("jvm").compilations.getByName("test")
 val jvmMainClasses = layout.buildDirectory.dir("classes/kotlin/jvm/main")
-val generatedV2ApiDump = layout.buildDirectory.file("reports/api/plugin-ui-api-v2.txt")
-val committedV2ApiDump = layout.projectDirectory.file("api/plugin-ui-api-v2.txt")
+val generatedApiDump = layout.buildDirectory.file("reports/api/plugin-ui-api.txt")
+val committedApiDump = layout.projectDirectory.file("api/plugin-ui-api.txt")
 
-val generatePluginUiApiV2Dump = tasks.register<JavaExec>("generatePluginUiApiV2Dump") {
+val generatePluginUiApiDump = tasks.register<JavaExec>("generatePluginUiApiDump") {
     dependsOn(tasks.named("jvmTestClasses"))
     classpath = files(jvmTest.output.allOutputs, jvmTest.runtimeDependencyFiles)
-    mainClass = "org.lsposed.lsprivilege.plugin.ui.v2.UiApiDumpGeneratorKt"
+    mainClass = "org.lsposed.lsprivilege.plugin.ui.UiApiDumpGeneratorKt"
     args(
         jvmMainClasses.get().asFile.absolutePath,
-        generatedV2ApiDump.get().asFile.absolutePath,
+        generatedApiDump.get().asFile.absolutePath,
     )
     inputs.files(jvmMain.output.classesDirs)
-    outputs.file(generatedV2ApiDump)
+    outputs.file(generatedApiDump)
 }
 
-tasks.register<JavaExec>("updatePluginUiApiV2Dump") {
+tasks.register<JavaExec>("updatePluginUiApiDump") {
     dependsOn(tasks.named("jvmTestClasses"))
     classpath = files(jvmTest.output.allOutputs, jvmTest.runtimeDependencyFiles)
-    mainClass = "org.lsposed.lsprivilege.plugin.ui.v2.UiApiDumpGeneratorKt"
+    mainClass = "org.lsposed.lsprivilege.plugin.ui.UiApiDumpGeneratorKt"
     args(
         jvmMainClasses.get().asFile.absolutePath,
-        committedV2ApiDump.asFile.absolutePath,
+        committedApiDump.asFile.absolutePath,
     )
     inputs.files(jvmMain.output.classesDirs)
     outputs.upToDateWhen { false }
 }
 
-val checkPluginUiApiV2Dump = tasks.register<VerifyUiApiDumpTask>("checkPluginUiApiV2Dump") {
-    dependsOn(generatePluginUiApiV2Dump)
-    expected.set(committedV2ApiDump)
-    actual.set(generatedV2ApiDump)
+val checkPluginUiApiDump = tasks.register<VerifyUiApiDumpTask>("checkPluginUiApiDump") {
+    dependsOn(generatePluginUiApiDump)
+    expected.set(committedApiDump)
+    actual.set(generatedApiDump)
 }
 
 tasks.named<Test>("jvmTest") {
     dependsOn(tasks.named("bundleAndroidMainAar"))
-    systemProperty("lsprivilege.plugin.ui.api.dump", committedV2ApiDump.asFile.absolutePath)
+    systemProperty("lsprivilege.plugin.ui.api.dump", committedApiDump.asFile.absolutePath)
     systemProperty(
         "lsprivilege.plugin.ui.android.aar",
         layout.buildDirectory.file("outputs/aar/ui-api.aar").get().asFile.absolutePath,
@@ -111,5 +111,5 @@ tasks.named<Test>("jvmTest") {
 }
 
 tasks.named("check") {
-    dependsOn(checkPluginUiApiV2Dump, tasks.named("compileAndroidMain"))
+    dependsOn(checkPluginUiApiDump, tasks.named("compileAndroidMain"))
 }

@@ -2,16 +2,16 @@ package org.lsposed.lsprivilege.data.logging
 
 import org.lsposed.lsprivilege.data.runhost.frozenAndroidPluginMessages
 import org.lsposed.lsprivilege.data.runhost.StableAndroidRunExecutionEndpoint
-import org.lsposed.lsprivilege.plugin.api.v2.PluginValue
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.OperationRefWire
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.OperationCallerWire
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.OperationValueWire
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunExecuteRequest
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunExecutionRpc
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunHostCommand
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunHostKrpcClient
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunHostKrpcServer
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.WorkerEvent
+import org.lsposed.lsprivilege.plugin.api.PluginValue
+import org.lsposed.lsprivilege.plugin.host.rpc.OperationRefWire
+import org.lsposed.lsprivilege.plugin.host.rpc.OperationCallerWire
+import org.lsposed.lsprivilege.plugin.host.rpc.OperationValueWire
+import org.lsposed.lsprivilege.plugin.host.rpc.RunExecuteRequest
+import org.lsposed.lsprivilege.plugin.host.rpc.RunExecutionRpc
+import org.lsposed.lsprivilege.plugin.host.rpc.RunHostCommand
+import org.lsposed.lsprivilege.plugin.host.rpc.RunHostKrpcClient
+import org.lsposed.lsprivilege.plugin.host.rpc.RunHostKrpcServer
+import org.lsposed.lsprivilege.plugin.host.rpc.WorkerEvent
 import org.lsposed.lsprivilege.logging.rpc.LogRecord
 import org.lsposed.lsprivilege.logging.rpc.ChannelKrpcTransport
 import org.lsposed.lsprivilege.logging.rpc.RunHostLoggingSession

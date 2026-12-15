@@ -224,7 +224,7 @@ There is no “finish the SDK/Host foundation, then start the plugin” dependen
 3. **Capability increments：** extend the product one capability at a time according to §1.2. The implementing patch must add the Diagnose call site and its fixture with the SDK/Host capability; a fixture without product consumption does not close the row.
 4. **Android evidence increments：** prove the runnable App UID loop first, then add Shizuku and failure/device observations when their Diagnose consumer increments land. A later failed row does not revoke the already observed first loop; it blocks only its own claim.
 
-The current source still contains the legacy business catalog/run projection and diagnostic-v1 residues. Their removal is an implementation target of this Host-generalization increment, not a completed fact. Do not adapt them into a compatibility route. Retain only generic RunHost physical carrier, RPC and logging pieces with direct v2 Container callers; update the current-state UML when implementation lands.
+As of 2026-12-14, the legacy RunHost request/callback/snapshot path, v1 loader/API and their dedicated tests have been removed from production. The current AIDL surface is limited to `requestClose=6`, `openKrpcEndpoint=7`, `prepareExecution=8` and `destroy=16777114`. Keep generic physical carrier, composite RPC and logging pieces only where the v2 Container directly calls them. The current-state UML records this implementation; the earlier v1 wire spec is historical.
 
 ## 10. Verification and acceptance chain
 

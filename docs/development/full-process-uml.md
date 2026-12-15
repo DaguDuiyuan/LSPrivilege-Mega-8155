@@ -10,7 +10,7 @@
 >
 > v2 执行现在由 `LSPrivilegeApp` 显式注入 `AppUidPluginRunLauncher`：`FrozenRunSnapshot` 经 `PreparedPluginRun` 转成物理 descriptor、只读输入与独立 Operation invocation，随后通过 `IRunHost.prepareExecution` 交给 `:flowhost`；execution 与日志使用同一个 composite KRPC transport。停止请求沿 KRPC `Cancel` 交给插件协作清理。收到业务 terminal 后，Host 请求关闭、等待日志收尾并关闭 transport、destroy/unbind、观察 worker 退出；收尾故障只记 Host warning 并隔离存活 worker，不改写已收到的插件结果。JVM Host fixtures 显式选择本地 launcher。
 >
-> 构建、定向 JVM/Robolectric、`compileDebugAndroidTestKotlin` 与 APK assembly 检查已通过；APK 内 paths-only index 指向 Diagnose core 与独立 Provider，两个 Android code root 均含 `classes.dex`。这不是 Android 设备运行证据：本环境无连接 AVD/device，Shizuku、外部插件导入 UI、真实 Provider 产品运行和 i18n 仍未完成/`NOT_RUN`。旧 v1 `RunHostPluginLoader` / API 仍在树中，但不参与 v2 产品运行主链。
+> 既有构建、定向 JVM/Robolectric、`compileDebugAndroidTestKotlin` 与 APK assembly 检查已通过；当前 Batch B 仍需重新验证。APK 内 paths-only index 指向 Diagnose core 与独立 Provider，两个 Android code root 均含 `classes.dex`。这不是 Android 设备运行证据：本环境无连接 AVD/device，Shizuku、外部插件导入 UI、真实 Provider 产品运行和 i18n 仍未完成/`NOT_RUN`。
 >
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 2026-12-14 当前修正。
 
@@ -66,7 +66,7 @@ flowchart TB
   end
 
   MAIN --> LOGRT
-  LOGADAPTER -. "reusable internal bootstrap; not wired to v1 Android RunHost service" .-> LOGRT
+  LOGADAPTER -. "reusable logging runtime connected through current App UID KRPC carrier" .-> LOGRT
 
   subgraph H5LOCAL["SDK v2 Host/runtime；JVM fixture 与 Android App 共用"]
     direction LR
@@ -143,42 +143,24 @@ flowchart TB
     HOSTCONTAINER --> RUN
   end
 
-  subgraph RETAINED["Retained legacy v1 loader infrastructure · not used by v2 product Run"]
+  subgraph PHYSICAL["Current physical execution carrier"]
     direction LR
-    PHYSICAL["Android RunHost services / IRunHost / Binder / PFD / KRPC / PhysicalRunCarrier"]
-    V1LOADER["v1 RunHostPluginLoader / API"]
-    PHYSICAL -. "legacy path remains; v2 uses shared physical carrier directly" .-> V1LOADER
+    BINDER["IRunHost\nrequestClose=6 / openKrpcEndpoint=7 / prepareExecution=8 / destroy"]
+    ENDPOINT["RunHostBinderEndpoint\nparcel bound + read-only regular PFD validation"]
+    SESSION["RunHostSession\nworkspace / logging owner / prepared execution / death barrier"]
+    APPUID["AppUidRunHostService\n:flowhost framework entry"]
+    KRPC["Composite execution + logging KRPC"]
+    CARRIER["PreparedPluginRun → PhysicalRunCarrier"]
+    BINDER --> APPUID --> ENDPOINT --> SESSION
+    SESSION --> CARRIER
+    SESSION <--> KRPC
   end
 
-  subgraph HOST["一次性 App 或 Shizuku RunHost process"]
-    direction LR
-    ENDPOINT["Binder endpoint\nfinally close decoded PFDs"]
-    CONTROLLER["RunHostController\nlifecycle / terminal / quiescence"]
-    WIRE["RunHostRequestWireCodec\nPFD basics + validated duplicates"]
-    PREP["AndroidRunHostPreparationAdapter\none-shot descriptor transfer"]
-    STAGE["RootArtifactStagingAdapter\nconsume + close ordinary PFDs"]
-    LOADER["legacy RunHostPluginLoader\nno production package reaches it"]
-    ADAPTER["PluginBackendFlow\nplugin result → Host facts"]
-    LOG["KotlinLogConnector / LogHub wire"]
-    REPORT["typed RunReport / terminal snapshot"]
-
-    ENDPOINT --> CONTROLLER
-    ENDPOINT --> WIRE --> PREP
-    PREP --> STAGE
-    PREP --> LOADER
-    LOADER --> ADAPTER
-    CONTROLLER --> ADAPTER
-    ADAPTER --> REPORT
-    CONTROLLER --> LOG
-    CONTROLLER --> REPORT
-  end
-
-  CORE -. typed metadata and catalog model .-> SEED
-  CORE -. typed manifest verification model .-> LOADER
-  API -. parent-classloader runtime ABI .-> LOADER
+  CORE -. typed manifest model .-> HOSTV2
+  API -. runtime ABI .-> HOSTV2
   HOSTCONTAINER --> PLUGINV2 : AppContainer startup / RunPage
   APKASSET --> APKPLUGIN : generated asset source
-  PHYSICAL -. "retained; no v2 app connection" .-> HOST
+  CONTAINER --> APPUID : App UID one-shot prepared execution
 ```
 
 当前不变量：
@@ -187,9 +169,9 @@ flowchart TB
 - 全局 enable 由 `PluginSelectionStore` 持有；`PluginActivationStore` 按 Host domain 持有 domain installations 与 exact Attack/Operation/Extension refs。它不复制全局 enable 状态。
 - Attack 候选使用 `ExactExtensionRef` 标识和打开；业务 ID 重复的不同安装不会被当成同一对象。无 activation record 时始终进入 `NoAttackSelected`：候选列表为空则显示无可用项，存在候选则用户选择 exact ref；选择经 `PluginActivationStore` 持久化并关闭/重开 runtime 后恢复。
 - App/RunPage 只接受通用 v2 `PluginRunController`；`NoAttackSelected`、`Loading`、`Unavailable` 都不发起攻击，只有 `Ready` 调用保存的 exact Attack。当前源码没有从 v2 controller 缺失回落旧 Run action 的接线。
-- 旧产品 `BackendUiCatalog`、catalog/backend projection/selection/presentation、`RunSessionCoordinator`、`RunViewModel` 与对应旧 UI 已删除；AppContainer 的攻击权威是 v2 `AndroidPluginHostBootstrap` / `PluginRunPanel` / `PluginRunController`。Payload/Finish 选择仍由应用选择仓库提供。v2 `PluginRunLauncher` 已由 Host 显式注入，Android 产品使用 `AppUidPluginRunLauncher` 经物理 RunHost 启动；旧 v1 `RunHostPluginLoader` / API 仍在树中，但不参与 v2 产品主链。
+- 旧产品 `BackendUiCatalog`、catalog/backend projection/selection/presentation、`RunSessionCoordinator`、`RunViewModel` 与对应旧 UI 已删除；AppContainer 的攻击权威是 v2 `AndroidPluginHostBootstrap` / `PluginRunPanel` / `PluginRunController`。Payload/Finish 选择仍由应用选择仓库提供。v2 `PluginRunLauncher` 已由 Host 显式注入，Android 产品使用 `AppUidPluginRunLauncher` 经物理 RunHost 启动；旧 v1 `RunHostPluginLoader` / API 已从生产树删除。
 - Diagnose core 与 plan Provider 是独立插件包，APK bundled archive 列表现已包含两个包。Android `CODE` code root 由官方 package Gradle 插件转换为含 `classes.dex` 的 JAR，并保留 KSP operation metadata；Android 产品启动时的 Provider 准备、跨版本选择与跨域恢复尚未验证。JVM Host 安装/运行证据来自独立非 Diagnose fixture；Diagnose 的旧 JVM vertical test 已随 Android DEX code-root 边界删除，后续由 Android Container vertical slice 覆盖。
-- Binder endpoint在所有prepare出口逆序关闭decode PFD；validated duplicate由同一holder一次性转移，ordinary artifacts只由staging关闭，archive只由loader关闭。
+- Binder endpoint在所有prepare出口逆序关闭decode PFD，并只接收只读regular-file物理输入。Prepared execution owner管理workspace、peer death与cleanup barrier；archive 沿当前 App UID PreparedPluginRun/PhysicalRunCarrier 路径使用，不再经过旧独立 loader。
 - 当前 `@Operation` / `@Contribution` 由 KSP 生成合同、代理、`GeneratedOperationModule` 与本地 dispatcher；Host admission 从各 module loader 读取生成模块，因此可登记普通/挂起、多参数与整类 callable。生成的 transport adapter 是独立可选路径，不能运输的 callable 仍可本地代理调用。
 - `PluginSetResolver` 以完整 `PluginPackageIdentity`（plugin ID、versionCode、target）构造安装集合和 module graph；module identity、依赖边和 classloader 索引均保留版本。依赖声明匹配多个已启用版本时报告歧义，不按安装或遍历顺序选择。全局启用集合与 activation domain 的精确成员集合分开；一个安装只有在二者均启用时才进入该 domain。
 - `OperationBindingPlan` 在 Host activation 时按 `(domain, caller, contract)` 选取精确 Operation contribution，并为 Extension Point 按 caller/domain筛选贡献与执行 cardinality 检查。重复 point ID 的定义按 JVM `Class` identity 处理；同一 Class 的多个 owner 全部保留，shape 不一致或 caller 可见的 Class identity 歧义会明确失败。
@@ -249,7 +231,7 @@ stateDiagram-v2
 
 ### 0.3 Historical Diagnose v1 / RunHost sequence（业务链已删除）
 
-> 下图仅保留旧产品业务链路的历史说明，不代表当前源码调用关系：旧 catalog/backend/RunViewModel/RunPage 业务链已删除。v1 `RunHostPluginLoader` / API 仍在源码中且不参与 v2 产品主链；v2 Android App UID execution 已使用通用物理 carrier 与 composite KRPC。
+> **历史图，已被 §0 当前图取代（2026-12-14）**。下图只记录已删除的旧业务链，不代表当前源码调用关系。旧 catalog/backend/RunViewModel/RunPage 与 v1 `RunHostPluginLoader` / API 均已从生产树移除；当前 Android App UID execution 使用物理 carrier 与 composite KRPC。
 
 ```mermaid
 sequenceDiagram
@@ -1772,9 +1754,11 @@ P-RUN-IO-001/批次01 owner 与行为边界：
 
 <a id="run-view-r3"></a>
 
-### 11.12 2026-11-05：P-RUN-X-001 neutral backend 与 typed RunHost（current authority）
+### 11.12 2026-11-05：P-RUN-X-001 neutral backend 与 typed RunHost（历史设计）
 
-本节取代 §11.7、§11.9 与 §11.9.1 的 current execution/membership 图。旧节只保留历史沿革；current tree 不再含动态注册、Flow 反射、registry digest、Bundle host 参数、旧 AIDL 或 Glued Kotlin connector。P-RUN-X-001/批次01建立execution spine；批次02把纯合同归`core/runhost`、Android client/wire/host adapter归`data/runhost`、通用FD connector归`data/log`；批次03再以一个platform-neutral `RunHostController`、一个Android preparation adapter和一个Binder endpoint取代两份重复host orchestration，两个framework entry只保留各自构造、runtime投影与destroy差异。AIDL、既有state machine、Flow/LogHub、Payload/Finish与成功语义不变。selectable PRODUCT_ROOT backend数量仍为0；debug/release都包含`DIAGNOSTIC_ONLY`的`DIAGNOSE`，CUSTOM仍disabled。
+> **本节的 RunHost controller/callback/snapshot 与旧业务 AIDL 图已被 2026-12-14 实现取代，只保留决策沿革。当前合同见本页 §0 与 Host v2 integration design。**
+
+本节当时取代 §11.7、§11.9 与 §11.9.1 的 execution/membership 图。旧节只保留历史沿革；current tree 不再含动态注册、Flow 反射、registry digest、Bundle host 参数、旧 AIDL 或 Glued Kotlin connector。P-RUN-X-001/批次01建立execution spine；批次02把纯合同归`core/runhost`、Android client/wire/host adapter归`data/runhost`、通用FD connector归`data/log`；批次03再以一个platform-neutral `RunHostController`、一个Android preparation adapter和一个Binder endpoint取代两份重复host orchestration，两个framework entry只保留各自构造、runtime投影与destroy差异。AIDL、既有state machine、Flow/LogHub、Payload/Finish与成功语义不变。selectable PRODUCT_ROOT backend数量仍为0；debug/release都包含`DIAGNOSTIC_ONLY`的`DIAGNOSE`，CUSTOM仍disabled。
 
 #### 11.12.1 Class 与 owner
 

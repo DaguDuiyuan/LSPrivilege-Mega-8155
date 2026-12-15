@@ -26,7 +26,7 @@ abstract class VerifyApiDumpTask : DefaultTask() {
         val expectedBytes = expected.get().asFile.readBytes()
         val actualBytes = actual.get().asFile.readBytes()
         check(expectedBytes.contentEquals(actualBytes)) {
-            "plugin API v2 ABI dump changed; inspect the public surface and run updatePluginApiV2Dump only for an approved ABI change"
+            "plugin API ABI dump changed; inspect the public surface and run updatePluginApiDump only for an approved ABI change"
         }
     }
 }
@@ -78,41 +78,41 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
 }
 
-val generatedV2ApiDump = layout.buildDirectory.file("reports/api/plugin-api-v2.txt")
-val committedV2ApiDump = layout.projectDirectory.file("api/plugin-api-v2.txt")
+val generatedApiDump = layout.buildDirectory.file("reports/api/plugin-api.txt")
+val committedApiDump = layout.projectDirectory.file("api/plugin-api.txt")
 
-val generatePluginApiV2Dump = tasks.register<JavaExec>("generatePluginApiV2Dump") {
+val generatePluginApiDump = tasks.register<JavaExec>("generatePluginApiDump") {
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
-    mainClass = "org.lsposed.lsprivilege.plugin.api.v2.ApiDumpGenerator"
+    mainClass = "org.lsposed.lsprivilege.plugin.api.ApiDumpGenerator"
     args(
         sourceSets.main.get().output.classesDirs.files.joinToString(File.pathSeparator) { it.absolutePath },
-        generatedV2ApiDump.get().asFile.absolutePath,
+        generatedApiDump.get().asFile.absolutePath,
     )
     inputs.files(sourceSets.main.get().output.classesDirs)
-    outputs.file(generatedV2ApiDump)
+    outputs.file(generatedApiDump)
 }
 
-val updatePluginApiV2Dump = tasks.register<JavaExec>("updatePluginApiV2Dump") {
+val updatePluginApiDump = tasks.register<JavaExec>("updatePluginApiDump") {
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
-    mainClass = "org.lsposed.lsprivilege.plugin.api.v2.ApiDumpGenerator"
+    mainClass = "org.lsposed.lsprivilege.plugin.api.ApiDumpGenerator"
     args(
         sourceSets.main.get().output.classesDirs.files.joinToString(File.pathSeparator) { it.absolutePath },
-        committedV2ApiDump.asFile.absolutePath,
+        committedApiDump.asFile.absolutePath,
     )
     inputs.files(sourceSets.main.get().output.classesDirs)
     outputs.upToDateWhen { false }
 }
 
-val checkPluginApiV2Dump = tasks.register<VerifyApiDumpTask>("checkPluginApiV2Dump") {
-    dependsOn(generatePluginApiV2Dump)
-    expected.set(committedV2ApiDump)
-    actual.set(generatedV2ApiDump)
+val checkPluginApiDump = tasks.register<VerifyApiDumpTask>("checkPluginApiDump") {
+    dependsOn(generatePluginApiDump)
+    expected.set(committedApiDump)
+    actual.set(generatedApiDump)
 }
 
 tasks.check {
-    dependsOn(checkPluginApiV2Dump)
+    dependsOn(checkPluginApiDump)
 }
 
 val pluginSdkGroupId = providers.gradleProperty("pluginSdkGroup")

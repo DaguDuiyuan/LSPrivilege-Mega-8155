@@ -1,7 +1,7 @@
 package org.lsposed.lsprivilege.data.plugin
 
-import org.lsposed.lsprivilege.plugin.api.v2.ExactExtensionRef
-import org.lsposed.lsprivilege.plugin.host.v2.AttackRuntimeEntry
+import org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
+import org.lsposed.lsprivilege.plugin.host.AttackRuntimeEntry
 
 /** Exact candidates shown while the Host has a loaded runtime but no saved Attack activation. */
 internal data class PluginAttackSelectionUiState(

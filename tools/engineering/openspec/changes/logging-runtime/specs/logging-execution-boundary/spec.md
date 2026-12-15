@@ -80,7 +80,7 @@ The Host SHALL own one Log4j2 product chain in the App process. The SDK SHALL re
 
 ### Requirement: Batch C adapts the SDK Host fixtures
 
-Batch C SHALL mechanically adapt all `PluginLogSink` calls in plugin/host fixtures, update the related Host integration tests and `plugin-api-v2` dump, and SHALL NOT migrate real plugins.
+Batch C SHALL mechanically adapt all `PluginLogSink` calls in plugin/host fixtures, update the related Host integration tests and API dump, and SHALL NOT migrate real plugins.
 
 #### Scenario: The SDK API dump and Host fixture use the native Logger contract
 

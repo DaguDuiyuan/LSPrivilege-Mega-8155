@@ -4,22 +4,12 @@ import android.os.ParcelFileDescriptor
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.lsposed.lsprivilege.core.runhost.RunHostCode
-import org.lsposed.lsprivilege.data.runhost.RunHostEvents
 import org.lsposed.lsprivilege.core.runhost.RunHostIdentity
-import org.lsposed.lsprivilege.core.runhost.RunHostRequestModel
 import org.lsposed.lsprivilege.data.runhost.RunHostSession
-import org.lsposed.lsprivilege.data.runhost.RunHostSessionSnapshotReply
-import org.lsposed.lsprivilege.core.runhost.RunHostSnapshotModel
-import org.lsposed.lsprivilege.data.runhost.OwnedRunHostRequestDescriptors
 import org.lsposed.lsprivilege.data.runhost.ExecutionPreparationInput
-import org.lsposed.lsprivilege.run.IRunHostCallback
-import org.lsposed.lsprivilege.run.RunHostRequest
-import org.lsposed.lsprivilege.run.RunHostSnapshot
-import org.lsposed.lsprivilege.run.RunInputArtifactParcel
 import org.lsposed.lsprivilege.run.RunExecutionInputParcel
 import org.lsposed.lsprivilege.run.RunExecutionPreparation
-import org.lsposed.lsprivilege.plugin.core.v2.PluginMetadataCodecV2
-import org.lsposed.lsprivilege.plugin.host.v2.MaterializedRunWorkspace
+import org.lsposed.lsprivilege.plugin.host.MaterializedRunWorkspace
 import org.lsposed.lsprivilege.logging.rpc.AndroidKrpcPeer
 import org.lsposed.lsprivilege.logging.rpc.AndroidKrpcPeerMessage
 import java.nio.file.Files
@@ -44,51 +34,7 @@ class RunHostBinderEndpointTest {
     private val identity = RunHostIdentity("2".repeat(32), 3L)
 
     @Test
-    fun invalidIdentityAndBusinessActionsMapThroughSessionPort() {
-        val session = FakeRunHostSession().apply { startResult = RunHostCode.BAD_STATE }
-        val endpoint = RunHostBinderEndpoint(session)
-        assertEquals(RunHostCode.INVALID_REQUEST.wireValue, endpoint.setCallback("bad", 0L, callback()))
-        assertEquals(RunHostCode.INVALID_REQUEST.wireValue, endpoint.getSnapshot("bad", 0L).code)
-        assertEquals(RunHostCode.BAD_STATE.wireValue, endpoint.start(identity.runId, identity.generation))
-        assertEquals(identity, session.lastIdentity)
-    }
-
-    @Test
-    fun actualRequestParcelBudgetRejectsBeforeSharedPreparationAndClosesDecodedDescriptors() {
-        val fixture = wireRequest()
-        fixture.request.backendKey = "x".repeat(300_000)
-        val session = FakeRunHostSession()
-
-        assertTrue(fixture.request.parcelDataSize() > org.lsposed.lsprivilege.core.runhost.RunHostProtocol.MAX_REQUEST_PARCEL_BYTES)
-        assertEquals(RunHostCode.LIMIT_EXCEEDED.wireValue, RunHostBinderEndpoint(session).prepare(fixture.request))
-        assertEquals(0, session.prepareCalls.get())
-        assertDecodedDescriptorsClosed(fixture)
-    }
-
-    @Test
-    fun malformedGeneratedModelRejectsBeforeCallingSharedPort() {
-        val fixture = wireRequest()
-        fixture.request.artifacts.single().kind = Int.MAX_VALUE
-        val session = FakeRunHostSession()
-
-        assertEquals(RunHostCode.INVALID_REQUEST.wireValue, RunHostBinderEndpoint(session).prepare(fixture.request))
-        assertEquals(0, session.prepareCalls.get())
-        assertDecodedDescriptorsClosed(fixture)
-    }
-
-    @Test
-    fun validRequestDuplicatesOwnedDescriptorsAndAlwaysClosesBinderDescriptors() {
-        val fixture = wireRequest()
-        val session = FakeRunHostSession().apply { prepareResult = RunHostCode.NOT_READY }
-
-        assertEquals(RunHostCode.NOT_READY.wireValue, RunHostBinderEndpoint(session).prepare(fixture.request))
-        assertEquals(1, session.prepareCalls.get())
-        assertEquals(identity.runId, session.preparedModel?.runId)
-        assertDecodedDescriptorsClosed(fixture)
-    }
-
-    @Test
-    fun executionPreparationDuplicatesCapabilityClosesBinderInputAndLocksOutLegacyMode() {
+    fun executionPreparationDuplicatesCapabilityAndClosesBinderInput() {
         val path = Files.writeString(Files.createTempFile("execution-input", ".bin"), "physical")
         val source = ParcelFileDescriptor.open(path.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
         val preparation = RunExecutionPreparation().also { wire ->
@@ -108,23 +54,24 @@ class RunHostBinderEndpointTest {
         assertEquals(RunHostCode.OK.wireValue, endpoint.prepareExecution(preparation))
         assertEquals(1, session.executionPrepareCalls.get())
         assertFalse(source.fileDescriptor.valid())
-        assertEquals(RunHostCode.BAD_STATE.wireValue, endpoint.prepare(wireRequest().request))
     }
 
     @Test
-    fun legacyModeRejectsExecutionPreparationAndStillClosesBinderInput() {
-        val endpoint = RunHostBinderEndpoint(FakeRunHostSession())
-        assertEquals(RunHostCode.OK.wireValue, endpoint.prepare(wireRequest().request))
-        val path = Files.writeString(Files.createTempFile("execution-input", ".bin"), "physical")
-        val source = ParcelFileDescriptor.open(path.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
+    fun rejectedExecutionPreparationCanCloseOpenedLoggingSessionAndAuthorizeDestroy() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val session = testSession(context) {}
+        val endpoint = RunHostBinderEndpoint(session)
+        assertEquals(RunHostCode.OK, session.openLogging(identity, NoopAndroidKrpcPeer()))
         val preparation = RunExecutionPreparation().also { wire ->
             wire.runId = identity.runId
             wire.generation = identity.generation
-            wire.descriptor = byteArrayOf()
-            wire.inputs = listOf(RunExecutionInputParcel().also { it.fd = source })
+            wire.descriptor = byteArrayOf(0)
+            wire.inputs = emptyList()
         }
-        assertEquals(RunHostCode.BAD_STATE.wireValue, endpoint.prepareExecution(preparation))
-        assertFalse(source.fileDescriptor.valid())
+
+        assertEquals(RunHostCode.INVALID_REQUEST.wireValue, endpoint.prepareExecution(preparation))
+        assertEquals(RunHostCode.OK, session.requestClose(identity))
+        assertTrue(session.frameworkDestroyAuthorized())
     }
 
     @Test
@@ -455,7 +402,7 @@ class RunHostBinderEndpointTest {
             assertEquals(1, completionCount.get())
             assertFalse(fixture.second.fileDescriptor.valid())
             assertFalse(duplicate.single().fileDescriptor.valid())
-            assertFalse(context.noBackupFilesDir.toPath().resolve("plugin-run-v2/sessions/${identity.runId}").toFile().exists())
+            assertFalse(context.noBackupFilesDir.toPath().resolve("plugin-run/sessions/${identity.runId}").toFile().exists())
         } finally {
             release.countDown()
             executor.shutdownNow()
@@ -850,7 +797,7 @@ class RunHostBinderEndpointTest {
     @Test
     fun invalidPhysicalClosureReturnsInvalidRequestWithoutPublishingSessionWorkspace() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val sessionRoot = context.noBackupFilesDir.toPath().resolve("plugin-run-v2/sessions/${identity.runId}")
+        val sessionRoot = context.noBackupFilesDir.toPath().resolve("plugin-run/sessions/${identity.runId}")
         sessionRoot.toFile().deleteRecursively()
         val request = RunExecutionPreparation().also { wire ->
             wire.runId = identity.runId
@@ -864,43 +811,6 @@ class RunHostBinderEndpointTest {
             RunHostBinderEndpoint(RunHostSession.forApp(contextProvider = { context })).prepareExecution(request),
         )
         assertFalse(Files.exists(sessionRoot))
-    }
-
-    @Test
-    fun snapshotReplyPreservesPortFailureCode() {
-        val session = FakeRunHostSession().apply { snapshotReply = RunHostSessionSnapshotReply(RunHostCode.NOT_READY, null) }
-        val reply = RunHostBinderEndpoint(session).getSnapshot(identity.runId, identity.generation)
-        assertEquals(RunHostCode.NOT_READY.wireValue, reply.code)
-        assertNull(reply.snapshot)
-    }
-
-    private fun callback(): IRunHostCallback =
-        object : IRunHostCallback.Stub() {
-            override fun onTerminal(snapshot: RunHostSnapshot) = Unit
-        }
-
-    private fun wireRequest(): WireRequestFixture {
-        val pluginPath = Files.writeString(Files.createTempFile("endpoint-plugin", ".zip"), "plugin")
-        val artifactPath = Files.writeString(Files.createTempFile("endpoint-artifact", ".bin"), "{}")
-        val plugin = ParcelFileDescriptor.open(pluginPath.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
-        val artifact = ParcelFileDescriptor.open(artifactPath.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
-        val request = RunHostRequest().also { wire ->
-            wire.runId = identity.runId
-            wire.generation = identity.generation
-            wire.backendKey = "diagnose"
-            wire.pluginArchiveFd = plugin
-            wire.profileArtifactId = "profile"
-            wire.artifacts = listOf(RunInputArtifactParcel().also { item ->
-                item.logicalId = "profile"
-                item.kind = org.lsposed.lsprivilege.core.runhost.RunHostArtifactKind.PROFILE.wireValue
-                item.byteCount = 2L
-                item.sha256 = "0".repeat(64)
-                item.fd = artifact
-            })
-            wire.payloadItems = emptyList()
-            wire.finishItems = emptyList()
-        }
-        return WireRequestFixture(request, plugin, artifact)
     }
 
     private fun executionPreparation(): Pair<RunExecutionPreparation, ParcelFileDescriptor> {
@@ -922,21 +832,24 @@ class RunHostBinderEndpointTest {
     private fun validExecutionPreparation(context: Context): Pair<RunExecutionPreparation, ParcelFileDescriptor> {
         Files.createDirectories(context.noBackupFilesDir.toPath())
         val manifest = """
-            {"format":{"major":2,"minor":0},"plugin":{"id":"dev.lsprivilege.preparefixture","versionCode":1,"versionName":"1"},
+            {"format":2,"apiVersion":2,"plugin":{"groupId":"dev.lsprivilege.preparefixture","pluginId":"dev.lsprivilege.preparefixture","versionCode":1,"versionName":"1"},
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],
-             "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[],"services":[],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
+             "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
         val bytes = manifest.encodeToByteArray()
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        val manifestFileId = "dev.lsprivilege.preparefixture:1:manifest.json"
+        val manifestFileId = "dev.lsprivilege.preparefixture:dev.lsprivilege.preparefixture:1:ANDROID:ARM64:31:manifest.json"
+        val packageIdentity = """{"groupId":"dev.lsprivilege.preparefixture","pluginId":"dev.lsprivilege.preparefixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31}"""
         val descriptor = """
-            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST","locale":"en",
-             "modules":[{"pluginId":"dev.lsprivilege.preparefixture","moduleId":"main"}],
-             "files":[{"id":"$manifestFileId","pluginId":"dev.lsprivilege.preparefixture","relativePath":"manifest.json","role":"MANIFEST","size":${bytes.size},"sha256":"$digest"}],
-             "configurations":[],"artifacts":[]}
+            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"APP_UID",
+             "activationRootPlugin":$packageIdentity,"activationRootModuleId":"main","activationRootExtensionPointId":"lsprivilege.consumer",
+             "activationRootExtensionId":"fixture-consumer","hostDomainId":"test-domain","locale":"en",
+             "modules":[{"plugin":$packageIdentity,"moduleId":"main","dependencies":[]}],
+             "files":[{"id":"$manifestFileId","plugin":$packageIdentity,"relativePath":"manifest.json","role":"MANIFEST","size":${bytes.size},"sha256":"$digest"}],
+             "configurations":[],"artifacts":[],"domainEnabledInstallations":[$packageIdentity]}
         """.trimIndent().encodeToByteArray()
         val path = Files.write(Files.createTempFile(context.cacheDir.toPath(), "physical", ".json"), bytes)
-        context.noBackupFilesDir.toPath().resolve("plugin-run-v2/sessions/${identity.runId}").toFile().deleteRecursively()
+        context.noBackupFilesDir.toPath().resolve("plugin-run/sessions/${identity.runId}").toFile().deleteRecursively()
         val source = ParcelFileDescriptor.open(path.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
         return RunExecutionPreparation().also { wire ->
             wire.runId = identity.runId
@@ -957,23 +870,26 @@ class RunHostBinderEndpointTest {
         val i18nDigest = MessageDigest.getInstance("SHA-256").digest(i18nBytes)
             .joinToString("") { "%02x".format(it) }
         val manifest = """
-            {"format":{"major":2,"minor":0},"plugin":{"id":"dev.lsprivilege.preparefixture","versionCode":1,"versionName":"1"},
+            {"format":2,"apiVersion":2,"plugin":{"groupId":"dev.lsprivilege.preparefixture","pluginId":"dev.lsprivilege.preparefixture","versionCode":1,"versionName":"1"},
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},
-             "files":[{"path":"i18n/en.json","sha256":"$i18nDigest"}],
-             "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[],"services":[],"stateComponents":[],"nativeLibraries":[],"resources":[],"i18n":[{"namespace":"dev.lsprivilege.preparefixture","path":"i18n/en.json"}]},"content":[]}
+             "files":[{"path":"i18n/en.json","usage":"i18n","sha256":"$i18nDigest"}],
+             "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[],"nativeLibraries":[],"resources":[],"i18n":[{"namespace":"dev.lsprivilege.preparefixture","path":"i18n/en.json"}]},"content":[]}
         """.trimIndent()
         val manifestBytes = manifest.encodeToByteArray()
         val manifestDigest = MessageDigest.getInstance("SHA-256").digest(manifestBytes)
             .joinToString("") { "%02x".format(it) }
-        val manifestId = "dev.lsprivilege.preparefixture:1:manifest.json"
-        val i18nId = "dev.lsprivilege.preparefixture:1:i18n/en.json"
+        val manifestId = "dev.lsprivilege.preparefixture:dev.lsprivilege.preparefixture:1:ANDROID:ARM64:31:manifest.json"
+        val i18nId = "dev.lsprivilege.preparefixture:dev.lsprivilege.preparefixture:1:ANDROID:ARM64:31:i18n/en.json"
+        val packageIdentity = """{"groupId":"dev.lsprivilege.preparefixture","pluginId":"dev.lsprivilege.preparefixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31}"""
         val descriptor = """
-            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST","locale":"en-CA",
-             "modules":[{"pluginId":"dev.lsprivilege.preparefixture","moduleId":"main"}],
+            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"APP_UID",
+             "activationRootPlugin":$packageIdentity,"activationRootModuleId":"main","activationRootExtensionPointId":"lsprivilege.consumer",
+             "activationRootExtensionId":"fixture-consumer","hostDomainId":"test-domain","locale":"en-CA",
+             "modules":[{"plugin":$packageIdentity,"moduleId":"main","dependencies":[]}],
              "files":[
-               {"id":"$manifestId","pluginId":"dev.lsprivilege.preparefixture","relativePath":"manifest.json","role":"MANIFEST","size":${manifestBytes.size},"sha256":"$manifestDigest"},
-               {"id":"$i18nId","pluginId":"dev.lsprivilege.preparefixture","relativePath":"i18n/en.json","role":"I18N","size":${i18nBytes.size},"sha256":"$i18nDigest"}],
-             "configurations":[],"artifacts":[]}
+               {"id":"$manifestId","plugin":$packageIdentity,"relativePath":"manifest.json","role":"MANIFEST","size":${manifestBytes.size},"sha256":"$manifestDigest"},
+               {"id":"$i18nId","plugin":$packageIdentity,"relativePath":"i18n/en.json","role":"I18N","size":${i18nBytes.size},"sha256":"$i18nDigest"}],
+             "configurations":[],"artifacts":[],"domainEnabledInstallations":[$packageIdentity]}
         """.trimIndent().encodeToByteArray()
         val values = listOf(manifestId to manifestBytes, i18nId to i18nBytes)
         val sources = values.mapIndexed { index, (_, bytes) ->
@@ -1000,13 +916,6 @@ class RunHostBinderEndpointTest {
          "modules":[],"files":[],"configurations":[],"artifacts":[]}
     """.trimIndent()
 
-    private fun assertDecodedDescriptorsClosed(fixture: WireRequestFixture) {
-        assertFalse(fixture.plugin.fileDescriptor.valid())
-        assertFalse(fixture.artifact.fileDescriptor.valid())
-        assertNull(fixture.request.pluginArchiveFd)
-        assertNull(fixture.request.artifacts.single().fd)
-    }
-
     private fun boundExecutionService(session: RunHostSession): Any? {
         val ownerField = session.javaClass.getDeclaredField("executionOwner").apply { isAccessible = true }
         val owner = ownerField.get(session) ?: return null
@@ -1024,37 +933,8 @@ class RunHostBinderEndpointTest {
         override fun parcelSize(message: AndroidKrpcPeerMessage): Int = 1
     }
 
-    private data class WireRequestFixture(
-        val request: RunHostRequest,
-        val plugin: ParcelFileDescriptor,
-        val artifact: ParcelFileDescriptor,
-    )
-
     private class FakeRunHostSession : RunHostSession {
-        val prepareCalls = AtomicInteger(0)
         val executionPrepareCalls = AtomicInteger(0)
-        var lastIdentity: RunHostIdentity? = null
-        var preparedModel: RunHostRequestModel? = null
-        var prepareResult = RunHostCode.OK
-        var startResult = RunHostCode.OK
-        var snapshotReply = RunHostSessionSnapshotReply(RunHostCode.BAD_STATE, null)
-        var events: RunHostEvents? = null
-
-        override fun setCallback(identity: RunHostIdentity, events: RunHostEvents): RunHostCode {
-            lastIdentity = identity
-            this.events = events
-            return RunHostCode.OK
-        }
-
-        override fun prepare(
-            model: RunHostRequestModel,
-            duplicateDescriptors: () -> OwnedRunHostRequestDescriptors,
-        ): RunHostCode {
-            prepareCalls.incrementAndGet()
-            preparedModel = model
-            duplicateDescriptors().close()
-            return prepareResult
-        }
 
         override fun prepareExecution(
             identity: RunHostIdentity,
@@ -1065,27 +945,12 @@ class RunHostBinderEndpointTest {
             return RunHostCode.OK
         }
 
-        override fun start(identity: RunHostIdentity): RunHostCode {
-            lastIdentity = identity
-            return startResult
-        }
-
-        override fun snapshot(identity: RunHostIdentity): RunHostSessionSnapshotReply = snapshotReply
-
-        override fun cancel(identity: RunHostIdentity): RunHostCode = RunHostCode.OK
-
         override fun requestClose(identity: RunHostIdentity): RunHostCode = RunHostCode.OK
 
         override fun frameworkDestroyAuthorized(): Boolean = true
     }
 
     private open class DefaultExecutionSession : RunHostSession {
-        override fun setCallback(identity: RunHostIdentity, events: RunHostEvents) = RunHostCode.OK
-        override fun prepare(model: RunHostRequestModel, duplicateDescriptors: () -> OwnedRunHostRequestDescriptors) =
-            RunHostCode.BAD_STATE
-        override fun start(identity: RunHostIdentity) = RunHostCode.BAD_STATE
-        override fun snapshot(identity: RunHostIdentity) = RunHostSessionSnapshotReply(RunHostCode.BAD_STATE, null)
-        override fun cancel(identity: RunHostIdentity) = RunHostCode.BAD_STATE
         override fun requestClose(identity: RunHostIdentity) = RunHostCode.BAD_STATE
         override fun frameworkDestroyAuthorized() = false
     }

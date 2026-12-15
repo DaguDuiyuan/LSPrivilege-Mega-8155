@@ -14,7 +14,7 @@ import org.lsposed.lsprivilege.logging.rpc.RunLoggingIdentity
 import org.lsposed.lsprivilege.logging.rpc.WorkerLogItem
 import org.lsposed.lsprivilege.logging.rpc.replayRemoteLog
 import org.lsposed.lsprivilege.logging.runtime.Log4jRuntime
-import org.lsposed.lsprivilege.plugin.host.v2.PreparedPluginRun
+import org.lsposed.lsprivilege.plugin.host.PreparedPluginRun
 import org.lsposed.lsprivilege.logging.rpc.PluginRunRemoteCommand
 import org.lsposed.lsprivilege.logging.rpc.PluginRunRemoteEvent
 import kotlinx.coroutines.CompletableDeferred
@@ -31,6 +31,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import java.util.concurrent.atomic.AtomicReference
+
+internal interface RunHostLoggingOwner : AutoCloseable {
+    suspend fun awaitLoggingCallClosed()
+}
 
 /** Owns the session logging call from bootstrap until worker normal close or peer death. */
 internal class RunHostLoggingClientOwner(

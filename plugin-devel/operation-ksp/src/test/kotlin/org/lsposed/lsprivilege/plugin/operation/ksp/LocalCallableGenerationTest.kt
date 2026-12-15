@@ -46,7 +46,7 @@ class LocalCallableGenerationTest {
         write("src/main/kotlin/fixture/LocalOperations.kt", """
             package fixture
 
-            import org.lsposed.lsprivilege.plugin.api.v2.*
+            import org.lsposed.lsprivilege.plugin.api.*
 
             @Operation
             fun addValues(left: Int, right: Int): Int = left + right
@@ -117,7 +117,7 @@ class LocalCallableGenerationTest {
         """)
         write("src/main/java/fixture/JavaFunctions.java", """
             package fixture;
-            import org.lsposed.lsprivilege.plugin.api.v2.Operation;
+            import org.lsposed.lsprivilege.plugin.api.Operation;
 
             public final class JavaFunctions {
                 private JavaFunctions() { }
@@ -128,7 +128,7 @@ class LocalCallableGenerationTest {
         write("src/main/kotlin/fixture/Check.kt", """
             package fixture
 
-            import org.lsposed.lsprivilege.plugin.api.v2.*
+            import org.lsposed.lsprivilege.plugin.api.*
             import kotlinx.coroutines.runBlocking
             import java.util.ServiceLoader
 
@@ -279,7 +279,7 @@ class LocalCallableGenerationTest {
         """)
         write("src/main/kotlin/fixture/Conflicting.kt", """
             package fixture
-            import org.lsposed.lsprivilege.plugin.api.v2.*
+            import org.lsposed.lsprivilege.plugin.api.*
 
             @Operation(id = "fixture.shared")
             interface FirstContract { fun run(value: Int): Int }
@@ -326,7 +326,7 @@ class LocalCallableGenerationTest {
         writeAt(shapeProject, "src/main/kotlin/fixture/Signature.kt", signatureFixture("Int"))
         writeAt(shapeProject, "src/main/kotlin/fixture/Check.kt", """
             package fixture
-            import org.lsposed.lsprivilege.plugin.api.v2.*
+            import org.lsposed.lsprivilege.plugin.api.*
             import java.util.ServiceLoader
 
             fun main() {
@@ -361,7 +361,7 @@ class LocalCallableGenerationTest {
 
     private fun signatureFixture(type: String) = """
         package fixture
-        import org.lsposed.lsprivilege.plugin.api.v2.*
+        import org.lsposed.lsprivilege.plugin.api.*
         @Operation(id = "fixture.signature")
         interface SignatureContract { fun run(value: $type): $type }
         @Contribution class SignatureImpl : SignatureContract { override fun run(value: $type) = value }

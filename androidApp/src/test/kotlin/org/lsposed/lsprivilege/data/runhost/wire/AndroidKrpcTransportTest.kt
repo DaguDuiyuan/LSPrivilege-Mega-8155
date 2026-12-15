@@ -5,13 +5,9 @@ import org.lsposed.lsprivilege.core.runhost.RunHostCode
 import org.lsposed.lsprivilege.core.runhost.RunHostIdentity
 import org.lsposed.lsprivilege.data.runhost.client.RunHostLoggingClientOwner
 import org.lsposed.lsprivilege.data.runhost.client.RunHostLoggingOwner
-import org.lsposed.lsprivilege.data.runhost.client.RunHostLogConnector
 import org.lsposed.lsprivilege.run.IRunHost
-import org.lsposed.lsprivilege.run.IRunHostCallback
 import org.lsposed.lsprivilege.run.IRunHostKrpcEndpoint
 import org.lsposed.lsprivilege.run.RunHostKrpcMessage
-import org.lsposed.lsprivilege.run.RunHostRequest
-import org.lsposed.lsprivilege.run.RunHostSnapshotReply
 import org.lsposed.lsprivilege.logging.rpc.AndroidKrpcTransport
 import org.lsposed.lsprivilege.logging.rpc.AndroidKrpcFailureCode
 import org.lsposed.lsprivilege.logging.rpc.AndroidKrpcPeer
@@ -221,11 +217,6 @@ class AndroidKrpcTransportTest {
         val host = OrderlyClosingLoggingHost()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val identity = RunHostIdentity("d".repeat(32), 4)
-        val connector = RunHostLogConnector(identity)
-        connector.receiveTerminal(testTerminalSnapshot(identity))
-        val collection = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
-            connector.collect { }
-        }
         val incomplete = mutableListOf<String>()
         // The seam drains transport input directly; production uses the typed kRPC Flow.
         val owner = RunHostLoggingClientOwner(
@@ -234,7 +225,6 @@ class AndroidKrpcTransportTest {
             scope,
             onIncomplete = { reason ->
                 incomplete += reason
-                connector.finishIncomplete(reason)
             },
             loggingFlow = { transport, _, _, _ ->
                 flow<WorkerLogItem> {
@@ -249,9 +239,6 @@ class AndroidKrpcTransportTest {
         try {
             host.closeWorkerEndpointNormally()
             withTimeout(2_000L) { owner.awaitLoggingCallClosed() }
-            connector.finishDrained()
-
-            assertEquals(LogConnectorEnd.Drained, collection.await())
             assertTrue(incomplete.isEmpty())
         } finally {
             owner.close()
@@ -264,11 +251,6 @@ class AndroidKrpcTransportTest {
         val host = OrderlyClosingLoggingHost()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val identity = RunHostIdentity("e".repeat(32), 5)
-        val connector = RunHostLogConnector(identity)
-        connector.receiveTerminal(testTerminalSnapshot(identity))
-        val collection = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
-            connector.collect { }
-        }
         val incomplete = mutableListOf<String>()
         val owner = RunHostLoggingClientOwner(
             host,
@@ -276,7 +258,6 @@ class AndroidKrpcTransportTest {
             scope,
             onIncomplete = { reason ->
                 incomplete += reason
-                connector.finishIncomplete(reason)
             },
             loggingFlow = { transport, _, _, _ ->
                 flow<WorkerLogItem> {
@@ -295,7 +276,6 @@ class AndroidKrpcTransportTest {
             assertEquals(1, incomplete.size)
             assertTrue(incomplete.single().startsWith("runhost-logging-rpc-"))
             assertTrue(owner.failureCause?.message?.contains("code=${AndroidKrpcFailureCode.OVERSIZE}") == true)
-            assertTrue(collection.await() is LogConnectorEnd.Incomplete)
             assertEquals(0, host.remoteFailureNotices)
         } finally {
             owner.close()
@@ -484,14 +464,6 @@ class AndroidKrpcTransportTest {
 
         fun inject(message: RunHostKrpcMessage) = appEndpoint.send(message)
 
-        override fun setCallback(runId: String, generation: Long, callback: IRunHostCallback): Int =
-            RunHostCode.BAD_STATE.wireValue
-
-        override fun prepare(request: RunHostRequest): Int = RunHostCode.BAD_STATE.wireValue
-        override fun start(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
-        override fun getSnapshot(runId: String, generation: Long): RunHostSnapshotReply =
-            RunHostSnapshotReply().also { it.code = RunHostCode.BAD_STATE.wireValue }
-        override fun cancel(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
         override fun requestClose(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
         override fun prepareExecution(preparation: org.lsposed.lsprivilege.run.RunExecutionPreparation): Int = -1
         override fun destroy() = Unit
@@ -510,14 +482,6 @@ class AndroidKrpcTransportTest {
             appEndpoint: IRunHostKrpcEndpoint,
         ): IRunHostKrpcEndpoint = workerEndpoint
 
-        override fun setCallback(runId: String, generation: Long, callback: IRunHostCallback): Int =
-            RunHostCode.BAD_STATE.wireValue
-
-        override fun prepare(request: RunHostRequest): Int = RunHostCode.BAD_STATE.wireValue
-        override fun start(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
-        override fun getSnapshot(runId: String, generation: Long): RunHostSnapshotReply =
-            RunHostSnapshotReply().also { it.code = RunHostCode.BAD_STATE.wireValue }
-        override fun cancel(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
         override fun requestClose(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
         override fun prepareExecution(preparation: org.lsposed.lsprivilege.run.RunExecutionPreparation): Int = -1
         override fun destroy() = Unit
@@ -551,34 +515,10 @@ class AndroidKrpcTransportTest {
             stableCode,
         )
 
-        override fun setCallback(runId: String, generation: Long, callback: IRunHostCallback): Int =
-            RunHostCode.BAD_STATE.wireValue
-        override fun prepare(request: RunHostRequest): Int = RunHostCode.BAD_STATE.wireValue
-        override fun start(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
-        override fun getSnapshot(runId: String, generation: Long): RunHostSnapshotReply =
-            RunHostSnapshotReply().also { it.code = RunHostCode.BAD_STATE.wireValue }
-        override fun cancel(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
         override fun requestClose(runId: String, generation: Long): Int = RunHostCode.BAD_STATE.wireValue
         override fun prepareExecution(preparation: org.lsposed.lsprivilege.run.RunExecutionPreparation): Int = -1
         override fun destroy() = Unit
     }
-
-    private fun testTerminalSnapshot(identity: RunHostIdentity) =
-        org.lsposed.lsprivilege.core.runhost.RunHostSnapshotModel(
-            identity = identity,
-            state = org.lsposed.lsprivilege.core.runhost.RunHostState.TERMINAL,
-            lastCode = RunHostCode.OK,
-            runCapability = org.lsposed.lsprivilege.domain.run.RunCapability.DIAGNOSTIC_ONLY,
-            diagnosticOutcome = org.lsposed.lsprivilege.domain.run.DiagnosticOutcome.PASS,
-            backendPrimitive = org.lsposed.lsprivilege.domain.run.StageResult.SUCCESS,
-            scriptDispatch = org.lsposed.lsprivilege.domain.run.StageResult.SKIPPED,
-            payloadItems = emptyList(),
-            payloadOverall = org.lsposed.lsprivilege.domain.run.StageResult.SKIPPED,
-            finishItems = emptyList(),
-            finishOverall = org.lsposed.lsprivilege.domain.run.StageResult.SKIPPED,
-            backendCleanup = org.lsposed.lsprivilege.domain.run.StageResult.SUCCESS,
-            terminal = org.lsposed.lsprivilege.domain.run.RunTerminal.DIAGNOSTIC_COMPLETE,
-        )
 
     private fun pair(
         parentContext: CoroutineContext,

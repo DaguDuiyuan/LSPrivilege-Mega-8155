@@ -1,49 +1,49 @@
 package dev.lsprivilege.hostfixture
 
 import androidx.compose.runtime.Composable
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationCommitResult
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationCreate
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationDeleteResult
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationDocument
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationEncodingResult
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationExportResult
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationExportSink
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationImportResult
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationImportSource
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationIssue
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationPreferenceResult
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationPreferenceUpdate
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationQuery
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationRecord
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationRecordId
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationRecordState
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationRef
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationRepository
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationRepositoryContext
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationRepositoryFactory
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationRunDecodeContext
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationRunDecoder
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationSelectionRequest
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationSelectionResult
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationStorageResult
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationTypeId
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationUpdate
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationVerification
-import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationOrigin
-import org.lsposed.lsprivilege.plugin.api.v2.HostConfigurationAttribution
-import org.lsposed.lsprivilege.plugin.api.v2.FrozenConfigurationSnapshot
-import org.lsposed.lsprivilege.plugin.api.v2.OperationOutcome
-import org.lsposed.lsprivilege.plugin.api.v2.OperationOutcome.Completed
-import org.lsposed.lsprivilege.plugin.api.v2.ExternalEffectState
-import org.lsposed.lsprivilege.plugin.api.v2.PluginContext
-import org.lsposed.lsprivilege.plugin.api.v2.RequestSlot
-import org.lsposed.lsprivilege.plugin.api.v2.RunDocument
-import org.lsposed.lsprivilege.plugin.api.v2.*
-import org.lsposed.lsprivilege.plugin.ui.v2.ConsumerOptionsSession
-import org.lsposed.lsprivilege.plugin.ui.v2.ConsumerUiContext
-import org.lsposed.lsprivilege.plugin.ui.v2.ConsumerUiFactory
-import org.lsposed.lsprivilege.plugin.ui.v2.InteractiveConfigurationSource
-import org.lsposed.lsprivilege.plugin.ui.v2.InteractiveConfigurationSourceFactory
+import org.lsposed.lsprivilege.plugin.api.ConfigurationCommitResult
+import org.lsposed.lsprivilege.plugin.api.ConfigurationCreate
+import org.lsposed.lsprivilege.plugin.api.ConfigurationDeleteResult
+import org.lsposed.lsprivilege.plugin.api.ConfigurationDocument
+import org.lsposed.lsprivilege.plugin.api.ConfigurationEncodingResult
+import org.lsposed.lsprivilege.plugin.api.ConfigurationExportResult
+import org.lsposed.lsprivilege.plugin.api.ConfigurationExportSink
+import org.lsposed.lsprivilege.plugin.api.ConfigurationImportResult
+import org.lsposed.lsprivilege.plugin.api.ConfigurationImportSource
+import org.lsposed.lsprivilege.plugin.api.ConfigurationIssue
+import org.lsposed.lsprivilege.plugin.api.ConfigurationPreferenceResult
+import org.lsposed.lsprivilege.plugin.api.ConfigurationPreferenceUpdate
+import org.lsposed.lsprivilege.plugin.api.ConfigurationQuery
+import org.lsposed.lsprivilege.plugin.api.ConfigurationRecord
+import org.lsposed.lsprivilege.plugin.api.ConfigurationRecordId
+import org.lsposed.lsprivilege.plugin.api.ConfigurationRecordState
+import org.lsposed.lsprivilege.plugin.api.ConfigurationRef
+import org.lsposed.lsprivilege.plugin.api.ConfigurationRepository
+import org.lsposed.lsprivilege.plugin.api.ConfigurationRepositoryContext
+import org.lsposed.lsprivilege.plugin.api.ConfigurationRepositoryFactory
+import org.lsposed.lsprivilege.plugin.api.ConfigurationRunDecodeContext
+import org.lsposed.lsprivilege.plugin.api.ConfigurationRunDecoder
+import org.lsposed.lsprivilege.plugin.api.ConfigurationSelectionRequest
+import org.lsposed.lsprivilege.plugin.api.ConfigurationSelectionResult
+import org.lsposed.lsprivilege.plugin.api.ConfigurationStorageResult
+import org.lsposed.lsprivilege.plugin.api.ConfigurationTypeId
+import org.lsposed.lsprivilege.plugin.api.ConfigurationUpdate
+import org.lsposed.lsprivilege.plugin.api.ConfigurationVerification
+import org.lsposed.lsprivilege.plugin.api.ConfigurationOrigin
+import org.lsposed.lsprivilege.plugin.api.HostConfigurationAttribution
+import org.lsposed.lsprivilege.plugin.api.FrozenConfigurationSnapshot
+import org.lsposed.lsprivilege.plugin.api.OperationOutcome
+import org.lsposed.lsprivilege.plugin.api.OperationOutcome.Completed
+import org.lsposed.lsprivilege.plugin.api.ExternalEffectState
+import org.lsposed.lsprivilege.plugin.api.PluginContext
+import org.lsposed.lsprivilege.plugin.api.RequestSlot
+import org.lsposed.lsprivilege.plugin.api.RunDocument
+import org.lsposed.lsprivilege.plugin.api.*
+import org.lsposed.lsprivilege.plugin.ui.ConsumerOptionsSession
+import org.lsposed.lsprivilege.plugin.ui.ConsumerUiContext
+import org.lsposed.lsprivilege.plugin.ui.ConsumerUiFactory
+import org.lsposed.lsprivilege.plugin.ui.InteractiveConfigurationSource
+import org.lsposed.lsprivilege.plugin.ui.InteractiveConfigurationSourceFactory
 import kotlin.reflect.KClass
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.flow.Flow
@@ -66,7 +66,7 @@ data class HostFixtureRequest(
 
 @Operation(id = "attack", displayNameKey = "fixture.attack")
 interface HostFixtureOperations {
-    @Operation(id = "run", displayNameKey = "fixture.run", domains = [org.lsposed.lsprivilege.plugin.api.v2.ExecutionDomain.APP_UID])
+    @Operation(id = "run", displayNameKey = "fixture.run", domains = [org.lsposed.lsprivilege.plugin.api.ExecutionDomain.APP_UID])
     suspend fun run(request: HostFixtureRequest): OperationOutcome<String>
 }
 
@@ -138,13 +138,13 @@ class HostFixtureConsumerAssembler(private val plugin: PluginContext) : Consumer
     private val logger = plugin.logger("$PLUGIN_ID.consumer")
 
     override fun build(
-        sources: Map<org.lsposed.lsprivilege.plugin.api.v2.RequestSlotId, org.lsposed.lsprivilege.plugin.api.v2.SelectedSourceInput>,
+        sources: Map<org.lsposed.lsprivilege.plugin.api.RequestSlotId, org.lsposed.lsprivilege.plugin.api.SelectedSourceInput>,
         options: ConsumerOptions,
     ): HostFixtureRequest {
         require(options is HostFixtureOptions)
         logger.debug("FIXTURE_ASSEMBLED ${options.marker}")
-        val input = sources.getValue(org.lsposed.lsprivilege.plugin.api.v2.RequestSlotId("profile"))
-            as org.lsposed.lsprivilege.plugin.api.v2.SelectedSourceInput.Configuration
+        val input = sources.getValue(org.lsposed.lsprivilege.plugin.api.RequestSlotId("profile"))
+            as org.lsposed.lsprivilege.plugin.api.SelectedSourceInput.Configuration
         @Suppress("UNCHECKED_CAST")
         return HostFixtureRequest(input.ref as ConfigurationRef<HostFixtureProfile>, document = null)
     }

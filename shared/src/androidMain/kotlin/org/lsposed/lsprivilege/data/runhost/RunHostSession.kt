@@ -2,21 +2,13 @@ package org.lsposed.lsprivilege.data.runhost
 
 import android.content.Context
 import org.lsposed.lsprivilege.core.runhost.RunHostCode
-import org.lsposed.lsprivilege.core.runhost.RunHostEventSink
 import org.lsposed.lsprivilege.core.runhost.RunHostIdentity
-import org.lsposed.lsprivilege.core.runhost.RunHostRequestModel
-import org.lsposed.lsprivilege.core.runhost.RunHostSnapshotModel
-import org.lsposed.lsprivilege.core.runhost.RunHostController
-import org.lsposed.lsprivilege.data.run.AndroidRunWorkspace
-import org.lsposed.lsprivilege.data.runhost.host.AndroidRunHostEnvironment
-import org.lsposed.lsprivilege.data.runhost.host.AndroidRunHostPreparationAdapter
-import org.lsposed.lsprivilege.data.runhost.host.RunHostRole
 import org.lsposed.lsprivilege.domain.run.LogDraft
 import org.lsposed.lsprivilege.logging.rpc.AndroidKrpcPeer
 import org.lsposed.lsprivilege.logging.rpc.awaitFinalLogBarrier
 import org.lsposed.lsprivilege.logging.rpc.RunHostLoggingSession
 import org.lsposed.lsprivilege.logging.rpc.RunLoggingIdentity
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunHostKrpcServer
+import org.lsposed.lsprivilege.plugin.host.rpc.RunHostKrpcServer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,35 +19,30 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import android.os.IBinder
 import org.lsposed.lsprivilege.logging.rpc.AndroidKrpcTransport
-import org.lsposed.lsprivilege.plugin.host.v2.LocalRunMaterializer
-import org.lsposed.lsprivilege.plugin.host.v2.MaterializedRunWorkspace
-import org.lsposed.lsprivilege.plugin.host.v2.AndroidModuleClassLoaderFactory
-import org.lsposed.lsprivilege.plugin.host.v2.PluginRuntimeEnvironment
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunExecutionRpc
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunExecutionSessionService
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunExecuteRequest
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunHostCommand
-import org.lsposed.lsprivilege.plugin.host.v2.rpc.WorkerEvent
-import org.lsposed.lsprivilege.plugin.api.v2.PluginMessages
-import org.lsposed.lsprivilege.plugin.api.v2.PluginValue
+import org.lsposed.lsprivilege.plugin.host.LocalRunMaterializer
+import org.lsposed.lsprivilege.plugin.host.MaterializedRunWorkspace
+import org.lsposed.lsprivilege.plugin.host.AndroidModuleClassLoaderFactory
+import org.lsposed.lsprivilege.plugin.host.PluginRuntimeEnvironment
+import org.lsposed.lsprivilege.plugin.host.rpc.RunExecutionRpc
+import org.lsposed.lsprivilege.plugin.host.rpc.RunExecutionSessionService
+import org.lsposed.lsprivilege.plugin.host.rpc.RunExecuteRequest
+import org.lsposed.lsprivilege.plugin.host.rpc.RunHostCommand
+import org.lsposed.lsprivilege.plugin.host.rpc.WorkerEvent
+import org.lsposed.lsprivilege.plugin.api.PluginMessages
+import org.lsposed.lsprivilege.plugin.api.PluginValue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.lsposed.lsprivilege.plugin.host.v2.PhysicalRunCarrierCodec
-import org.lsposed.lsprivilege.plugin.host.v2.physicalPreparationFromCarrier
-import org.lsposed.lsprivilege.plugin.host.v2.inputFacts
-import org.lsposed.lsprivilege.plugin.host.v2.runSha256
-import org.lsposed.lsprivilege.plugin.host.v2.requireCanonicalFrozenLocale
+import org.lsposed.lsprivilege.plugin.host.PhysicalRunCarrierCodec
+import org.lsposed.lsprivilege.plugin.host.physicalPreparationFromCarrier
+import org.lsposed.lsprivilege.plugin.host.inputFacts
+import org.lsposed.lsprivilege.plugin.host.runSha256
+import org.lsposed.lsprivilege.plugin.host.requireCanonicalFrozenLocale
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.CompletableFuture
 import org.apache.logging.log4j.ThreadContext
-
-/** Narrow callback contract for one host session. */
-interface RunHostEvents {
-    fun onTerminal(snapshot: RunHostSnapshotModel): Boolean
-}
 
 data class ExecutionPreparationInput(
     val fileId: String,
@@ -70,29 +57,10 @@ internal fun frozenAndroidPluginMessages(locale: String): PluginMessages = objec
         error("Android execution message resolution is unsupported in H6 3B-2")
 }
 
-/** Immutable snapshot result with the stable OK/non-null invariant. */
-data class RunHostSessionSnapshotReply(
-    val code: RunHostCode,
-    val snapshot: RunHostSnapshotModel?,
-) {
-    init {
-        require((code == RunHostCode.OK) == (snapshot != null)) {
-            "snapshot must exist exactly for an OK result"
-        }
-    }
-}
-
-/** Public host-process boundary; controller, materializer and role-specific details remain internal. */
+/** Public host-process boundary; execution ownership details remain internal. */
 interface RunHostSession {
-    fun setCallback(identity: RunHostIdentity, events: RunHostEvents): RunHostCode
-
     /** Installs the per-run logging service on its exclusive platform transport. */
     fun openLogging(identity: RunHostIdentity, peer: AndroidKrpcPeer): RunHostCode = RunHostCode.NOT_READY
-
-    fun prepare(
-        model: RunHostRequestModel,
-        duplicateDescriptors: () -> OwnedRunHostRequestDescriptors,
-    ): RunHostCode
 
     fun prepareExecution(
         identity: RunHostIdentity,
@@ -101,12 +69,6 @@ interface RunHostSession {
     ): RunHostCode = RunHostCode.BAD_STATE
 
     fun executionPreparationCallClosed() = Unit
-
-    fun start(identity: RunHostIdentity): RunHostCode
-
-    fun snapshot(identity: RunHostIdentity): RunHostSessionSnapshotReply
-
-    fun cancel(identity: RunHostIdentity): RunHostCode
 
     fun requestClose(identity: RunHostIdentity): RunHostCode
 
@@ -127,16 +89,15 @@ interface RunHostSession {
             closeExecutionWorkspace: (MaterializedRunWorkspace) -> Unit = { it.close() },
             onPeerAbnormalDeath: () -> Unit = {},
         ): RunHostSession = AndroidRunHostSession(
-            RunHostRole.APP,
             contextProvider,
             beforeExecutionIo,
             closeExecutionWorkspace,
             onPeerAbnormalDeath = onPeerAbnormalDeath,
         )
 
-        /** Creates the Shizuku shell-UID session and resolves Context/UID at each preparation. */
+        /** Creates the fail-closed Shizuku session seam. */
         fun forShizukuShell(contextProvider: () -> Context?): RunHostSession =
-            AndroidRunHostSession(RunHostRole.SHIZUKU_SHELL, contextProvider)
+            AndroidRunHostSession(contextProvider)
     }
 }
 
@@ -154,7 +115,6 @@ internal object RunHostSessionTestAccess {
         beforeForcedCleanupSchedule: () -> Unit,
         beforeDelayedForcedClose: () -> Unit,
     ): RunHostSession = AndroidRunHostSession(
-        RunHostRole.APP,
         contextProvider,
         beforeExecutionIo,
         closeExecutionWorkspace,
@@ -168,7 +128,6 @@ internal object RunHostSessionTestAccess {
         beforeExecutionBindConstruct: () -> Unit,
         closeExecutionWorkspace: (MaterializedRunWorkspace) -> Unit,
     ): RunHostSession = AndroidRunHostSession(
-        role = RunHostRole.APP,
         contextProvider = contextProvider,
         closeExecutionWorkspace = closeExecutionWorkspace,
         beforeExecutionBindConstruct = beforeExecutionBindConstruct,
@@ -179,7 +138,6 @@ internal object RunHostSessionTestAccess {
         afterExecutionOwnerPublish: () -> Unit,
         beforeExecutionBindConstruct: () -> Unit,
     ): RunHostSession = AndroidRunHostSession(
-        role = RunHostRole.APP,
         contextProvider = contextProvider,
         afterExecutionOwnerPublish = afterExecutionOwnerPublish,
         beforeExecutionBindConstruct = beforeExecutionBindConstruct,
@@ -190,7 +148,6 @@ internal object RunHostSessionTestAccess {
         beforeExecutionIo: (List<ExecutionPreparationInput>) -> Unit,
         beforeLoggingOwnerConstruct: () -> Unit,
     ): RunHostSession = AndroidRunHostSession(
-        role = RunHostRole.APP,
         contextProvider = contextProvider,
         beforeExecutionIo = beforeExecutionIo,
         beforeLoggingOwnerConstruct = beforeLoggingOwnerConstruct,
@@ -265,7 +222,6 @@ internal class StableAndroidRunExecutionEndpoint : RunExecutionRpc, AutoCloseabl
 
 /** One internal implementation owns controller and Android preparation adapter together. */
 private class AndroidRunHostSession(
-    role: RunHostRole,
     private val contextProvider: () -> Context?,
     private val beforeExecutionIo: (List<ExecutionPreparationInput>) -> Unit = {},
     private val closeExecutionWorkspace: (MaterializedRunWorkspace) -> Unit = { it.close() },
@@ -277,7 +233,6 @@ private class AndroidRunHostSession(
     private val afterExecutionOwnerPublish: () -> Unit = {},
     private val beforeLoggingOwnerConstruct: () -> Unit = {},
 ) : RunHostSession {
-    private val controller = RunHostController()
     private var loggingOwner: WorkerCompositeOwner? = null
     private var loggingOpeningIdentity: RunHostIdentity? = null
     private var loggingCloseCompletion: CompletableFuture<Throwable?>? = null
@@ -294,40 +249,6 @@ private class AndroidRunHostSession(
     private var executionBorrowCount = 0
     private val executionCloseCallbacks = arrayListOf<() -> Unit>()
     private val executionCleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val preparation = AndroidRunHostPreparationAdapter(
-        role = role,
-        hostEnvironment = {
-            contextProvider()?.let { context ->
-                AndroidRunHostEnvironment(
-                    applicationUid = context.applicationInfo.uid,
-                    createWorkspace = { identity, backendKey ->
-                        when (role) {
-                            RunHostRole.APP -> AndroidRunWorkspace.createApp(context, identity, backendKey)
-                            RunHostRole.SHIZUKU_SHELL -> AndroidRunWorkspace.createShizukuShell(
-                                context.packageName,
-                                identity,
-                                backendKey,
-                            )
-                        }
-                    },
-                )
-            }
-        },
-    )
-
-    override fun setCallback(identity: RunHostIdentity, events: RunHostEvents): RunHostCode =
-        controller.setCallback(identity, object : RunHostEventSink {
-            override fun publishLog(
-                identity: RunHostIdentity,
-                draft: LogDraft,
-            ): Boolean = synchronized(this@AndroidRunHostSession) {
-                loggingOwner?.takeIf { it.identity == identity }?.log(draft) == true
-            }
-
-            override fun publishTerminal(snapshot: RunHostSnapshotModel): Boolean =
-                events.onTerminal(snapshot)
-        })
-
     override fun openLogging(identity: RunHostIdentity, peer: AndroidKrpcPeer): RunHostCode {
         synchronized(this) {
             identityReservation?.let { reserved -> if (reserved != identity) return RunHostCode.RUN_MISMATCH }
@@ -370,13 +291,6 @@ private class AndroidRunHostSession(
         return if (bindExecutionIfReady()) RunHostCode.OK else RunHostCode.IO_FAILURE
     }
 
-    override fun prepare(
-        model: RunHostRequestModel,
-        duplicateDescriptors: () -> OwnedRunHostRequestDescriptors,
-    ): RunHostCode = controller.prepare(model) { normalized, identity ->
-        preparation.materialize(normalized, identity, duplicateDescriptors)
-    }
-
     override fun prepareExecution(
         identity: RunHostIdentity,
         descriptor: ByteArray,
@@ -416,7 +330,7 @@ private class AndroidRunHostSession(
             return RunHostCode.NOT_READY
         }
         val temporary = try {
-            Files.createTempDirectory(context.noBackupFilesDir.toPath(), "run-v2-inputs-")
+            Files.createTempDirectory(context.noBackupFilesDir.toPath(), "run-inputs-")
         } catch (_: Throwable) {
             finishExecutionAttempt(attempt)
             return RunHostCode.IO_FAILURE
@@ -451,7 +365,7 @@ private class AndroidRunHostSession(
                 sources,
                 sourceOwner,
             )
-            val workspace = LocalRunMaterializer(context.noBackupFilesDir.toPath().resolve("plugin-run-v2"))
+            val workspace = LocalRunMaterializer(context.noBackupFilesDir.toPath().resolve("plugin-run"))
                 .materialize(physical)
             beforeExecutionPublish(workspace)
             val stoppedCleanup = synchronized(this) {
@@ -493,20 +407,17 @@ private class AndroidRunHostSession(
     }
 
     override fun executionPreparationCallClosed() {
-        completeExecutionCloseCallbacks(synchronized(this) {
+        val (callbacks, closeLogging) = synchronized(this) {
             check(executionBorrowCount > 0) { "execution preparation call close is unbalanced" }
             executionBorrowCount -= 1
             clearIdentityReservationIfQuiescent()
-            takeExecutionCloseCallbacksIfQuiescent()
-        })
+            val ready = executionStopAccepting && executionCloseRequestedIdentity != null &&
+                executionIsCleanlyQuiescent() && loggingOpeningIdentity == null && loggingOwner != null
+            takeExecutionCloseCallbacksIfQuiescent() to ready
+        }
+        if (closeLogging) runCatching { closeCompositeOwner() }
+        completeExecutionCloseCallbacks(callbacks)
     }
-
-    override fun start(identity: RunHostIdentity): RunHostCode = controller.start(identity)
-
-    override fun snapshot(identity: RunHostIdentity): RunHostSessionSnapshotReply =
-        controller.snapshot(identity).let { RunHostSessionSnapshotReply(it.code, it.snapshot) }
-
-    override fun cancel(identity: RunHostIdentity): RunHostCode = controller.cancel(identity)
 
     private fun bindExecutionIfReady(): Boolean {
         var existingBinding: CompletableFuture<Boolean>? = null
@@ -633,7 +544,9 @@ private class AndroidRunHostSession(
                 }
                 executionCloseRequestedIdentity?.let { closed ->
                     if (closed != identity) return RunHostCode.RUN_MISMATCH
-                    return if (executionIsCleanlyQuiescent()) RunHostCode.ALREADY_APPLIED else RunHostCode.IO_FAILURE
+                    if (executionIsCleanlyQuiescent() && loggingOwner == null && loggingOpeningIdentity == null &&
+                        loggingCloseCompletion == null
+                    ) return RunHostCode.ALREADY_APPLIED
                 }
             }
         }
@@ -643,14 +556,24 @@ private class AndroidRunHostSession(
             if (failure == null) closeCompositeOwner()
             return if (failure == null) RunHostCode.OK else RunHostCode.IO_FAILURE
         }
-        val code = controller.requestClose(identity)
-        if (code == RunHostCode.OK || code == RunHostCode.ALREADY_APPLIED) {
-            val owner = synchronized(this) {
-                loggingOwner?.takeIf { it.identity == identity }?.also { loggingOwner = null }
-            }
-            owner?.close()
+        val closeLoggingOnly = synchronized(this) {
+            identityReservation?.let { reserved -> if (reserved != identity) return RunHostCode.RUN_MISMATCH }
+            loggingOpeningIdentity?.let { opening -> if (opening != identity) return RunHostCode.RUN_MISMATCH }
+            executionCloseRequestedIdentity = identity
+            executionStopAccepting = true
+            loggingOwner?.let { owner -> if (owner.identity != identity) return RunHostCode.RUN_MISMATCH }
+            loggingOwner != null
         }
-        return code
+        return if (closeLoggingOnly) {
+            runCatching { closeCompositeOwner() }
+                .fold({ RunHostCode.OK }, { RunHostCode.IO_FAILURE })
+        } else {
+            synchronized(this) {
+                if (executionIsCleanlyQuiescent() && loggingOwner == null && loggingOpeningIdentity == null &&
+                    loggingCloseCompletion == null
+                ) RunHostCode.ALREADY_APPLIED else RunHostCode.IO_FAILURE
+            }
+        }
     }
 
     private class ExecutionWorkspaceOwner(
@@ -691,7 +614,10 @@ private class AndroidRunHostSession(
             if (engaged) executionCloseRequestedIdentity != null && executionIsCleanlyQuiescent() &&
                 loggingOwner == null && loggingOpeningIdentity == null && loggingCloseCompletion == null else null
         }
-        return executionDecision ?: controller.frameworkDestroyAuthorized()
+        return executionDecision ?: synchronized(this) {
+            executionCloseRequestedIdentity != null && executionIsCleanlyQuiescent() &&
+                loggingOwner == null && loggingOpeningIdentity == null && loggingCloseCompletion == null
+        }
     }
 
     override fun closeOwnedResources(onClosed: () -> Unit) {

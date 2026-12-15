@@ -348,8 +348,8 @@ class LSPrivilegePluginPackagePluginTest {
     }
 
     private fun writeCodeClassInput(project: Path) {
-        val classEntry = PackageGlPluginV2Task::class.java.name.replace('.', '/') + ".class"
-        val classBytes = requireNotNull(PackageGlPluginV2Task::class.java.classLoader.getResourceAsStream(classEntry))
+        val classEntry = PackageGlPluginTask::class.java.name.replace('.', '/') + ".class"
+        val classBytes = requireNotNull(PackageGlPluginTask::class.java.classLoader.getResourceAsStream(classEntry))
             .use { it.readBytes() }
         val classFile = project.resolve("code-input").resolve(classEntry)
         Files.createDirectories(classFile.parent)
@@ -444,7 +444,7 @@ class LSPrivilegePluginPackagePluginTest {
         if (!multiModule) {
             Files.writeString(project.resolve("src/main/kotlin/fixture/Ops.kt"), """
                 package fixture
-                import org.lsposed.lsprivilege.plugin.api.v2.*
+                import org.lsposed.lsprivilege.plugin.api.*
                 @Operation(id = "ops", displayNameKey = "ops.title")
                 interface Ops {
                     @Operation(displayNameKey = "ops.run", domains = [ExecutionDomain.APP_UID])
@@ -458,7 +458,7 @@ class LSPrivilegePluginPackagePluginTest {
         if (multiModule) {
             Files.writeString(project.resolve("src/main/kotlin/fixture/MainOps.kt"), """
                 package fixture
-                import org.lsposed.lsprivilege.plugin.api.v2.*
+                import org.lsposed.lsprivilege.plugin.api.*
                 @Operation(id = "mainOps", displayNameKey = "main.ops.title")
                 interface MainOps {
                     @Operation(displayNameKey = "main.ops.run", domains = [ExecutionDomain.APP_UID])
@@ -470,7 +470,7 @@ class LSPrivilegePluginPackagePluginTest {
             """.trimIndent())
             Files.writeString(project.resolve("src/main/kotlin/fixture/ContentOps.kt"), """
                 package fixture
-                import org.lsposed.lsprivilege.plugin.api.v2.*
+                import org.lsposed.lsprivilege.plugin.api.*
                 @Operation(id = "contentOps", displayNameKey = "content.ops.title")
                 interface ContentOps {
                     @Operation(displayNameKey = "content.ops.run", domains = [ExecutionDomain.APP_UID])

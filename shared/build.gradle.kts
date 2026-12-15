@@ -7,13 +7,13 @@ plugins {
     id("kotlin-parcelize")
 }
 
-val pluginV2SchemaSource = rootProject.file(
+val pluginSchemaSource = rootProject.file(
     "tools/engineering/openspec/changes/plugin-sdk-v2-exact-design/schemas/plugin-package-v2.schema.json",
 )
 
-val generatePluginV2Schema = tasks.register<Copy>("generatePluginV2Schema") {
-    from(pluginV2SchemaSource)
-    into(layout.buildDirectory.dir("generated/plugin-v2-schema/commonMain/org/lsposed/lsprivilege/plugin/core/v2"))
+val generatePluginSchema = tasks.register<Copy>("generatePluginSchema") {
+    from(pluginSchemaSource)
+    into(layout.buildDirectory.dir("generated/plugin-schema/commonMain/org/lsposed/lsprivilege/plugin/core"))
 }
 
 kotlin {
@@ -55,7 +55,7 @@ kotlin {
 
     sourceSets {
         commonMain {
-            resources.srcDir(generatePluginV2Schema)
+            resources.srcDir(generatePluginSchema)
         }
         val jvmSharedMain = getByName("jvmSharedMain") {
             dependencies {
@@ -155,7 +155,7 @@ kotlin {
 }
 
 tasks.named<Test>("jvmTest") {
-    systemProperty("lsprivilege.plugin.v2.schema.source", pluginV2SchemaSource.absolutePath)
+    systemProperty("lsprivilege.plugin.schema.source", pluginSchemaSource.absolutePath)
 }
 
 tasks.withType<Test>().configureEach {

@@ -1,6 +1,7 @@
 package org.lsposed.lsprivilege.plugin.host
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import org.lsposed.lsprivilege.plugin.api.AttackDefinition
 import org.lsposed.lsprivilege.plugin.api.AttackInputException
@@ -67,9 +68,23 @@ class AttackRuntimeHost internal constructor(
                 definition.operation.dispatchKey in contribution.operationDispatchKeys,
         ) { "Attack operation reference is not declared by its manifest operation surface" }
         @Suppress("UNCHECKED_CAST")
-        val uiPoint = ExtensionPointName(UI_POINT, AttackUiProfile::class.java as Class<AttackUiProfile<Any, Any>>)
-        val profile = context.extensions.extensions(uiPoint).singleOrNull { it.attackId == contribution.entry.id }
-            ?: error("exact Attack UI contribution is not active in this domain: $exactRef")
+        val uiPoint = ExtensionPointName(
+            contribution.uiPointId,
+            AttackUiProfile::class.java as Class<AttackUiProfile<Any, Any>>,
+        )
+        val selectedProfiles = bindings.selectedExtensions(caller, contribution.uiPointId)
+            ?: error("Attack UI profiles must be selected by the activation record: $exactRef")
+        require(selectedProfiles.isNotEmpty()) { "Attack activation has no selected UI profile: $exactRef" }
+        val loadedProfiles = context.extensions.extensions(uiPoint)
+        require(loadedProfiles.size == selectedProfiles.size) {
+            "selected Attack UI profile count differs from activation bindings: $exactRef"
+        }
+        val profiles = selectedProfiles.zip(loadedProfiles).map { (profileRef, profile) ->
+            require(profile.attackId == contribution.entry.id) {
+                "Attack UI profile ${profileRef.extensionId} declares attackId=${profile.attackId}, expected ${contribution.entry.id}"
+            }
+            AttackUiProfileEntry(profileRef, profile)
+        }
         val session = definition.open(context)
         val providers = definition.providerPoints.associate { point ->
             point.name to context.extensions.extensions(point).map { provider ->
@@ -80,7 +95,7 @@ class AttackRuntimeHost internal constructor(
         return AttackRuntimeHandle(
             contribution.entry,
             session,
-            profile,
+            profiles,
             container,
             providers,
             context.resourceLibrary,
@@ -102,7 +117,7 @@ class AttackRuntimeHost internal constructor(
             contractId = attack.operationContractId,
             implementation = attack.operationCaller,
         )
-        val attackAndUi = extensionSelectionsForAttack(attack)
+        val attackAndUi = extensionSelectionsForAttack(attack, enabled)
         val bindings = OperationBindingPlan(
             selections = listOf(operationSelection),
             domainEnabledInstallations = enabled,
@@ -131,7 +146,6 @@ class AttackRuntimeHost internal constructor(
         require(attackPointModel.interfaceClass == AttackDefinition::class.java.name) {
             "Attack point must declare the API AttackDefinition interface"
         }
-        val attackPoint = ExtensionPointName(ATTACK_POINT, AttackDefinition::class.java)
         loadedModule.module.extensions.filter { it.point == ATTACK_POINT }.map { extension ->
             requireNotNull(extension.implementationClass) { "Attack contribution requires an implementation class" }
             val attackClass = loader.loadClass(extension.implementationClass)
@@ -149,6 +163,12 @@ class AttackRuntimeHost internal constructor(
                 "Attack manifest operation contract $operationContractId is not owned by $module; " +
                     "available=${runtime.operations.contracts.map { it.contractId to it.contractClass.name }}",
             )
+            val uiPoints = loadedModule.module.extensionPoints.filter {
+                it.interfaceClass == AttackUiProfile::class.java.name
+            }
+            require(uiPoints.size == 1) {
+                "Attack module must declare exactly one AttackUiProfile extension point: $module"
+            }
             val operationCaller = runtime.extensions.coreContributions("lsprivilege.operationSurface")
                 .singleOrNull { contribution ->
                     contribution.owner.runtimeId() == module &&
@@ -171,11 +191,15 @@ class AttackRuntimeHost internal constructor(
                 operationCaller,
                 operationContractId,
                 declaredSurface.operations.mapTo(linkedSetOf()) { it.dispatchKey },
+                uiPoints.single().id,
             )
         }
     }
 
-    private fun extensionSelectionsForAttack(attack: LoadedAttack): List<ExtensionBindingSelection> {
+    private fun extensionSelectionsForAttack(
+        attack: LoadedAttack,
+        enabled: Set<PluginPackageIdentity>,
+    ): List<ExtensionBindingSelection> {
         val caller = attack.operationCaller
         val entries = runtime.pluginSet.moduleOrder
         fun ref(module: LoadedPluginModule, point: String, id: String) = ExactExtensionRef(
@@ -189,16 +213,15 @@ class AttackRuntimeHost internal constructor(
 
         val uiMatches = entries.flatMap { loaded ->
             loaded.module.extensions.filter { extension ->
-                extension.point == UI_POINT &&
+                extension.point == attack.uiPointId &&
                     extension.id == attack.entry.id &&
-                    loaded.plugin.toApiIdentity() == attack.entry.exactRef.plugin &&
-                    loaded.module.id == attack.entry.exactRef.moduleId
-            }.map { extension -> ref(loaded, UI_POINT, extension.id) }
+                    loaded.plugin.identity in enabled
+            }.map { extension -> ref(loaded, attack.uiPointId, extension.id) }
         }
         require(uiMatches.size == 1) {
-            "first-install Attack binding requires exactly one UI profile for ${attack.entry.id}"
+            "first-install Attack binding requires one manifest-matched UI profile for ${attack.entry.id}; found ${uiMatches.size}"
         }
-        selected += ExtensionBindingSelection(caller, UI_POINT, uiMatches)
+        selected += ExtensionBindingSelection(caller, attack.uiPointId, uiMatches)
 
         val attackModule = runtime.pluginSet.moduleOrder.single { it.runtimeId() == attack.module }
         attackModule.module.extensionPoints
@@ -221,7 +244,6 @@ class AttackRuntimeHost internal constructor(
 
     companion object {
         private const val ATTACK_POINT = "lsprivilege.attack"
-        private const val UI_POINT = "lsprivilege.attackUiProfile"
     }
 
     private data class LoadedAttack(
@@ -230,18 +252,34 @@ class AttackRuntimeHost internal constructor(
         val operationCaller: ExactExtensionRef,
         val operationContractId: String,
         val operationDispatchKeys: Set<String>,
+        val uiPointId: String,
     )
 }
 
 class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
     val entry: AttackRuntimeEntry,
     override val session: AttackSession<Q, R>,
-    val profile: AttackUiProfile<Q, R>,
+    profiles: List<AttackUiProfileEntry<Q, R>>,
     private val container: org.lsposed.lsprivilege.plugin.api.Container,
     private val providers: Map<String, List<Pair<org.lsposed.lsprivilege.plugin.api.ResourceType<*>, ResourceProvider<*>>>>,
     private val resourceLibrary: ResourceLibrary,
     private val onClose: (AttackRuntimeHandle<Q, R>) -> Unit,
 ) : AttackUiScope<Q, R>, AutoCloseable {
+    val uiProfiles: List<AttackUiProfileEntry<Q, R>> = profiles.toList().also { available ->
+        require(available.isNotEmpty()) { "Attack handle requires at least one selected UI profile" }
+        require(available.map { it.exactRef }.distinct().size == available.size) {
+            "Attack handle contains duplicate UI profile references"
+        }
+    }
+    private val selectedProfileRef = mutableStateOf(uiProfiles.singleOrNull()?.exactRef)
+    val selectedProfileState: State<ExactExtensionRef?> get() = selectedProfileRef
+    val selectedProfile: AttackUiProfileEntry<Q, R>? get() = selectedProfileRef.value?.let { ref ->
+        uiProfiles.singleOrNull { it.exactRef == ref }
+    }
+    /** Compatibility accessor for existing callers when the selection is unambiguous. */
+    val profile: AttackUiProfile<Q, R> get() = requireNotNull(selectedProfile) {
+        "select an Attack UI profile before accessing it"
+    }.profile
     override val outcomeState = mutableStateOf<OperationOutcome<R>?>(null)
     override val infrastructureFailureState = mutableStateOf<RunInfrastructureFailure?>(null)
     override val inputFailureState = mutableStateOf<AttackInputException?>(null)
@@ -253,9 +291,21 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
     private var closed = false
     private var job: Job? = null
 
+    fun selectProfile(exactRef: ExactExtensionRef) {
+        synchronized(this) {
+            check(!closed) { "Attack session is closed" }
+            check(!running) { "Attack UI profile cannot change while a run is active" }
+            require(uiProfiles.any { it.exactRef == exactRef }) {
+                "UI profile is not selected for this Attack: $exactRef"
+            }
+            selectedProfileRef.value = exactRef
+        }
+    }
+
     suspend fun execute() {
         synchronized(this) {
             check(!closed) { "Attack session is closed" }
+            check(selectedProfileRef.value != null) { "select an Attack UI profile before running" }
             check(!executed) { "Attack session already executed" }
             check(!running) { "Attack session already owns a run" }
             running = true
@@ -284,6 +334,7 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
     override fun requestRun() {
         synchronized(this) {
             check(!closed) { "Attack session is closed" }
+            check(selectedProfileRef.value != null) { "select an Attack UI profile before running" }
             check(job == null || job?.isCompleted == true) { "Attack run is already requested" }
             job = scope.launch { execute() }
         }
@@ -319,6 +370,11 @@ class AttackRuntimeHandle<Q : Any, R : Any> internal constructor(
         onClose(this)
     }
 }
+
+data class AttackUiProfileEntry<Q : Any, R : Any>(
+    val exactRef: ExactExtensionRef,
+    val profile: AttackUiProfile<Q, R>,
+)
 
 private class PendingResourcePublisher<T : Any> : org.lsposed.lsprivilege.plugin.api.ResourceProviderScope<T> {
     var value: T? = null

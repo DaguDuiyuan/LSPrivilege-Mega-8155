@@ -139,6 +139,8 @@ class AppContainer(
                 val outcome = handle.outcomeState.value
                 val infrastructureFailure = handle.infrastructureFailureState.value
                 val inputFailure = handle.inputFailureState.value
+                val selectedProfileRef = handle.selectedProfileState.value
+                val selectedProfile = handle.selectedProfile
                 androidx.compose.runtime.LaunchedEffect(handle, outcome, infrastructureFailure, inputFailure) {
                     when {
                         outcome != null -> phase = PluginRunPhase.Outcome
@@ -146,18 +148,39 @@ class AppContainer(
                             phase = PluginRunPhase.InfrastructureFailure
                     }
                 }
-                val requestRun = remember(handle) {
-                    {
+                val requestRun = remember(handle, selectedProfileRef) {
+                    if (selectedProfileRef != null) ({
                         phase = PluginRunPhase.Running
                         handle.requestRun()
-                    }
+                    }) else null
                 }
                 SideEffect {
-                    onRunController(PluginRunController(PluginRunReadiness.Ready, phase, requestRun = requestRun))
+                    onRunController(
+                        PluginRunController(
+                            if (selectedProfileRef == null) PluginRunReadiness.UiProfileRequired
+                            else PluginRunReadiness.Ready,
+                            phase,
+                            reason = if (selectedProfileRef == null) "Select an attack UI profile before running" else null,
+                            requestRun = requestRun,
+                        ),
+                    )
                 }
                 Column {
                     Text("Plugin attack · APP UID")
-                    handle.Preparation()
+                    if (handle.uiProfiles.size > 1) {
+                        handle.uiProfiles.forEach { option ->
+                            TextButton(
+                                modifier = Modifier.testTag("plugin.attack-ui-profile.${option.exactRef.extensionId}"),
+                                onClick = { handle.selectProfile(option.exactRef) },
+                                enabled = phase != PluginRunPhase.Running,
+                            ) {
+                                val label = option.exactRef.extensionId
+                                Text(if (option.exactRef == selectedProfileRef) "✓ $label" else label)
+                            }
+                        }
+                    }
+                    if (selectedProfile == null) Text("Select an attack UI profile before running.")
+                    if (selectedProfile != null) handle.Preparation()
                 }
                 if (phase == PluginRunPhase.Running ||
                     phase == PluginRunPhase.Outcome ||
@@ -171,7 +194,19 @@ class AppContainer(
                         title = { Text("Plugin attack") },
                         text = {
                             Column {
-                                handle.Runtime()
+                                if (handle.uiProfiles.size > 1) {
+                                    handle.uiProfiles.forEach { option ->
+                                        TextButton(
+                                            modifier = Modifier.testTag("plugin.attack-ui-profile.${option.exactRef.extensionId}"),
+                                            onClick = { handle.selectProfile(option.exactRef) },
+                                            enabled = phase != PluginRunPhase.Running,
+                                        ) {
+                                            val label = option.exactRef.extensionId
+                                            Text(if (option.exactRef == selectedProfileRef) "✓ $label" else label)
+                                        }
+                                    }
+                                }
+                                if (selectedProfile != null) handle.Runtime()
                                 if (infrastructureFailure != null) {
                                     Text("Infrastructure failure: ${infrastructureFailure.message}")
                                 }

@@ -57,6 +57,18 @@ class HostFixtureAttackUiProfile(private val plugin: PluginContext) : AttackUiPr
     @Composable override fun Runtime(scope: AttackUiScope<HostFixtureRequest, String>) = Unit
 }
 
+class HostFixtureAlternateAttackUiProfile(private val plugin: PluginContext) : AttackUiProfile<HostFixtureRequest, String> {
+    override val attackId: String = "fixture-attack"
+    @Composable override fun Preparation(scope: AttackUiScope<HostFixtureRequest, String>) = Unit
+    @Composable override fun Runtime(scope: AttackUiScope<HostFixtureRequest, String>) = Unit
+}
+
+class HostFixtureWrongAttackUiProfile(private val plugin: PluginContext) : AttackUiProfile<HostFixtureRequest, String> {
+    override val attackId: String = "another-attack"
+    @Composable override fun Preparation(scope: AttackUiScope<HostFixtureRequest, String>) = Unit
+    @Composable override fun Runtime(scope: AttackUiScope<HostFixtureRequest, String>) = Unit
+}
+
 @Contribution
 class HostFixtureRunService(private val plugin: PluginContext) : HostFixtureOperations, RunSessionStopHandler, AutoCloseable {
     private val logger = plugin.logger("$PLUGIN_ID.run")

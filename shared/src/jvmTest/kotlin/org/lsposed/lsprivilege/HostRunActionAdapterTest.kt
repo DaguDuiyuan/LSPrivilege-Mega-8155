@@ -10,6 +10,7 @@ class HostRunActionAdapterTest {
         listOf(
             PluginRunReadiness.Loading,
             PluginRunReadiness.NoAttackSelected,
+            PluginRunReadiness.UiProfileRequired,
             PluginRunReadiness.Unavailable,
         ).forEach { readiness ->
             HostRunActionAdapter.primaryAction(

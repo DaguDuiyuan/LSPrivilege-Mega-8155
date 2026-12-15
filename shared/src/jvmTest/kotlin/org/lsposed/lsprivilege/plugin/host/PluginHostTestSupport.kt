@@ -5,6 +5,7 @@ import org.lsposed.lsprivilege.plugin.core.PlatformModel
 import org.lsposed.lsprivilege.plugin.core.TargetModel
 import org.lsposed.lsprivilege.plugin.api.PluginCoordinate
 import org.lsposed.lsprivilege.plugin.testkit.PluginPackageFixture
+import java.security.MessageDigest
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipEntry
@@ -32,6 +33,7 @@ internal fun dataPluginArchive(
     mainMinimumPlatformVersion: Int? = null,
     optionalMinimumPlatformVersion: Int? = null,
     groupId: String = "dev.fixture",
+    payload: ByteArray? = null,
 ): Path {
     val dependencyArray = if (mainDependencies.isEmpty()) "[]" else "[$mainDependencies]"
     val content = optionalDependency?.let {
@@ -43,16 +45,30 @@ internal fun dataPluginArchive(
     val mainTarget = mainMinimumPlatformVersion?.let { minimum ->
         "\"target\":{\"platform\":\"ANDROID\",\"architecture\":\"ARM64\",\"minimumPlatformVersion\":$minimum},"
     } ?: ""
+    val files = payload?.let {
+        "\"files\":[{\"path\":\"payload.bin\",\"usage\":\"resource\",\"sha256\":\"${sha256(it)}\"}],"
+    } ?: "\"files\":[],"
+    val resources = payload?.let { "\"resources\":[{\"id\":\"payload\",\"path\":\"payload.bin\"}]" }
+        ?: "\"resources\":[]"
     val manifest = """
-        {"format":2,"apiVersion":2,"plugin":{"groupId":"$groupId","pluginId":"$id","versionCode":$versionCode,"versionName":"$versionCode"},"target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],"main":{"id":"main","loading":"REQUIRED",$mainTarget"dependencies":$dependencyArray,"codeRoots":[],"extensionPoints":[],"extensions":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[$content]}
+        {"format":2,"apiVersion":2,"plugin":{"groupId":"$groupId","pluginId":"$id","versionCode":$versionCode,"versionName":"$versionCode"},"target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},$files"main":{"id":"main","loading":"REQUIRED",$mainTarget"dependencies":$dependencyArray,"codeRoots":[],"extensionPoints":[],"extensions":[],"nativeLibraries":[],$resources,"i18n":[]},"content":[$content]}
     """.trimIndent()
     ZipOutputStream(Files.newOutputStream(path)).use { zip ->
         zip.putNextEntry(ZipEntry("manifest.json"))
         zip.write(manifest.encodeToByteArray())
         zip.closeEntry()
+        payload?.let {
+            zip.putNextEntry(ZipEntry("payload.bin"))
+            zip.write(it)
+            zip.closeEntry()
+        }
     }
     return path
 }
+
+private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+    .digest(bytes)
+    .joinToString("") { "%02x".format(it) }
 
 internal fun dependency(pluginId: String, moduleId: String? = null, min: Long = 1, max: Long? = null): String =
     buildString {

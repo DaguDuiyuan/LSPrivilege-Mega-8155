@@ -172,6 +172,97 @@ class PluginStateAndRecoveryTest {
     }
 
     @Test
+    fun `bundled install failure keeps earlier packages and retry reconciles both`() {
+        val root = createTempDirectory("plugin-host-bundle-retry")
+        val manager = PluginManager(root, ANDROID_ARM64_HOST)
+        val existing = manager.installExternal(
+            dataPluginArchive(root.resolve("existing.glplugin.zip"), "dev.fixture.bundle.existing"),
+        )
+        val selectionsBefore = manager.selectionSnapshot()
+        val firstArchive = dataPluginArchive(root.resolve("first.glplugin.zip"), "dev.fixture.bundle.first")
+        val secondArchive = root.resolve("second.glplugin.zip").also { Files.writeString(it, "not a ZIP archive") }
+
+        assertFailsWith<IllegalArgumentException> {
+            manager.installBundled(listOf(firstArchive, secondArchive))
+        }
+
+        val firstInstalled = PluginDirectoryReader.read(
+            root.resolve("plugins/dev.fixture/dev.fixture.bundle.first/1-android-arm64-31"),
+        )
+        assertTrue(Files.isRegularFile(firstInstalled.directory.resolve("manifest.json")))
+        assertEquals(selectionsBefore, manager.selectionSnapshot())
+        assertEquals(2, PluginInventoryScanner(root).scan().packages.size)
+
+        dataPluginArchive(secondArchive, "dev.fixture.bundle.second")
+        val retry = manager.installBundled(listOf(firstArchive, secondArchive))
+
+        assertEquals(
+            setOf("dev.fixture.bundle.first", "dev.fixture.bundle.second"),
+            retry.map { it.identity.coordinate.pluginId }.toSet(),
+        )
+        assertEquals(
+            setOf("dev.fixture.bundle.existing", "dev.fixture.bundle.first", "dev.fixture.bundle.second"),
+            PluginSelectionStore(root).readAll().selections.values
+                .map { it.coordinate.pluginId }
+                .toSet(),
+        )
+        val reconciled = PluginSelectionStore(root).readAll().selections
+        listOf("dev.fixture.bundle.first", "dev.fixture.bundle.second").forEach { pluginId ->
+            val selection = reconciled.values.single { it.coordinate.pluginId == pluginId }
+            val installed = retry.single { it.identity.coordinate.pluginId == pluginId }
+            assertEquals(PluginSelectionSource.BUNDLED, selection.source)
+            assertEquals(installed.identity, selection.selected)
+        }
+        assertEquals(3, PluginInventoryScanner(root).scan().packages.size)
+        assertTrue(manager.selectionSnapshot().selections[existing.identity.coordinate]?.selected == existing.identity)
+    }
+
+    @Test
+    fun `same identity replacement waits until active PluginSet releases it`() {
+        val root = createTempDirectory("plugin-host-retained-replacement")
+        val payloadA = "old-payload".encodeToByteArray()
+        val payloadB = "replacement-payload".encodeToByteArray()
+        val archiveA = dataPluginArchive(
+            root.resolve("same-a.glplugin.zip"),
+            "dev.fixture.retained",
+            payload = payloadA,
+        )
+        val archiveB = dataPluginArchive(
+            root.resolve("same-b.glplugin.zip"),
+            "dev.fixture.retained",
+            mainMinimumPlatformVersion = 32,
+            payload = payloadB,
+        )
+        val manager = PluginManager(root, ANDROID_ARM64_HOST)
+        val installedA = manager.installExternal(archiveA)
+        val active = manager.buildPluginSet()
+        val retainedA = active.pluginSet.plugins.single().installed
+        val manifestBytesA = Files.readAllBytes(installedA.directory.resolve("manifest.json"))
+        val inventoryA = PluginInventoryScanner(root).scan()
+        val installer = PluginPackageInstaller(
+            root,
+            ANDROID_ARM64_HOST,
+            InstalledDirectoryRetention(root.resolve("plugins")),
+        )
+
+        val failure = assertFailsWith<IllegalArgumentException> { installer.install(archiveB) }
+
+        assertTrue(failure.message.orEmpty().contains("retained by an active PluginSet"))
+        assertEquals(manifestBytesA.toList(), Files.readAllBytes(installedA.directory.resolve("manifest.json")).toList())
+        assertEquals(payloadA.toList(), Files.readAllBytes(installedA.directory.resolve("payload.bin")).toList())
+        assertEquals(retainedA.admitted.manifest, PluginDirectoryReader.read(installedA.directory).admitted.manifest)
+        assertEquals(inventoryA, PluginInventoryScanner(root).scan())
+
+        active.pluginSet.close()
+        val installedB = installer.install(archiveB)
+
+        assertEquals(installedA.identity, installedB.identity)
+        assertEquals(32, installedB.admitted.manifest.main.target?.minimumPlatformVersion)
+        assertEquals(payloadB.toList(), Files.readAllBytes(installedB.directory.resolve("payload.bin")).toList())
+        assertEquals(1, PluginInventoryScanner(root).scan().packages.count { it.identity == installedB.identity })
+    }
+
+    @Test
     fun `interrupted startup produces one minimal Host then consumes stale marker`() {
         val root = createTempDirectory("plugin-host-startup")
         val installed = installData(root, "dev.fixture.startup")

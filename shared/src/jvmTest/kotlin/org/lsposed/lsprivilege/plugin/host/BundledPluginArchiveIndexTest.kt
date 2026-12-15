@@ -31,4 +31,13 @@ class BundledPluginArchiveIndexTest {
             BundledPluginArchiveIndex.parse("""{"archives":["lsprivilege-plugins/archives/../x.glplugin.zip"]}""")
         }
     }
+
+    @Test
+    fun rejectsDuplicateArchivePaths() {
+        assertFailsWith<IllegalArgumentException> {
+            BundledPluginArchiveIndex.parse(
+                """{"archives":["lsprivilege-plugins/archives/a.glplugin.zip","lsprivilege-plugins/archives/a.glplugin.zip"]}""",
+            )
+        }
+    }
 }

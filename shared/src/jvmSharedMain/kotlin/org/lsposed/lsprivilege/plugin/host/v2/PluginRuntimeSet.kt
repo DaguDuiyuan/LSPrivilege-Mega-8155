@@ -21,7 +21,11 @@ class PluginRuntimeSet private constructor(
     private var activeDataRuntimeOpenCalls = 0
     private var state = RuntimeSetState.OPEN
 
-    fun runCoordinator(dataRuntime: PluginDataRuntime, workspaceRoot: Path): PluginRunCoordinator {
+    fun runCoordinator(
+        dataRuntime: PluginDataRuntime,
+        workspaceRoot: Path,
+        runLauncher: PluginRunLauncher,
+    ): PluginRunCoordinator {
         synchronized(this) {
             requireOpen("open a run coordinator")
             require(this.dataRuntime === dataRuntime && dataRuntime.owner === this) {
@@ -36,7 +40,14 @@ class PluginRuntimeSet private constructor(
             environment = environment,
             hostApiMajor = hostApiMajor,
             hostApiMinor = hostApiMinor,
+            runLauncher = runLauncher,
         ).also(dataRuntime::bindRunCoordinator)
+    }
+
+    /** Returns a local launcher for callers that explicitly select in-process execution. */
+    fun localRunLauncher(workspaceRoot: Path): LocalPluginRunLauncher {
+        synchronized(this) { requireOpen("create a local run launcher") }
+        return LocalPluginRunLauncher(workspaceRoot, classLoaders, environment)
     }
 
     fun openDataRuntime(io: PluginDataIo): PluginDataRuntime {

@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.json.JsonMapper
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.dialect.Dialects
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
@@ -32,9 +33,13 @@ import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
+import javax.inject.Inject
 
 /** Derives a final package only from this target's current Gradle provider outputs. */
-abstract class PackageGlPluginV2Task : DefaultTask() {
+abstract class PackageGlPluginV2Task @Inject constructor(
+    private val execOperations: ExecOperations,
+) : DefaultTask() {
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
     abstract val sourceManifestFile: RegularFileProperty
 
@@ -45,6 +50,12 @@ abstract class PackageGlPluginV2Task : DefaultTask() {
     @get:Input abstract val targetArchitecture: Property<String>
     @get:Input @get:Optional abstract val targetMinPlatform: Property<Int>
     @get:Input abstract val bindingsJson: Property<String>
+
+    @get:InputFile @get:Optional @get:PathSensitive(PathSensitivity.NONE)
+    abstract val d8JarFile: RegularFileProperty
+
+    @get:InputFile @get:Optional @get:PathSensitive(PathSensitivity.NONE)
+    abstract val javaExecutable: RegularFileProperty
 
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val bindingFiles: ConfigurableFileCollection
@@ -191,7 +202,11 @@ abstract class PackageGlPluginV2Task : DefaultTask() {
                 requireBuild(seenDestinations.add(relative)) { "two artifact bindings produce the same path: $relative" }
                 val destination = stage.resolve(relative)
                 destination.parentFile.mkdirs()
-                Files.copy(input.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                if (binding.role == "CODE" && targetPlatform.get() == "ANDROID") {
+                    dexAndroidCodeRoot(input, destination, stage)
+                } else {
+                    Files.copy(input.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                }
                 when (binding.role) {
                     "CODE" -> (module.get("codeRoots") as? com.fasterxml.jackson.databind.node.ArrayNode
                         ?: module.putArray("codeRoots")).add(relative)
@@ -249,6 +264,93 @@ abstract class PackageGlPluginV2Task : DefaultTask() {
         }
         result.putArray("files")
         return result
+    }
+
+    private fun dexAndroidCodeRoot(input: File, destination: File, stage: File) {
+        val d8 = d8JarFile.orNull?.asFile?.takeIf(File::isFile)
+            ?: throw GradleException(
+                "Android CODE packaging needs Android SDK Build Tools with lib/d8.jar; set ANDROID_HOME, " +
+                    "ANDROID_SDK_ROOT, or sdk.dir in local.properties",
+            )
+        val java = javaExecutable.orNull?.asFile?.takeIf(File::isFile)
+            ?: throw GradleException("Android CODE packaging needs the current Java executable")
+        requireBuild(input.extension.equals("jar", ignoreCase = true)) {
+            "Android CODE artifact must be a JAR so it can be converted to DEX: ${input.name}"
+        }
+        val sourceResources = linkedMapOf<String, ByteArray>()
+        var classCount = 0
+        try {
+            ZipFile(input).use { source ->
+                source.entries().asSequence().filterNot(ZipEntry::isDirectory).forEach { entry ->
+                    when {
+                        entry.name.endsWith(".class") -> classCount++
+                        entry.name == "classes.dex" || entry.name.matches(Regex("classes[0-9]+\\.dex")) -> Unit
+                        entry.name.equals("META-INF/MANIFEST.MF", ignoreCase = true) -> Unit
+                        isJarSignature(entry.name) -> Unit
+                        else -> sourceResources[entry.name] = source.getInputStream(entry).use { it.readBytes() }
+                    }
+                }
+            }
+        } catch (failure: Exception) {
+            throw GradleException("Android CODE artifact is not a readable JAR: ${input.name}", failure)
+        }
+        requireBuild(classCount > 0) { "Android CODE artifact contains no .class files: ${input.name}" }
+
+        val d8Output = Files.createTempDirectory(stage.toPath(), "d8-").toFile()
+        try {
+            val stdout = ByteArrayOutputStream()
+            val stderr = ByteArrayOutputStream()
+            val result = execOperations.exec {
+                commandLine(
+                    java.absolutePath,
+                    "-cp",
+                    d8.absolutePath,
+                    "com.android.tools.r8.D8",
+                    "--min-api",
+                    targetMinPlatform.orNull?.toString() ?: "1",
+                    "--output",
+                    d8Output.absolutePath,
+                    input.absolutePath,
+                )
+                standardOutput = stdout
+                errorOutput = stderr
+                isIgnoreExitValue = true
+            }
+            if (result.exitValue != 0) {
+                throw GradleException(
+                    "D8 failed for Android CODE artifact ${input.name}:\n${stderr.toString(Charsets.UTF_8)}\n${stdout.toString(Charsets.UTF_8)}",
+                )
+            }
+            val dexFiles = d8Output.listFiles().orEmpty()
+                .filter { it.isFile && it.name.matches(Regex("classes([2-9]|[1-9][0-9]+)?\\.dex")) }
+                .sortedBy { file ->
+                    if (file.name == "classes.dex") 1 else file.name.removePrefix("classes").removeSuffix(".dex").toInt()
+                }
+            requireBuild(dexFiles.any { it.name == "classes.dex" }) { "D8 produced no classes.dex for ${input.name}" }
+            ZipOutputStream(destination.outputStream()).use { output ->
+                (dexFiles.map { it.name to it } + sourceResources.map { it.key to it.value })
+                    .sortedBy { it.first }
+                    .forEach { (name, content) ->
+                        val entry = ZipEntry(name)
+                        output.putNextEntry(entry)
+                        when (content) {
+                            is File -> content.inputStream().use { it.copyTo(output) }
+                            is ByteArray -> output.write(content)
+                        }
+                        output.closeEntry()
+                    }
+            }
+        } finally {
+            d8Output.deleteRecursively()
+        }
+    }
+
+    private fun isJarSignature(path: String): Boolean {
+        val normalized = path.uppercase()
+        if (!normalized.startsWith("META-INF/")) return false
+        val fileName = normalized.substringAfterLast('/')
+        return fileName.endsWith(".SF") || fileName.endsWith(".RSA") ||
+            fileName.endsWith(".DSA") || fileName.endsWith(".EC")
     }
 
     private fun parseBindings(json: String): List<Binding> = try {

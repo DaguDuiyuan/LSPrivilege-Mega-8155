@@ -38,6 +38,7 @@ import org.lsposed.lsprivilege.domain.settings.SelectLogExportDirectoryUseCase
 import org.lsposed.lsprivilege.domain.settings.SetNavigationRailExpandedUseCase
 import org.lsposed.lsprivilege.domain.update.CheckAppUpdateUseCase
 import org.lsposed.lsprivilege.plugin.api.v2.ExactExtensionRef
+import org.lsposed.lsprivilege.plugin.host.v2.PluginRunLauncher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -72,11 +73,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class AppContainer(
     context: Context,
     private val buildInfo: AppBuildInfo,
+    pluginRunLauncher: PluginRunLauncher,
 ) {
     internal val pluginHostState = MutableStateFlow<PluginHostBootstrapState>(PluginHostBootstrapState.Loading)
     private val applicationContext = context.applicationContext
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val pluginHostBootstrap = AndroidPluginHostBootstrap(applicationContext)
+    private val pluginHostBootstrap = AndroidPluginHostBootstrap(applicationContext, pluginRunLauncher)
     private val logProducts = AndroidLogProducts.forApplication(applicationContext)
     init {
         check(Application.getProcessName() == applicationContext.packageName) {

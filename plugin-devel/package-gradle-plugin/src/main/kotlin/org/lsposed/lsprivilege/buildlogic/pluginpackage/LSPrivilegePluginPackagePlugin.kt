@@ -16,6 +16,8 @@ import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.TaskProvider
+import java.io.File
+import java.util.Properties
 import javax.inject.Inject
 
 abstract class LSPrivilegePluginPackageExtension @Inject constructor(
@@ -178,6 +180,19 @@ class LSPrivilegePluginPackagePlugin : Plugin<Project> {
                 stagingDirectory.set(layout.buildDirectory.dir("intermediates/glplugin/$targetName/staging"))
                 archiveFile.set(layout.buildDirectory.file("outputs/glplugin/$targetName/${project.name}.glplugin.zip"))
             }
+            if (target.platform.orNull == "ANDROID") {
+                findAndroidD8Jar(rootProject.projectDir)?.let { d8Jar ->
+                    packageTask.configure {
+                        d8JarFile.set(d8Jar)
+                        val executable = if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+                            "java.exe"
+                        } else {
+                            "java"
+                        }
+                        javaExecutable.set(File(System.getProperty("java.home"), "bin/$executable"))
+                    }
+                }
+            }
             val elements = configurations.create("glPluginElements$capitalized") {
                 isCanBeConsumed = true
                 isCanBeResolved = false
@@ -202,4 +217,33 @@ class LSPrivilegePluginPackagePlugin : Plugin<Project> {
         }
         }
     }
+}
+
+private fun findAndroidD8Jar(projectRoot: File): File? {
+    val sdkFromLocalProperties = projectRoot.resolve("local.properties").takeIf(File::isFile)?.let { file ->
+        runCatching { Properties().apply { file.inputStream().use(::load) }.getProperty("sdk.dir") }
+            .getOrNull()?.takeIf(String::isNotBlank)?.let(::File)
+    }
+    val sdkRoots = sequenceOf(
+        System.getenv("ANDROID_HOME"),
+        System.getenv("ANDROID_SDK_ROOT"),
+        sdkFromLocalProperties?.path,
+    ).filterNotNull().map(::File).filter(File::isDirectory).distinctBy(File::getAbsolutePath)
+    val buildTools = sdkRoots.flatMap { sdkRoot ->
+        sdkRoot.resolve("build-tools").listFiles().orEmpty().asSequence().filter(File::isDirectory)
+    }.sortedWith { left, right ->
+        val versionOrder = compareVersions(right.name, left.name)
+        if (versionOrder == 0) right.name.compareTo(left.name) else versionOrder
+    }
+    return buildTools.map { it.resolve("lib/d8.jar") }.firstOrNull(File::isFile)
+}
+
+private fun compareVersions(left: String, right: String): Int {
+    val leftParts = left.split('.', '-', '_').map { it.toIntOrNull() ?: 0 }
+    val rightParts = right.split('.', '-', '_').map { it.toIntOrNull() ?: 0 }
+    repeat(maxOf(leftParts.size, rightParts.size)) { index ->
+        val order = (leftParts.getOrElse(index) { 0 }).compareTo(rightParts.getOrElse(index) { 0 })
+        if (order != 0) return order
+    }
+    return 0
 }

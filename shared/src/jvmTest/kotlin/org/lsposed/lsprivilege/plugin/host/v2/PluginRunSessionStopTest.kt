@@ -273,7 +273,7 @@ class PluginRunSessionStopTest {
             override suspend fun openImport(request: PluginDataImportRequest) = null
             override suspend fun openExport(request: PluginDataExportRequest): ArtifactWriter? = null
         })
-        val coordinator = runtimeSet.runCoordinator(data, root.resolve("runs"))
+        val coordinator = runtimeSet.runCoordinator(data, root.resolve("runs"), runtimeSet.localRunLauncher(root.resolve("runs")))
         val ui = runtimeSet.openUiHost(data, object : PluginNavigation {
             override fun open(route: String) = Unit
             override fun back() = false
@@ -372,7 +372,7 @@ class PluginRunSessionStopTest {
         private val consumer: ConsumerPluginUiSession,
         private val events: MutableList<LogEvent>,
     ) : AutoCloseable {
-        fun start(): PluginRunSession = coordinator.start(snapshot)
+        fun start(): PluginRunSession = coordinator.start(snapshot) as PluginRunSession
 
         fun startWithAdmissionHook(
             beforeOperationAdmission: () -> Unit,

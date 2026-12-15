@@ -4,7 +4,7 @@
 
 > 时间视点：当前有效活跃计划按依赖顺序完成后的合并目标；当前事实见[当前状态全局 UML](full-process-uml.md#global-current-view)。
 >
-> 状态边界（2026-12-14）：首个 bundled Diagnose v2 package/Host/Resource/App-UID 纵切已实现并通过 JVM 与 APK assembly 证据，但 Android device/AVD 运行仍为 NOT_RUN。当前活跃增量是 Host 通用化：generated bundled archive index、generic per-domain activation store、exact-ref Attack panel、独立插件贡献的 Diagnose Provider，以及删除旧业务 Host 运行路径。当前源码仍有旧 catalog/run 与 diagnostic-v1 残留，设计目标不能当作已完成。完整管理UI、真实43499/Extractor、Desktop Container、optional native Diagnose probe、writer/post-processing、contract工件对外发布、D8-only-JAR、advanced KRPC/custom scripting均为后继项目。
+> 状态边界（2026-12-14）：首个 bundled Diagnose v2 package/APK 装配、generic per-domain activation store、exact-ref Attack panel、旧业务 catalog/run UI 清理和独立 plan Provider package 均已实现。Android APK 由同一可扩展列表收集 core 与 Provider archives并生成 paths-only index；官方 package Gradle 插件将 Android `CODE` 转为含 `classes.dex` 的 code-root JAR并保留 KSP Operation metadata。Android Host 现显式注入 `AppUidPluginRunLauncher`：`PreparedPluginRun` 将物理 descriptor/输入与 Operation invocation 分开，通过 `IRunHost.prepareExecution` 和同一 composite KRPC 的 execution/logging 在 `:flowhost` 执行；停止请求使用 cooperative Cancel，业务终态后的收尾告警不改写插件结果。定向 build、JVM/Robolectric、`compileDebugAndroidTestKotlin` 和 APK assembly 证据已通过；无 AVD/device，Android 产品中的 Provider UI/执行、Shizuku、外部插件导入 UI、i18n 仍未验证或未完成。旧 v1 loader/API 仍在源码树中但不参与 v2 产品主链。JVM Host 通用链由独立非 Diagnose fixture 覆盖；已删除不再符合 Android DEX 边界的 Diagnose JVM vertical test。完整管理 UI、真实 43499/Extractor、Desktop Container、optional native Diagnose probe、writer/post-processing、contract 工件对外发布、advanced KRPC/custom scripting 均为后继项目。
 
 ## 1. 包、安装、Registry 与 isolation domain
 

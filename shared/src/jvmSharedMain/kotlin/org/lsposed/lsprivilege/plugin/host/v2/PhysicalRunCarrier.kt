@@ -75,6 +75,7 @@ internal data class PhysicalRunDescriptor(
 )
 @Serializable internal data class PhysicalConfigurationDescriptor(
     val fileId: String,
+    val size: Long,
     val recordId: String,
     val ownerGroupId: String,
     val ownerPluginId: String,
@@ -142,7 +143,7 @@ internal object PhysicalRunCarrierCodec {
 internal fun PhysicalRunDescriptor.inputFacts(): Map<String, Pair<Long, String>> = buildMap {
     files.forEach { require(put(it.id, it.size to it.sha256) == null) { "duplicate physical input id" } }
     configurations.forEach {
-        require(put(it.fileId, -1L to it.payloadDigest) == null) { "duplicate physical input id" }
+        require(put(it.fileId, it.size to it.payloadDigest) == null) { "duplicate physical input id" }
     }
     artifacts.forEach {
         require(put(it.fileId, it.size to it.digest) == null) { "duplicate physical input id" }
@@ -281,6 +282,7 @@ private fun FrozenPhysicalRunPreparation.toDescriptor(): PhysicalRunDescriptor =
     configurations = configurations.mapIndexed { index, value ->
         PhysicalConfigurationDescriptor(
             fileId = "configuration:$index",
+            size = value.snapshot.bytes.size.toLong(),
             recordId = value.snapshot.ref.recordId.value,
             ownerGroupId = value.snapshot.ref.typeId.owner.groupId,
             ownerPluginId = value.snapshot.ref.typeId.owner.pluginId,

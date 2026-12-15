@@ -9,6 +9,8 @@ import org.lsposed.lsprivilege.plugin.api.v2.ConfigurationTypeId
 import org.lsposed.lsprivilege.plugin.api.v2.ExecutionDomain
 import org.lsposed.lsprivilege.plugin.api.v2.ExactExtensionRef
 import org.lsposed.lsprivilege.plugin.api.v2.FrozenConfigurationSnapshot
+import org.lsposed.lsprivilege.plugin.api.v2.OperationRef
+import org.lsposed.lsprivilege.plugin.api.v2.OperationValue
 import org.lsposed.lsprivilege.plugin.api.v2.PluginArchitecture
 import org.lsposed.lsprivilege.plugin.api.v2.PluginIdentity
 import org.lsposed.lsprivilege.plugin.api.v2.PluginPlatform
@@ -17,6 +19,7 @@ import org.lsposed.lsprivilege.plugin.api.v2.PluginTypeId
 import org.lsposed.lsprivilege.plugin.api.v2.ReadablePayload
 import org.lsposed.lsprivilege.plugin.core.v2.PluginMetadataCodecV2
 import java.nio.file.Files
+import java.io.ByteArrayOutputStream
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.CancellationException
@@ -28,6 +31,109 @@ import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 
 class PhysicalRunCarrierTest {
+    @Test
+    fun preparedPluginRunBridgesExactDescriptorInputsInvocationAndOwnersOnce() {
+        val fixture = physicalFixture()
+        val configurationBytes = "configuration-bytes".encodeToByteArray()
+        val configurationDigest = runSha256(configurationBytes)
+        val configRef = ConfigurationRef<Any>(
+            ConfigurationRecordId("record-1"),
+            ConfigurationTypeId(fixture.identity.coordinate, "profile"),
+            configurationDigest,
+            3,
+        )
+        val configuration = FrozenRunConfiguration(
+            FrozenConfigurationSnapshot(configRef, configurationBytes),
+            PluginTypeId(fixture.identity.coordinate, "main", "dev.lsprivilege.Profile"),
+        )
+        val artifactBytes = "artifact-bytes".encodeToByteArray()
+        val artifactClosed = AtomicInteger()
+        val artifact = ByteArrayArtifact(artifactBytes, artifactClosed)
+        val codeBytes = "dex-code-root".encodeToByteArray()
+        val codePath = Files.write(fixture.root.resolve("code.jar"), codeBytes)
+        val codeFile = FrozenRunFile(
+            fileId(fixture.identity, "code.jar"),
+            fixture.identity,
+            "code.jar",
+            FrozenRunFileRole.CODE,
+            codeBytes.size.toLong(),
+            runSha256(codeBytes),
+            codePath,
+        )
+        val module = fixture.module.copy(
+            model = fixture.module.model.copy(codeRoots = listOf("code.jar")),
+            fileIds = listOf(codeFile.id),
+        )
+        val pluginDirectory = fixture.root.resolve("plugins/dev.lsprivilege/fixture/1-android-arm64")
+        val retentionOwner = InstalledDirectoryRetention(fixture.root.resolve("plugins"))
+        val retention = retentionOwner.retain(listOf(pluginDirectory))
+        val caller = ExactExtensionRef(
+            PluginIdentity(
+                fixture.identity.coordinate,
+                fixture.identity.versionCode,
+                PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31),
+            ),
+            "main",
+            "lsprivilege.consumer",
+            "fixture-consumer",
+        )
+        val snapshot = FrozenRunSnapshot(
+            runId = "prepared-run-1",
+            hostApiMajor = 2,
+            hostApiMinor = 0,
+            kind = PluginRunKind.CONSUMER_ROOT,
+            caller = caller,
+            executionDomain = ExecutionDomain.APP_UID,
+            activationDomain = OperationActivationDomain(caller, "physical-test-domain"),
+            operation = OperationRef<Any, Any>("fixture.run", "dispatch-run"),
+            request = OperationValue.StringValue("request-bytes"),
+            locale = "en-CA",
+            modules = listOf(module),
+            files = listOf(fixture.manifestFile, codeFile),
+            configurations = listOf(configuration),
+            artifacts = listOf(artifact),
+            directoryRetention = retention,
+            operationBindings = OperationBindingPlan(domainEnabledInstallations = listOf(fixture.identity)),
+        )
+
+        val prepared = snapshot.prepareForPhysicalRun()
+        assertEquals("prepared-run-1", prepared.runId)
+        assertEquals(caller, prepared.invocation.caller)
+        assertEquals("fixture.run", prepared.invocation.operation.contractId)
+        assertEquals("dispatch-run", prepared.invocation.operation.dispatchKey)
+        assertEquals(OperationValue.StringValue("request-bytes"), prepared.invocation.request)
+        val descriptor = PhysicalRunCarrierCodec.decode(prepared.descriptorBytes)
+        val descriptorFacts = descriptor.inputFacts()
+        assertEquals(setOf(fixture.manifestFile.id, codeFile.id, "configuration:0", "artifact:0"), descriptorFacts.keys)
+        assertEquals(descriptorFacts.keys, prepared.inputs.mapTo(linkedSetOf()) { it.id })
+        prepared.inputs.forEach { input ->
+            assertEquals(input.size to input.sha256, descriptorFacts.getValue(input.id))
+            val bytes = readPayload(input.payload)
+            assertEquals(input.size, bytes.size.toLong())
+            assertEquals(input.sha256, runSha256(bytes))
+        }
+        assertEquals(
+            "configuration-bytes",
+            readPayload(prepared.inputs.single { it.id == "configuration:0" }.payload).decodeToString(),
+        )
+        assertEquals(
+            "artifact-bytes",
+            readPayload(prepared.inputs.single { it.id == "artifact:0" }.payload).decodeToString(),
+        )
+        assertEquals(
+            "dex-code-root",
+            readPayload(prepared.inputs.single { it.id == codeFile.id }.payload).decodeToString(),
+        )
+        assertTrue(retentionOwner.isRetained(pluginDirectory))
+        assertFailsWith<IllegalStateException> { snapshot.prepareForPhysicalRun() }
+
+        prepared.close()
+        prepared.close()
+        assertEquals(1, artifactClosed.get())
+        assertTrue(!retentionOwner.isRetained(pluginDirectory))
+        assertFailsWith<IllegalStateException> { prepared.inputs.first().payload.open() }
+    }
+
     @Test
     fun localeFailureOrCancellationPrecedesSnapshotAcquisitionAndCleanupDelegation() = runBlocking {
         listOf<Throwable>(
@@ -272,5 +378,39 @@ class PhysicalRunCarrierTest {
             }
         }
         override fun close() = Unit
+    }
+
+    private class ByteArrayArtifact(
+        private val bytes: ByteArray,
+        private val closeCount: AtomicInteger,
+    ) : ArtifactSnapshot {
+        override val ref = ArtifactRef("prepared-artifact", "report", runSha256(bytes))
+        override val mediaType = "application/octet-stream"
+        override val size = bytes.size.toLong()
+        override val digest = ref.digest
+        override val source = object : ReadablePayload {
+            override fun open(): ArtifactReader {
+                val input = bytes.inputStream()
+                return object : ArtifactReader {
+                    override val size = bytes.size.toLong()
+                    override fun read(buffer: ByteArray, offset: Int, length: Int) = input.read(buffer, offset, length)
+                    override fun close() = input.close()
+                }
+            }
+        }
+        override fun close() {
+            closeCount.incrementAndGet()
+        }
+    }
+
+    private fun readPayload(payload: ReadablePayload): ByteArray = payload.open().use { reader ->
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(128)
+        while (true) {
+            val read = reader.read(buffer, 0, buffer.size)
+            if (read < 0) break
+            output.write(buffer, 0, read)
+        }
+        output.toByteArray()
     }
 }

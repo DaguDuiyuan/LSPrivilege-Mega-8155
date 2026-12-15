@@ -11,6 +11,7 @@ import org.lsposed.lsprivilege.domain.settings.OperationalPreferences
 import org.lsposed.lsprivilege.domain.settings.TerminalLogLevel
 import org.lsposed.lsprivilege.domain.settings.UiPreferences
 import org.lsposed.lsprivilege.ui.viewmodel.SettingsViewModel
+import org.lsposed.lsprivilege.plugin.host.v2.PluginRunLauncher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -108,6 +109,7 @@ class AppContainerInitializationTest {
         return AppContainer(
             context = application,
             buildInfo = buildInfo,
+            pluginRunLauncher = PluginRunLauncher { error("plugin runs are not part of this DataStore test") },
         )
     }
 

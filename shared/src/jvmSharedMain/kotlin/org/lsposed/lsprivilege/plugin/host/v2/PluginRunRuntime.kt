@@ -44,6 +44,12 @@ sealed interface PluginRunSessionState {
     data class Closed(val terminal: PluginRunTerminal) : PluginRunSessionState
 }
 
+/** Host-owned handle for one execution launched from a frozen snapshot. */
+interface PluginRunHandle : AutoCloseable {
+    suspend fun await(): PluginRunTerminal
+    fun requestStop()
+}
+
 class PluginRunTerminal(
     val runId: String,
     val primaryOutcome: OperationCallResult?,
@@ -61,7 +67,7 @@ class PluginRunSession internal constructor(
     private val beforeCloseTerminalAwait: (() -> Unit)? = null,
     private val afterTerminalReadyBeforePublish: (suspend () -> Unit)? = null,
     private val afterCloseReadyDecisionBeforeAwait: ((Boolean) -> Unit)? = null,
-) : AutoCloseable {
+) : PluginRunHandle {
     private val mutableState = MutableStateFlow<PluginRunSessionState>(PluginRunSessionState.Starting)
     private val terminal = CompletableDeferred<PluginRunTerminal>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -122,9 +128,9 @@ class PluginRunSession internal constructor(
         }
     }
 
-    suspend fun await(): PluginRunTerminal = terminal.await()
+    override suspend fun await(): PluginRunTerminal = terminal.await()
 
-    fun requestStop() {
+    override fun requestStop() {
         synchronized(this) {
             if (terminal.isCompleted || closing || stopRequested) return
             stopRequested = true

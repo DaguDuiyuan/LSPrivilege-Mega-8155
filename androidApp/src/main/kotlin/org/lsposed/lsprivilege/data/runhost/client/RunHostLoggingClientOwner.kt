@@ -14,6 +14,9 @@ import org.lsposed.lsprivilege.logging.rpc.RunLoggingIdentity
 import org.lsposed.lsprivilege.logging.rpc.WorkerLogItem
 import org.lsposed.lsprivilege.logging.rpc.replayRemoteLog
 import org.lsposed.lsprivilege.logging.runtime.Log4jRuntime
+import org.lsposed.lsprivilege.plugin.host.v2.PreparedPluginRun
+import org.lsposed.lsprivilege.logging.rpc.PluginRunRemoteCommand
+import org.lsposed.lsprivilege.logging.rpc.PluginRunRemoteEvent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +45,7 @@ internal class RunHostLoggingClientOwner(
         Flow<BarrierResult>,
     ) -> Flow<WorkerLogItem> =
         { _, rpcClient, identity, barrierReplies -> rpcClient.connect(identity, barrierReplies) },
-) : RunHostLoggingOwner {
+) : AppUidRunSessionOwner {
     private val peer = RunHostKrpcBinderEndpoint()
     private val transport: AndroidKrpcTransport
     private val client: AndroidRunHostLoggingClient
@@ -51,8 +54,13 @@ internal class RunHostLoggingClientOwner(
     private val terminalFailure = AtomicReference<Throwable?>()
     val completion: Job
 
-    internal val failureCause: Throwable?
+    override val failureCause: Throwable?
         get() = terminalFailure.get()
+
+    override fun execute(
+        run: PreparedPluginRun,
+        commands: Flow<PluginRunRemoteCommand>,
+    ): Flow<PluginRunRemoteEvent> = client.execute(run, commands)
 
     init {
         val workerEndpoint = requireNotNull(

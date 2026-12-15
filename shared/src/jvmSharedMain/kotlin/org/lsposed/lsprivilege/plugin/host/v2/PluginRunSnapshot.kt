@@ -152,6 +152,9 @@ class FrozenRunSnapshot internal constructor(
         )
     }
 
+    /** Transfers this frozen run into a physical carrier plus separate operation invocation data. */
+    fun prepareForPhysicalRun(): PreparedPluginRun = preparePluginRun(this)
+
     @Synchronized
     override fun close() {
         if (state != FrozenSnapshotState.AVAILABLE) return
@@ -287,6 +290,56 @@ private fun FrozenRunModule.contains(ref: ExactExtensionRef): Boolean {
 
 private enum class FrozenSnapshotState { AVAILABLE, SPLIT, CLOSED }
 
+/**
+ * Starts one run from [snapshot]. Calling [start] transfers ownership of the snapshot to the launcher;
+ * it must either hand the frozen inputs to the execution owner or close them if startup fails.
+ */
+fun interface PluginRunLauncher {
+    fun start(snapshot: FrozenRunSnapshot): PluginRunHandle
+}
+
+/** In-process runner used when the Host explicitly chooses local execution. */
+class LocalPluginRunLauncher internal constructor(
+    private val workspaceRoot: Path,
+    private val classLoaders: ModuleClassLoaderFactory,
+    private val environment: PluginRuntimeEnvironment,
+) : PluginRunLauncher {
+    override fun start(snapshot: FrozenRunSnapshot): PluginRunHandle = startSession(snapshot)
+
+    internal fun startWithAdmissionHookForTest(
+        snapshot: FrozenRunSnapshot,
+        beforeOperationAdmission: () -> Unit,
+        onOperationAdmission: (Boolean) -> Unit,
+    ): PluginRunSession = startSession(snapshot, beforeOperationAdmission, onOperationAdmission)
+
+    private fun startSession(
+        snapshot: FrozenRunSnapshot,
+        beforeOperationAdmission: (() -> Unit)? = null,
+        onOperationAdmission: ((Boolean) -> Unit)? = null,
+    ): PluginRunSession {
+        val parts = snapshot.split()
+        val workspace = LocalRunMaterializer(workspaceRoot).materialize(parts.physical)
+        return try {
+            val runtime = PluginRunRuntime.open(workspace, parts.invocation, classLoaders, environment)
+            if (beforeOperationAdmission == null) {
+                runtime.start()
+            } else {
+                runtime.startWithAdmissionHookForTest(
+                    beforeOperationAdmission,
+                    requireNotNull(onOperationAdmission),
+                )
+            }
+        } catch (error: Throwable) {
+            try {
+                workspace.close()
+            } catch (cleanup: Throwable) {
+                error.addSuppressed(cleanup)
+            }
+            throw error
+        }
+    }
+}
+
 class PluginRunCoordinator internal constructor(
     private val source: PluginRuntimeSet,
     private val dataRuntime: PluginDataRuntime,
@@ -295,6 +348,7 @@ class PluginRunCoordinator internal constructor(
     private val environment: PluginRuntimeEnvironment,
     private val hostApiMajor: Int,
     private val hostApiMinor: Int,
+    private val runLauncher: PluginRunLauncher,
 ) {
     internal fun attackContainer(
         caller: ExactExtensionRef,
@@ -471,42 +525,21 @@ class PluginRunCoordinator internal constructor(
 
     fun materializer(): LocalRunMaterializer = LocalRunMaterializer(workspaceRoot)
 
-    fun start(snapshot: FrozenRunSnapshot): PluginRunSession {
-        return startSession(snapshot)
-    }
+    fun start(snapshot: FrozenRunSnapshot): PluginRunHandle = runLauncher.start(snapshot)
 
     internal fun startWithAdmissionHookForTest(
         snapshot: FrozenRunSnapshot,
         beforeOperationAdmission: () -> Unit,
         onOperationAdmission: (Boolean) -> Unit,
-    ): PluginRunSession = startSession(snapshot, beforeOperationAdmission, onOperationAdmission)
+    ): PluginRunSession = requireLocalLauncher().startWithAdmissionHookForTest(
+        snapshot,
+        beforeOperationAdmission,
+        onOperationAdmission,
+    )
 
-    private fun startSession(
-        snapshot: FrozenRunSnapshot,
-        beforeOperationAdmission: (() -> Unit)? = null,
-        onOperationAdmission: ((Boolean) -> Unit)? = null,
-    ): PluginRunSession {
-        val parts = snapshot.split()
-        val workspace = materializer().materialize(parts.physical)
-        return try {
-            val runtime = PluginRunRuntime.open(workspace, parts.invocation, classLoaders, environment)
-            if (beforeOperationAdmission == null) {
-                runtime.start()
-            } else {
-                runtime.startWithAdmissionHookForTest(
-                    beforeOperationAdmission,
-                    requireNotNull(onOperationAdmission),
-                )
-            }
-        } catch (error: Throwable) {
-            try {
-                workspace.close()
-            } catch (cleanup: Throwable) {
-                error.addSuppressed(cleanup)
-            }
-            throw error
-        }
-    }
+    private fun requireLocalLauncher(): LocalPluginRunLauncher =
+        runLauncher as? LocalPluginRunLauncher
+            ?: error("admission test hook requires the explicitly selected local run launcher")
 
     internal fun operationRoute(
         caller: ExactExtensionRef,
@@ -515,7 +548,7 @@ class PluginRunCoordinator internal constructor(
         bindingPlan: OperationBindingPlan = OperationBindingPlan.EMPTY,
     ): GeneratedOperationRoute = object : GeneratedOperationRoute, AutoCloseable {
         private var closed = false
-        private val childSessions = LinkedHashSet<PluginRunSession>()
+        private val childSessions = LinkedHashSet<PluginRunHandle>()
 
         override suspend fun invoke(
             ref: OperationRef<*, *>,
@@ -618,7 +651,7 @@ class PluginRunCoordinator internal constructor(
                 closed = true
                 childSessions.toList()
             }
-            sessions.forEach(PluginRunSession::close)
+            sessions.forEach(PluginRunHandle::close)
         }
     }
 
@@ -735,7 +768,7 @@ class PluginRunCoordinator internal constructor(
         try {
             val (modules, files) = freezeModuleFiles(closure)
             return FrozenRunSnapshot(
-                runId = java.util.UUID.randomUUID().toString(),
+                runId = java.util.UUID.randomUUID().toString().replace("-", ""),
                 hostApiMajor = hostApiMajor,
                 hostApiMinor = hostApiMinor,
                 kind = kind,

@@ -4,7 +4,9 @@ import com.fasterxml.jackson.databind.json.JsonMapper
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -31,6 +33,7 @@ class LSPrivilegePluginPackagePluginTest {
         assertEquals(31, manifest.path("target").path("minimumPlatformVersion").asInt())
         assertEquals("modules/main/code/main.jar", manifest.path("main").path("codeRoots").single().asText())
         assertTrue(manifest.path("main").path("resources").isEmpty)
+        assertAndroidCodeRoot(archive, "modules/main/code/main.jar")
         assertPayloadHashes(archive, manifest)
         assertFalse(Files.exists(project.resolve("packageDirectory")))
     }
@@ -165,6 +168,40 @@ class LSPrivilegePluginPackagePluginTest {
         ZipFile(archive.toFile()).use { zip ->
             assertTrue(zip.getEntry("META-INF/lsprivilege/operation-descriptors/dev.fixture_main_ops.json") != null)
         }
+        assertAndroidCodeRoot(archive, "modules/main/code/fixture.jar")
+        ZipFile(archive.toFile()).use { zip ->
+            val codeFile = temporaryDirectory.resolve("real-ksp-dexed-code.jar")
+            Files.write(codeFile, zip.getInputStream(zip.getEntry("modules/main/code/fixture.jar")).readBytes())
+            ZipFile(codeFile.toFile()).use { code ->
+                assertTrue(code.getEntry("META-INF/lsprivilege/operations/dev.fixture_main_ops.json") != null)
+                assertTrue(code.getEntry("META-INF/lsprivilege/operation-descriptors/dev.fixture_main_ops.json") != null)
+            }
+        }
+        assertPayloadHashes(archive, manifest)
+    }
+
+    @Test
+    fun `desktop code root remains a JVM class jar`() {
+        val project = kspFixture(
+            name = "jvm-code-root",
+            targetName = "jvmX64",
+            targetPlatform = "DESKTOP_LINUX",
+            targetArchitecture = "X86_64",
+            minPlatform = null,
+        )
+        val result = run(project, "packageJvmX64GlPlugin")
+        assertEquals(TaskOutcome.SUCCESS, result.task(":packageJvmX64GlPlugin")?.outcome, result.output)
+        val archive = project.resolve("build/outputs/glplugin/jvmX64/fixture.glplugin.zip")
+        val manifest = manifest(archive)
+        val codePath = manifest.path("main").path("codeRoots").single().asText()
+        ZipFile(archive.toFile()).use { zip ->
+            val codeFile = temporaryDirectory.resolve("jvm-code-root.jar")
+            Files.write(codeFile, zip.getInputStream(zip.getEntry(codePath)).readBytes())
+            ZipFile(codeFile.toFile()).use { code ->
+                assertTrue(code.getEntry("classes.dex") == null)
+                assertTrue(code.getEntry("fixture/OpsImpl.class") != null)
+            }
+        }
         assertPayloadHashes(archive, manifest)
     }
 
@@ -244,6 +281,8 @@ class LSPrivilegePluginPackagePluginTest {
         Files.writeString(project.resolve("settings.gradle.kts"), "rootProject.name = \"fixture\"\n${if (includeConsumer) "include(\":consumer\")" else ""}")
         Files.writeString(project.resolve("manifest-source.json"), source)
         Files.writeString(project.resolve("source-code.txt"), "compiled-code")
+        writeSdkLocalProperties(project)
+        writeCodeClassInput(project)
         Files.writeString(project.resolve("fail-producer"), "")
         if (target.contains("role.set(\"NATIVE\")")) {
             Files.createDirectories(project.resolve("native"))
@@ -278,7 +317,14 @@ class LSPrivilegePluginPackagePluginTest {
                             val manifest = zip.getInputStream(zip.getEntry("manifest.json")).bufferedReader().readText()
                             check(manifest.contains("modules/main/code/main.jar"))
                             val payload = zip.getInputStream(zip.getEntry("modules/main/code/main.jar")).readBytes()
-                            check(payload.decodeToString() == "compiled-code")
+                            java.io.File.createTempFile("code-root-", ".jar").let { codeFile ->
+                                codeFile.writeBytes(payload)
+                                java.util.zip.ZipFile(codeFile).use { code ->
+                                    check(code.getEntry("classes.dex") != null)
+                                    check(code.getInputStream(code.getEntry("META-INF/fixture-code.txt")).bufferedReader().readText() == "compiled-code")
+                                }
+                                codeFile.delete()
+                            }
                             layout.buildDirectory.file("read-evidence.txt").get().asFile.apply {
                                 parentFile.mkdirs()
                                 writeText("${'$'}{archive.name}:modules/main/code/main.jar:${'$'}{payload.size}")
@@ -291,12 +337,53 @@ class LSPrivilegePluginPackagePluginTest {
         return project
     }
 
-    private fun kspFixture(name: String, multiModule: Boolean = false, completeConsumer: Boolean = false): Path {
+    private fun writeSdkLocalProperties(project: Path) {
+        val repositoryRoot = Path.of(requireNotNull(System.getProperty("lsprivilege.repository.root")))
+        val localProperties = repositoryRoot.resolve("local.properties")
+        if (!Files.isRegularFile(localProperties)) return
+        val properties = java.util.Properties().apply { Files.newInputStream(localProperties).use(::load) }
+        properties.getProperty("sdk.dir")?.let { sdk ->
+            Files.writeString(project.resolve("local.properties"), "sdk.dir=$sdk\n")
+        }
+    }
+
+    private fun writeCodeClassInput(project: Path) {
+        val classEntry = PackageGlPluginV2Task::class.java.name.replace('.', '/') + ".class"
+        val classBytes = requireNotNull(PackageGlPluginV2Task::class.java.classLoader.getResourceAsStream(classEntry))
+            .use { it.readBytes() }
+        val classFile = project.resolve("code-input").resolve(classEntry)
+        Files.createDirectories(classFile.parent)
+        Files.write(classFile, classBytes)
+    }
+
+    private fun assertAndroidCodeRoot(archive: Path, codePath: String) {
+        ZipFile(archive.toFile()).use { packageZip ->
+            val codeFile = temporaryDirectory.resolve("${archive.fileName}-$codePath")
+            Files.createDirectories(codeFile.parent)
+            Files.write(codeFile, packageZip.getInputStream(packageZip.getEntry(codePath)).readBytes())
+            ZipFile(codeFile.toFile()).use { code ->
+                assertTrue(code.getEntry("classes.dex") != null)
+                assertTrue(code.entries().asSequence().none { it.name.endsWith(".class") })
+                assertTrue(code.getEntry("META-INF/MANIFEST.MF") == null)
+            }
+        }
+    }
+
+    private fun kspFixture(
+        name: String,
+        multiModule: Boolean = false,
+        completeConsumer: Boolean = false,
+        targetName: String = "androidArm64",
+        targetPlatform: String = "ANDROID",
+        targetArchitecture: String = "ARM64",
+        minPlatform: Int? = 31,
+    ): Path {
         val project = temporaryDirectory.resolve(name)
         val repo = Path.of(requireNotNull(System.getProperty("lsprivilege.repository.root")))
         Files.createDirectories(project.resolve("operationProcessor"))
         Files.createDirectories(project.resolve("pluginApi"))
         Files.createDirectories(project.resolve("src/main/kotlin/fixture"))
+        writeSdkLocalProperties(project)
         Files.writeString(project.resolve("settings.gradle.kts"), """
             pluginManagement { repositories { gradlePluginPortal(); mavenCentral() } }
             dependencyResolutionManagement { repositories { mavenCentral() } }
@@ -448,10 +535,10 @@ class LSPrivilegePluginPackagePluginTest {
                 sourceManifest.set(layout.projectDirectory.file("manifest-source.json"))
                 schemaFile.set(file("$schema"))
                 targets {
-                    register("androidArm64") {
-                        platform.set("ANDROID")
-                        architecture.set("ARM64")
-                        minPlatform.set(31)
+                    register("$targetName") {
+                        platform.set("$targetPlatform")
+                        architecture.set("$targetArchitecture")
+                        ${minPlatform?.let { "minPlatform.set($it)" } ?: ""}
                         operationOutputs.from(tasks.matching { it.name == "kspKotlin" })
                         artifacts {
                             register("mainCode") {
@@ -504,13 +591,16 @@ class LSPrivilegePluginPackagePluginTest {
         val generatedOpsStem = "OpsOperation_${stableSuffix("ops")}"
         return """
         plugins { id("org.lsposed.lsprivilege.plugin-package") }
-        val codeOutput = layout.buildDirectory.file("producers/main.jar")
-        val produceCode = tasks.register("produceCode") {
+        val produceCode = tasks.register<Zip>("produceCode") {
+            from(layout.projectDirectory.dir("code-input"))
+            from(layout.projectDirectory.file("source-code.txt")) {
+                into("META-INF")
+                rename { "fixture-code.txt" }
+            }
+            archiveFileName.set("main.jar")
+            destinationDirectory.set(layout.buildDirectory.dir("producers"))
             inputs.file(layout.projectDirectory.file("fail-producer"))
-            inputs.file(layout.projectDirectory.file("source-code.txt"))
-            outputs.file(codeOutput)
-            doLast { codeOutput.get().asFile.apply { parentFile.mkdirs(); writeText(layout.projectDirectory.file("source-code.txt").asFile.readText()) } }
-            doLast { if (file("fail-producer").readText() == "yes") throw GradleException("deliberate producer failure") }
+            doFirst { if (file("fail-producer").readText() == "yes") throw GradleException("deliberate producer failure") }
         }
         val dataOutput = layout.buildDirectory.file("producers/profile.json")
         val produceData = tasks.register("produceData") {

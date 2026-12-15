@@ -4,7 +4,20 @@ import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunHostKrpcClient
 import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunExecuteRequest
 import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunHostCommand
 import org.lsposed.lsprivilege.plugin.host.v2.rpc.WorkerEvent
+import org.lsposed.lsprivilege.plugin.host.v2.PreparedPluginRun
+import org.lsposed.lsprivilege.plugin.host.v2.PluginRunTerminal
+import org.lsposed.lsprivilege.plugin.host.v2.rpc.RunExecutionWireCodec
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+sealed interface PluginRunRemoteCommand {
+    data object Cancel : PluginRunRemoteCommand
+}
+
+sealed interface PluginRunRemoteEvent {
+    data class Started(val runId: String) : PluginRunRemoteEvent
+    data class Terminal(val value: PluginRunTerminal) : PluginRunRemoteEvent
+}
 
 /** App-process Host facade; execution DTOs remain outside the plugin SDK and its ABI. */
 class AndroidRunHostLoggingClient(
@@ -16,8 +29,27 @@ class AndroidRunHostLoggingClient(
         client.logging.connect(identity, hostReplies)
 
     /** Opens the one Host-owned execution call over the same composite transport as logging. */
-    internal fun execute(request: RunExecuteRequest, commands: Flow<RunHostCommand>): Flow<WorkerEvent> =
-        client.execution.execute(request, commands)
+    fun execute(run: PreparedPluginRun, commands: Flow<PluginRunRemoteCommand>): Flow<PluginRunRemoteEvent> {
+        val invocation = run.invocation
+        val request = RunExecuteRequest(
+            runId = run.runId,
+            caller = RunExecutionWireCodec.caller(invocation.caller),
+            operation = RunExecutionWireCodec.operationRef(invocation.operation),
+            request = RunExecutionWireCodec.operationValue(invocation.request),
+        )
+        return client.execution.execute(request, commands.map { command ->
+            when (command) {
+                PluginRunRemoteCommand.Cancel -> RunHostCommand.Cancel
+            }
+        }).map { event ->
+            when (event) {
+                is WorkerEvent.Started -> PluginRunRemoteEvent.Started(event.runId)
+                is WorkerEvent.Terminal -> PluginRunRemoteEvent.Terminal(
+                    RunExecutionWireCodec.terminal(event.terminal),
+                )
+            }
+        }
+    }
 
     override fun close() {
         transport.close()

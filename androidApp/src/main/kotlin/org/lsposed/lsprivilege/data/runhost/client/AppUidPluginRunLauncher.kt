@@ -1,0 +1,421 @@
+package org.lsposed.lsprivilege.data.runhost.client
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.IBinder
+import android.os.ParcelFileDescriptor
+import org.apache.logging.log4j.LogManager
+import org.lsposed.lsprivilege.core.runhost.RunHostCode
+import org.lsposed.lsprivilege.core.runhost.RunHostIdentity
+import org.lsposed.lsprivilege.logging.rpc.PluginRunRemoteCommand
+import org.lsposed.lsprivilege.logging.rpc.PluginRunRemoteEvent
+import org.lsposed.lsprivilege.plugin.api.v2.ExecutionDomain
+import org.lsposed.lsprivilege.plugin.host.v2.PluginRunHandle
+import org.lsposed.lsprivilege.plugin.host.v2.PluginRunLauncher
+import org.lsposed.lsprivilege.plugin.host.v2.PluginRunTerminal
+import org.lsposed.lsprivilege.plugin.host.v2.PreparedPluginRun
+import org.lsposed.lsprivilege.plugin.host.v2.FrozenRunSnapshot
+import org.lsposed.lsprivilege.run.IRunHost
+import org.lsposed.lsprivilege.run.RunExecutionInputParcel
+import org.lsposed.lsprivilege.run.RunExecutionPreparation
+import org.lsposed.lsprivilege.runhost.appuid.AppUidRunHostService
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.Flow
+import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.NonCancellable
+
+/** App UID execution and logging share the same transport owner. */
+internal interface AppUidRunSessionOwner : RunHostLoggingOwner {
+    val failureCause: Throwable?
+    fun execute(run: PreparedPluginRun, commands: Flow<PluginRunRemoteCommand>): Flow<PluginRunRemoteEvent>
+}
+
+internal fun interface AppUidRunSessionOwnerFactory {
+    fun create(
+        host: IRunHost,
+        identity: RunHostIdentity,
+        scope: CoroutineScope,
+        onIncomplete: (String) -> Unit,
+    ): AppUidRunSessionOwner
+}
+
+internal data class BoundAppUidRunHost(val host: IRunHost, val unbind: () -> Unit)
+
+internal fun interface AppUidRunHostBinding {
+    suspend fun bind(): BoundAppUidRunHost
+}
+
+/** Host-owned Android launcher for a frozen v2 run in a fresh App UID RunHost process. */
+class AppUidPluginRunLauncher internal constructor(
+    context: Context,
+    private val hostBinding: AppUidRunHostBinding,
+    private val sessionOwnerFactory: AppUidRunSessionOwnerFactory,
+) : PluginRunLauncher, AutoCloseable {
+    constructor(context: Context) : this(
+        context,
+        AppUidRunHostBinding { bindAppUidRunHost(context.applicationContext) },
+        AppUidRunSessionOwnerFactory { host, identity, scope, onIncomplete ->
+            RunHostLoggingClientOwner(host, identity, scope, onIncomplete)
+        },
+    )
+
+    private val appContext = context.applicationContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val singleRun = Mutex()
+    private val closed = AtomicBoolean(false)
+    private val quarantinedBinder = AtomicReference<IBinder?>(null)
+
+    override fun start(snapshot: FrozenRunSnapshot): PluginRunHandle {
+        check(!closed.get()) { "App UID plugin run launcher is closed" }
+        require(snapshot.executionDomain == ExecutionDomain.APP_UID) {
+            "App UID RunHost cannot launch ${snapshot.executionDomain} runs"
+        }
+        val prepared = snapshot.prepareForPhysicalRun()
+        return AppUidPluginRunHandle(
+            appContext,
+            scope,
+            singleRun,
+            quarantinedBinder,
+            hostBinding,
+            sessionOwnerFactory,
+            prepared,
+        )
+    }
+
+    override fun close() {
+        if (closed.compareAndSet(false, true)) scope.coroutineContext[Job]?.cancel()
+    }
+}
+
+private suspend fun bindAppUidRunHost(context: Context): BoundAppUidRunHost =
+    kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
+        val boundOnce = AtomicBoolean(false)
+        val unbound = AtomicBoolean(false)
+        lateinit var serviceConnection: ServiceConnection
+        fun unbindOnce() {
+            if (boundOnce.get() && unbound.compareAndSet(false, true)) {
+                runCatching { context.unbindService(serviceConnection) }
+            }
+        }
+        fun fail(cause: Throwable) {
+            if (continuation.isActive) continuation.resumeWith(Result.failure(cause))
+            unbindOnce()
+        }
+        serviceConnection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+                boundOnce.set(true)
+                val host = service?.let(IRunHost.Stub::asInterface)
+                if (host == null) {
+                    fail(IllegalStateException("RunHost returned no binder"))
+                    return
+                }
+                if (continuation.isActive) {
+                    continuation.resumeWith(Result.success(BoundAppUidRunHost(host, ::unbindOnce)))
+                } else {
+                    unbindOnce()
+                }
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) =
+                fail(IllegalStateException("RunHost disconnected"))
+
+            override fun onBindingDied(name: ComponentName?) = onServiceDisconnected(name)
+
+            override fun onNullBinding(name: ComponentName?) = onServiceDisconnected(name)
+        }
+        continuation.invokeOnCancellation { unbindOnce() }
+        val accepted = runCatching {
+            context.bindService(Intent(context, AppUidRunHostService::class.java), serviceConnection, Context.BIND_AUTO_CREATE)
+        }.getOrDefault(false)
+        if (!accepted && continuation.isActive) {
+            continuation.resumeWith(Result.failure(IllegalStateException("could not bind App UID RunHost")))
+        }
+    }
+
+internal class AppUidPluginRunHandle(
+    private val context: Context,
+    parentScope: CoroutineScope,
+    private val singleRun: Mutex,
+    private val quarantinedBinder: AtomicReference<IBinder?>,
+    private val hostBinding: AppUidRunHostBinding,
+    private val sessionOwnerFactory: AppUidRunSessionOwnerFactory,
+    private val prepared: PreparedPluginRun,
+    private val processDeathTimeoutMillis: Long = PROCESS_DEATH_TIMEOUT_MILLIS,
+    private val loggingCloseTimeoutMillis: Long = LOGGING_CLOSE_TIMEOUT_MILLIS,
+) : PluginRunHandle {
+    private val commands = Channel<PluginRunRemoteCommand>(Channel.UNLIMITED)
+    private val terminal = CompletableDeferred<PluginRunTerminal>()
+    private val stopSent = AtomicBoolean(false)
+    private val runScope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
+    private val job = runScope.launch { execute() }
+
+    override suspend fun await(): PluginRunTerminal = terminal.await()
+
+    override fun requestStop() {
+        if (!terminal.isCompleted && stopSent.compareAndSet(false, true)) {
+            commands.trySend(PluginRunRemoteCommand.Cancel)
+        }
+    }
+
+    override fun close() {
+        requestStop()
+        runBlocking { terminal.await() }
+        job.cancel()
+    }
+
+    private suspend fun execute() {
+        try {
+            singleRun.withLock { executeLocked() }
+        } catch (problem: Throwable) {
+            withContext(NonCancellable) {
+                runCatching { prepared.close() }.onFailure(problem::addSuppressed)
+                terminal.complete(
+                    PluginRunTerminal(prepared.runId, null, emptyList(), failureMessage(problem)),
+                )
+            }
+        }
+    }
+
+    private suspend fun executeLocked() {
+        var host: IRunHost? = null
+        var loggingOwner: AppUidRunSessionOwner? = null
+        var deathRecipient: IBinder.DeathRecipient? = null
+        val deathObserved = CompletableDeferred<Unit>()
+        var runTerminal: PluginRunTerminal? = null
+        var failure: Throwable? = null
+        var inputDirectory: File? = null
+        var unbindHost: (() -> Unit)? = null
+        try {
+            quarantinedBinder.get()?.let { binder ->
+                if (binder.isBinderAlive) error("previous App UID RunHost is still alive after an incomplete close")
+                quarantinedBinder.compareAndSet(binder, null)
+            }
+            val bound = hostBinding.bind()
+            host = bound.host
+            unbindHost = bound.unbind
+            val binder = requireNotNull(host).asBinder()
+            val recipient = IBinder.DeathRecipient { deathObserved.complete(Unit) }
+            binder.linkToDeath(recipient, 0)
+            deathRecipient = recipient
+
+            val identity = RunHostIdentity(prepared.runId, 1L)
+            val logScope = CoroutineScope(runScope.coroutineContext + SupervisorJob(runScope.coroutineContext[Job]))
+            loggingOwner = sessionOwnerFactory.create(
+                host = host,
+                identity = identity,
+                scope = logScope,
+                onIncomplete = { reason ->
+                    logger.warn("RunHost logging incomplete: {}", reason)
+                },
+            )
+
+            inputDirectory = File.createTempFile("lsprivilege-run-v2-", ".inputs", context.cacheDir).also {
+                check(it.delete() && it.mkdir()) { "could not create physical input staging directory" }
+            }
+            val request = createPreparation(inputDirectory)
+            var prepareFailure: Throwable? = null
+            val prepareCode = try {
+                withContext(Dispatchers.IO) { RunHostCode.fromWireValue(requireNotNull(host).prepareExecution(request)) }
+            } catch (problem: Throwable) {
+                prepareFailure = problem
+                throw problem
+            } finally {
+                try {
+                    request.closeInputs()
+                } catch (closeFailure: Throwable) {
+                    val primary = prepareFailure
+                    if (primary == null) throw closeFailure else primary.addSuppressed(closeFailure)
+                }
+            }
+            check(prepareCode == RunHostCode.OK || prepareCode == RunHostCode.ALREADY_APPLIED) {
+                "RunHost rejected physical preparation: $prepareCode"
+            }
+            runCatching { prepared.close() }
+                .onFailure { logger.warn("Could not release prepared run owners after physical preparation runId={}", prepared.runId, it) }
+            val stagedInputs = requireNotNull(inputDirectory)
+            runCatching {
+                check(stagedInputs.deleteRecursively()) { "could not delete staged run inputs" }
+                inputDirectory = null
+            }.onFailure {
+                logger.warn("Could not remove staged run inputs after physical preparation runId={}", prepared.runId, it)
+            }
+
+            loggingOwner.execute(prepared, commands.receiveAsFlow()).collect { event ->
+                when (event) {
+                    is PluginRunRemoteEvent.Started -> check(event.runId == prepared.runId) {
+                        "RunHost started a different run"
+                    }
+                    is PluginRunRemoteEvent.Terminal -> {
+                        check(event.value.runId == prepared.runId) { "RunHost returned a different run" }
+                        runTerminal = event.value
+                    }
+                }
+            }
+            requireNotNull(runTerminal) { "RunHost execution stream closed without a terminal" }
+        } catch (problem: Throwable) {
+            if (runTerminal == null) failure = problem
+            else logger.warn("RunHost transport failed after business terminal runId={}", prepared.runId, problem)
+        } finally {
+            withContext(NonCancellable) {
+                fun recordCloseFailure(message: String, problem: Throwable) {
+                    if (runTerminal != null) {
+                        logger.warn("{} runId={}", message, prepared.runId, problem)
+                    } else {
+                        failure = mergeFailure(failure, problem)
+                    }
+                }
+                commands.close()
+                inputDirectory?.let { directory ->
+                    runCatching { directory.deleteRecursively() }
+                        .onFailure { recordCloseFailure("could not remove staged run inputs", it) }
+                }
+                runCatching { prepared.close() }.exceptionOrNull()?.let { cleanup ->
+                    recordCloseFailure("could not close prepared run", cleanup)
+                }
+
+                val activeHost = host
+                if (activeHost != null) {
+                    val identity = RunHostIdentity(prepared.runId, 1L)
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            val closeCode = RunHostCode.fromWireValue(
+                                activeHost.requestClose(identity.runId, identity.generation),
+                            )
+                            check(closeCode == RunHostCode.OK || closeCode == RunHostCode.ALREADY_APPLIED) {
+                                "RunHost rejected requestClose: $closeCode"
+                            }
+                        }
+                    }.onFailure { closeFailure -> recordCloseFailure("RunHost requestClose failed", closeFailure) }
+
+                    val loggingClosed = withTimeoutOrNull(loggingCloseTimeoutMillis) {
+                        runCatching { loggingOwner?.awaitLoggingCallClosed() }.fold(
+                            onSuccess = { true },
+                            onFailure = { loggingFailure ->
+                                recordCloseFailure("RunHost log drain failed", loggingFailure)
+                                false
+                            },
+                        )
+                    } == true
+                    if (!loggingClosed) {
+                        recordCloseFailure("RunHost logging did not drain", IllegalStateException("logging drain timed out"))
+                    }
+                    loggingOwner?.failureCause?.let { loggingFailure ->
+                        recordCloseFailure("RunHost logging reported an incomplete close", loggingFailure)
+                    }
+                    runCatching { loggingOwner?.close() }
+                        .onFailure { loggingFailure -> recordCloseFailure("RunHost logging transport close failed", loggingFailure) }
+                    runCatching { activeHost.destroy() }
+                        .onFailure { destroyFailure -> recordCloseFailure("RunHost destroy failed", destroyFailure) }
+                    runCatching { unbindHost?.invoke() }
+                        .onFailure { unbindFailure -> recordCloseFailure("RunHost unbind failed", unbindFailure) }
+                    val died = withTimeoutOrNull(processDeathTimeoutMillis) {
+                        deathObserved.await()
+                        true
+                    } == true
+                    if (!died) {
+                        quarantinedBinder.set(activeHost.asBinder())
+                        recordCloseFailure("RunHost process did not exit and was quarantined", IllegalStateException("process death timed out"))
+                    }
+                    deathRecipient?.let { recipient ->
+                        runCatching { activeHost.asBinder().unlinkToDeath(recipient, 0) }
+                    }
+                } else {
+                    runCatching { loggingOwner?.close() }
+                        .onFailure { recordCloseFailure("RunHost logging transport close failed", it) }
+                    runCatching { unbindHost?.invoke() }
+                        .onFailure { recordCloseFailure("RunHost unbind failed", it) }
+                }
+
+                terminal.complete(
+                    runTerminal ?: PluginRunTerminal(
+                        prepared.runId,
+                        null,
+                        emptyList(),
+                        failure?.let(::failureMessage) ?: "RunHost did not return a terminal",
+                    ),
+                )
+            }
+        }
+    }
+
+    private suspend fun createPreparation(inputDirectory: File): RunExecutionPreparation {
+        val parcelInputs = ArrayList<RunExecutionInputParcel>(prepared.inputs.size)
+        try {
+            prepared.inputs.forEachIndexed { index, input ->
+                val file = inputDirectory.resolve(index.toString())
+                val digest = MessageDigest.getInstance("SHA-256")
+                var size = 0L
+                input.payload.open().use { reader ->
+                    file.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        while (true) {
+                            val count = reader.read(buffer, 0, buffer.size)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                            digest.update(buffer, 0, count)
+                            size += count
+                        }
+                    }
+                }
+                val hash = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+                check(size == input.size && hash == input.sha256) { "prepared run input changed: ${input.id}" }
+                check(file.setReadOnly()) { "could not make prepared run input read-only" }
+                val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                parcelInputs += RunExecutionInputParcel().also { parcel ->
+                    parcel.fileId = input.id
+                    parcel.byteCount = input.size
+                    parcel.sha256 = input.sha256
+                    parcel.fd = descriptor
+                }
+            }
+            return RunExecutionPreparation().also { request ->
+                request.runId = prepared.runId
+                request.generation = 1L
+                request.descriptor = prepared.descriptorBytes
+                request.inputs = parcelInputs
+            }
+        } catch (failure: Throwable) {
+            parcelInputs.asReversed().forEach { runCatching { it.fd?.close() } }
+            throw failure
+        }
+    }
+
+    private fun RunExecutionPreparation.closeInputs() {
+        var failure: Throwable? = null
+        inputs.orEmpty().asReversed().forEach { input ->
+            try {
+                input.fd?.close()
+            } catch (problem: Throwable) {
+                failure = mergeFailure(failure, problem)
+            }
+            input.fd = null
+        }
+        failure?.let { throw it }
+    }
+
+    private companion object {
+        const val PROCESS_DEATH_TIMEOUT_MILLIS = 10_000L
+        const val LOGGING_CLOSE_TIMEOUT_MILLIS = 10_000L
+        val logger = LogManager.getLogger("lsprivilege.plugin.host.v2.appuid")
+
+        fun mergeFailure(existing: Throwable?, next: Throwable): Throwable = existing?.also { it.addSuppressed(next) } ?: next
+        fun failureMessage(failure: Throwable): String = failure.message ?: failure::class.java.simpleName
+    }
+}

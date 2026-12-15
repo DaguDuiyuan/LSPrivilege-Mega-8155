@@ -690,7 +690,7 @@ class RunExecutionRpcTest {
             override suspend fun openImport(request: PluginDataImportRequest) = null
             override suspend fun openExport(request: PluginDataExportRequest): ArtifactWriter? = null
         })
-        val coordinator = runtimeSet.runCoordinator(data, root.resolve("runs"))
+        val coordinator = runtimeSet.runCoordinator(data, root.resolve("runs"), runtimeSet.localRunLauncher(root.resolve("runs")))
         val ui = runtimeSet.openUiHost(data, object : PluginNavigation {
             override fun open(route: String) = Unit
             override fun back() = false

@@ -74,7 +74,12 @@ class SdkHostPackageIntegrationTest {
             override suspend fun openImport(request: PluginDataImportRequest) = null
             override suspend fun openExport(request: PluginDataExportRequest): ArtifactWriter? = null
         })
-        val coordinator = runtime.runCoordinator(data, root.resolve("runs"))
+        val localLauncher = runtime.localRunLauncher(root.resolve("runs"))
+        val launchedKinds = mutableListOf<PluginRunKind>()
+        val coordinator = runtime.runCoordinator(data, root.resolve("runs"), PluginRunLauncher { snapshot ->
+            launchedKinds += snapshot.kind
+            localLauncher.start(snapshot)
+        })
         val uiHost = runtime.openUiHost(data, object : PluginNavigation {
             override fun open(route: String) = Unit
             override fun back() = false
@@ -130,6 +135,7 @@ class SdkHostPackageIntegrationTest {
         assertFalse(events.any { it.message.formattedMessage.startsWith("FIXTURE_RUN ") })
 
         val terminal = coordinator.start(snapshot).await()
+        assertEquals(listOf(PluginRunKind.CONSUMER_ROOT), launchedKinds)
         assertEquals(
             OperationOutcome.Completed(OperationValue.StringValue("ran:loaded-profile"), org.lsposed.lsprivilege.plugin.api.v2.ExternalEffectState.NONE),
             terminal.primaryOutcome,

@@ -702,10 +702,8 @@ H6_LOGGING_RPC_ADD_TARGETS = {
 H6_EXECUTION_TEST_SUPPORT_ADD_TARGETS = {
     "app/src/debug/kotlin/org/lsposed/lsprivilege/data/runhost/FixtureAcquisitionOwner.kt",
     "app/src/debug/kotlin/org/lsposed/lsprivilege/data/runhost/FixtureHostAcquisitionOrchestrator.kt",
-    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/RunHostTestSupport.kt",
     "app/src/test/kotlin/org/lsposed/lsprivilege/data/runhost/HostFixtureSemanticRootTest.kt",
     "app/src/testDebug/kotlin/org/lsposed/lsprivilege/data/runhost/FixtureHostAcquisitionOrchestratorTest.kt",
-    "app/src/androidTest/kotlin/org/lsposed/lsprivilege/data/runhost/CompositeExecutionInstrumentationTest.kt",
 }
 
 H6_LOGGING_RPC_MODIFY_TARGETS = {

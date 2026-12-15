@@ -17,6 +17,7 @@ import org.lsposed.lsprivilege.plugin.host.v2.PluginDataIo
 import org.lsposed.lsprivilege.plugin.host.v2.PluginDataRuntime
 import org.lsposed.lsprivilege.plugin.host.v2.PluginManager
 import org.lsposed.lsprivilege.plugin.host.v2.PluginRunCoordinator
+import org.lsposed.lsprivilege.plugin.host.v2.PluginRunLauncher
 import org.lsposed.lsprivilege.plugin.host.v2.PluginRuntimeEnvironment
 import org.lsposed.lsprivilege.plugin.host.v2.PluginRuntimeSet
 import org.lsposed.lsprivilege.plugin.host.v2.OperationBindingPlan
@@ -51,6 +52,7 @@ internal data class PluginHostRuntime(
 
 internal class AndroidPluginHostBootstrap(
     private val context: Context,
+    private val runLauncher: PluginRunLauncher,
 ) {
     private val activationStore = PluginActivationStore(runtimeRoot())
 
@@ -122,7 +124,12 @@ internal class AndroidPluginHostBootstrap(
                     override suspend fun openImport(request: PluginDataImportRequest) = null
                     override suspend fun openExport(request: PluginDataExportRequest) = null
                 })
-                val coordinator = runtime.runCoordinator(dataRuntime, context.cacheDir.toPath().resolve("plugin-runs-v2"))
+                val runWorkspace = context.cacheDir.toPath().resolve("plugin-runs-v2")
+                val coordinator = runtime.runCoordinator(
+                    dataRuntime,
+                    runWorkspace,
+                    runLauncher,
+                )
                 val hostDomainId = "default-app-uid"
                 val executionDomain = ExecutionDomain.APP_UID
                 val enabled = runtime.pluginSet.plugins.mapTo(linkedSetOf()) { it.installed.identity }

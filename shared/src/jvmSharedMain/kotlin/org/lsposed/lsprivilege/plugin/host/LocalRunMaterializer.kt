@@ -1,7 +1,6 @@
 package org.lsposed.lsprivilege.plugin.host
 
 import org.lsposed.lsprivilege.plugin.api.ArtifactRef
-import org.lsposed.lsprivilege.plugin.api.ConfigurationRef
 import org.lsposed.lsprivilege.plugin.api.ExecutionDomain
 import org.lsposed.lsprivilege.plugin.core.PluginMetadataCodec
 import java.nio.file.AtomicMoveNotSupportedException
@@ -14,12 +13,6 @@ import java.security.MessageDigest
 import java.util.Collections
 import java.util.UUID
 import java.util.zip.ZipInputStream
-
-data class MaterializedConfiguration(
-    val ref: ConfigurationRef<*>,
-    val valueType: org.lsposed.lsprivilege.plugin.api.PluginTypeId,
-    val path: Path,
-)
 
 data class MaterializedArtifact(
     val ref: ArtifactRef,
@@ -45,7 +38,6 @@ class MaterializedRunWorkspace internal constructor(
     val root: Path,
     val modules: List<FrozenRunModule>,
     val files: Map<String, Path>,
-    val configurations: List<MaterializedConfiguration>,
     val artifacts: List<MaterializedArtifact>,
     internal val plugins: List<InstalledPluginPackage>,
     internal val operationBindings: OperationBindingPlan,
@@ -94,21 +86,6 @@ class LocalRunMaterializer(private val root: Path) {
                 stagingFiles[file.id] = target
             }
 
-            val configurations = preparation.configurations.mapIndexed { index, frozen ->
-                val target = stagingDirectory.resolve("inputs/configurations/$index.json")
-                Files.createDirectories(target.parent)
-                Files.write(target, frozen.snapshot.bytes, StandardOpenOption.CREATE_NEW)
-                require(runSha256(target) == frozen.snapshot.ref.payloadDigest) {
-                    "configuration payload digest changed during materialization"
-                }
-                sealReadOnly(target)
-                MaterializedConfiguration(
-                    frozen.snapshot.ref,
-                    frozen.valueType,
-                    target,
-                )
-            }
-
             val artifacts = preparation.artifacts.mapIndexed { index, frozen ->
                 val target = stagingDirectory.resolve("inputs/artifacts/$index.bin")
                 Files.createDirectories(target.parent)
@@ -150,9 +127,6 @@ class LocalRunMaterializer(private val root: Path) {
 
             val finalFiles = stagingFiles.mapValues { (_, path) ->
                 destination.resolve(stagingDirectory.relativize(path))
-            }
-            val finalConfigurations = configurations.map { value ->
-                value.copy(path = destination.resolve(stagingDirectory.relativize(value.path)))
             }
             val finalArtifacts = artifacts.map { value ->
                 value.copy(path = destination.resolve(stagingDirectory.relativize(value.path)))
@@ -205,7 +179,6 @@ class LocalRunMaterializer(private val root: Path) {
                 destination,
                 java.util.List.copyOf(preparation.modules),
                 Collections.unmodifiableMap(finalFiles),
-                java.util.List.copyOf(finalConfigurations),
                 java.util.List.copyOf(finalArtifacts),
                 java.util.List.copyOf(plugins),
                 preparation.operationBindings,
@@ -245,12 +218,6 @@ internal fun validateFrozenPhysicalPreparation(preparation: FrozenPhysicalRunPre
     }
     preparation.files.forEach { file ->
         require(file.id == fileId(file.plugin, file.relativePath)) { "run file id differs from its source identity" }
-    }
-    require(preparation.configurations.map { it.snapshot.ref }.toSet().size == preparation.configurations.size) {
-        "run configuration refs must be unique"
-    }
-    require(preparation.configurations.map { it.snapshot.ref.recordId }.toSet().size == preparation.configurations.size) {
-        "run configuration record identities must be unique"
     }
     require(preparation.artifacts.map { it.ref }.toSet().size == preparation.artifacts.size) {
         "run artifact refs must be unique"

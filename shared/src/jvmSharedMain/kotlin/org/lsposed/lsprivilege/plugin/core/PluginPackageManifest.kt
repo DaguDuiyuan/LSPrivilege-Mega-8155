@@ -169,11 +169,6 @@ sealed interface OperationTypeModel {
         override val nullable: Boolean,
     ) : OperationTypeModel
 
-    data class ConfigurationRefType(
-        val valueType: PluginTypeIdModel,
-        override val nullable: Boolean,
-    ) : OperationTypeModel
-
     data class ResourceRefType(
         val valueType: PluginTypeIdModel,
         override val nullable: Boolean,
@@ -190,14 +185,6 @@ data class OperationDeclarationModel(
     val domains: Set<OperationDomainModel>,
     val requestType: OperationTypeModel,
     val successValueType: OperationTypeModel,
-    val requestSlots: List<OperationRequestSlotModel> = emptyList(),
-)
-
-data class OperationRequestSlotModel(
-    val id: String,
-    val required: Boolean,
-    val type: OperationTypeModel,
-    val artifactKind: String,
 )
 
 data class OperationSurfaceDeclarationModel(
@@ -208,40 +195,9 @@ data class OperationSurfaceDeclarationModel(
     val operations: List<OperationDeclarationModel>,
 )
 
-data class ConfigurationTypeIdModel(
-    val owner: org.lsposed.lsprivilege.plugin.api.PluginCoordinate,
-    val localId: String,
-)
-
 sealed interface CoreExtensionPropertiesModel
 
-data class ConsumerExtensionBeanModel(
-    val rootOperation: OperationRefModel,
-    val operationContracts: List<String>,
-    val inputAssemblerClass: String,
-    val optionsFactoryClass: String,
-    val modalContentFactoryClass: String?,
-) : CoreExtensionPropertiesModel
-
-data class ConfigurationSourceBeanModel(
-    val outputKind: String,
-    val configurationTypeId: ConfigurationTypeIdModel?,
-    val artifactKind: String?,
-    val domains: Set<OperationDomainModel>,
-) : CoreExtensionPropertiesModel
-
-data class ConfigurationRepositoryBeanModel(
-    val documentClass: String,
-    val editorFactoryClass: String?,
-) : CoreExtensionPropertiesModel
-
 data object ExtractionCatalogBeanModel : CoreExtensionPropertiesModel
-
-data class ConfigurationResourceBeanModel(
-    val configurationTypeId: ConfigurationTypeIdModel,
-    val resourceId: String,
-    val displayNameKey: String,
-) : CoreExtensionPropertiesModel
 
 data class ArtifactResourceBeanModel(
     val kind: String,

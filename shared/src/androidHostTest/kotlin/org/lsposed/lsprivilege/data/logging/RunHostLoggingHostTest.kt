@@ -61,8 +61,8 @@ class RunHostLoggingHostTest {
                 architecture = "ARM64",
                 minimumPlatformVersion = 31,
                 moduleId = "main",
-                extensionPointId = "lsprivilege.consumer",
-                extensionId = "fixture-consumer",
+                extensionPointId = "lsprivilege.attack",
+                extensionId = "fixture-attack",
             ),
             OperationRefWire(
                 contractId = "attack",

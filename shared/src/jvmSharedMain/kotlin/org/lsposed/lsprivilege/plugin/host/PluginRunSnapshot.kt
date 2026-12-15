@@ -4,10 +4,6 @@ import org.lsposed.lsprivilege.plugin.api.ArtifactRef
 import org.lsposed.lsprivilege.plugin.api.EncodedResourceRef
 import org.lsposed.lsprivilege.plugin.api.ResourceRef
 import org.lsposed.lsprivilege.plugin.api.ArtifactSnapshot
-import org.lsposed.lsprivilege.plugin.api.ConfigurationRef
-import org.lsposed.lsprivilege.plugin.api.ConfigurationSelectionRequest
-import org.lsposed.lsprivilege.plugin.api.ConfigurationSelectionResult
-import org.lsposed.lsprivilege.plugin.api.FrozenConfigurationSnapshot
 import org.lsposed.lsprivilege.plugin.api.ExecutionDomain
 import org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
 import org.lsposed.lsprivilege.plugin.api.OperationRef
@@ -20,7 +16,6 @@ import org.lsposed.lsprivilege.plugin.api.OperationCallResult
 import org.lsposed.lsprivilege.plugin.api.OperationType
 import org.lsposed.lsprivilege.plugin.api.OperationValue
 import org.lsposed.lsprivilege.plugin.api.PluginTypeId
-import org.lsposed.lsprivilege.plugin.core.ConsumerExtensionBeanModel
 import org.lsposed.lsprivilege.plugin.core.ModuleModel
 import org.lsposed.lsprivilege.plugin.core.OperationRefModel
 import org.lsposed.lsprivilege.plugin.api.ReadablePayload
@@ -31,8 +26,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 
 enum class PluginRunKind {
-    CONSUMER_ROOT,
-    SOURCE_TOOL_CHILD,
+    ATTACK_ROOT,
+    NESTED_OPERATION,
 }
 
 enum class FrozenRunFileRole {
@@ -61,20 +56,10 @@ data class FrozenRunFile(
     internal val source: Path,
 )
 
-data class FrozenRunConfiguration(
-    val snapshot: FrozenConfigurationSnapshot,
-    val valueType: PluginTypeId,
-)
-
 data class FrozenRunResource(
     val ref: ResourceRef<*>,
     val valueType: PluginTypeId,
     val bytes: ByteArray,
-)
-
-internal data class FrozenRunConfigurationSource(
-    val snapshot: FrozenConfigurationSnapshot,
-    val valueType: PluginTypeId,
 )
 
 class FrozenRunSnapshot internal constructor(
@@ -90,7 +75,6 @@ class FrozenRunSnapshot internal constructor(
     val locale: String,
     modules: List<FrozenRunModule>,
     files: List<FrozenRunFile>,
-    configurations: List<FrozenRunConfiguration>,
     artifacts: List<ArtifactSnapshot>,
     private var directoryRetention: RetainedInstalledDirectories?,
     internal val operationBindings: OperationBindingPlan = OperationBindingPlan.EMPTY,
@@ -98,7 +82,6 @@ class FrozenRunSnapshot internal constructor(
 ) : AutoCloseable {
     val modules: List<FrozenRunModule> = java.util.List.copyOf(modules)
     val files: List<FrozenRunFile> = java.util.List.copyOf(files)
-    val configurations: List<FrozenRunConfiguration> = java.util.List.copyOf(configurations)
     val artifacts: List<ArtifactSnapshot> = java.util.List.copyOf(artifacts)
     val resources: List<FrozenRunResource> = java.util.List.copyOf(resources)
 
@@ -111,9 +94,6 @@ class FrozenRunSnapshot internal constructor(
         }
         require(this.modules.isNotEmpty()) { "run module closure must not be empty" }
         require(this.files.map(FrozenRunFile::id).toSet().size == this.files.size) { "run file ids must be unique" }
-        require(this.configurations.map { it.snapshot.ref }.toSet().size == this.configurations.size) {
-            "run configuration refs must be unique"
-        }
         require(this.artifacts.map(ArtifactSnapshot::ref).toSet().size == this.artifacts.size) {
             "run artifact refs must be unique"
         }
@@ -137,7 +117,6 @@ class FrozenRunSnapshot internal constructor(
                 locale,
                 modules,
                 files,
-                configurations,
                 artifacts,
                 FrozenRunOwners(
                     requireNotNull(directoryRetention).also { directoryRetention = null },
@@ -211,7 +190,6 @@ internal class FrozenPhysicalRunPreparation(
     val locale: String,
     modules: List<FrozenRunModule>,
     files: List<FrozenRunFile>,
-    configurations: List<FrozenRunConfiguration>,
     artifacts: List<ArtifactSnapshot>,
     private var owners: AutoCloseable?,
     val operationBindings: OperationBindingPlan = OperationBindingPlan.EMPTY,
@@ -219,7 +197,6 @@ internal class FrozenPhysicalRunPreparation(
 ) : AutoCloseable {
     val modules: List<FrozenRunModule> = java.util.List.copyOf(modules)
     val files: List<FrozenRunFile> = java.util.List.copyOf(files)
-    val configurations: List<FrozenRunConfiguration> = java.util.List.copyOf(configurations)
     val artifacts: List<ArtifactSnapshot> = java.util.List.copyOf(artifacts)
     val resources: List<FrozenRunResource> = java.util.List.copyOf(resources)
 
@@ -375,14 +352,13 @@ class PluginRunCoordinator internal constructor(
                 require(encoded.operation == operation) { "request encoder changed the Attack operation identity" }
                 val root = RuntimeModuleId(caller.plugin.toPackageIdentity(), caller.moduleId)
                 val snapshot = freeze(
-                    PluginRunKind.CONSUMER_ROOT,
+                    PluginRunKind.ATTACK_ROOT,
                     caller,
                     executionDomain,
                     activationDomain,
                     operation,
                     encoded.value,
                     root,
-                    encoded.configurationRefs,
                     encoded.artifactRefs,
                     encoded.resourceRefs,
                 )
@@ -469,12 +445,6 @@ class PluginRunCoordinator internal constructor(
                 .activate(activationDomain, caller, bindingPlan).runtime(operation)
             val descriptor = admitted.descriptor.operations.singleOrNull { it.ref == operation }
                 ?: return OperationOutcome.Refused("operation.missing", "tool operation is not admitted")
-            val isConsumerRoot = this@PluginRunCoordinator.source.extensions
-                .coreContributions(CONSUMER_POINT)
-                .any { (it.properties as ConsumerExtensionBeanModel).rootOperation.toApi() == operation }
-            if (isConsumerRoot) {
-                return OperationOutcome.Refused("operation.root.not_allowed", "Consumer root operations cannot be called by a source")
-            }
             if (executionDomain !in descriptor.domains) {
                 return OperationOutcome.Refused("operation.domain.mismatch", "tool operation is unavailable in this domain")
             }
@@ -485,14 +455,13 @@ class PluginRunCoordinator internal constructor(
             }
             val snapshot = try {
                 freeze(
-                    PluginRunKind.SOURCE_TOOL_CHILD,
+                    PluginRunKind.NESTED_OPERATION,
                     caller,
                     executionDomain,
                     activationDomain,
                     operation,
                     request.value,
                     RuntimeModuleId(caller.plugin.toPackageIdentity(), caller.moduleId),
-                    request.configurationRefs,
                     request.artifactRefs,
                     request.resourceRefs,
                 )
@@ -550,7 +519,6 @@ class PluginRunCoordinator internal constructor(
         operation: OperationRef<*, *>,
         request: OperationValue,
         root: RuntimeModuleId,
-        configurationRefs: List<ConfigurationRef<*>>,
         artifactRefs: List<ArtifactRef>,
         resourceRefs: List<EncodedResourceRef> = emptyList(),
     ): FrozenRunSnapshot {
@@ -558,18 +526,6 @@ class PluginRunCoordinator internal constructor(
         var delegatedCleanup = false
         try {
             return afterCanonicalFrozenLocale(environment.messages.locale) { locale ->
-                val configurations = configurationRefs.map { ref ->
-                    dataRuntime.freezeRunConfiguration(
-                        ref,
-                        OperationActivationScope(
-                            caller = caller,
-                            domain = activationDomain,
-                            contracts = source.operations.contracts,
-                            route = dataRuntime.operationRoute(caller, activationDomain, executionDomain),
-                            bindingPlan = dataRuntime.operationBindingPlan(activationDomain),
-                        ),
-                    ).let { FrozenRunConfiguration(it.snapshot, it.valueType) }
-                }
                 val resources = resourceRefs.map { encoded ->
                     val type = encoded.valueType
                     val owner = source.modules.resolveUniqueModule(type.coordinate, type.moduleId)
@@ -598,7 +554,6 @@ class PluginRunCoordinator internal constructor(
                     request,
                     locale,
                     root,
-                    configurations,
                     artifacts,
                     dataRuntime.operationBindingPlan(activationDomain),
                     resources,
@@ -627,7 +582,6 @@ class PluginRunCoordinator internal constructor(
         request: OperationValue,
         locale: String,
         root: RuntimeModuleId,
-        configurations: List<FrozenRunConfiguration>,
         artifacts: List<ArtifactSnapshot>,
         operationBindings: OperationBindingPlan,
         resources: List<FrozenRunResource> = emptyList(),
@@ -667,7 +621,6 @@ class PluginRunCoordinator internal constructor(
                 locale = locale,
                 modules = modules,
                 files = files,
-                configurations = configurations,
                 artifacts = artifacts,
                 resources = resources,
                 directoryRetention = retention,
@@ -779,9 +732,6 @@ private fun closeRunOwner(owner: AutoCloseable, failures: MutableList<Throwable>
         failures += error
     }
 }
-
-private const val CONSUMER_POINT = "lsprivilege.consumer"
-private const val RUN_CONFIGURATION_MEDIA_TYPE = "application/json"
 
 internal class LocalRunRouteUnavailableException(val executionDomain: ExecutionDomain) :
     IllegalStateException("local run route is unavailable for $executionDomain")

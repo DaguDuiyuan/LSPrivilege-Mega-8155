@@ -104,7 +104,6 @@ internal class OperationRenderer(
             appendLine()
             appendLine("    fun collectRequestRefs$index(")
             appendLine("        value: ${operation.request.sourceType},")
-            appendLine("        configurations: MutableList<ConfigurationRef<*>>,")
             appendLine("        artifacts: MutableList<ArtifactRef>,")
             appendLine("        resources: MutableList<EncodedResourceRef>,")
             appendLine("    ) {")
@@ -132,29 +131,9 @@ internal class OperationRenderer(
             appendLine()
         }
         appendLine("    private class RefGuard(private val resources: RunResources) {")
-        appendLine("        private data class SeenConfiguration(")
-        appendLine("            val ref: ConfigurationRef<*>,")
-        appendLine("            val typeId: ConfigurationTypeId,")
-        appendLine("            val digest: String,")
-        appendLine("            val expected: PluginTypeId,")
-        appendLine("        )")
-        appendLine("        private val configurations = linkedMapOf<ConfigurationRecordId, SeenConfiguration>()")
         appendLine("        private val artifacts = linkedMapOf<String, ArtifactRef>()")
         appendLine("        private var typeConflict: OperationOutcome.Refused? = null")
         appendLine("        private var digestConflict: OperationOutcome.Refused? = null")
-        appendLine()
-        appendLine("        fun configuration(ref: ConfigurationRef<*>, expected: PluginTypeId) {")
-        appendLine("            val seen = SeenConfiguration(ref, ref.typeId, ref.payloadDigest, expected)")
-        appendLine("            val prior = configurations.putIfAbsent(ref.recordId, seen)")
-        appendLine("            if (prior != null) {")
-        appendLine("                when {")
-        appendLine("                    prior.typeId != seen.typeId || prior.expected != seen.expected ->")
-        appendLine("                        recordTypeConflict(\"resource.configuration.type-mismatch\")")
-        appendLine("                    prior.digest != seen.digest ->")
-        appendLine("                        recordDigestConflict(\"resource.configuration.digest-mismatch\")")
-        appendLine("                }")
-        appendLine("            }")
-        appendLine("        }")
         appendLine()
         appendLine("        fun artifact(ref: ArtifactRef) {")
         appendLine("            val prior = artifacts.putIfAbsent(ref.id, ref)")
@@ -189,9 +168,6 @@ internal class OperationRenderer(
         appendLine("                        membershipDigestMismatch = refused(\"resource.${'$'}kind.digest-mismatch\")")
         appendLine("                    }")
         appendLine("                }")
-        appendLine("            }")
-        appendLine("            configurations.values.forEach { seen ->")
-        appendLine("                record(resources.checkConfiguration(seen.ref, seen.expected), \"configuration\")")
         appendLine("            }")
         appendLine("            artifacts.values.forEach { ref ->")
         appendLine("                record(resources.checkArtifact(ref), \"artifact\")")
@@ -248,12 +224,6 @@ internal class OperationRenderer(
             appendLine("                ${descriptor(operation.request)},")
             appendLine("                ${descriptor(operation.result)},")
             appendLine("                setOf(${operation.domains.joinToString { "ExecutionDomain.$it" }}),")
-            appendLine("                listOf(")
-            operation.requestSlots.forEach { slot ->
-                val artifactKind = if (slot.kind.startsWith("ARTIFACT:")) quote(slot.kind.substringAfter(':')) else quote("")
-                appendLine("                    RequestSlotDescriptor(${quote(slot.id)}, ${slot.required}, ${descriptor(slot.type)}, $artifactKind),")
-            }
-            appendLine("                ),")
             appendLine("            ),")
         }
         appendLine("        ),")
@@ -313,14 +283,12 @@ internal class OperationRenderer(
                 appendLine("            ?: throw IllegalArgumentException(\"operation request class mismatch\")")
             }
             appendLine("        ${model.generatedStem}Codec.validateRequest$index(typed)")
-            appendLine("        val configurations = mutableListOf<ConfigurationRef<*>>();")
             appendLine("        val artifacts = mutableListOf<ArtifactRef>();")
             appendLine("        val resources = mutableListOf<EncodedResourceRef>();")
-            appendLine("        ${model.generatedStem}Codec.collectRequestRefs$index(typed, configurations, artifacts, resources)")
+            appendLine("        ${model.generatedStem}Codec.collectRequestRefs$index(typed, artifacts, resources)")
             appendLine("        return EncodedOperationRequest(")
             appendLine("            operation,")
             appendLine("            ${model.generatedStem}Codec.encodeRequest$index(typed),")
-            appendLine("            configurations,")
             appendLine("            artifacts,")
             appendLine("            resources,")
             appendLine("        )")
@@ -600,11 +568,6 @@ internal class OperationRenderer(
             }
             "${type.owner.className}($args)"
         }
-        is TypeNode.ConfigurationRefNode ->
-            "objectValue($expression).let { fields -> ConfigurationRef<${type.valueOwner.className}>(" +
-                "ConfigurationRecordId(stringValue(fields.getValue(\"recordId\"))), " +
-                "ConfigurationTypeId(PluginCoordinate(stringValue(fields.getValue(\"ownerGroupId\")), stringValue(fields.getValue(\"ownerPluginId\"))), stringValue(fields.getValue(\"typeLocalId\"))), " +
-                "stringValue(fields.getValue(\"payloadDigest\")), signedValue(fields.getValue(\"revision\"))) }"
         is TypeNode.ResourceRefNode ->
             "objectValue($expression).let { fields -> ResourceRef<${type.valueOwner.className}>(" +
                 "stringValue(fields.getValue(\"id\")), signedValue(fields.getValue(\"revision\")), " +
@@ -628,7 +591,7 @@ internal class OperationRenderer(
                 is TypeNode.ListNode -> type.copy(nullable = false)
                 is TypeNode.StringMap -> type.copy(nullable = false)
                 is TypeNode.Dto -> type.copy(nullable = false)
-                is TypeNode.Builtin, is TypeNode.ConfigurationRefNode, is TypeNode.ResourceRefNode, is TypeNode.ArtifactRefNode -> return expression
+                is TypeNode.Builtin, is TypeNode.ResourceRefNode, is TypeNode.ArtifactRefNode -> return expression
             }
             return "($expression)?.let { hydrateValue -> ${renderHydrateNonNull(nonNull, "hydrateValue", resources)} }"
         }
@@ -645,7 +608,6 @@ internal class OperationRenderer(
                     val ref = "$expression.`${refField.name}`"
                     val refValue = if (refField.type.nullable) "resolvedRef" else ref
                     val lookup = when (val refType = refField.type) {
-                        is TypeNode.ConfigurationRefNode -> "$resources.configuration($refValue)"
                         is TypeNode.ResourceRefNode -> "$resources.resource($refValue) { resourceBytes -> " +
                             "kotlinx.serialization.json.Json.decodeFromString(${refType.valueOwner.className}.serializer(), resourceBytes.decodeToString()) }"
                         else -> error("@RunDocument ref type is unsupported")
@@ -658,7 +620,7 @@ internal class OperationRenderer(
         }
         is TypeNode.ListNode -> "$expression.map { hydrateItem -> ${renderHydrate(type.element, "hydrateItem", resources)} }"
         is TypeNode.StringMap -> "$expression.mapValues { (_, hydrateItem) -> ${renderHydrate(type.value, "hydrateItem", resources)} }"
-        is TypeNode.Builtin, is TypeNode.ConfigurationRefNode, is TypeNode.ResourceRefNode, is TypeNode.ArtifactRefNode -> expression
+        is TypeNode.Builtin, is TypeNode.ResourceRefNode, is TypeNode.ArtifactRefNode -> expression
     }
 
     private fun containsRunDocument(type: TypeNode): Boolean = when (type) {
@@ -667,7 +629,7 @@ internal class OperationRenderer(
         }
         is TypeNode.ListNode -> containsRunDocument(type.element)
         is TypeNode.StringMap -> containsRunDocument(type.value)
-        is TypeNode.Builtin, is TypeNode.ConfigurationRefNode, is TypeNode.ResourceRefNode, is TypeNode.ArtifactRefNode -> false
+                is TypeNode.Builtin, is TypeNode.ResourceRefNode, is TypeNode.ArtifactRefNode -> false
     }
 
     private fun renderDerivedAssertions(type: TypeNode, expression: String, indent: String): String = buildString {
@@ -695,7 +657,7 @@ internal class OperationRenderer(
                 append(renderDerivedAssertions(type.value, "derivedItem", "$indent    "))
                 appendLine("$indent}")
             }
-            is TypeNode.Builtin, is TypeNode.ConfigurationRefNode, is TypeNode.ResourceRefNode, is TypeNode.ArtifactRefNode -> Unit
+            is TypeNode.Builtin, is TypeNode.ResourceRefNode, is TypeNode.ArtifactRefNode -> Unit
         }
     }
 
@@ -717,13 +679,6 @@ internal class OperationRenderer(
             type.fields.filter { it.runDocumentFromRef == null }.joinToString(", ") { field ->
                 "${quote(field.name)} to ${encode(field.type, "$expression.`${field.name}`")}"
             } + "))"
-        is TypeNode.ConfigurationRefNode -> "OperationValue.ObjectValue(linkedMapOf(" +
-            "\"recordId\" to OperationValue.StringValue($expression.recordId.value), " +
-            "\"ownerGroupId\" to OperationValue.StringValue($expression.typeId.owner.groupId), " +
-            "\"ownerPluginId\" to OperationValue.StringValue($expression.typeId.owner.pluginId), " +
-            "\"typeLocalId\" to OperationValue.StringValue($expression.typeId.localId), " +
-            "\"payloadDigest\" to OperationValue.StringValue($expression.payloadDigest), " +
-            "\"revision\" to OperationValue.SignedIntegerValue($expression.revision.toString())))"
         is TypeNode.ResourceRefNode -> "OperationValue.ObjectValue(linkedMapOf(" +
             "\"id\" to OperationValue.StringValue($expression.id), " +
             "\"revision\" to OperationValue.SignedIntegerValue($expression.revision.toString()), " +
@@ -768,7 +723,6 @@ internal class OperationRenderer(
     ) {
         when (type) {
             is TypeNode.Builtin -> Unit
-            is TypeNode.ConfigurationRefNode -> output.appendLine("${indent}configurations += $expression")
             is TypeNode.ResourceRefNode -> output.appendLine(
                 "${indent}resources += EncodedResourceRef($expression, ${pluginTypeId(type.valueOwner)})",
             )
@@ -817,9 +771,6 @@ internal class OperationRenderer(
     ) {
         when (type) {
             is TypeNode.Builtin -> Unit
-            is TypeNode.ConfigurationRefNode -> output.appendLine(
-                "${indent}guard.configuration($expression, ${pluginTypeId(type.valueOwner)})",
-            )
             is TypeNode.ResourceRefNode -> Unit
             is TypeNode.ArtifactRefNode -> output.appendLine("${indent}guard.artifact($expression)")
             is TypeNode.Dto -> type.fields.filter { it.runDocumentFromRef == null }.forEach { field ->
@@ -845,8 +796,6 @@ internal class OperationRenderer(
         is TypeNode.ListNode -> "OperationType.ListType(${descriptor(type.element)}, ${type.nullable})"
         is TypeNode.StringMap -> "OperationType.StringMapType(${descriptor(type.value)}, ${type.nullable})"
         is TypeNode.Dto -> "OperationType.PluginDto(${pluginTypeId(type.owner)}, ${type.nullable})"
-        is TypeNode.ConfigurationRefNode ->
-            "OperationType.ConfigurationRefType(${pluginTypeId(type.valueOwner)}, ${type.nullable})"
         is TypeNode.ResourceRefNode ->
             "OperationType.ResourceRefType(${pluginTypeId(type.valueOwner)}, ${type.nullable})"
         is TypeNode.ArtifactRefNode -> "OperationType.ArtifactRefType(${type.nullable})"
@@ -886,16 +835,6 @@ internal class OperationRenderer(
             append("\"domains\":[${operation.domains.joinToString { json(it) }}],")
             append("\"requestType\":${jsonType(operation.request)},")
             append("\"successValueType\":${jsonType(operation.result)}")
-            if (operation.requestSlots.isNotEmpty()) {
-                append(',')
-                append("\"requestSlots\":[")
-                operation.requestSlots.forEachIndexed { slotIndex, slot ->
-                    if (slotIndex > 0) append(',')
-                    val artifactKind = if (slot.kind.startsWith("ARTIFACT:")) slot.kind.substringAfter(':') else ""
-                    append("{\"id\":${json(slot.id)},\"required\":${slot.required},\"type\":${jsonType(slot.type)},\"artifactKind\":${json(artifactKind)}}")
-                }
-                append(']')
-            }
             append('}')
         }
         append("]}\n")
@@ -913,7 +852,6 @@ internal class OperationRenderer(
         is TypeNode.Builtin, is TypeNode.ArtifactRefNode -> emptyList()
         is TypeNode.ListNode -> element.serializerOwners()
         is TypeNode.StringMap -> value.serializerOwners()
-        is TypeNode.ConfigurationRefNode -> listOf(valueOwner)
         is TypeNode.ResourceRefNode -> listOf(valueOwner)
         is TypeNode.Dto -> listOf(owner) + fields.flatMap { it.type.serializerOwners() }
     }
@@ -923,8 +861,6 @@ internal class OperationRenderer(
         is TypeNode.ListNode -> "{\"kind\":\"LIST\",\"element\":${jsonType(type.element)},\"nullable\":${type.nullable}}"
         is TypeNode.StringMap -> "{\"kind\":\"STRING_MAP\",\"value\":${jsonType(type.value)},\"nullable\":${type.nullable}}"
         is TypeNode.Dto -> "{\"kind\":\"PLUGIN_DTO\",\"type\":${jsonOwner(type.owner)},\"nullable\":${type.nullable}}"
-        is TypeNode.ConfigurationRefNode ->
-            "{\"kind\":\"CONFIGURATION_REF\",\"valueType\":${jsonOwner(type.valueOwner)},\"nullable\":${type.nullable}}"
         is TypeNode.ResourceRefNode ->
             "{\"kind\":\"RESOURCE_REF\",\"valueType\":${jsonOwner(type.valueOwner)},\"nullable\":${type.nullable}}"
         is TypeNode.ArtifactRefNode -> "{\"kind\":\"ARTIFACT_REF\",\"nullable\":${type.nullable}}"

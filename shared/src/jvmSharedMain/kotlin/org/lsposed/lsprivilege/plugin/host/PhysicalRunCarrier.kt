@@ -3,13 +3,9 @@ package org.lsposed.lsprivilege.plugin.host
 import org.lsposed.lsprivilege.plugin.api.ArtifactReader
 import org.lsposed.lsprivilege.plugin.api.ArtifactRef
 import org.lsposed.lsprivilege.plugin.api.ArtifactSnapshot
-import org.lsposed.lsprivilege.plugin.api.ConfigurationRecordId
-import org.lsposed.lsprivilege.plugin.api.ConfigurationRef
-import org.lsposed.lsprivilege.plugin.api.ConfigurationTypeId
 import org.lsposed.lsprivilege.plugin.api.ResourceRef
 import org.lsposed.lsprivilege.plugin.api.ExecutionDomain
 import org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
-import org.lsposed.lsprivilege.plugin.api.FrozenConfigurationSnapshot
 import org.lsposed.lsprivilege.plugin.api.PluginIdentity
 import org.lsposed.lsprivilege.plugin.api.PluginTypeId
 import org.lsposed.lsprivilege.plugin.api.PluginRuntimeTarget
@@ -40,7 +36,6 @@ internal data class PhysicalRunDescriptor(
     val locale: String,
     val modules: List<PhysicalModuleDescriptor>,
     val files: List<PhysicalFileDescriptor>,
-    val configurations: List<PhysicalConfigurationDescriptor> = emptyList(),
     val artifacts: List<PhysicalArtifactDescriptor> = emptyList(),
     val resources: List<PhysicalResourceDescriptor> = emptyList(),
     val operationBindings: List<PhysicalOperationBindingDescriptor> = emptyList(),
@@ -72,20 +67,6 @@ internal data class PhysicalRunDescriptor(
     val platform: String,
     val architecture: String,
     val minimumPlatformVersion: Int? = null,
-)
-@Serializable internal data class PhysicalConfigurationDescriptor(
-    val fileId: String,
-    val size: Long,
-    val recordId: String,
-    val ownerGroupId: String,
-    val ownerPluginId: String,
-    val typeLocalId: String,
-    val payloadDigest: String,
-    val revision: Long,
-    val valueGroupId: String,
-    val valuePluginId: String,
-    val valueModuleId: String,
-    val valueClassName: String,
 )
 @Serializable internal data class PhysicalArtifactDescriptor(
     val fileId: String,
@@ -142,9 +123,6 @@ internal object PhysicalRunCarrierCodec {
 
 internal fun PhysicalRunDescriptor.inputFacts(): Map<String, Pair<Long, String>> = buildMap {
     files.forEach { require(put(it.id, it.size to it.sha256) == null) { "duplicate physical input id" } }
-    configurations.forEach {
-        require(put(it.fileId, it.size to it.payloadDigest) == null) { "duplicate physical input id" }
-    }
     artifacts.forEach {
         require(put(it.fileId, it.size to it.digest) == null) { "duplicate physical input id" }
     }
@@ -157,9 +135,8 @@ internal fun physicalPreparationFromCarrier(
     owner: AutoCloseable,
 ): FrozenPhysicalRunPreparation {
     require(descriptor.files.map { it.id }.toSet().size == descriptor.files.size) { "duplicate run file id" }
-    val expectedIds = descriptor.files.mapTo(linkedSetOf()) { it.id } +
-        descriptor.configurations.map { it.fileId } + descriptor.artifacts.map { it.fileId }
-    require(expectedIds.size == descriptor.files.size + descriptor.configurations.size + descriptor.artifacts.size) {
+    val expectedIds = descriptor.files.mapTo(linkedSetOf()) { it.id } + descriptor.artifacts.map { it.fileId }
+    require(expectedIds.size == descriptor.files.size + descriptor.artifacts.size) {
         "duplicate physical input id"
     }
     require(sources.keys == expectedIds) { "physical input set differs from descriptor" }
@@ -188,12 +165,6 @@ internal fun physicalPreparationFromCarrier(
                     ?: throw IllegalArgumentException("included module file is missing")
             },
             module.dependencies.map { RuntimeModuleId(it.plugin.toIdentity(), it.moduleId) })
-    }
-    val configurations = descriptor.configurations.map { value ->
-        val ref = ConfigurationRef<Any>(ConfigurationRecordId(value.recordId),
-            ConfigurationTypeId(org.lsposed.lsprivilege.plugin.api.PluginCoordinate(value.ownerGroupId, value.ownerPluginId), value.typeLocalId), value.payloadDigest, value.revision)
-        FrozenRunConfiguration(FrozenConfigurationSnapshot(ref, Files.readAllBytes(sources.getValue(value.fileId))),
-            PluginTypeId(org.lsposed.lsprivilege.plugin.api.PluginCoordinate(value.valueGroupId, value.valuePluginId), value.valueModuleId, value.valueClassName))
     }
     val artifacts = descriptor.artifacts.map { value -> CarrierArtifactSnapshot(value, sources.getValue(value.fileId)) }
     val resources = descriptor.resources.map { value ->
@@ -257,7 +228,7 @@ internal fun physicalPreparationFromCarrier(
     }
     return FrozenPhysicalRunPreparation(runId, descriptor.hostApiMajor, descriptor.hostApiMinor,
         PluginRunKind.valueOf(descriptor.kind), ExecutionDomain.valueOf(descriptor.executionDomain), activationDomain, descriptor.locale,
-        modules, files, configurations, artifacts, owner, operationBindings, resources)
+        modules, files, artifacts, owner, operationBindings, resources)
 }
 
 private fun FrozenPhysicalRunPreparation.toDescriptor(): PhysicalRunDescriptor = PhysicalRunDescriptor(
@@ -279,22 +250,6 @@ private fun FrozenPhysicalRunPreparation.toDescriptor(): PhysicalRunDescriptor =
         )
     },
     files = files.map { PhysicalFileDescriptor(it.id, it.plugin.toDescriptor(), it.relativePath, it.role.name, it.size, it.sha256) },
-    configurations = configurations.mapIndexed { index, value ->
-        PhysicalConfigurationDescriptor(
-            fileId = "configuration:$index",
-            size = value.snapshot.bytes.size.toLong(),
-            recordId = value.snapshot.ref.recordId.value,
-            ownerGroupId = value.snapshot.ref.typeId.owner.groupId,
-            ownerPluginId = value.snapshot.ref.typeId.owner.pluginId,
-            typeLocalId = value.snapshot.ref.typeId.localId,
-            payloadDigest = value.snapshot.ref.payloadDigest,
-            revision = value.snapshot.ref.revision,
-            valueGroupId = value.valueType.coordinate.groupId,
-            valuePluginId = value.valueType.coordinate.pluginId,
-            valueModuleId = value.valueType.moduleId,
-            valueClassName = value.valueType.className,
-        )
-    },
     artifacts = artifacts.mapIndexed { index, value ->
         PhysicalArtifactDescriptor("artifact:$index", value.ref.id, value.ref.kind, value.digest, value.mediaType, value.size)
     },

@@ -1,13 +1,6 @@
 package org.lsposed.lsprivilege.plugin.host
 
 import org.lsposed.lsprivilege.plugin.api.ArtifactRef
-import org.lsposed.lsprivilege.plugin.api.ConfigurationRef
-import org.lsposed.lsprivilege.plugin.api.ConfigurationDocument
-import org.lsposed.lsprivilege.plugin.api.ConfigurationRepositoryFactory
-import org.lsposed.lsprivilege.plugin.api.ConfigurationRunDecoder
-import org.lsposed.lsprivilege.plugin.api.ConfigurationRunDecodeContext
-import org.lsposed.lsprivilege.plugin.api.ConfigurationTypeId
-import org.lsposed.lsprivilege.plugin.api.FrozenConfigurationSnapshot
 import org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
 import org.lsposed.lsprivilege.plugin.api.ExecutionDomain
 import org.lsposed.lsprivilege.plugin.api.FrozenRefStatus
@@ -165,7 +158,6 @@ class PluginRunRuntime private constructor(
     private val extensions: PluginExtensionRuntime,
     private val contexts: PluginRuntimeContextFactory,
     internal val registry: OperationRegistryImpl,
-    private val configurationDecoders: List<AdmittedRunDecoder>,
 ) {
     private var started = false
     private var closed = false
@@ -230,9 +222,6 @@ class PluginRunRuntime private constructor(
         }
         val steps = buildList {
             add("dispatchers" to { registry.close() })
-            configurationDecoders.asReversed().forEach { decoder ->
-                add("configuration-decoder:${decoder.typeId.localId}" to { decoder.decoder.close() })
-            }
             add("extensions" to { extensions.close() })
             add("module-loaders" to { modules.close() })
             add("plugin-set" to { pluginSet.close() })
@@ -303,18 +292,8 @@ class PluginRunRuntime private constructor(
                     workspace.activationDomain,
                     workspace.operationBindings,
                 ).also(opened::add)
-                val decoderOwner = ConfigurationDecoderOwner(admitConfigurationDecoders(
-                    workspace,
-                    modules,
-                    extensions,
-                    contexts,
-                    admission.contracts,
-                    registry,
-                ))
-                opened.add(decoderOwner)
-                val resources = FrozenRunResources(workspace, modules, decoderOwner.decoders)
+                val resources = FrozenRunResources(workspace, modules)
                 registry.bindResources(resources)
-                opened.remove(decoderOwner)
                 return PluginRunRuntime(
                     workspace,
                     invocation,
@@ -323,7 +302,6 @@ class PluginRunRuntime private constructor(
                     extensions,
                     contexts,
                     registry,
-                    decoderOwner.decoders,
                 )
             } catch (error: Throwable) {
                 opened.asReversed().forEach { owner ->
@@ -339,151 +317,13 @@ class PluginRunRuntime private constructor(
     }
 }
 
-private data class AdmittedRunDecoder(
-    val typeId: ConfigurationTypeId,
-    val documentClass: kotlin.reflect.KClass<out ConfigurationDocument>,
-    val decoder: ConfigurationRunDecoder<out ConfigurationDocument>,
-)
-
-private class ConfigurationDecoderOwner(
-    val decoders: List<AdmittedRunDecoder>,
-) : AutoCloseable {
-    override fun close() {
-        val failures = ArrayList<Throwable>()
-        decoders.asReversed().forEach { decoder ->
-            try {
-                decoder.decoder.close()
-            } catch (failure: Throwable) {
-                failures += failure
-            }
-        }
-        if (failures.isNotEmpty()) {
-            val first = failures.removeAt(0)
-            failures.forEach(first::addSuppressed)
-            throw first
-        }
-    }
-}
-
-private fun admitConfigurationDecoders(
-    workspace: MaterializedRunWorkspace,
-    modules: PluginModuleRuntime,
-    extensions: PluginExtensionRuntime,
-    contexts: PluginRuntimeContextFactory,
-    contracts: Collection<org.lsposed.lsprivilege.plugin.api.GeneratedOperationContract<*>>,
-    registry: OperationRegistryImpl,
-): List<AdmittedRunDecoder> {
-    val requiredTypes = workspace.configurations.associateBy { it.ref.typeId }
-    val admitted = ArrayList<AdmittedRunDecoder>()
-    extensions.coreContributions("lsprivilege.configurationRepository").forEach { contribution ->
-        val moduleId = contribution.owner.runtimeId()
-        val properties = contribution.properties as? org.lsposed.lsprivilege.plugin.core.ConfigurationRepositoryBeanModel
-            ?: error("configuration repository contribution has invalid properties")
-        val typeId = ConfigurationTypeId(moduleId.coordinate, contribution.model.id)
-        val frozen = requiredTypes[typeId] ?: return@forEach
-        val className = requireNotNull(contribution.model.implementationClass) {
-            "configuration repository has no factory implementation"
-        }
-        val factoryClass = modules.requireOwnedClass(moduleId, className)
-        require(ConfigurationRepositoryFactory::class.java.isAssignableFrom(factoryClass)) {
-            "configuration repository factory does not implement ConfigurationRepositoryFactory"
-        }
-        require(properties.documentClass == frozen.valueType.className) {
-            "configuration repository document class differs from the frozen run type"
-        }
-        val constructor = factoryClass.constructors.singleOrNull {
-            Modifier.isPublic(it.modifiers) && it.parameterTypes.contentEquals(arrayOf(PluginContext::class.java))
-        } ?: error("configuration repository factory must have one public (PluginContext) constructor")
-        val identity = contribution.exactRef()
-        val pluginContext = contexts.context(
-            moduleId,
-            OperationActivationScope(
-                caller = identity,
-                domain = workspace.activationDomain,
-                contracts = contracts,
-                route = registry.routeFor(identity, workspace.activationDomain),
-                bindingPlan = workspace.operationBindings,
-            ),
-        )
-        val factory = constructor.newInstance(pluginContext) as ConfigurationRepositoryFactory<*>
-        require(factory.typeId == typeId) { "configuration repository factory type id differs from its contribution" }
-        require(factory.documentClass.java.name == properties.documentClass) {
-            "configuration repository factory document class differs from its manifest"
-        }
-        val decodeContext = object : ConfigurationRunDecodeContext {
-            override val identity: ExactExtensionRef = identity
-            override val plugin: PluginContext = pluginContext
-            override fun snapshot(ref: ConfigurationRef<*>): FrozenConfigurationSnapshot? {
-                val entry = requiredTypes[ref.typeId] ?: return null
-                if (entry.ref != ref) return null
-                return FrozenConfigurationSnapshot(entry.ref, Files.readAllBytes(entry.path))
-            }
-        }
-        val decoder = factory.createRunDecoder(decodeContext)
-        require(decoder.typeId == typeId) { "configuration run decoder type id differs from its factory" }
-        require(decoder.documentClass.java === factory.documentClass.java) {
-            "configuration run decoder document class differs from its factory"
-        }
-        @Suppress("UNCHECKED_CAST")
-        admitted += AdmittedRunDecoder(
-            typeId,
-            factory.documentClass as kotlin.reflect.KClass<out ConfigurationDocument>,
-            decoder as ConfigurationRunDecoder<out ConfigurationDocument>,
-        )
-    }
-    require(admitted.map(AdmittedRunDecoder::typeId).toSet().size == admitted.size) {
-        "configuration repository run decoder types must be unique"
-    }
-    require(admitted.map(AdmittedRunDecoder::typeId).containsAll(requiredTypes.keys)) {
-        "configuration repository run decoder is missing for a frozen input"
-    }
-    return java.util.List.copyOf(admitted)
-}
-
 private class FrozenRunResources(
     private val workspace: MaterializedRunWorkspace,
     private val modules: PluginModuleRuntime,
-    decoders: List<AdmittedRunDecoder>,
 ) : RunResources {
     override val executionDomain: ExecutionDomain = workspace.executionDomain
-    private val configurationsByRecord = workspace.configurations.associateBy { it.ref.recordId }
     private val artifactsById = workspace.artifacts.associateBy { it.ref.id }
     private val resourcesById = workspace.resources.associateBy { it.ref.id }
-    private val decodedConfigurations = LinkedHashMap<org.lsposed.lsprivilege.plugin.api.ConfigurationRecordId, Any>()
-
-    init {
-        val decoderByType = decoders.associateBy(AdmittedRunDecoder::typeId)
-        workspace.configurations.forEach { frozen ->
-            val decoder = requireNotNull(decoderByType[frozen.ref.typeId]) {
-                "configuration repository decoder is not admitted for ${frozen.ref.typeId}"
-            }
-            require(decoder.documentClass.java.name == frozen.valueType.className) {
-                "configuration document class differs from the frozen run type"
-            }
-            val exactClass = modules.loader(
-                modules.resolveUniqueModule(frozen.valueType.coordinate, frozen.valueType.moduleId),
-            )
-                .loadClass(frozen.valueType.className)
-            require(exactClass === decoder.documentClass.java) {
-                "configuration document class has the wrong runtime owner"
-            }
-            val decoded = decoder.decoder.decode(
-                FrozenConfigurationSnapshot(frozen.ref, Files.readAllBytes(frozen.path)),
-            )
-            require(exactClass.isInstance(decoded)) { "configuration decoder returned the wrong document class" }
-            require(decodedConfigurations.put(frozen.ref.recordId, decoded) == null) {
-                "configuration record was frozen more than once"
-            }
-        }
-    }
-
-    override fun checkConfiguration(ref: ConfigurationRef<*>, expectedValueType: PluginTypeId): FrozenRefStatus {
-        val frozen = configurationsByRecord[ref.recordId] ?: return FrozenRefStatus.MISSING
-        if (frozen.ref.typeId != ref.typeId || frozen.valueType != expectedValueType) return FrozenRefStatus.TYPE_MISMATCH
-        if (frozen.ref.revision != ref.revision) return FrozenRefStatus.REVISION_MISMATCH
-        if (frozen.ref.payloadDigest != ref.payloadDigest) return FrozenRefStatus.DIGEST_MISMATCH
-        return FrozenRefStatus.MATCH
-    }
 
     override fun checkArtifact(ref: ArtifactRef): FrozenRefStatus {
         val frozen = artifactsById[ref.id] ?: return FrozenRefStatus.MISSING
@@ -497,21 +337,6 @@ private class FrozenRunResources(
         if (frozen.ref.typeId != ref.typeId) return FrozenRefStatus.TYPE_MISMATCH
         if (frozen.ref.revision != ref.revision) return FrozenRefStatus.REVISION_MISMATCH
         return FrozenRefStatus.MATCH
-    }
-
-    override fun <T : ConfigurationDocument> configuration(ref: ConfigurationRef<T>): T {
-        val frozen = requireNotNull(configurationsByRecord[ref.recordId]) { "configuration is not frozen" }
-        require(checkConfiguration(ref, frozen.valueType) == FrozenRefStatus.MATCH) {
-            "configuration ref differs from the frozen input"
-        }
-        @Suppress("UNCHECKED_CAST")
-        val value = requireNotNull(decodedConfigurations[ref.recordId]) { "configuration was not predecoded" } as T
-            val exactClass = modules.loader(
-                modules.resolveUniqueModule(frozen.valueType.coordinate, frozen.valueType.moduleId),
-            )
-            .loadClass(frozen.valueType.className)
-        require(exactClass.isInstance(value)) { "configuration value has the wrong runtime owner" }
-        return value
     }
 
     override fun artifact(ref: ArtifactRef): RunArtifact {

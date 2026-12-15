@@ -77,7 +77,7 @@ class RunHostKrpcTest {
             "composite-run",
             OperationCallerWire(
                 "com.example", "fixture", 1, "ANDROID", "ARM64", 31,
-                "main", "lsprivilege.consumer", "fixture-consumer",
+                "main", "lsprivilege.attack", "fixture-attack",
             ),
             OperationRefWire("dev.test.surface", "run"),
             OperationValueWire.Null,

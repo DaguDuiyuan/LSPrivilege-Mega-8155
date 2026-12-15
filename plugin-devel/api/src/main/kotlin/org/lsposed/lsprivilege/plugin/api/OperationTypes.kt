@@ -41,11 +41,6 @@ sealed interface OperationType {
         override val nullable: Boolean,
     ) : OperationType
 
-    data class ConfigurationRefType(
-        val valueType: PluginTypeId,
-        override val nullable: Boolean,
-    ) : OperationType
-
     data class ResourceRefType(
         val valueType: PluginTypeId,
         override val nullable: Boolean,

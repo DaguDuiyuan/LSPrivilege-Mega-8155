@@ -3,25 +3,6 @@ package org.lsposed.lsprivilege.plugin.api
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
-@Serializable
-data class ConfigurationTypeId(
-    val owner: PluginCoordinate,
-    val localId: String,
-) {
-    init {
-        ApiValidation.stableCode(localId, "localId")
-    }
-}
-
-@Serializable
-data class ConfigurationRecordId(
-    val value: String,
-) {
-    init {
-        ApiValidation.stableCode(value, "value")
-    }
-}
-
 data class ExactExtensionRef(
     val plugin: PluginIdentity,
     val moduleId: String,
@@ -63,53 +44,6 @@ data class PluginResourceRef(
     init {
         ApiValidation.manifestId(moduleId, "moduleId")
         ApiValidation.manifestId(resourceId, "resourceId")
-    }
-}
-
-@Serializable
-data class ConfigurationRef<T : Any>(
-    val recordId: ConfigurationRecordId,
-    val typeId: ConfigurationTypeId,
-    val payloadDigest: String,
-    val revision: Long,
-) {
-    init {
-        ApiValidation.sha256(payloadDigest)
-        require(revision > 0) { "revision must be positive" }
-    }
-}
-
-data class ConfigurationIssue(
-    val code: String,
-    val message: String,
-) {
-    init {
-        ApiValidation.stableCode(code, "code")
-        ApiValidation.technicalDetail(message)
-    }
-}
-
-sealed interface ConfigurationOrigin {
-    data class Package(val resource: PluginResourceRef) : ConfigurationOrigin
-    data class UserImport(val importer: ExactExtensionRef?) : ConfigurationOrigin
-    data class Provider(val source: ExactExtensionRef) : ConfigurationOrigin
-    data class UserFork(val source: ConfigurationRecordId) : ConfigurationOrigin
-    data class UserCreated(val owner: ExactExtensionRef?) : ConfigurationOrigin
-}
-
-data class ConfigurationRecord<T : Any>(
-    val ref: ConfigurationRef<T>,
-    val origin: ConfigurationOrigin,
-    val displayName: String,
-    val available: Boolean,
-    val state: ConfigurationRecordState = ConfigurationRecordState.READY,
-    val target: TargetFingerprint? = null,
-    val verification: ConfigurationVerification = ConfigurationVerification.UNVERIFIED,
-    val preferred: Boolean = false,
-    val lastSuccessfulAtEpochMillis: Long? = null,
-) {
-    init {
-        ApiValidation.text(displayName, "displayName")
     }
 }
 
@@ -231,17 +165,9 @@ enum class FrozenRefStatus {
 interface RunResources {
     val executionDomain: ExecutionDomain
 
-    fun checkConfiguration(
-        ref: ConfigurationRef<*>,
-        expectedValueType: PluginTypeId,
-    ): FrozenRefStatus
-
     fun checkArtifact(ref: ArtifactRef): FrozenRefStatus
 
     fun checkResource(ref: ResourceRef<*>): FrozenRefStatus
-
-    /** Returns the predecoded document bound to this frozen run reference. */
-    fun <T : ConfigurationDocument> configuration(ref: ConfigurationRef<T>): T
 
     fun artifact(ref: ArtifactRef): RunArtifact
 

@@ -295,7 +295,6 @@ internal fun operationValueMatches(type: OperationType, value: OperationValue): 
         is OperationType.StringMapType -> value is OperationValue.ObjectValue &&
             value.value.values.all { operationValueMatches(type.value, it) }
         is OperationType.PluginDto -> value is OperationValue.ObjectValue
-        is OperationType.ConfigurationRefType -> value.exactConfigurationRefObject()
         is OperationType.ResourceRefType -> value.exactResourceRefObject()
         is OperationType.ArtifactRefType -> value.exactStringObject("id", "kind", "digest")
     }
@@ -304,13 +303,6 @@ internal fun operationValueMatches(type: OperationType, value: OperationValue): 
 private fun OperationValue.exactStringObject(vararg fields: String): Boolean =
     this is OperationValue.ObjectValue && value.keys == fields.toSet() &&
         value.values.all { it is OperationValue.StringValue }
-
-private fun OperationValue.exactConfigurationRefObject(): Boolean {
-    val fields = (this as? OperationValue.ObjectValue)?.value ?: return false
-    return fields.keys == setOf("recordId", "ownerGroupId", "ownerPluginId", "typeLocalId", "payloadDigest", "revision") &&
-        fields.filterKeys { it != "revision" }.values.all { it is OperationValue.StringValue } &&
-        (fields["revision"] as? OperationValue.SignedIntegerValue)?.canonicalDecimal?.toLongOrNull()?.let { it > 0 } == true
-}
 
 private fun OperationValue.exactResourceRefObject(): Boolean {
     val fields = (this as? OperationValue.ObjectValue)?.value ?: return false

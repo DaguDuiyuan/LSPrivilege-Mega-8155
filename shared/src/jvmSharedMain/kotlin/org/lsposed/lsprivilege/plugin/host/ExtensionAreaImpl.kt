@@ -8,16 +8,12 @@ import org.lsposed.lsprivilege.plugin.api.PluginIdentity
 import org.lsposed.lsprivilege.plugin.api.PluginFailure
 import org.lsposed.lsprivilege.plugin.api.PluginFailurePhase
 import org.lsposed.lsprivilege.plugin.core.ExtensionModel
-import org.lsposed.lsprivilege.plugin.core.ConfigurationResourceBeanModel
 import org.lsposed.lsprivilege.plugin.core.CoreExtensionPropertiesModel
 import org.lsposed.lsprivilege.plugin.core.ExtensionPointCardinalityModel
 import org.lsposed.lsprivilege.plugin.core.ExtensionPointModel
 import org.lsposed.lsprivilege.plugin.core.ModuleLoadingModel
 import org.lsposed.lsprivilege.plugin.core.OperationSurfaceBeanModel
 import org.lsposed.lsprivilege.plugin.core.ArtifactResourceBeanModel
-import org.lsposed.lsprivilege.plugin.core.ConsumerExtensionBeanModel
-import org.lsposed.lsprivilege.plugin.core.ConfigurationRepositoryBeanModel
-import org.lsposed.lsprivilege.plugin.core.ConfigurationSourceBeanModel
 import org.lsposed.lsprivilege.plugin.core.ExtractionCatalogBeanModel
 import java.lang.reflect.Constructor
 import java.lang.reflect.Modifier
@@ -472,11 +468,7 @@ private val CONTRIBUTION_ORDER = compareBy<RuntimeContribution>(
 private data class CorePointSchema(val propertiesType: Class<out CoreExtensionPropertiesModel>)
 
 private val CORE_EXTENSION_POINTS = mapOf(
-    "lsprivilege.consumer" to CorePointSchema(ConsumerExtensionBeanModel::class.java),
-    "lsprivilege.configurationSource" to CorePointSchema(ConfigurationSourceBeanModel::class.java),
-    "lsprivilege.configurationRepository" to CorePointSchema(ConfigurationRepositoryBeanModel::class.java),
     "lsprivilege.extractionCatalog" to CorePointSchema(ExtractionCatalogBeanModel::class.java),
-    "lsprivilege.configurationResource" to CorePointSchema(ConfigurationResourceBeanModel::class.java),
     "lsprivilege.artifactResource" to CorePointSchema(ArtifactResourceBeanModel::class.java),
     "lsprivilege.operationSurface" to CorePointSchema(OperationSurfaceBeanModel::class.java),
 )
@@ -485,19 +477,8 @@ private fun coreOwnedClassNames(
     model: ExtensionModel,
     properties: CoreExtensionPropertiesModel,
 ): List<String> = when (properties) {
-    is ConsumerExtensionBeanModel -> listOfNotNull(
-        properties.inputAssemblerClass,
-        properties.optionsFactoryClass,
-        properties.modalContentFactoryClass,
-    )
-    is ConfigurationSourceBeanModel -> listOfNotNull(model.implementationClass)
-    is ConfigurationRepositoryBeanModel -> listOfNotNull(
-        model.implementationClass,
-        properties.documentClass,
-        properties.editorFactoryClass,
-    )
     ExtractionCatalogBeanModel -> listOf(requireNotNull(model.implementationClass))
-    is ConfigurationResourceBeanModel, is ArtifactResourceBeanModel -> emptyList()
+    is ArtifactResourceBeanModel -> emptyList()
     is OperationSurfaceBeanModel -> listOf(properties.dispatcherClass, properties.requestEncoderClass)
 }
 

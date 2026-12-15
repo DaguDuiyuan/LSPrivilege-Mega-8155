@@ -414,7 +414,6 @@ private class LSPrivilegeOperationProcessor(
             val requestType = typeResolver.resolve(parameters.single().type.resolve())
             val resultType = typeResolver.resolve(resultArgument.resolve())
             val callable = toCallable(contractId, inheritedDomains)
-            val slots = requestSlots(parameters.single().type.resolve(), requestType)
             OperationModel(
                 methodName = simpleName.asString(),
                 suspend = Modifier.SUSPEND in modifiers,
@@ -423,7 +422,6 @@ private class LSPrivilegeOperationProcessor(
                 displayNameKey = callable.displayNameKey,
                 domains = callable.domains,
                 request = requestType,
-                requestSlots = slots,
                 result = resultType,
             )
         } catch (_: ProcessingFailure) {
@@ -503,48 +501,6 @@ private class LSPrivilegeOperationProcessor(
         return "$declarationName$arguments$nullable"
     }
 
-    private fun requestSlots(requestType: com.google.devtools.ksp.symbol.KSType, requestNode: TypeNode): List<RequestSlotModel> {
-        val declaration = requestType.declaration as? KSClassDeclaration ?: return emptyList()
-        val properties = declaration.declarations.filterIsInstance<KSPropertyDeclaration>()
-            .associateBy { it.simpleName.asString() }
-        val slots = (requestNode as? TypeNode.Dto)?.fields.orEmpty().mapNotNull { field ->
-            val property = properties[field.name] ?: return@mapNotNull null
-            val annotation = property.annotations.singleOrNull { it.qualifiedName() == REQUEST_SLOT_ANNOTATION }
-                ?: return@mapNotNull null
-            val id = annotation.stringArgument("id")
-            requireStable(id, "request slot id")
-            val required = annotation.arguments.singleOrNull { it.name?.asString() == "required" }?.value as? Boolean ?: true
-            val artifactKind = annotation.arguments.singleOrNull { it.name?.asString() == "artifactKind" }?.value as? String ?: ""
-            val kind = when (field.type) {
-                is TypeNode.ConfigurationRefNode -> {
-                    if (artifactKind.isNotEmpty()) fail("configuration request slot $id must not declare artifactKind")
-                    "CONFIGURATION"
-                }
-                is TypeNode.ResourceRefNode -> {
-                    if (artifactKind.isNotEmpty()) fail("resource request slot $id must not declare artifactKind")
-                    "RESOURCE"
-                }
-                is TypeNode.ArtifactRefNode -> {
-                    if (artifactKind.isBlank()) fail("artifact request slot $id must declare artifactKind")
-                    requireStable(artifactKind, "request slot $id artifactKind")
-                    "ARTIFACT:$artifactKind"
-                }
-                else -> fail("request slot $id must annotate ConfigurationRef or ArtifactRef field")
-            }
-            if (required && field.type.nullable) fail("required request slot $id must be non-null")
-            RequestSlotModel(id, field.name, required, kind, field.type)
-        }
-        val duplicate = slots.groupingBy(RequestSlotModel::id).eachCount().filterValues { it > 1 }.keys
-        if (duplicate.isNotEmpty()) fail("duplicate request slot ids: ${duplicate.sorted().joinToString()}")
-        val annotated = properties.values.flatMap { property ->
-            property.annotations.filter { it.qualifiedName() == REQUEST_SLOT_ANNOTATION }.map { property.simpleName.asString() }
-        }
-        if (annotated.toSet() != slots.map(RequestSlotModel::fieldName).toSet()) {
-            fail("request slot annotations must match root request fields")
-        }
-        return slots
-    }
-
     private fun requiredStableOption(name: String): String {
         val value = options[name] ?: throw ProcessingFailure("missing KSP option $name")
         requireStable(value, name)
@@ -604,7 +560,6 @@ private class LSPrivilegeOperationProcessor(
         const val OPERATION_ANNOTATION = "org.lsposed.lsprivilege.plugin.api.Operation"
         const val CONTRIBUTION_ANNOTATION = "org.lsposed.lsprivilege.plugin.api.Contribution"
         const val PLUGIN_CONTEXT_TYPE = "org.lsposed.lsprivilege.plugin.api.PluginContext"
-        const val REQUEST_SLOT_ANNOTATION = "org.lsposed.lsprivilege.plugin.api.RequestSlot"
         const val OUTCOME_TYPE = "org.lsposed.lsprivilege.plugin.api.OperationOutcome"
         const val PLUGIN_ID_OPTION = "lsprivilege.pluginId"
         const val GROUP_ID_OPTION = "lsprivilege.groupId"

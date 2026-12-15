@@ -841,12 +841,12 @@ class RunHostBinderEndpointTest {
         val manifestFileId = "dev.lsprivilege.preparefixture:dev.lsprivilege.preparefixture:1:ANDROID:ARM64:31:manifest.json"
         val packageIdentity = """{"groupId":"dev.lsprivilege.preparefixture","pluginId":"dev.lsprivilege.preparefixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31}"""
         val descriptor = """
-            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"APP_UID",
-             "activationRootPlugin":$packageIdentity,"activationRootModuleId":"main","activationRootExtensionPointId":"lsprivilege.consumer",
-             "activationRootExtensionId":"fixture-consumer","hostDomainId":"test-domain","locale":"en",
+            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"ATTACK_ROOT","executionDomain":"APP_UID",
+             "activationRootPlugin":$packageIdentity,"activationRootModuleId":"main","activationRootExtensionPointId":"lsprivilege.attack",
+             "activationRootExtensionId":"fixture-attack","hostDomainId":"test-domain","locale":"en",
              "modules":[{"plugin":$packageIdentity,"moduleId":"main","dependencies":[]}],
              "files":[{"id":"$manifestFileId","plugin":$packageIdentity,"relativePath":"manifest.json","role":"MANIFEST","size":${bytes.size},"sha256":"$digest"}],
-             "configurations":[],"artifacts":[],"domainEnabledInstallations":[$packageIdentity]}
+             "artifacts":[],"domainEnabledInstallations":[$packageIdentity]}
         """.trimIndent().encodeToByteArray()
         val path = Files.write(Files.createTempFile(context.cacheDir.toPath(), "physical", ".json"), bytes)
         context.noBackupFilesDir.toPath().resolve("plugin-run/sessions/${identity.runId}").toFile().deleteRecursively()
@@ -882,14 +882,14 @@ class RunHostBinderEndpointTest {
         val i18nId = "dev.lsprivilege.preparefixture:dev.lsprivilege.preparefixture:1:ANDROID:ARM64:31:i18n/en.json"
         val packageIdentity = """{"groupId":"dev.lsprivilege.preparefixture","pluginId":"dev.lsprivilege.preparefixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31}"""
         val descriptor = """
-            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"APP_UID",
-             "activationRootPlugin":$packageIdentity,"activationRootModuleId":"main","activationRootExtensionPointId":"lsprivilege.consumer",
-             "activationRootExtensionId":"fixture-consumer","hostDomainId":"test-domain","locale":"en-CA",
+            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"ATTACK_ROOT","executionDomain":"APP_UID",
+             "activationRootPlugin":$packageIdentity,"activationRootModuleId":"main","activationRootExtensionPointId":"lsprivilege.attack",
+             "activationRootExtensionId":"fixture-attack","hostDomainId":"test-domain","locale":"en-CA",
              "modules":[{"plugin":$packageIdentity,"moduleId":"main","dependencies":[]}],
              "files":[
                {"id":"$manifestId","plugin":$packageIdentity,"relativePath":"manifest.json","role":"MANIFEST","size":${manifestBytes.size},"sha256":"$manifestDigest"},
                {"id":"$i18nId","plugin":$packageIdentity,"relativePath":"i18n/en.json","role":"I18N","size":${i18nBytes.size},"sha256":"$i18nDigest"}],
-             "configurations":[],"artifacts":[],"domainEnabledInstallations":[$packageIdentity]}
+             "artifacts":[],"domainEnabledInstallations":[$packageIdentity]}
         """.trimIndent().encodeToByteArray()
         val values = listOf(manifestId to manifestBytes, i18nId to i18nBytes)
         val sources = values.mapIndexed { index, (_, bytes) ->
@@ -912,8 +912,8 @@ class RunHostBinderEndpointTest {
     }
 
     private fun minimalPhysicalDescriptor(): String = """
-        {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST","locale":"en",
-         "modules":[],"files":[],"configurations":[],"artifacts":[]}
+        {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"ATTACK_ROOT","executionDomain":"HOST","locale":"en",
+         "modules":[],"files":[],"artifacts":[]}
     """.trimIndent()
 
     private fun boundExecutionService(session: RunHostSession): Any? {

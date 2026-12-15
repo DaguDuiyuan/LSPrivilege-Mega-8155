@@ -32,25 +32,6 @@ internal object OperationDescriptorAdmission {
             }
         }
 
-        manifest.modules.filter { it.id in includedModuleIds }.flatMap(ModuleModel::extensions).forEach { extension ->
-            val consumer = extension.coreProperties as? ConsumerExtensionBeanModel ?: return@forEach
-            val root = consumer.rootOperation
-            val surface = admitted[root.contractId]
-            if (surface != null) {
-                val operation = surface.operations.singleOrNull { it.dispatchKey == root.dispatchKey }
-                requireNotNull(operation) { "consumer root operation does not exist in its contract descriptor" }
-                require(operation.requestType is OperationTypeModel.PluginDto && !operation.requestType.nullable) {
-                    "consumer root operation request must be a non-null PluginDto"
-                }
-                require(consumer.operationContracts.contains(root.contractId)) {
-                    "consumer root contract must be listed in operationContracts"
-                }
-            } else {
-                require(consumer.operationContracts.contains(root.contractId)) {
-                    "consumer root contract must be listed in operationContracts"
-                }
-            }
-        }
         return admitted.values.toList()
     }
 
@@ -85,7 +66,6 @@ internal object OperationDescriptorAdmission {
         val reader = value.reader(
             "operation",
             setOf("dispatchKey", "displayNameKey", "domains", "requestType", "successValueType"),
-            setOf("dispatchKey", "displayNameKey", "domains", "requestType", "successValueType", "requestSlots"),
         )
         val dispatchKey = requireStableCode(reader.string("dispatchKey"))
         val displayNameKey = requireId(reader.string("displayNameKey"))
@@ -101,46 +81,12 @@ internal object OperationDescriptorAdmission {
         }
         val requestType = operationType(reader.obj("requestType"), manifest, module)
         val successValueType = operationType(reader.obj("successValueType"), manifest, module)
-        val slotArray = value["requestSlots"]?.let {
-            it as? kotlinx.serialization.json.JsonArray ?: fail("operation.requestSlots must be an array")
-        } ?: kotlinx.serialization.json.JsonArray(emptyList())
-        val slots = slotArray.objects("operation.requestSlots")
-            .map { slot ->
-                val slotReader = slot.reader("operation.requestSlot", setOf("id", "required", "type", "artifactKind"))
-                val slotType = operationType(slotReader.obj("type"), manifest, module)
-                val artifactKind = slotReader.string("artifactKind")
-                when (slotType) {
-                    is OperationTypeModel.ConfigurationRefType -> {
-                        require(artifactKind.isEmpty()) { "configuration request slot must not declare artifactKind" }
-                        require(!slotReader.boolean("required") || !slotType.nullable) { "required request slot must be non-null" }
-                    }
-                    is OperationTypeModel.ResourceRefType -> {
-                        require(artifactKind.isEmpty()) { "resource request slot must not declare artifactKind" }
-                        require(!slotReader.boolean("required") || !slotType.nullable) { "required request slot must be non-null" }
-                    }
-                    is OperationTypeModel.ArtifactRefType -> {
-                        requireId(artifactKind)
-                        require(!slotReader.boolean("required") || !slotType.nullable) { "required request slot must be non-null" }
-                    }
-                    else -> fail("request slot type must be CONFIGURATION_REF or ARTIFACT_REF")
-                }
-                OperationRequestSlotModel(
-                    id = requireId(slotReader.string("id")),
-                    required = slotReader.boolean("required"),
-                    type = slotType,
-                    artifactKind = artifactKind,
-                )
-            }
-        require(slots.map(OperationRequestSlotModel::id).toSet().size == slots.size) {
-            "request slot ids must be unique"
-        }
         return OperationDeclarationModel(
             dispatchKey = dispatchKey,
             displayNameKey = displayNameKey,
             domains = domains.toSet(),
             requestType = requestType,
             successValueType = successValueType,
-            requestSlots = slots,
         )
     }
 
@@ -185,15 +131,6 @@ internal object OperationDescriptorAdmission {
             ).let { reader ->
                 OperationTypeModel.PluginDto(
                     pluginType(reader.obj("type"), manifest, module),
-                    reader.boolean("nullable"),
-                )
-            }
-            "CONFIGURATION_REF" -> value.reader(
-                "configurationRefOperationType",
-                setOf("kind", "valueType", "nullable"),
-            ).let { reader ->
-                OperationTypeModel.ConfigurationRefType(
-                    pluginType(reader.obj("valueType"), manifest, module),
                     reader.boolean("nullable"),
                 )
             }

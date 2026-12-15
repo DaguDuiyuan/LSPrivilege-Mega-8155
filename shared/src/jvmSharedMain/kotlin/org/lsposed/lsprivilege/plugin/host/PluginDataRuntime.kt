@@ -39,10 +39,8 @@ class PluginDataRuntime private constructor(
     private val io: PluginDataIo,
 ) : AutoCloseable {
     private val catalog: PluginDataCatalog
-    private val packageConfigurations = LinkedHashMap<String, Path>()
     private val packageArtifacts = LinkedHashMap<String, Path>()
     private val artifactFlows = HashMap<String, MutableStateFlow<List<ArtifactRecord>>>()
-    private val repositories = LinkedHashMap<RepositoryActivationKey, AdmittedConfigurationRepository>()
     private val activatedDomains = LinkedHashSet<OperationActivationDomain>()
     private val activatedOperationCallers = LinkedHashSet<Pair<OperationActivationDomain, ExactExtensionRef>>()
     private val operationBindingPlans = LinkedHashMap<OperationActivationDomain, OperationBindingPlan>()
@@ -57,14 +55,12 @@ class PluginDataRuntime private constructor(
     private val refreshLock = Any()
 
     val artifacts: ArtifactManager
-    internal val configurationStorage: ConfigurationStorage = ConfigurationStorageImpl()
 
     init {
-        createNoFollowDirectories(root, Path.of("objects", "configuration"))
         createNoFollowDirectories(root, Path.of("objects", "artifact"))
         createNoFollowDirectories(root, Path.of("staging"))
         cleanStaging()
-        catalog = PluginDataCatalog(root, ::validateStoredConfiguration, ::validateStoredArtifact)
+        catalog = PluginDataCatalog(root, ::validateStoredArtifact)
         artifacts = ArtifactManagerImpl()
         isolatePreexistingH4Failures()
         reclaimOrphans()
@@ -96,7 +92,6 @@ class PluginDataRuntime private constructor(
             activatedOperationCallers += operationKey
         }
         if (activation.domain in activatedDomains) return
-        admitConfigurationRepositories(activation)
         try {
             if (!packageResourcesProjected) {
                 projectPackageResources(activation)
@@ -104,10 +99,6 @@ class PluginDataRuntime private constructor(
             }
             activatedDomains += activation.domain
         } catch (error: Throwable) {
-            repositories.entries.filter { it.key.domain == activation.domain }.toList().forEach { (key, admitted) ->
-                repositories.remove(key)
-                runCatching { admitted.repository.close() }.exceptionOrNull()?.let(error::addSuppressed)
-            }
             throw error
         }
     }
@@ -117,55 +108,6 @@ class PluginDataRuntime private constructor(
         requireNotNull(operationBindingPlans[domain]) {
             "operation activation domain has no Host binding plan"
         }
-
-    internal fun configurationRepository(
-        typeId: ConfigurationTypeId,
-        activation: OperationActivationScope,
-    ): ConfigurationRepository<out ConfigurationDocument> {
-        activate(activation)
-        return synchronized(this) {
-            requireOpen("obtain a configuration repository")
-            requireNotNull(repositories[RepositoryActivationKey(activation.domain, typeId)]) {
-                "configuration repository is not admitted for this activation: $typeId"
-            }.repository
-        }
-    }
-
-    internal suspend fun forkConfiguration(
-        ref: ConfigurationRef<*>,
-        activation: OperationActivationScope,
-    ): ConfigurationCommitResult<ConfigurationDocument> {
-        val repository = configurationRepository(ref.typeId, activation)
-        @Suppress("UNCHECKED_CAST")
-        return (repository as ConfigurationRepository<ConfigurationDocument>).forkAsHost(
-            ref as ConfigurationRef<ConfigurationDocument>,
-        )
-    }
-
-    internal suspend fun freezeRunConfiguration(
-        ref: ConfigurationRef<*>,
-        activation: OperationActivationScope,
-    ): FrozenRunConfigurationSource {
-        val repository = configurationRepository(ref.typeId, activation)
-        val admitted = synchronized(this) {
-            requireOpen("freeze a run configuration")
-            requireNotNull(repositories[RepositoryActivationKey(activation.domain, ref.typeId)]) {
-                "configuration repository is not admitted for this activation: ${ref.typeId}"
-            }
-        }
-        val stored = requireNotNull(catalog.configuration(ref.recordId.value)) {
-            "configuration record is unavailable"
-        }
-        stored.requireRunEligible(ref)
-        val snapshot = requireNotNull(configurationStorage.read(ref)) { "configuration snapshot is unavailable" }
-        require(snapshot.ref == ref) { "configuration storage returned another ref" }
-        val documentClass = repository.documentClass.java
-        val typeOwner = modules.ownerOf(documentClass)
-        return FrozenRunConfigurationSource(
-            snapshot = snapshot,
-            valueType = PluginTypeId(typeOwner.coordinate, typeOwner.moduleId, documentClass.name),
-        )
-    }
 
     internal suspend fun freezeRunArtifact(ref: ArtifactRef): ArtifactSnapshot = artifacts.snapshot(ref)
 
@@ -226,7 +168,6 @@ class PluginDataRuntime private constructor(
             state = DataRuntimeState.CLOSING
         }
         try {
-            closeConfigurationRepositories()
             val failures = ArrayList<Throwable>()
             synchronized(this) { operationRoutes.values.toList().asReversed() }
                 .forEach { route -> runCatching { (route as? AutoCloseable)?.close() }.exceptionOrNull()?.let(failures::add) }
@@ -244,88 +185,6 @@ class PluginDataRuntime private constructor(
         synchronized(this) { state = DataRuntimeState.CLOSED }
     }
 
-    private fun admitConfigurationRepositories(activation: OperationActivationScope) {
-        extensions.coreContributions(CONFIGURATION_REPOSITORY_POINT).forEach { contribution ->
-            var factory: ConfigurationRepositoryFactory<*>? = null
-            var repository: ConfigurationRepository<*>? = null
-            try {
-                val moduleId = contribution.owner.dataRuntimeId()
-                val properties = contribution.properties as? ConfigurationRepositoryBeanModel
-                    ?: error("configuration repository contribution has invalid properties")
-                val typeId = ConfigurationTypeId(moduleId.coordinate, contribution.model.id)
-                val implementationName = requireNotNull(contribution.model.implementationClass)
-                val implementation = modules.requireOwnedClass(moduleId, implementationName)
-                require(ConfigurationRepositoryFactory::class.java.isAssignableFrom(implementation)) {
-                    "$implementationName does not implement ConfigurationRepositoryFactory"
-                }
-                val constructors = implementation.constructors.filter { constructor ->
-                    java.lang.reflect.Modifier.isPublic(constructor.modifiers) &&
-                        constructor.parameterTypes.contentEquals(arrayOf(PluginContext::class.java))
-                }
-                require(constructors.size == 1 && implementation.constructors.size == 1) {
-                    "$implementationName must have exactly one public (PluginContext) constructor"
-                }
-                val plugin = contexts.context(
-                    moduleId,
-                    activation.copy(caller = contribution.exactRef()),
-                )
-                factory = constructors.single().newInstance(plugin) as ConfigurationRepositoryFactory<*>
-                require(factory.typeId == typeId) { "configuration repository factory type id differs from its contribution" }
-                val exactDocument = modules.requireOwnedClass(moduleId, properties.documentClass)
-                require(ConfigurationDocument::class.java.isAssignableFrom(exactDocument)) {
-                    "configuration repository document class does not implement ConfigurationDocument"
-                }
-                require(factory.documentClass.java === exactDocument) {
-                    "configuration repository factory document class differs from its manifest"
-                }
-                val context = object : ConfigurationRepositoryContext {
-                    override val identity = contribution.exactRef()
-                    override val plugin = plugin
-                    override val storage = configurationStorage
-                    override val artifacts = this@PluginDataRuntime.artifacts
-                    override val nowEpochMillis get() = System.currentTimeMillis()
-                }
-                repository = factory.createRepository(context)
-                require(repository.typeId == typeId) { "configuration repository type id differs from its factory" }
-                require(repository.documentClass.java === exactDocument) {
-                    "configuration repository document class differs from its factory"
-                }
-                require(
-                    repositories.put(
-                        RepositoryActivationKey(activation.domain, typeId),
-                        AdmittedConfigurationRepository(contribution, repository),
-                    ) == null
-                ) {
-                    "duplicate configuration repository type $typeId for activation"
-                }
-                repository = null
-            } catch (error: Throwable) {
-                try { (repository ?: factory as? AutoCloseable)?.close() } catch (cleanup: Throwable) { error.addSuppressed(cleanup) }
-                try {
-                    isolateOptional(contribution, error)
-                } catch (requiredFailure: Throwable) {
-                    try { closeConfigurationRepositories() } catch (cleanup: Throwable) {
-                        requiredFailure.addSuppressed(cleanup)
-                    }
-                    throw requiredFailure
-                }
-            }
-        }
-    }
-
-    private fun closeConfigurationRepositories() {
-        val failures = ArrayList<Throwable>()
-        repositories.values.toList().asReversed().forEach { admitted ->
-            try { admitted.repository.close() } catch (error: Throwable) { failures += error }
-        }
-        repositories.clear()
-        if (failures.isNotEmpty()) {
-            val first = failures.removeAt(0)
-            failures.forEach(first::addSuppressed)
-            throw PluginRuntimeCloseException("configuration repository cleanup failed", listOf(first))
-        }
-    }
-
     private fun isolatePreexistingH4Failures() {
         extensions.failures().filter { failure -> failure.subject.substringBefore('/') in H4_POINTS }
             .groupBy { failure -> RuntimeModuleId(failure.plugin.toPackageIdentity(), failure.module.id) }
@@ -338,62 +197,22 @@ class PluginDataRuntime private constructor(
     }
 
     private fun projectPackageResources(activation: OperationActivationScope) {
-        val contributions = (
-            extensions.coreContributions(CONFIGURATION_RESOURCE_POINT) +
-                extensions.coreContributions(ARTIFACT_RESOURCE_POINT)
-            ).groupBy { it.owner.dataRuntimeId() }
+        val contributions = extensions.coreContributions(ARTIFACT_RESOURCE_POINT).groupBy { it.owner.dataRuntimeId() }
         contributions.values.forEach { moduleContributions ->
             val owner = moduleContributions.first()
             try {
-                val configurations = moduleContributions
-                    .filter { it.model.point == CONFIGURATION_RESOURCE_POINT }
-                    .map { projectConfigurationResource(it, activation) }
                 val artifacts = moduleContributions
                     .filter { it.model.point == ARTIFACT_RESOURCE_POINT }
                     .map(::projectArtifactResource)
                 catalog.reconcilePackageRecords(
-                    configurations.map { it.first },
                     artifacts.map { it.first },
                 )
-                configurations.forEach { (stored, path) -> packageConfigurations[stored.recordId] = path }
                 artifacts.forEach { (stored, path) -> packageArtifacts[stored.artifactId] = path }
             } catch (error: Throwable) {
                 isolateOptional(owner, error)
             }
         }
         refreshAll()
-    }
-
-    private fun projectConfigurationResource(
-        contribution: CoreRuntimeContribution,
-        activation: OperationActivationScope,
-    ): Pair<StoredConfiguration, Path> {
-        val properties = contribution.properties as ConfigurationResourceBeanModel
-        val typeId = properties.configurationTypeId.toApi()
-        val admitted = requireNotNull(repositories[RepositoryActivationKey(activation.domain, typeId)]) {
-            "configuration resource repository is not admitted for activation"
-        }.repository
-        val resource = contribution.owner.module.resources.single { it.id == properties.resourceId }
-        val path = packageResourcePath(contribution, resource)
-        val bytes = Files.readAllBytes(path)
-        val digest = dataSha256(bytes)
-        val ref = ConfigurationRef<Any>(ConfigurationRecordId(packageRecordId(contribution)), typeId, digest, 1)
-        val decoded = admitted.decode(FrozenConfigurationSnapshot(ref, bytes))
-        require(decoded.javaClass === admitted.documentClass.java) {
-            "package configuration decoder returned the wrong document class"
-        }
-        val resourceRef = PluginResourceRef(contribution.owner.plugin.toApiIdentity(), contribution.owner.module.id, resource.id)
-        val stored = StoredConfiguration(
-            recordId = ref.recordId.value,
-            ownerGroupId = typeId.owner.groupId,
-            ownerPluginId = typeId.owner.pluginId,
-            typeLocalId = typeId.localId,
-            payloadDigest = digest,
-            displayName = properties.displayNameKey,
-            originKind = "package",
-            originResource = resourceRef.stored(),
-        )
-        return stored to path
     }
 
     private fun projectArtifactResource(contribution: CoreRuntimeContribution): Pair<StoredArtifact, Path> {
@@ -416,20 +235,6 @@ class PluginDataRuntime private constructor(
         return path
     }
 
-    private fun validateStoredConfiguration(record: StoredConfiguration) {
-        require(record.recordState in ConfigurationRecordState.entries.map { it.name }) { "configuration record state is invalid" }
-        require(record.verification in ConfigurationVerification.entries.map { it.name }) { "configuration verification is invalid" }
-        require((record.targetScheme == null) == (record.targetValue == null)) { "configuration target fingerprint is incomplete" }
-        require(record.createdAtEpochMillis >= 0 && record.updatedAtEpochMillis >= record.createdAtEpochMillis) {
-            "configuration timestamps are invalid"
-        }
-        record.repositoryMetadata?.let(java.util.Base64.getDecoder()::decode)
-        if (record.originKind == "package") return
-        val path = root.resolve("objects/configuration/${record.payloadDigest}.json")
-        require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) { "configuration object is missing" }
-        require(dataSha256(Files.readAllBytes(path)) == record.payloadDigest) { "configuration object digest differs" }
-    }
-
     private fun validateStoredArtifact(record: StoredArtifact) {
         if (record.originKind == "package") return
         val path = root.resolve("objects/artifact/${record.payloadDigest}.blob")
@@ -443,11 +248,6 @@ class PluginDataRuntime private constructor(
         H4_POINTS.flatMap(extensions::coreContributions)
             .filter { it.owner.dataRuntimeId() == moduleId }
             .forEach(extensions::removeCoreContribution)
-        repositories.entries.filter { it.value.contribution.owner.dataRuntimeId() == moduleId }
-            .toList().forEach { (typeId, admitted) ->
-                repositories.remove(typeId)
-                try { admitted.repository.close() } catch (cleanup: Throwable) { error.addSuppressed(cleanup) }
-            }
         dataFailures += contexts.failure(moduleId, "h4-fragment", PluginFailurePhase.VALIDATE, error)
         return null
     }
@@ -494,19 +294,8 @@ class PluginDataRuntime private constructor(
         check(state == DataRuntimeState.OPEN) { "cannot $action after data runtime close begins" }
     }
 
-    private fun configurationPath(record: StoredConfiguration): Path =
-        packageConfigurations[record.recordId] ?: root.resolve("objects/configuration/${record.payloadDigest}.json")
-
     private fun artifactPath(record: StoredArtifact): Path =
         packageArtifacts[record.artifactId] ?: root.resolve("objects/artifact/${record.payloadDigest}.blob")
-
-    private fun readConfiguration(record: StoredConfiguration): ByteArray {
-        val path = configurationPath(record)
-        require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) { "configuration payload is unavailable" }
-        return Files.readAllBytes(path).also {
-            require(dataSha256(it) == record.payloadDigest) { "configuration digest differs" }
-        }
-    }
 
     private fun storeObject(pool: String, suffix: String, bytes: ByteArray): String {
         val digest = dataSha256(bytes)
@@ -548,7 +337,7 @@ class PluginDataRuntime private constructor(
                 val bytes = readAll(it)
                 val stored = synchronized(publicationLock) {
                     val digest = storeObject("artifact", "blob", bytes)
-                    val id = userRecordId(digest)
+                    val id = artifactRecordId(digest)
                     StoredArtifact(id, kind, digest, id, "application/octet-stream", "import").also {
                         catalog.createArtifact(it)
                     }
@@ -594,7 +383,7 @@ class PluginDataRuntime private constructor(
                         Files.move(stage, destination, StandardCopyOption.ATOMIC_MOVE)
                     }
                     StoredArtifact(
-                        userRecordId(payloadDigest), kind, payloadDigest, displayName, mediaType, "created",
+                        artifactRecordId(payloadDigest), kind, payloadDigest, displayName, mediaType, "created",
                     ).also(catalog::createArtifact)
                 }
                 refreshArtifacts(kind)
@@ -650,153 +439,6 @@ class PluginDataRuntime private constructor(
         }
     }
 
-    private inner class ConfigurationStorageImpl : ConfigurationStorage {
-        override suspend fun read(ref: ConfigurationRef<*>): FrozenConfigurationSnapshot? = operation {
-            val stored = catalog.configuration(ref.recordId.value) ?: return@operation null
-            if (stored.deleted || stored.configurationRef<Any>() != ref) {
-                return@operation null
-            }
-            FrozenConfigurationSnapshot(ref, readConfiguration(stored))
-        }
-
-        override suspend fun remove(ref: ConfigurationRef<*>): Boolean = suspendOperation {
-            val current = catalog.configuration(ref.recordId.value) ?: return@suspendOperation false
-            if (current.deleted || current.originKind == "package" || current.configurationRef<Any>() != ref) {
-                return@suspendOperation false
-            }
-            val removed = synchronized(publicationLock) {
-                catalog.deleteConfiguration(ref.recordId.value, ref.payloadDigest)
-            }
-            if (removed) {
-                reclaimOrphans()
-            }
-            removed
-        }
-
-        override fun stage(
-            typeId: ConfigurationTypeId,
-            previous: ConfigurationRef<*>?,
-        ): ConfigurationStorageStage {
-            requireOpen("stage a configuration publication")
-            previous?.let { ref ->
-                require(ref.typeId == typeId) { "previous configuration ref has another type" }
-                requireConfiguration(ref)
-            }
-            acquirePayloadLease()
-            val path = root.resolve("staging/${UUID.randomUUID()}.configuration")
-            try {
-                Files.newOutputStream(path, java.nio.file.StandardOpenOption.CREATE_NEW).close()
-            } catch (error: Throwable) {
-                releasePayloadLease()
-                throw error
-            }
-            return StagedConfigurationPublication(typeId, previous, path)
-        }
-
-        private inner class StagedConfigurationPublication(
-            private val typeId: ConfigurationTypeId,
-            private val previous: ConfigurationRef<*>?,
-            private val path: Path,
-        ) : ConfigurationStorageStage {
-            private var closed = false
-            private var committed = false
-            private val writer = Files.newOutputStream(path, java.nio.file.StandardOpenOption.WRITE)
-
-            override val sink = ConfigurationBytesSink { bytes, offset, length -> synchronized(this) {
-                check(!closed && !committed) { "configuration stage is closed" }
-                require(offset >= 0 && length >= 0 && offset <= bytes.size - length)
-                writer.write(bytes, offset, length)
-            } }
-
-            override suspend fun commit(publication: ConfigurationPublication): ConfigurationStorageResult {
-                synchronized(this) {
-                    check(!closed && !committed) { "configuration stage is closed" }
-                    committed = true
-                    writer.close()
-                }
-                return try {
-                    suspendOperation {
-                        require(publication.previous == previous) { "publication previous ref differs from its stage" }
-                        if (previous == null) require(publication.origin !is ConfigurationOrigin.Package) {
-                            "package configuration records are read only"
-                        }
-                        val bytes = Files.readAllBytes(path)
-                        require(bytes.isNotEmpty()) { "configuration publication is empty" }
-                        val digest = dataSha256(bytes)
-                        val result = synchronized(publicationLock) {
-                            val current = previous?.let { catalog.configuration(it.recordId.value) }
-                            if (previous != null && (current == null || current.deleted || current.originKind == "package" ||
-                                    current.configurationRef<Any>() != previous)) {
-                                return@synchronized ConfigurationStorageResult.Conflict(current?.configurationRef<Any>())
-                            }
-                            val recordId = previous?.recordId?.value ?: userRecordId(digest)
-                            val revision = (previous?.revision ?: 0L) + 1L
-                            val now = System.currentTimeMillis()
-                            val origin = publication.origin.toStoredOrigin()
-                            if (current != null) require(origin.kind == current.originKind &&
-                                origin.extension == current.originExtension && origin.resource == current.originResource &&
-                                origin.recordId == current.originRecordId) { "configuration update cannot change origin" }
-                            val stored = StoredConfiguration(
-                                recordId = recordId,
-                                ownerGroupId = typeId.owner.groupId,
-                                ownerPluginId = typeId.owner.pluginId,
-                                typeLocalId = typeId.localId,
-                                payloadDigest = digest,
-                                displayName = publication.displayName,
-                                originKind = origin.kind,
-                                originExtension = origin.extension,
-                                originResource = origin.resource,
-                                originRecordId = origin.recordId,
-                                revision = revision,
-                                targetScheme = publication.target?.scheme,
-                                targetValue = publication.target?.value,
-                                recordState = publication.state.name,
-                                available = publication.available,
-                                verification = publication.verification.name,
-                                repositoryMetadata = publication.repositoryMetadata?.let(java.util.Base64.getEncoder()::encodeToString),
-                                createdAtEpochMillis = current?.createdAtEpochMillis?.takeIf { it > 0 } ?: now,
-                                updatedAtEpochMillis = now,
-                                lastSuccessfulAtEpochMillis = current?.lastSuccessfulAtEpochMillis,
-                            )
-                            storeObject("configuration", "json", bytes)
-                            if (current == null) catalog.createConfiguration(stored)
-                            else catalog.updateConfiguration(stored, requireNotNull(previous).revision, previous.payloadDigest)
-                            ConfigurationStorageResult.Published(stored.configurationRef<Any>())
-                        }
-                        result
-                    }
-                } catch (error: Throwable) {
-                    ConfigurationStorageResult.Failed("CONFIGURATION_STORAGE_FAILED")
-                } finally {
-                    close()
-                }
-            }
-
-            override fun close() {
-                val release = synchronized(this) {
-                    if (closed) false else {
-                        closed = true
-                        try { writer.close() } catch (_: Throwable) { }
-                        true
-                    }
-                }
-                if (release) {
-                    Files.deleteIfExists(path)
-                    releasePayloadLease()
-                }
-            }
-        }
-    }
-
-    private fun requireConfiguration(ref: ConfigurationRef<*>): StoredConfiguration {
-        val stored = requireNotNull(catalog.configuration(ref.recordId.value)) { "configuration record is missing" }
-        require(!stored.deleted && stored.typeId() == ref.typeId && stored.revision == ref.revision && stored.payloadDigest == ref.payloadDigest) {
-            "configuration reference does not match the catalog record"
-        }
-        readConfiguration(stored)
-        return stored
-    }
-
     private fun requireArtifact(ref: ArtifactRef): StoredArtifact {
         val stored = requireNotNull(catalog.artifact(ref.id)) { "artifact record is missing" }
         stored.requireRunEligible(ref)
@@ -816,11 +458,8 @@ class PluginDataRuntime private constructor(
     private fun reclaimOrphans() {
         if (synchronized(this) { activeOperations != 0 }) return
         synchronized(publicationLock) {
-            val configurationDigests = catalog.configurationSnapshot().values.filterNot(StoredConfiguration::deleted)
-                .filterNot { it.originKind == "package" }.mapTo(hashSetOf(), StoredConfiguration::payloadDigest)
             val artifactDigests = catalog.artifactSnapshot().values.filterNot(StoredArtifact::deleted)
                 .filterNot { it.originKind == "package" }.mapTo(hashSetOf(), StoredArtifact::payloadDigest)
-            reclaimPool(root.resolve("objects/configuration"), configurationDigests)
             if (synchronized(this) { activePayloadLeases == 0 }) {
                 reclaimPool(root.resolve("objects/artifact"), artifactDigests)
             }
@@ -851,13 +490,6 @@ class PluginDataRuntime private constructor(
     }
 }
 
-internal suspend fun <T : ConfigurationDocument> ConfigurationRepository<T>.forkAsHost(
-    ref: ConfigurationRef<T>,
-): ConfigurationCommitResult<T> = fork(
-    ref,
-    HostConfigurationAttribution(ConfigurationOrigin.UserFork(ref.recordId)),
-)
-
 private fun hashFile(path: Path): String {
     val digest = MessageDigest.getInstance("SHA-256")
     Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS).use { input ->
@@ -872,16 +504,6 @@ private fun hashFile(path: Path): String {
 }
 
 private enum class DataRuntimeState { OPEN, CLOSING, CLOSED }
-
-private data class RepositoryActivationKey(
-    val domain: OperationActivationDomain,
-    val typeId: ConfigurationTypeId,
-)
-
-private data class AdmittedConfigurationRepository(
-    val contribution: CoreRuntimeContribution,
-    val repository: ConfigurationRepository<*>,
-)
 
 private class FileArtifactReader(
     private val path: Path,
@@ -943,7 +565,7 @@ private fun readAll(input: ArtifactReader): ByteArray {
     }
 }
 
-private fun ConfigurationTypeIdModel.toApi() = ConfigurationTypeId(owner, localId)
+private fun artifactRecordId(digest: String) = "usr-${digest.take(16)}-${UUID.randomUUID().toString().replace("-", "").take(12)}"
 private fun LoadedPluginModule.dataRuntimeId() = runtimeId()
 private fun packageRecordId(contribution: CoreRuntimeContribution) =
     packageResourceRecordId(
@@ -970,27 +592,6 @@ internal fun packageResourceRecordId(
     return "pkg-${dataSha256(coordinate.encodeToByteArray()).take(32)}"
 }
 
-private fun userRecordId(digest: String) = "usr-${digest.take(16)}-${UUID.randomUUID().toString().replace("-", "").take(12)}"
-private fun StoredConfiguration.typeId() = ConfigurationTypeId(
-    org.lsposed.lsprivilege.plugin.api.PluginCoordinate(ownerGroupId, ownerPluginId), typeLocalId,
-)
-private fun <T : Any> StoredConfiguration.configurationRef() =
-    ConfigurationRef<T>(ConfigurationRecordId(recordId), typeId(), payloadDigest, revision)
-private fun StoredConfiguration.preferredKey() =
-    "${ownerGroupId}/${ownerPluginId}/${typeLocalId}/${targetScheme.orEmpty()}/${targetValue.orEmpty()}"
-private data class StoredOrigin(
-    val kind: String,
-    val extension: StoredExactRef? = null,
-    val resource: StoredResourceRef? = null,
-    val recordId: String? = null,
-)
-private fun ConfigurationOrigin.toStoredOrigin(): StoredOrigin = when (this) {
-    is ConfigurationOrigin.Package -> StoredOrigin("package", resource = resource.stored())
-    is ConfigurationOrigin.UserImport -> StoredOrigin("import", extension = importer?.stored())
-    is ConfigurationOrigin.Provider -> StoredOrigin("provider", extension = source.stored())
-    is ConfigurationOrigin.UserFork -> StoredOrigin("fork", recordId = source.value)
-    is ConfigurationOrigin.UserCreated -> StoredOrigin("created", extension = owner?.stored())
-}
 private fun StoredArtifact.artifactRef() = ArtifactRef(artifactId, kind, payloadDigest)
 private fun PluginResourceRef.stored() = StoredResourceRef(plugin.stored(), moduleId, resourceId)
 private fun ExactExtensionRef.stored() = StoredExactRef(plugin.stored(), moduleId, extensionPointId, extensionId)
@@ -1004,30 +605,15 @@ private fun StoredPluginIdentity.toApi() = PluginIdentity(
 )
 private fun StoredExactRef.toApi() = ExactExtensionRef(plugin.toApi(), moduleId, extensionPointId, extensionId)
 private fun StoredResourceRef.toApi() = PluginResourceRef(plugin.toApi(), moduleId, resourceId)
-private fun StoredConfiguration.configurationOrigin(): ConfigurationOrigin = when (originKind) {
-    "package" -> ConfigurationOrigin.Package(requireNotNull(originResource).toApi())
-    "import" -> ConfigurationOrigin.UserImport(originExtension?.toApi())
-    "fork" -> ConfigurationOrigin.UserFork(ConfigurationRecordId(requireNotNull(originRecordId)))
-    "provider" -> ConfigurationOrigin.Provider(requireNotNull(originExtension).toApi())
-    "created" -> ConfigurationOrigin.UserCreated(originExtension?.toApi())
-    "preparation" -> ConfigurationOrigin.Provider(requireNotNull(originExtension).toApi())
-    else -> error("unknown configuration origin $originKind")
-}
 private fun StoredArtifact.artifactOrigin(): ArtifactOrigin = when (originKind) {
     "package" -> ArtifactOrigin.Package(requireNotNull(originResource).toApi())
     "import" -> ArtifactOrigin.UserImport(originExtension?.toApi())
     "created" -> ArtifactOrigin.UserCreated(originExtension?.toApi())
     else -> error("unknown artifact origin $originKind")
 }
-private const val CONFIGURATION_REPOSITORY_POINT = "lsprivilege.configurationRepository"
-private const val CONFIGURATION_SOURCE_POINT = "lsprivilege.configurationSource"
 private const val EXTRACTION_CATALOG_POINT = "lsprivilege.extractionCatalog"
-private const val CONFIGURATION_RESOURCE_POINT = "lsprivilege.configurationResource"
 private const val ARTIFACT_RESOURCE_POINT = "lsprivilege.artifactResource"
 private val H4_POINTS = listOf(
-    CONFIGURATION_REPOSITORY_POINT,
-    CONFIGURATION_SOURCE_POINT,
     EXTRACTION_CATALOG_POINT,
-    CONFIGURATION_RESOURCE_POINT,
     ARTIFACT_RESOURCE_POINT,
 )

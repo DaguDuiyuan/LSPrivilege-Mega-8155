@@ -3,19 +3,14 @@ package org.lsposed.lsprivilege.plugin.host
 import org.lsposed.lsprivilege.plugin.api.ArtifactReader
 import org.lsposed.lsprivilege.plugin.api.ArtifactRef
 import org.lsposed.lsprivilege.plugin.api.ArtifactSnapshot
-import org.lsposed.lsprivilege.plugin.api.ConfigurationRecordId
-import org.lsposed.lsprivilege.plugin.api.ConfigurationRef
-import org.lsposed.lsprivilege.plugin.api.ConfigurationTypeId
 import org.lsposed.lsprivilege.plugin.api.ExecutionDomain
 import org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
-import org.lsposed.lsprivilege.plugin.api.FrozenConfigurationSnapshot
 import org.lsposed.lsprivilege.plugin.api.OperationRef
 import org.lsposed.lsprivilege.plugin.api.OperationValue
 import org.lsposed.lsprivilege.plugin.api.PluginArchitecture
 import org.lsposed.lsprivilege.plugin.api.PluginIdentity
 import org.lsposed.lsprivilege.plugin.api.PluginPlatform
 import org.lsposed.lsprivilege.plugin.api.PluginRuntimeTarget
-import org.lsposed.lsprivilege.plugin.api.PluginTypeId
 import org.lsposed.lsprivilege.plugin.api.ReadablePayload
 import org.lsposed.lsprivilege.plugin.core.PluginMetadataCodec
 import java.nio.file.Files
@@ -34,18 +29,6 @@ class PhysicalRunCarrierTest {
     @Test
     fun preparedPluginRunBridgesExactDescriptorInputsInvocationAndOwnersOnce() {
         val fixture = physicalFixture()
-        val configurationBytes = "configuration-bytes".encodeToByteArray()
-        val configurationDigest = runSha256(configurationBytes)
-        val configRef = ConfigurationRef<Any>(
-            ConfigurationRecordId("record-1"),
-            ConfigurationTypeId(fixture.identity.coordinate, "profile"),
-            configurationDigest,
-            3,
-        )
-        val configuration = FrozenRunConfiguration(
-            FrozenConfigurationSnapshot(configRef, configurationBytes),
-            PluginTypeId(fixture.identity.coordinate, "main", "dev.lsprivilege.Profile"),
-        )
         val artifactBytes = "artifact-bytes".encodeToByteArray()
         val artifactClosed = AtomicInteger()
         val artifact = ByteArrayArtifact(artifactBytes, artifactClosed)
@@ -74,14 +57,14 @@ class PhysicalRunCarrierTest {
                 PluginRuntimeTarget(PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31),
             ),
             "main",
-            "lsprivilege.consumer",
-            "fixture-consumer",
+            "lsprivilege.attack",
+            "fixture-attack",
         )
         val snapshot = FrozenRunSnapshot(
             runId = "prepared-run-1",
             hostApiMajor = 2,
             hostApiMinor = 0,
-            kind = PluginRunKind.CONSUMER_ROOT,
+            kind = PluginRunKind.ATTACK_ROOT,
             caller = caller,
             executionDomain = ExecutionDomain.APP_UID,
             activationDomain = OperationActivationDomain(caller, "physical-test-domain"),
@@ -90,7 +73,6 @@ class PhysicalRunCarrierTest {
             locale = "en-CA",
             modules = listOf(module),
             files = listOf(fixture.manifestFile, codeFile),
-            configurations = listOf(configuration),
             artifacts = listOf(artifact),
             directoryRetention = retention,
             operationBindings = OperationBindingPlan(domainEnabledInstallations = listOf(fixture.identity)),
@@ -104,7 +86,7 @@ class PhysicalRunCarrierTest {
         assertEquals(OperationValue.StringValue("request-bytes"), prepared.invocation.request)
         val descriptor = PhysicalRunCarrierCodec.decode(prepared.descriptorBytes)
         val descriptorFacts = descriptor.inputFacts()
-        assertEquals(setOf(fixture.manifestFile.id, codeFile.id, "configuration:0", "artifact:0"), descriptorFacts.keys)
+        assertEquals(setOf(fixture.manifestFile.id, codeFile.id, "artifact:0"), descriptorFacts.keys)
         assertEquals(descriptorFacts.keys, prepared.inputs.mapTo(linkedSetOf()) { it.id })
         prepared.inputs.forEach { input ->
             assertEquals(input.size to input.sha256, descriptorFacts.getValue(input.id))
@@ -112,10 +94,6 @@ class PhysicalRunCarrierTest {
             assertEquals(input.size, bytes.size.toLong())
             assertEquals(input.sha256, runSha256(bytes))
         }
-        assertEquals(
-            "configuration-bytes",
-            readPayload(prepared.inputs.single { it.id == "configuration:0" }.payload).decodeToString(),
-        )
         assertEquals(
             "artifact-bytes",
             readPayload(prepared.inputs.single { it.id == "artifact:0" }.payload).decodeToString(),
@@ -190,7 +168,7 @@ class PhysicalRunCarrierTest {
             PluginIdentity(org.lsposed.lsprivilege.plugin.api.PluginCoordinate("dev.lsprivilege", "fixture"), 1, PluginRuntimeTarget(
                 PluginPlatform.ANDROID, PluginArchitecture.ARM64, 31,
             )),
-            "main", "lsprivilege.consumer", "fixture-consumer",
+            "main", "lsprivilege.attack", "fixture-attack",
         )
         val selected = ExactExtensionRef(
             PluginIdentity(org.lsposed.lsprivilege.plugin.api.PluginCoordinate("dev.lsprivilege", "provider"), 7, PluginRuntimeTarget(
@@ -271,16 +249,9 @@ class PhysicalRunCarrierTest {
     }
 
     @Test
-    fun frozenPhysicalClosureRejectsDuplicateConfigurationAndArtifactIdentities() {
+    fun frozenPhysicalClosureRejectsDuplicateArtifactIdentities() {
         val valid = physicalFixture()
-        val configRef = ConfigurationRef<Any>(ConfigurationRecordId("record"),
-            ConfigurationTypeId(org.lsposed.lsprivilege.plugin.api.PluginCoordinate("dev.lsprivilege", "fixture"), "profile"), "2".repeat(64), 1)
-        val config = FrozenRunConfiguration(FrozenConfigurationSnapshot(configRef, byteArrayOf()),
-            PluginTypeId(org.lsposed.lsprivilege.plugin.api.PluginCoordinate("dev.lsprivilege", "fixture"), "main", "dev.lsprivilege.Profile"))
         val artifact = TestArtifact(ArtifactRef("artifact", "profile", "3".repeat(64)))
-        assertFailsWith<IllegalArgumentException> {
-            valid.build(configurations = listOf(config, config)).transferOwnersToMaterializer()
-        }
         assertFailsWith<IllegalArgumentException> {
             valid.build(artifacts = listOf(artifact, artifact)).transferOwnersToMaterializer()
         }
@@ -301,12 +272,12 @@ class PhysicalRunCarrierTest {
     }
 
     private fun minimalDescriptor(files: String = "[]", locale: String = "en"): String = """
-        {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"APP_UID",
+        {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"ATTACK_ROOT","executionDomain":"APP_UID",
          "activationRootPlugin":{"groupId":"com.example","pluginId":"fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},
-         "activationRootModuleId":"main","activationRootExtensionPointId":"lsprivilege.consumer",
-         "activationRootExtensionId":"fixture-consumer","hostDomainId":"test-domain",
+         "activationRootModuleId":"main","activationRootExtensionPointId":"lsprivilege.attack",
+         "activationRootExtensionId":"fixture-attack","hostDomainId":"test-domain",
          "locale":"$locale",
-         "modules":[],"files":$files,"configurations":[],"artifacts":[]}
+         "modules":[],"files":$files,"artifacts":[]}
     """.trimIndent()
 
     private fun physicalFixture(): PhysicalFixture {
@@ -335,7 +306,6 @@ class PhysicalRunCarrierTest {
         fun build(
             modules: List<FrozenRunModule> = listOf(module),
             files: List<FrozenRunFile> = listOf(manifestFile),
-            configurations: List<FrozenRunConfiguration> = emptyList(),
             artifacts: List<ArtifactSnapshot> = emptyList(),
             owner: AutoCloseable = AutoCloseable {},
             locale: String = "en",
@@ -343,7 +313,7 @@ class PhysicalRunCarrierTest {
                 domainEnabledInstallations = listOf(identity),
             ),
         ) = FrozenPhysicalRunPreparation(
-            "9".repeat(32), 2, 0, PluginRunKind.CONSUMER_ROOT,
+            "9".repeat(32), 2, 0, PluginRunKind.ATTACK_ROOT,
             ExecutionDomain.APP_UID,
             OperationActivationDomain(
                 ExactExtensionRef(
@@ -357,12 +327,12 @@ class PhysicalRunCarrierTest {
                         ),
                     ),
                     module.id.moduleId,
-                    "lsprivilege.consumer",
-                    "fixture-consumer",
+                    "lsprivilege.attack",
+                    "fixture-attack",
                 ),
                 "physical-test-domain",
             ),
-            locale, modules, files, configurations, artifacts, owner, operationBindings,
+            locale, modules, files, artifacts, owner, operationBindings,
         )
     }
 

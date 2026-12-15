@@ -51,14 +51,6 @@ internal class OperationTypeResolver(
                     ?: fail("Map value is missing")
                 TypeNode.StringMap(resolve(value), nullable, type.renderSource())
             }
-            "org.lsposed.lsprivilege.plugin.api.ConfigurationRef" -> {
-                val valueType = type.singleArgument(qualifiedName)
-                TypeNode.ConfigurationRefNode(
-                    resolveOwner(valueType),
-                    nullable,
-                    type.renderSource(),
-                )
-            }
             "org.lsposed.lsprivilege.plugin.api.ResourceRef" -> TypeNode.ResourceRefNode(
                 resolveOwner(type.singleArgument(qualifiedName)),
                 nullable,
@@ -130,9 +122,8 @@ internal class OperationTypeResolver(
                     ?: fail("@RunDocument field $qualifiedName.${derived.name} references missing ref field ${derived.runDocumentFromRef}")
                 val refType = refField.type
                 val refOwner = when (refType) {
-                    is TypeNode.ConfigurationRefNode -> refType.valueOwner
                     is TypeNode.ResourceRefNode -> refType.valueOwner
-                    else -> fail("@RunDocument field $qualifiedName.${derived.name} must reference a ConfigurationRef or ResourceRef")
+                    else -> fail("@RunDocument field $qualifiedName.${derived.name} must reference a ResourceRef")
                 }
                 val docType = derived.type as? TypeNode.Dto
                     ?: fail("@RunDocument field $qualifiedName.${derived.name} must be a plugin DTO")
@@ -246,7 +237,6 @@ internal class OperationTypeResolver(
             "java.util.List",
             "kotlin.collections.Map",
             "java.util.Map",
-            "org.lsposed.lsprivilege.plugin.api.ConfigurationRef",
             "org.lsposed.lsprivilege.plugin.api.ResourceRef",
         )
         val unsupportedSerializationShapeAnnotations = setOf(

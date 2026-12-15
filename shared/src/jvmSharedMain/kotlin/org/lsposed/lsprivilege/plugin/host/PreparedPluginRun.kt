@@ -91,21 +91,6 @@ internal fun preparePluginRun(snapshot: FrozenRunSnapshot): PreparedPluginRun {
                     ),
                 )
             }
-            preparation.configurations.forEachIndexed { index, configuration ->
-                val bytes = configuration.snapshot.bytes.copyOf()
-                val digest = runSha256(bytes)
-                require(digest == configuration.snapshot.ref.payloadDigest) {
-                    "frozen configuration bytes differ from their payload digest"
-                }
-                add(
-                    PreparedPluginRunInput(
-                        "configuration:$index",
-                        bytes.size.toLong(),
-                        digest,
-                        bytesPayload(bytes),
-                    ),
-                )
-            }
             preparation.artifacts.forEachIndexed { index, artifact ->
                 require(artifact.size >= 0) { "frozen artifact has a negative size" }
                 require(artifact.digest == artifact.ref.digest) { "frozen artifact digest differs from its reference" }

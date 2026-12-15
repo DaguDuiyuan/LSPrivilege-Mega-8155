@@ -2,14 +2,12 @@ package org.lsposed.lsprivilege.plugin.host
 
 import org.lsposed.lsprivilege.plugin.api.ArtifactRef
 import org.lsposed.lsprivilege.plugin.api.BuiltinOperationType
-import org.lsposed.lsprivilege.plugin.api.ConfigurationRef
 import org.lsposed.lsprivilege.plugin.api.ConfigurationDocument
 import org.lsposed.lsprivilege.plugin.api.ExecutionDomain
 import org.lsposed.lsprivilege.plugin.api.FrozenRefStatus
 import org.lsposed.lsprivilege.plugin.api.OperationDescriptor
 import org.lsposed.lsprivilege.plugin.api.OperationDispatcher
 import org.lsposed.lsprivilege.plugin.api.OperationRef
-import org.lsposed.lsprivilege.plugin.api.RequestSlotDescriptor
 import org.lsposed.lsprivilege.plugin.api.GeneratedOperationContribution
 import org.lsposed.lsprivilege.plugin.api.ExactExtensionRef
 import org.lsposed.lsprivilege.plugin.api.OperationRequestEncoder
@@ -303,7 +301,6 @@ class OperationRuntimeAdmission internal constructor(
             is OperationTypeModel.ListType -> validateType(type.element, owner)
             is OperationTypeModel.StringMapType -> validateType(type.value, owner)
             is OperationTypeModel.PluginDto -> validatePluginType(type.id, owner)
-            is OperationTypeModel.ConfigurationRefType -> validatePluginType(type.valueType, owner)
             is OperationTypeModel.ResourceRefType -> validatePluginType(type.valueType, owner)
         }
     }
@@ -371,17 +368,11 @@ internal data class AdmittedOperationSurfaceRuntime(
 private object AdmissionRunResources : RunResources {
     override val executionDomain: ExecutionDomain = ExecutionDomain.APP_UID
 
-    override fun checkConfiguration(ref: ConfigurationRef<*>, expectedValueType: PluginTypeId): FrozenRefStatus =
-        error("admission resources cannot be queried")
-
     override fun checkArtifact(ref: ArtifactRef): FrozenRefStatus =
         error("admission resources cannot be queried")
 
     override fun checkResource(ref: org.lsposed.lsprivilege.plugin.api.ResourceRef<*>): FrozenRefStatus =
         error("admission resources cannot be queried")
-
-    override fun <T : ConfigurationDocument> configuration(ref: ConfigurationRef<T>): T =
-        error("admission resources cannot be opened")
 
     override fun artifact(ref: ArtifactRef): RunArtifact =
         error("admission resources cannot be opened")
@@ -404,14 +395,6 @@ private fun OperationSurfaceDeclarationModel.toApiDescriptor(): OperationSurface
                 requestType = operation.requestType.toApiType(),
                 successValueType = operation.successValueType.toApiType(),
                 domains = operation.domains.mapTo(linkedSetOf()) { it.toApiDomain() },
-                requestSlots = operation.requestSlots.map { slot ->
-                    RequestSlotDescriptor(
-                        id = slot.id,
-                        required = slot.required,
-                        type = slot.type.toApiType(),
-                        artifactKind = slot.artifactKind,
-                    )
-                },
             )
         },
     )
@@ -425,7 +408,6 @@ private fun OperationTypeModel.toApiType(): OperationType = when (this) {
     is OperationTypeModel.ListType -> OperationType.ListType(element.toApiType(), nullable)
     is OperationTypeModel.StringMapType -> OperationType.StringMapType(value.toApiType(), nullable)
     is OperationTypeModel.PluginDto -> OperationType.PluginDto(id.toApiTypeId(), nullable)
-    is OperationTypeModel.ConfigurationRefType -> OperationType.ConfigurationRefType(valueType.toApiTypeId(), nullable)
     is OperationTypeModel.ResourceRefType -> OperationType.ResourceRefType(valueType.toApiTypeId(), nullable)
     is OperationTypeModel.ArtifactRefType -> OperationType.ArtifactRefType(nullable)
 }

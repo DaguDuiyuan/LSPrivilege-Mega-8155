@@ -237,68 +237,9 @@ private object ManifestParser {
     }
 
     private fun coreProperties(point: String, value: JsonObject): CoreExtensionPropertiesModel? = when (point) {
-        "lsprivilege.consumer" -> value.reader(
-            point,
-            setOf("rootOperation", "operationContracts", "inputAssemblerClass", "optionsFactoryClass"),
-            setOf("rootOperation", "operationContracts", "inputAssemblerClass", "optionsFactoryClass", "modalContentFactoryClass"),
-        ).let { reader ->
-            ConsumerExtensionBeanModel(
-                rootOperation = operationRef(reader.obj("rootOperation")),
-                operationContracts = reader.array("operationContracts").strings("$point.operationContracts").map(::requireId),
-                inputAssemblerClass = requireClassName(reader.string("inputAssemblerClass")),
-                optionsFactoryClass = requireClassName(reader.string("optionsFactoryClass")),
-                modalContentFactoryClass = reader.optionalString("modalContentFactoryClass")?.let(::requireClassName),
-            )
-        }
-        "lsprivilege.configurationSource" -> value.reader(
-            point,
-            setOf("outputKind", "domains"),
-            setOf("outputKind", "configurationTypeId", "artifactKind", "domains"),
-        ).let { reader ->
-            val outputKind = reader.string("outputKind")
-            require(outputKind in setOf("CONFIGURATION", "ARTIFACT")) {
-                "configuration source outputKind is unsupported"
-            }
-            val configurationType = reader.optionalObj("configurationTypeId")?.let(::configurationTypeId)
-            val artifactKind = reader.optionalString("artifactKind")?.let(::requireId)
-            require((outputKind == "CONFIGURATION") == (configurationType != null)) { "configuration source output kind/type mismatch" }
-            require((outputKind == "ARTIFACT") == (artifactKind != null)) { "configuration source output kind/artifact mismatch" }
-            val domains = reader.array("domains").strings("$point.domains").map {
-                enumValue<OperationDomainModel>(it, "configuration source domain")
-            }
-            require(domains.isNotEmpty() && domains.size == domains.toSet().size) {
-                "configuration source domains must be non-empty and unique"
-            }
-            ConfigurationSourceBeanModel(
-                outputKind = outputKind,
-                configurationTypeId = configurationType,
-                artifactKind = artifactKind,
-                domains = domains.toSet(),
-            )
-        }
-        "lsprivilege.configurationRepository" -> value.reader(
-            point,
-            setOf("documentClass"),
-            setOf("documentClass", "editorFactoryClass"),
-        ).let { reader ->
-            ConfigurationRepositoryBeanModel(
-                documentClass = requireClassName(reader.string("documentClass")),
-                editorFactoryClass = reader.optionalString("editorFactoryClass")?.let(::requireClassName),
-            )
-        }
         "lsprivilege.extractionCatalog" -> {
             value.reader(point, emptySet())
             ExtractionCatalogBeanModel
-        }
-        "lsprivilege.configurationResource" -> value.reader(
-            point,
-            setOf("configurationTypeId", "resourceId", "displayNameKey"),
-        ).let { reader ->
-            ConfigurationResourceBeanModel(
-                configurationTypeId = configurationTypeId(reader.obj("configurationTypeId")),
-                resourceId = reader.id("resourceId"),
-                displayNameKey = reader.id("displayNameKey"),
-            )
         }
         "lsprivilege.artifactResource" -> value.reader(
             point,
@@ -329,15 +270,6 @@ private object ManifestParser {
     private fun operationRef(value: JsonObject): OperationRefModel {
         val reader = value.reader("operationRef", setOf("contractId", "dispatchKey"))
         return OperationRefModel(reader.id("contractId"), reader.stableCode("dispatchKey"))
-    }
-
-    private fun configurationTypeId(value: JsonObject): ConfigurationTypeIdModel {
-        val reader = value.reader("configurationTypeId", setOf("owner", "localId"))
-        val owner = reader.obj("owner").reader("configurationTypeId.owner", setOf("groupId", "pluginId"))
-        return ConfigurationTypeIdModel(
-            org.lsposed.lsprivilege.plugin.api.PluginCoordinate(owner.id("groupId"), owner.id("pluginId")),
-            reader.id("localId"),
-        )
     }
 
     private fun nativeLibrary(value: JsonObject): NativeLibraryModel {

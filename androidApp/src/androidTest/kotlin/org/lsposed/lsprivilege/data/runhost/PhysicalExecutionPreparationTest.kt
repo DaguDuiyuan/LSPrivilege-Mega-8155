@@ -41,10 +41,10 @@ class PhysicalExecutionPreparationTest {
         val digest = sha256(manifestBytes)
         val manifestFileId = "dev.lsprivilege.preparefixture:1:manifest.json"
         val descriptor = """
-            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"CONSUMER_ROOT","executionDomain":"HOST","locale":"en",
+            {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"ATTACK_ROOT","executionDomain":"HOST","locale":"en",
              "modules":[{"pluginId":"dev.lsprivilege.preparefixture","moduleId":"main"}],
              "files":[{"id":"$manifestFileId","pluginId":"dev.lsprivilege.preparefixture","relativePath":"manifest.json","role":"MANIFEST","size":${manifestBytes.size},"sha256":"$digest"}],
-             "configurations":[],"artifacts":[]}
+             "artifacts":[]}
         """.trimIndent().encodeToByteArray()
         val source = Files.write(context.cacheDir.toPath().resolve("physical-$runId.json"), manifestBytes)
         val workspace = context.noBackupFilesDir.toPath().resolve("plugin-run/sessions/$runId")

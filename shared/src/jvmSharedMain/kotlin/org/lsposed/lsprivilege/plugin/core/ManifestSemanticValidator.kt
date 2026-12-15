@@ -2,11 +2,7 @@ package org.lsposed.lsprivilege.plugin.core
 
 internal object ManifestSemanticValidator {
     private val corePoints = setOf(
-        "lsprivilege.consumer",
-        "lsprivilege.configurationSource",
-        "lsprivilege.configurationRepository",
         "lsprivilege.extractionCatalog",
-        "lsprivilege.configurationResource",
         "lsprivilege.artifactResource",
         "lsprivilege.operationSurface",
     )
@@ -196,31 +192,9 @@ internal object ManifestSemanticValidator {
                             "operation descriptor resource must use $OPERATION_DESCRIPTOR_PREFIX"
                         }
                     }
-                    is ConsumerExtensionBeanModel -> {
-                        require(extension.implementationClass == null) {
-                            "consumer extension must declare its assembler through inputAssemblerClass only"
-                        }
-                        require(properties.operationContracts.isNotEmpty()) {
-                            "consumer must reference at least one operation contract"
-                        }
-                        require(properties.operationContracts.size == properties.operationContracts.toSet().size) {
-                            "consumer operation contracts must be unique"
-                        }
-                        require(properties.rootOperation.contractId in properties.operationContracts) {
-                            "consumer root operation must belong to a referenced contract"
-                        }
-                    }
-                    is ConfigurationRepositoryBeanModel,
-                    ExtractionCatalogBeanModel,
-                    -> require(extension.implementationClass != null) {
+                    ExtractionCatalogBeanModel -> require(extension.implementationClass != null) {
                         "${extension.point} must declare implementationClass"
                     }
-                    is ConfigurationSourceBeanModel -> {
-                        require(extension.implementationClass != null) {
-                            "configuration source must declare implementationClass"
-                        }
-                    }
-                    is ConfigurationResourceBeanModel,
                     is ArtifactResourceBeanModel,
                     -> require(extension.implementationClass == null) {
                         "${extension.point} must not declare implementationClass"
@@ -233,33 +207,7 @@ internal object ManifestSemanticValidator {
 
         manifest.modules.forEach { module -> module.extensions.forEach { extension ->
             when (val properties = extension.coreProperties) {
-                is ConsumerExtensionBeanModel -> {
-                    properties.operationContracts.forEach { contractId ->
-                        surfaces[contractId]?.first?.let { owner ->
-                            requireModuleVisible(manifest, modules, module, owner, "consumer operation contract $contractId")
-                        }
-                    }
-                    surfaces[properties.rootOperation.contractId]?.first?.let { owner ->
-                        requireModuleVisible(manifest, modules, module, owner, "consumer root operation")
-                    }
-                }
-                is ConfigurationSourceBeanModel -> properties.configurationTypeId?.let {
-                    requireConfigurationRepositoryVisible(manifest, modules, extensions, module, it, "configuration source")
-                }
-                is ConfigurationRepositoryBeanModel, ExtractionCatalogBeanModel -> Unit
-                is ConfigurationResourceBeanModel -> {
-                    require(module.resources.any { it.id == properties.resourceId }) {
-                        "configuration resource references missing same-module resource ${properties.resourceId}"
-                    }
-                    requireConfigurationRepositoryVisible(
-                        manifest,
-                        modules,
-                        extensions,
-                        module,
-                        properties.configurationTypeId,
-                        "configuration resource",
-                    )
-                }
+                ExtractionCatalogBeanModel -> Unit
                 is ArtifactResourceBeanModel -> {
                     require(module.resources.any { it.id == properties.resourceId }) {
                         "artifact resource references missing same-module resource ${properties.resourceId}"
@@ -271,29 +219,6 @@ internal object ManifestSemanticValidator {
                 else -> Unit
             }
         } }
-    }
-
-    private fun requireConfigurationRepositoryVisible(
-        manifest: PluginPackageManifest,
-        modules: Map<String, ModuleModel>,
-        extensions: Map<Pair<String, String>, Pair<ModuleModel, ExtensionModel>>,
-        requester: ModuleModel,
-        typeId: ConfigurationTypeIdModel,
-        label: String,
-    ) {
-        if (typeId.owner == manifest.plugin.coordinate) {
-            val owner = extensions["lsprivilege.configurationRepository" to typeId.localId]?.first
-            requireNotNull(owner) { "$label references missing repository $typeId" }
-            requireModuleVisible(manifest, modules, requester, owner, "configuration repository $typeId")
-        } else {
-            requireExternalDependencyVisible(
-                manifest,
-                modules,
-                requester,
-                typeId.owner,
-                "configuration repository",
-            )
-        }
     }
 
     private fun validateFileOwnership(

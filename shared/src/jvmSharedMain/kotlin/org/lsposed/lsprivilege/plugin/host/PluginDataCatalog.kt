@@ -36,42 +36,6 @@ internal data class StoredResourceRef(
     val resourceId: String,
 )
 
-@Serializable
-internal data class StoredConfiguration(
-    val recordId: String,
-    val ownerGroupId: String,
-    val ownerPluginId: String,
-    val typeLocalId: String,
-    val payloadDigest: String,
-    val displayName: String,
-    val originKind: String,
-    val originExtension: StoredExactRef? = null,
-    val originResource: StoredResourceRef? = null,
-    val originRecordId: String? = null,
-    val deleted: Boolean = false,
-    val revision: Long = 1,
-    val targetScheme: String? = null,
-    val targetValue: String? = null,
-    val recordState: String = "READY",
-    val available: Boolean = true,
-    val verification: String = "UNVERIFIED",
-    val repositoryMetadata: String? = null,
-    val createdAtEpochMillis: Long = 0,
-    val updatedAtEpochMillis: Long = 0,
-    val lastSuccessfulAtEpochMillis: Long? = null,
-)
-
-internal fun StoredConfiguration.requireRunEligible(ref: org.lsposed.lsprivilege.plugin.api.ConfigurationRef<*>) {
-    require(!deleted && recordId == ref.recordId.value &&
-        ownerGroupId == ref.typeId.owner.groupId && ownerPluginId == ref.typeId.owner.pluginId &&
-        typeLocalId == ref.typeId.localId && revision == ref.revision && payloadDigest == ref.payloadDigest) {
-        "configuration ref does not match the stored record"
-    }
-    require(available && recordState == org.lsposed.lsprivilege.plugin.api.ConfigurationRecordState.READY.name) {
-        "configuration record is not available for a run"
-    }
-}
-
 internal fun StoredArtifact.requireRunEligible(ref: org.lsposed.lsprivilege.plugin.api.ArtifactRef) {
     require(!deleted && artifactId == ref.id && kind == ref.kind && payloadDigest == ref.digest) {
         "artifact ref does not match the stored record"
@@ -93,24 +57,9 @@ internal data class StoredArtifact(
 )
 
 @Serializable
-internal data class StoredSelection(
-    val key: String,
-    val recordId: String?,
-    val revision: Long,
-)
-
-internal sealed interface CatalogSelectResult {
-    data class Applied(val selection: StoredSelection) : CatalogSelectResult
-    data class RevisionConflict(val current: StoredSelection) : CatalogSelectResult
-    data object Unavailable : CatalogSelectResult
-}
-
-@Serializable
 private data class CatalogEvent(
     val kind: String,
-    val configuration: StoredConfiguration? = null,
     val artifact: StoredArtifact? = null,
-    val selection: StoredSelection? = null,
     val targetId: String? = null,
     val expectedDigest: String? = null,
     val expectedRevision: Long? = null,
@@ -134,7 +83,6 @@ private data class SignedCommit(
 
 internal class PluginDataCatalog(
     private val root: Path,
-    private val validateConfiguration: (StoredConfiguration) -> Unit,
     private val validateArtifact: (StoredArtifact) -> Unit,
 ) {
     private val json = Json {
@@ -145,9 +93,7 @@ internal class PluginDataCatalog(
     private val commits = root.resolve("catalog/commits")
     private val quarantine = root.resolve("quarantine")
     private var nextSequence = 1L
-    private val configurations = LinkedHashMap<String, StoredConfiguration>()
     private val artifacts = LinkedHashMap<String, StoredArtifact>()
-    private val selections = LinkedHashMap<String, StoredSelection>()
 
     init {
         createNoFollowDirectories(root, Path.of("catalog", "commits"))
@@ -155,28 +101,8 @@ internal class PluginDataCatalog(
         replay()
     }
 
-    @Synchronized fun configuration(id: String): StoredConfiguration? = configurations[id]
     @Synchronized fun artifact(id: String): StoredArtifact? = artifacts[id]
-    @Synchronized fun selection(key: String): StoredSelection? = selections[key]
-    @Synchronized fun configurationSnapshot(): Map<String, StoredConfiguration> = LinkedHashMap(configurations)
     @Synchronized fun artifactSnapshot(): Map<String, StoredArtifact> = LinkedHashMap(artifacts)
-
-    @Synchronized
-    fun createConfiguration(value: StoredConfiguration) = publish(
-        listOf(CatalogEvent(kind = "configuration-create", configuration = value)),
-    )
-
-    @Synchronized
-    fun updateConfiguration(value: StoredConfiguration, expectedRevision: Long, expectedDigest: String) = publish(
-        listOf(
-            CatalogEvent(
-                kind = "configuration-update",
-                configuration = value,
-                expectedRevision = expectedRevision,
-                expectedDigest = expectedDigest,
-            ),
-        ),
-    )
 
     @Synchronized
     fun createArtifact(value: StoredArtifact) = publish(
@@ -184,50 +110,10 @@ internal class PluginDataCatalog(
     )
 
     @Synchronized
-    fun createPackageRecords(
-        configurations: List<StoredConfiguration>,
-        artifacts: List<StoredArtifact>,
-    ) = publish(
-        configurations.map { CatalogEvent(kind = "configuration-create", configuration = it) } +
-            artifacts.map { CatalogEvent(kind = "artifact-create", artifact = it) },
-    )
-
-    @Synchronized
     fun reconcilePackageRecords(
-        configurationResources: List<StoredConfiguration>,
         artifactResources: List<StoredArtifact>,
     ) {
         val events = ArrayList<CatalogEvent>()
-        configurationResources.forEach { desired ->
-            val current = configurations[desired.recordId]
-            if (current == null) {
-                events += CatalogEvent(kind = "configuration-create", configuration = desired)
-            } else {
-                require(
-                    !current.deleted && current.originKind == "package" && desired.originKind == "package" &&
-                        current.ownerGroupId == desired.ownerGroupId && current.ownerPluginId == desired.ownerPluginId && current.typeLocalId == desired.typeLocalId &&
-                        current.originResource == desired.originResource,
-                ) { "package configuration resource changed its logical identity" }
-                if (current.payloadDigest != desired.payloadDigest) {
-                    val revised = desired.copy(
-                        revision = current.revision + 1,
-                        createdAtEpochMillis = current.createdAtEpochMillis,
-                        updatedAtEpochMillis = System.currentTimeMillis().coerceAtLeast(current.updatedAtEpochMillis),
-                        lastSuccessfulAtEpochMillis = current.lastSuccessfulAtEpochMillis,
-                    )
-                    events += CatalogEvent(
-                        kind = "configuration-update",
-                        configuration = revised,
-                        expectedRevision = current.revision,
-                        expectedDigest = current.payloadDigest,
-                    )
-                } else {
-                    require(current.displayName == desired.displayName) {
-                        "package configuration metadata changed without a resource revision"
-                    }
-                }
-            }
-        }
         artifactResources.forEach { desired ->
             val current = artifacts[desired.artifactId]
             if (current == null) {
@@ -254,24 +140,6 @@ internal class PluginDataCatalog(
     }
 
     @Synchronized
-    fun deleteConfiguration(recordId: String, expectedDigest: String): Boolean {
-        val current = configurations[recordId] ?: return false
-        if (current.deleted || current.payloadDigest != expectedDigest || selections.values.any { it.recordId == recordId }) {
-            return false
-        }
-        publish(
-            listOf(
-                CatalogEvent(
-                    kind = "configuration-delete",
-                    targetId = recordId,
-                    expectedDigest = expectedDigest,
-                ),
-            ),
-        )
-        return true
-    }
-
-    @Synchronized
     fun deleteArtifact(artifactId: String, expectedDigest: String) = publish(
         listOf(
             CatalogEvent(
@@ -281,28 +149,6 @@ internal class PluginDataCatalog(
             ),
         ),
     )
-
-    @Synchronized
-    fun select(value: StoredSelection, expectedRevision: Long, expectedRecordId: String?): CatalogSelectResult {
-        val current = selections[value.key] ?: StoredSelection(value.key, null, 0)
-        if (current.revision != expectedRevision || current.recordId != expectedRecordId) {
-            return CatalogSelectResult.RevisionConflict(current)
-        }
-        if (value.recordId != null && configurations[value.recordId]?.deleted != false) {
-            return CatalogSelectResult.Unavailable
-        }
-        publish(
-            listOf(
-                CatalogEvent(
-                    kind = "selection-update",
-                    selection = value,
-                    expectedRevision = expectedRevision,
-                    expectedRecordId = expectedRecordId,
-                ),
-            ),
-        )
-        return CatalogSelectResult.Applied(value)
-    }
 
     private fun replay() {
         val listed = Files.list(commits).use { it.toList() }
@@ -333,8 +179,8 @@ internal class PluginDataCatalog(
                 val unsigned = UnsignedCommit(signed.sequence, signed.id, signed.events)
                 require(dataSha256(canonical(unsigned)) == signed.selfDigest) { "commit self digest differs" }
                 require(bytes.contentEquals(canonical(signed))) { "commit is not canonical JSON" }
-                apply(signed.events, configurations.toMutableMap(), artifacts.toMutableMap(), selections.toMutableMap())
-                apply(signed.events, configurations, artifacts, selections)
+                apply(signed.events, artifacts.toMutableMap())
+                apply(signed.events, artifacts)
                 nextSequence = maxOf(nextSequence, signed.sequence + 1)
             } catch (error: Throwable) {
                 quarantine(path, error.message ?: "invalid-commit")
@@ -343,7 +189,7 @@ internal class PluginDataCatalog(
     }
 
     private fun publish(events: List<CatalogEvent>) {
-        apply(events, configurations.toMutableMap(), artifacts.toMutableMap(), selections.toMutableMap())
+        apply(events, artifacts.toMutableMap())
         val sequence = nextSequence++
         val id = UUID.randomUUID().toString()
         val unsigned = UnsignedCommit(sequence, id, events)
@@ -351,38 +197,15 @@ internal class PluginDataCatalog(
         val name = "%020d-%s.json".format(sequence, id)
         val destination = commits.resolve(name)
         atomicWriteNew(destination, canonical(signed))
-        apply(events, configurations, artifacts, selections)
+        apply(events, artifacts)
     }
 
     private fun apply(
         events: List<CatalogEvent>,
-        configurationState: MutableMap<String, StoredConfiguration>,
         artifactState: MutableMap<String, StoredArtifact>,
-        selectionState: MutableMap<String, StoredSelection>,
     ) {
         events.forEach { event ->
             when (event.kind) {
-                "configuration-create" -> {
-                    val value = requireNotNull(event.configuration)
-                    require(value.recordId !in configurationState) { "configuration record already exists" }
-                    require(!value.deleted) { "new configuration record is already deleted" }
-                    validateConfiguration(value)
-                    configurationState[value.recordId] = value
-                }
-                "configuration-update" -> {
-                    val value = requireNotNull(event.configuration)
-                    val current = requireNotNull(configurationState[value.recordId]) { "configuration record is missing" }
-                    require(!current.deleted && current.revision == event.expectedRevision &&
-                        current.payloadDigest == event.expectedDigest) { "configuration revision CAS failed" }
-                    require(value.ownerGroupId == current.ownerGroupId && value.ownerPluginId == current.ownerPluginId && value.typeLocalId == current.typeLocalId) {
-                        "configuration update cannot change type identity"
-                    }
-                    require(value.revision == current.revision + 1 && !value.deleted) {
-                        "configuration update revision is not monotonic"
-                    }
-                    validateConfiguration(value)
-                    configurationState[value.recordId] = value
-                }
                 "artifact-create" -> {
                     val value = requireNotNull(event.artifact)
                     require(value.artifactId !in artifactState) { "artifact record already exists" }
@@ -404,17 +227,6 @@ internal class PluginDataCatalog(
                     validateArtifact(value)
                     artifactState[value.artifactId] = value
                 }
-                "configuration-delete" -> {
-                    val id = requireNotNull(event.targetId)
-                    val current = requireNotNull(configurationState[id]) { "configuration record is missing" }
-                    require(!current.deleted && current.payloadDigest == event.expectedDigest) {
-                        "configuration delete precondition failed"
-                    }
-                    require(selectionState.values.none { it.recordId == id }) {
-                        "selected configuration cannot be deleted"
-                    }
-                    configurationState[id] = current.copy(deleted = true)
-                }
                 "artifact-delete" -> {
                     val id = requireNotNull(event.targetId)
                     val current = requireNotNull(artifactState[id]) { "artifact record is missing" }
@@ -422,18 +234,6 @@ internal class PluginDataCatalog(
                         "artifact delete precondition failed"
                     }
                     artifactState[id] = current.copy(deleted = true)
-                }
-                "selection-update" -> {
-                    val value = requireNotNull(event.selection)
-                    val current = selectionState[value.key] ?: StoredSelection(value.key, null, 0)
-                    require(current.revision == event.expectedRevision && current.recordId == event.expectedRecordId) {
-                        "selection precondition failed"
-                    }
-                    require(value.revision == current.revision + 1) { "selection revision is not monotonic" }
-                    value.recordId?.let { selected ->
-                        require(configurationState[selected]?.deleted == false) { "selected configuration is unavailable" }
-                    }
-                    selectionState[value.key] = value
                 }
                 else -> error("unknown catalog event ${event.kind}")
             }

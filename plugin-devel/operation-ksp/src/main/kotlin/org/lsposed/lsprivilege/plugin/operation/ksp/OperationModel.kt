@@ -36,12 +36,6 @@ internal sealed interface TypeNode {
         override val sourceType: String,
     ) : TypeNode
 
-    data class ConfigurationRefNode(
-        val valueOwner: TypeOwner,
-        override val nullable: Boolean,
-        override val sourceType: String,
-    ) : TypeNode
-
     data class ResourceRefNode(
         val valueOwner: TypeOwner,
         override val nullable: Boolean,
@@ -68,7 +62,6 @@ internal data class OperationModel(
     val displayNameKey: String,
     val domains: List<String>,
     val request: TypeNode,
-    val requestSlots: List<RequestSlotModel>,
     val result: TypeNode,
 )
 
@@ -93,14 +86,6 @@ internal data class CallableModel(
 )
 
 internal enum class ContributionBindingKind { CLASS, FACTORY, STATIC_CALL }
-
-internal data class RequestSlotModel(
-    val id: String,
-    val fieldName: String,
-    val required: Boolean,
-    val kind: String,
-    val type: TypeNode,
-)
 
 internal data class SurfaceModel(
     val packageName: String,

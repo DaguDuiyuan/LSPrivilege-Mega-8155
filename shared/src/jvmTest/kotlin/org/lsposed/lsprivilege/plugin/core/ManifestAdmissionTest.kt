@@ -12,9 +12,6 @@ class ManifestAdmissionTest {
             "lsprivilege.preparationTool",
             "lsprivilege.extractor",
             "lsprivilege.customExecutor",
-            "lsprivilege.configurationType",
-            "lsprivilege.configurationImporter",
-            "lsprivilege.configurationExporter",
         )
 
         retired.forEach { point ->
@@ -23,25 +20,6 @@ class ManifestAdmissionTest {
                 PluginMetadataCodec.decodeManifest(source)
             }
         }
-    }
-
-    @Test
-    fun `source manifest cannot declare source kind or a second UI factory`() {
-        val unknownSourceKind = manifest(
-            """{"point":"lsprivilege.configurationSource","id":"source","implementationClass":"fixture.SourceFactory","properties":{"outputKind":"ARTIFACT","artifactKind":"symbols","domains":["APP_UID"],"sourceKind":"BUILTIN"}}""",
-        )
-        val sourceKindFailure = assertFailsWith<IllegalArgumentException> {
-            PluginMetadataCodec.decodeManifest(unknownSourceKind)
-        }
-        assertTrue(sourceKindFailure.message.orEmpty().contains("sourceKind"))
-
-        val duplicateFactory = manifest(
-            """{"point":"lsprivilege.configurationSource","id":"source","implementationClass":"fixture.SourceFactory","properties":{"outputKind":"ARTIFACT","artifactKind":"symbols","domains":["APP_UID"],"uiFactoryClass":"fixture.SourceUi"}}""",
-        )
-        val secondFactoryFailure = assertFailsWith<IllegalArgumentException> {
-            PluginMetadataCodec.decodeManifest(duplicateFactory)
-        }
-        assertTrue(secondFactoryFailure.message.orEmpty().contains("uiFactoryClass"))
     }
 
     private fun manifest(extension: String): String =

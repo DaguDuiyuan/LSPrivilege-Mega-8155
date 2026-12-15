@@ -7,6 +7,13 @@
 > 状态边界（`f953ab22` 历史构建基线）：bundled Diagnose core 与独立 plan Provider package/APK 装配、generic per-domain activation store、exact-ref Attack panel、旧业务 catalog/run UI 清理、AppUid `PreparedPluginRun`/`IRunHost.prepareExecution`/composite KRPC execution and logging 均已实现。Android `CODE` 由 package Gradle 插件转为含 `classes.dex` 的 code-root JAR并保留 KSP Operation metadata。当前 API/Host 路径不带代际 package 名；旧 v1 RunHost/plugin/catalog/loader/Java API 已删除，正式源码无 v1/v2 package directories 或 `.java` source。验证：App targeted 27/27、recovery 20/20、shared JVM 110/110、AndroidHost 63/63、API 14/UI 1/package 15、architecture 15 项且 violations=0；`compileDebugAndroidTestKotlin`、`assembleDebug` 与四项 OpenSpec strict validation 通过。该基线无 AVD/device；完整管理 UI、真实 43499/Extractor、optional native Diagnose probe、writer/post-processing、contract 工件对外发布与 advanced KRPC/custom scripting 均为后继项目。
 >
 > 当前 AVD 证据（2026-12-15）：Diagnose core + independent Provider → committed `ResourceRef` → AppUid flowhost 纵切 1/1 通过。Shizuku、Desktop、real backend、external import、cold-restart existing-resource selection 仍 `NOT_RUN`。本状态注释不改变下方目标拓扑。
+>
+> **通用 Host 实现更新（2026-12-15）**：普通外部插件的 JVM Attack
+> fixture、跨安装/多实现 UI profile、Provider 按需打开与可取消收尾、跨 domain
+> exact Provider 选择和完整 runtime/store reopen/no-fallback 测试已实现。目标图中
+> 的 multi-profile 与 exact activation 已有 JVM 证据；fake launcher 不覆盖
+> physical RunHost，Android 设备证据仍仅限上一条 Diagnose AVD 纵切。Shizuku、
+> Desktop、真实后端、导入 UI 和冷启动 resource selection 仍 `NOT_RUN`。
 
 ## 1. 包、安装、Registry 与 isolation domain
 

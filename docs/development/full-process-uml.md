@@ -12,6 +12,18 @@
 >
 > 当前验证记录：App targeted 27/27、recovery 20/20、shared JVM 110/110、AndroidHost 63/63、API 14/UI 1/package 15、architecture 15 项且 verify violations=0；`compileDebugAndroidTestKotlin`、`assembleDebug` 及四项 OpenSpec strict validation 通过。APK paths-only index 指向 Diagnose core 与独立 Provider，两个 Android code root 均含 `classes.dex`。AVD `GhostLock_6_6`（API 35 / Android 15）真实运行 1/1：bundled Diagnose core 与独立 plan Provider 经 unique Resource 的 exact type/UUID/revision/SHA/content，由 `@RunDocument` 到达对应 plan check；main PID/UID 为 4737/10214，flowhost PID/UID 为 4823/10214。source sidecar fix 后 6 项 JVM tests 通过。此证据仅限该 AVD 纵切；Shizuku、Desktop、真实攻击后端及冷重启后的 resource selection 仍 `NOT_RUN` / 未关闭。
 >
+> **Host 通用化实现更新（2026-12-15，`b9f9facd`–`d5ed1bf1`）**：
+> 普通外部插件归档已有独立 JVM fixture，经 `PluginManager.installExternal`
+> 与真实 module classloader 进入 `AttackRuntimeHost`，并核对 exact Attack/UI、
+> 生成 Operation 与冻结的 `ATTACK_ROOT` snapshot；launcher 为 fake，不覆盖
+> physical RunHost。UI profile 由 Attack extension point 的实际贡献解析并按
+> `attackId` 归属，支持跨插件/模块及多 exact profile；切换保留同一 session。
+> Provider 延迟到被请求时构造/open，close 会取消并等待 handle-owned
+> preparation。JVM activation 测试覆盖跨 domain 的不同 exact Provider 版本、
+> 全新 Store/PluginManager/runtime 恢复及卸载后不回退。Android 侧仍只有上述
+> Diagnose AVD 纵切；Shizuku、Desktop、外部导入 UI、冷启动 resource selection、
+> 真实后端仍未验证。
+>
 > **本页优先级**：§0 是当前全局 authority。后续 A0–A6、旧 D7 及历次局部图继续保留沿革和子系统细节；其中旧标题即使含“current authority”，也不得覆盖 §0 的 `f953ab22` 当前修正。
 
 <a id="run-current-views"></a>
@@ -96,10 +108,10 @@ flowchart TB
   subgraph APPHOST["Android app-process generic Host path"]
     APKPLUGIN["APK assets\nindex.json + numbered plugin archives"]
     BOOTSTRAP["AndroidPluginHostBootstrap\nread paths-only index → copy archives → PluginManager.installBundled"]
-    BINDING["PluginActivationStore per Host domain\ndomain installations + exact Attack / Operation / Extension refs\nglobal enable remains in PluginSelectionStore"]
+    BINDING["PluginActivationStore per Host domain\ndomain installations + exact Attack / Operation / ordered Extension refs\nglobal enable remains in PluginSelectionStore"]
     RUNTIMESET["PluginRuntimeSet\nmanifest admission + Android module loader\nAttack / AttackUiProfile / Provider contributions"]
-    ATTACKHOST["AttackRuntimeHost\nlist and open by ExactExtensionRef"]
-    RESOURCE["ResourceLibrary\nProvider value → commit → ResourceRef → onResourceSelected"]
+    ATTACKHOST["AttackRuntimeHost\nlist/open exact Attack\nresolve profile refs by point + attackId"]
+    RESOURCE["ResourceLibrary\nProvider opened on demand → value → commit → ResourceRef"]
     CONTAINER["AttackRuntimeHandle\nHost binds App UID Container\nplugin Operation executes in :flowhost"]
     RUNPAGE["RunPage Material / Miuix\nPluginRunController: Loading / NoAttackSelected / Ready / Unavailable\nonly Ready enables shared Run action"]
     OVERLAY["AttackUiProfile.Runtime\nHost result / failure in Run dialog overlay"]
@@ -168,17 +180,29 @@ flowchart TB
 - Attack 候选使用 `ExactExtensionRef` 标识和打开；业务 ID 重复的不同安装不会被当成同一对象。无 activation record 时始终进入 `NoAttackSelected`：候选列表为空则显示无可用项，存在候选则用户选择 exact ref；选择经 `PluginActivationStore` 持久化并关闭/重开 runtime 后恢复。
 - App/RunPage 使用通用 `PluginRunController`；`NoAttackSelected`、`Loading`、`Unavailable` 都不发起攻击，只有 `Ready` 调用保存的 exact Attack。当前源码没有 controller 缺失时回落旧 Run action 的接线。
 - 旧产品 `BackendUiCatalog`、catalog/backend projection/selection/presentation、`RunSessionCoordinator`、`RunViewModel` 与对应旧 UI 已删除；AppContainer 的攻击权威是 `AndroidPluginHostBootstrap` / `PluginRunPanel` / `PluginRunController`。Payload/Finish 选择仍由应用选择仓库提供。`PluginRunLauncher` 已由 Host 显式注入，Android 产品使用 `AppUidPluginRunLauncher` 经物理 RunHost 启动；旧 v1 `RunHostPluginLoader` / API 已从生产树删除。正式源码不含旧 v1/v2 package directories 或 `.java` source，SDK API 与 Host path 均为 generation-neutral。
-- Diagnose core 与 plan Provider 是独立插件包，APK bundled archive 列表现已包含两个包。Android `CODE` code root 由官方 package Gradle 插件转换为含 `classes.dex` 的 JAR，并保留 KSP operation metadata；Android 产品启动时的 Provider 准备、跨版本选择与跨域恢复尚未验证。JVM Host 安装/运行证据来自独立非 Diagnose fixture；Diagnose 的旧 JVM vertical test 已随 Android DEX code-root 边界删除，后续由 Android Container vertical slice 覆盖。
+- Diagnose core 与 plan Provider 是独立插件包，APK bundled archive 列表现已包含两个包。Android `CODE` code root 由官方 package Gradle 插件转换为含 `classes.dex` 的 JAR，并保留 KSP operation metadata；Diagnose Provider 准备与 plan 提交已有 AVD 纵切。JVM Host 的外部插件证据来自独立非 Diagnose fixture；它覆盖 installer、module loader、AttackHost 与冻结 snapshot，不覆盖 physical worker。
 - Binder endpoint在所有prepare出口逆序关闭decode PFD，并只接收只读regular-file物理输入。Prepared execution owner管理workspace、peer death与cleanup barrier；archive 沿当前 App UID PreparedPluginRun/PhysicalRunCarrier 路径使用，不再经过旧独立 loader。
 - 当前 `@Operation` / `@Contribution` 由 KSP 生成合同、代理、`GeneratedOperationModule` 与本地 dispatcher；Host admission 从各 module loader 读取生成模块，因此可登记普通/挂起、多参数与整类 callable。生成的 transport adapter 是独立可选路径，不能运输的 callable 仍可本地代理调用。
 - `PluginSetResolver` 以完整 `PluginPackageIdentity`（plugin ID、versionCode、target）构造安装集合和 module graph；module identity、依赖边和 classloader 索引均保留版本。依赖声明匹配多个已启用版本时报告歧义，不按安装或遍历顺序选择。全局启用集合与 activation domain 的精确成员集合分开；一个安装只有在二者均启用时才进入该 domain。
 - `OperationBindingPlan` 在 Host activation 时按 `(domain, caller, contract)` 选取精确 Operation contribution，并为 Extension Point 按 caller/domain筛选贡献与执行 cardinality 检查。重复 point ID 的定义按 JVM `Class` identity 处理；同一 Class 的多个 owner 全部保留，shape 不一致或 caller 可见的 Class identity 歧义会明确失败。
 - Host 将 activation domain 成员、caller-specific Operation/Extension 选择及精确依赖闭包冻结到 `PhysicalRunCarrier`；`RunExecuteRequest` 携带本次 operation caller。worker 还原相同安装版本、模块闭包和绑定后调用生成 dispatcher。清理失败通过现有 runtime 日志/终态路径处理；`RunCleanupFact` 不属于公开结果合同。
 - `PluginContext.operations.resolve<T>()` 是公开的 typed proxy 入口；旧 `OperationClient`、`OperationExecutor`、`OperationCatalog` 及公开 Service/State 持久化合同已从 SDK API 移除，`PersistentStateStore` 与 `ServiceContainerImpl` 源文件已删除。Extension 实例仍由 Host runtime 按 activation domain 管理生命周期。
-- `PluginActivationStore` 当前按 domain 原子读写 exact binding；独立测试覆盖 exact binding 的持久化与失效处理。Android UI 选择也使用该 store，选择后关闭/重开 runtime；这不证明 Android 进程重启或设备运行。
-- Android APK 已含独立 Diagnose Provider archive；通用 JVM Host 的安装/Provider/Consumer 执行由独立非 Diagnose fixture 覆盖，Android 产品中的 Diagnose Provider 准备仍待设备纵切验证。Run 创建 `PreparedPluginRun`，将物理 descriptor 与按 ID/大小/SHA-256 描述的输入交给 `prepareExecution`，Operation caller/Q 单独沿 execution KRPC 传递。
-- `RunPage` Material/Miuix 共用 Run action；准备页和 runtime overlay 由当前 Diagnose UI profile 提供。`NoAttackSelected` 会列出可选 exact Attack，选择会持久化并重开 runtime；没有候选时显示明确空态。攻击 Operation 在 `:flowhost` 进程执行，日志与 execution 共用 composite KRPC；Host 的停止请求经 cooperative Cancel 发送，并在业务终态后请求关闭、等待日志 drain、关闭 transport、destroy/unbind 与进程退出。收到业务终态后的收尾告警不改写插件 outcome。
-- Build、定向 JVM/Robolectric、`compileDebugAndroidTestKotlin` 与 APK assembly 检查通过；这只证明 AndroidTest 源码编译，不证明设备执行。AVD/device、Shizuku、外部插件导入 UI、Android 产品中的 Provider 执行、i18n、native 与 Desktop 仍未验证或未实现。旧 Android instrumentation fixtures 与仅供其使用的 D8/physical asset generator 已删除。
+- `PluginActivationStore` 现有 JVM 集成测试将 exact records 写入后关闭 Store/PluginManager/runtime，再以新实例恢复 Attack/UI/Provider bindings；同一 caller 可在两个 domain 绑定不同 Provider 版本，卸载已选 Provider 后保留 invalid record 并明确失败，不回退。
+- 通用 JVM Host 的独立外部插件 fixture 覆盖 `installExternal` → PluginSet/classloader → AttackRuntimeHost → generated Operation reference → `ATTACK_ROOT` frozen snapshot；fake launcher 只验证 Host snapshot/结果处理边界，不声称物理 worker 执行。
+- `AttackRuntimeHost` 允许多个来自不同安装/模块的 UI profile；首次 activation
+  通过 Attack 声明的 point 解析贡献并以 profile `attackId` 匹配，记录 exact
+  refs，UI 可区分来源。profile 切换在无运行时保留同一 session/outcome。
+  Provider contribution 只在对应准备请求到达时解析/open；handle close
+  取消并等待准备任务完成，再释放 Container。Android 产品仍通过 generic
+  `PluginRunController` 和统一 Run action 进入；Diagnose AVD 纵切证明其独立
+  Provider 准备，但不是任意第三方 Android 插件验证。
+- `RunPage` Material/Miuix 共用 Run action；当前安装的 Diagnose UI profile 提供准备页和 runtime overlay。`NoAttackSelected` 会列出可选 exact Attack，选择会持久化并重开 runtime；没有候选时显示明确空态。攻击 Operation 在 `:flowhost` 进程执行，日志与 execution 共用 composite KRPC；Host 的停止请求经 cooperative Cancel 发送，并在业务终态后请求关闭、等待日志 drain、关闭 transport、destroy/unbind 与进程退出。收到业务终态后的收尾告警不改写插件 outcome。
+- Build、定向 JVM/Robolectric、`compileDebugAndroidTestKotlin` 与 APK assembly
+  检查通过；这只证明 AndroidTest 源码编译，不证明设备执行。Diagnose AVD
+  纵切已有 Provider 执行证据；任意第三方 Android 插件的 Provider 执行、
+  Shizuku、外部插件导入 UI、冷启动 resource selection、i18n、native 与 Desktop
+  仍未验证或未实现。旧 Android instrumentation fixtures 与仅供其使用的
+  D8/physical asset generator 已删除。
 
 - manifest v2 的静态准入仍校验包文件、module、依赖及可选 transport operation descriptor；生成的本地 Operation 合同由 module 内 `GeneratedOperationModule` 提供给 Host admission，不以 transport descriptor 作为本地调用的唯一来源。§0.1 的 Diagnose 是当前接入 package 的 App caller；这不代表任意第三方包、Android device 执行或后续 domain 路径均已验证。
 

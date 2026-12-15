@@ -8,6 +8,16 @@
 
 实现状态更新（`f953ab22`）：SDK API 及 Android Host path 已落为不带代际 package 名的合同与实现；旧 v1 API/loader 和 Java API 已删除。typed Operation proxy、Attack/Provider/ResourceLibrary、通用 activation 与 AppUid `PreparedPluginRun` execution path 已实现。Android Provider 真实运行、AVD、Shizuku 与 Desktop 仍 `NOT_RUN`。旧草案的结构命名仅作沿革，不能作为当前 package/API 定义。具体源码与门禁见[Host exact design](../host-integration-exact-design/design.md#0-authority-与状态)和[当前 UML](../../../../../docs/development/full-process-uml.md#global-current-view)。
 
+实现状态更新（2026-12-15）：SDK 公开合同未因本轮改变。Host JVM
+测试现证明普通外部插件通过 exact Attack/UI bindings 使用同一
+`AttackSession` 与 Container snapshot；Attack UI profile 可跨安装贡献并按
+exact refs 选择，Provider 只在被请求准备时打开，关闭会取消并等待 handle
+自己的准备任务。Activation 的 domain 精确版本选择、runtime/store 重建恢复及
+所选 Provider 卸载后不回退均有 JVM 集成测试。fake launcher 不证明物理
+RunHost 执行；Android Provider 的既有 AVD 证据只限 Diagnose vertical slice。
+Shizuku、Desktop、外部导入 UI、真实 43499/Extractor 与冷启动后的 resource
+selection 仍未由本轮验证。
+
 ## 1. 最小公开类型
 
 ### 1.1 plugin-devel:api

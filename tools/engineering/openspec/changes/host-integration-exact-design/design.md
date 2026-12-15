@@ -12,6 +12,20 @@
 
 实现状态与 AVD 纵切更新（2026-12-15）：`GhostLock_6_6`（API 35 / Android 15）运行 1/1，bundled Diagnose core 与独立 plan Provider 经 unique Resource 的 exact type/UUID/revision/SHA/content，通过 `@RunDocument` 到达对应 plan check；main PID/UID 为 4737/10214，flowhost PID/UID 为 4823/10214。source sidecar fix 后 6 项 JVM tests 通过。该证据只证明此 AVD 纵切；Shizuku、Desktop、真实攻击后端与冷重启后的 resource selection 仍 `NOT_RUN` / 未关闭，不据此宣称产品攻击闭环或实体设备成功。
 
+实现状态更新（2026-12-15，通用 Host JVM 证据）：`AttackRuntimeHostTest`
+现以普通外部插件归档验证 `PluginManager.installExternal`、module classloader、
+manifest/KSP registration、exact Attack/UI bindings、`AttackSession` 与
+`ATTACK_ROOT` frozen snapshot；测试 launcher 为 fake，因此不替代 physical
+RunHost/Android 设备证据。Host 按 extension point 实际解析 UI profile 并以
+`attackId` 匹配，允许 profile 来自其他安装/模块；多个 exact profile 写入
+activation，可在 run 不活跃时切换而保留同一 session。Provider definition
+延至对应 `prepareProvider` 调用时解析与 `open`，同 handle/point 复用；handle
+close 会取消并等待其 preparation 退出后关闭 Container。Activation 测试覆盖
+同一 caller 在不同 domain 精确选择不同 Provider 版本、关闭并重建
+Store/PluginManager/runtime 后恢复 exact refs，以及卸载已选版本后保持原
+record 并失败而不回退。源码仍无 Diagnose identity 分支；这批 JVM 证据不覆盖
+Shizuku、Desktop、外部导入 UI、冷启动 resource selection 或真实 43499/Extractor。
+
 ## 1. 可复用资产与必须退出的合同
 
 可复用实现资产：
@@ -59,7 +73,7 @@ The build still explicitly decides which plugin archives ship with the product; 
 
 Global enable remains solely in `PluginSelectionStore`; the activation record does not duplicate a `globallyEnabled` flag. An installation participates only when global enable and this domain record both include it. The store serializes Host identity models only, never plugin Q/R/Document fields. On open, Host reconstructs `OperationBindingPlan`, verifies every exact installation/ref against the current admitted runtime, and fails activation without rewriting the record when an installation, contribution or contract is missing or incompatible.
 
-On true first install, a default APP_UID domain may be seeded only when the globally enabled runtime exposes exactly one Attack contribution. Host resolves its one available root Operation, UI profile and each SINGLE Provider contribution and writes those exact selections before opening the AttackSession. Zero or multiple Attack candidates are an unresolved selection, not a reason to pick by load order. Later Attack selection edits this same record; no migration from the unpublished Diagnose-specific store is retained.
+On true first install, a default APP_UID domain may be seeded only when the globally enabled runtime exposes exactly one Attack contribution. Host resolves its available root Operation, all UI profiles whose `attackId` matches that Attack, and each SINGLE Provider contribution, then writes their exact selections before opening the AttackSession. Zero or multiple Attack candidates are an unresolved selection, not a reason to pick by load order. Later Attack selection edits this same record; no migration from the unpublished Diagnose-specific store is retained. If there is no matching UI profile, activation fails rather than silently inventing one.
 
 ### 2.3 Exact Attack discovery and opening
 
@@ -75,7 +89,7 @@ The existing `org.lsposed.lsprivilege.firstparty/diagnose` package remains the c
 
 Both archives enter the same generated APK asset index, ordinary installer, Registry and domain activation. The real product path must load the Provider from its own installation/classloader, commit its document through ResourceLibrary and deliver only the resulting `ResourceRef` to the core AttackSession. This is the production consumer proving cross-plugin contribution; a same-package fallback Provider is removed.
 
-Host tests additionally install two independently admitted versions of the provider. With both domain-enabled, the ONE Provider point fails activation unless the caller/domain extension selection names exactly one contribution. Two domain records may select different provider versions for the same core Attack simultaneously. The selected exact provider survives runtime reopen; removing it leaves the record visible but invalid and does not fall back to another version. No management UI is required in this increment.
+Host tests additionally install two independently admitted versions of the provider. With both domain-enabled, the ONE Provider point fails activation unless the caller/domain extension selection names exactly one contribution. Two domain records may select different provider versions for the same core Attack simultaneously. The selected exact provider survives runtime reopen; removing it leaves the record visible but invalid and does not fall back to another version. This behavior has JVM integration-test evidence; it is not a claim that the complete management UI exists.
 
 ## 3. Host App UI 与 AttackSession
 

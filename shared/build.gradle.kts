@@ -18,6 +18,7 @@ val generatePluginV2Schema = tasks.register<Copy>("generatePluginV2Schema") {
 
 tasks.matching { it.name == "jvmTest" }.configureEach {
     dependsOn(":bundled-plugins:diagnose:packageAndroidArm64GlPlugin")
+    dependsOn(":bundled-plugins:diagnose-plan-provider:packageAndroidArm64GlPlugin")
 }
 
 kotlin {

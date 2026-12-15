@@ -1,0 +1,36 @@
+{
+  "format": 2,
+  "plugin": {
+    "groupId": "com.ghostlock.firstparty",
+    "pluginId": "diagnose-plan-provider",
+    "versionCode": 1,
+    "versionName": "1.0.0",
+    "name": "Diagnose Plan Provider",
+    "vendor": "GhostLock"
+  },
+  "hostApi": { "major": 2, "minMinor": 0 },
+  "main": {
+    "id": "diagnosePlanProvider",
+    "loading": "REQUIRED",
+    "dependencies": [
+      {
+        "groupId": "com.ghostlock.firstparty",
+        "pluginId": "diagnose",
+        "moduleId": "diagnose",
+        "version": { "minVersionCode": 1, "maxVersionCode": 1 }
+      }
+    ],
+    "extensionPoints": [],
+    "extensions": [
+      {
+        "point": "diagnose.planProviders",
+        "id": "com.ghostlock.firstparty.diagnose.defaultPlan",
+        "implementationClass": "com.ghostlock.firstparty.diagnose.planprovider.DiagnosePlanProviderDefinition",
+        "properties": {}
+      }
+    ],
+    "resources": [],
+    "i18n": []
+  },
+  "content": []
+}

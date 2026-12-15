@@ -10,8 +10,6 @@ import com.ghostlock.plugin.api.v2.OperationOutcome
 import com.ghostlock.plugin.api.v2.PluginContext
 import com.ghostlock.plugin.api.v2.ResourceRef
 import com.ghostlock.plugin.api.v2.ResourceType
-import com.ghostlock.plugin.api.v2.ResourceProvider
-import com.ghostlock.plugin.api.v2.ResourceProviderScope
 import com.ghostlock.plugin.api.v2.OperationRef
 import com.ghostlock.plugin.api.v2.ExtensionPointName
 import com.ghostlock.plugin.ui.v2.AttackUiProfile
@@ -26,7 +24,7 @@ class DiagnoseAttackDefinition(@Suppress("unused") private val pluginContext: Pl
     override val id: String = "com.ghostlock.firstparty.diagnose"
     @Suppress("UNCHECKED_CAST")
     override val providerPoints = listOf(
-        ExtensionPointName("com.ghostlock.firstparty.diagnose.planProviders", com.ghostlock.plugin.api.v2.ProviderDefinition::class.java)
+        ExtensionPointName("diagnose.planProviders", com.ghostlock.plugin.api.v2.ProviderDefinition::class.java)
             as ExtensionPointName<com.ghostlock.plugin.api.v2.ProviderDefinition<*>>,
     )
     @Suppress("UNCHECKED_CAST")
@@ -103,20 +101,8 @@ class DiagnoseUiProfile(@Suppress("unused") private val pluginContext: PluginCon
     }
 }
 
-class LiveDiagnosePlanProvider : ResourceProvider<DiagnosePlanDocument> {
-    override suspend fun prepare(scope: ResourceProviderScope<DiagnosePlanDocument>) {
-        scope.publish(DiagnosePlanDocument.defaultPlan())
-    }
-}
-
 private val DiagnoseSession.providerPointId: String
-    get() = "com.ghostlock.firstparty.diagnose.planProviders"
-
-class ResourceProviderDefinition(@Suppress("unused") private val pluginContext: PluginContext) : com.ghostlock.plugin.api.v2.ProviderDefinition<DiagnosePlanDocument> {
-    override val id: String = "com.ghostlock.firstparty.diagnose.defaultPlan"
-    override val resourceType = planType
-    override fun open(context: PluginContext): ResourceProvider<DiagnosePlanDocument> = LiveDiagnosePlanProvider()
-}
+    get() = "diagnose.planProviders"
 
 /** Generated/default JSON document codec used by the first resource-library route. */
 object DiagnosePlanCodec : com.ghostlock.plugin.api.v2.ResourceCodec<DiagnosePlanDocument> {

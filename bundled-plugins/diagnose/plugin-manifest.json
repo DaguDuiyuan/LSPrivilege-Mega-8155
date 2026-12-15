@@ -25,7 +25,7 @@
         "cardinality": "MANY"
       },
       {
-        "id": "com.ghostlock.firstparty.diagnose.planProviders",
+        "id": "diagnose.planProviders",
         "interfaceClass": "com.ghostlock.plugin.api.v2.ProviderDefinition",
         "cardinality": "ONE"
       }
@@ -41,12 +41,6 @@
         "point": "ghostlock.attackUiProfile",
         "id": "com.ghostlock.firstparty.diagnose",
         "implementationClass": "com.ghostlock.firstparty.diagnose.DiagnoseUiProfile",
-        "properties": {}
-      },
-      {
-        "point": "com.ghostlock.firstparty.diagnose.planProviders",
-        "id": "com.ghostlock.firstparty.diagnose.defaultPlan",
-        "implementationClass": "com.ghostlock.firstparty.diagnose.ResourceProviderDefinition",
         "properties": {}
       }
     ],

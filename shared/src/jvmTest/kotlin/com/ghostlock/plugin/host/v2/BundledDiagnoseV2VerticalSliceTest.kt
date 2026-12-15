@@ -23,17 +23,20 @@ class BundledDiagnoseV2VerticalSliceTest {
         val repository = generateSequence(Path.of(System.getProperty("user.dir"))) { it.parent }
             .first { Files.isDirectory(it.resolve("bundled-plugins/diagnose")) }
         val archive = repository.resolve("bundled-plugins/diagnose/build/outputs/glplugin/androidArm64/diagnose.glplugin.zip")
+        val providerArchive = repository.resolve(
+            "bundled-plugins/diagnose-plan-provider/build/outputs/glplugin/androidArm64/diagnose-plan-provider.glplugin.zip",
+        )
         assertTrue("real Diagnose product package must be built before this test", Files.isRegularFile(archive))
+        assertTrue("independent Diagnose Provider package must be built before this test", Files.isRegularFile(providerArchive))
         val root = Files.createTempDirectory("diagnose-v2-product-")
         val manager = PluginManager(
             root,
             HostCompatibility(PlatformModel.ANDROID, ArchitectureModel.ARM64, 35, PluginApi.MAJOR, PluginApi.MINOR),
         )
         manager.installExternal(archive)
-        assertEquals(
-            PluginSelectionSource.EXTERNAL,
-            manager.selectionSnapshot().selections.values.single().source,
-        )
+        manager.installExternal(providerArchive)
+        assertTrue(manager.selectionSnapshot().selections.values.all { it.source == PluginSelectionSource.EXTERNAL })
+        assertEquals(2, manager.selectionSnapshot().selections.size)
         val environment = PluginRuntimeEnvironment(
             object : PluginMessages {
                 override val locale = MutableStateFlow("en-US")
@@ -46,7 +49,7 @@ class BundledDiagnoseV2VerticalSliceTest {
         val activation = requireNotNull(first.activation)
         assertEquals(first.attacks.entries().single().exactRef, activation.attack)
         val handle = first.attacks.open(activation.attack)
-        handle.prepareProvider("com.ghostlock.firstparty.diagnose.planProviders")
+        handle.prepareProvider("diagnose.planProviders")
         val request = handle.session.getQ()
         val frozenRef = request.javaClass.getMethod("getPlan").invoke(request)
         assertEquals(1L, frozenRef.javaClass.getMethod("getRevision").invoke(frozenRef))

@@ -2,6 +2,7 @@ package org.lsposed.lsprivilege.data
 
 import org.lsposed.lsprivilege.data.ManagerScanner.Candidate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -68,5 +69,34 @@ class ManagerScannerTest {
             listOf("me.weishu.kernelsu", "m.app", "a.app", "z.app"),
             sorted.map { it.packageName },
         )
+    }
+
+    @Test
+    fun `non-gki classification starts at the 5_10 GKI branch`() {
+        assertTrue(ManagerScanner.isNonGki("4.14.190-perf+"))
+        assertTrue(ManagerScanner.isNonGki("5.4.210-android11"))
+        assertTrue(!ManagerScanner.isNonGki("5.10.236-android12-9"))
+        assertTrue(!ManagerScanner.isNonGki("6.1.138-android14-11"))
+    }
+
+    @Test
+    fun `selection stays inside the kernel family`() {
+        val magisk = Candidate(ManagerScanner.MAGISK_PACKAGE, "Magisk", false, false, ManagerScanner.Kind.MAGISK)
+        val ksu = Candidate("me.weishu.kernelsu", "KernelSU", true, true, ManagerScanner.Kind.KERNELSU)
+        assertTrue(ManagerScanner.isSelectable(magisk, nonGki = true))
+        assertFalse(ManagerScanner.isSelectable(ksu, nonGki = true))
+        assertTrue(ManagerScanner.isSelectable(ksu, nonGki = false))
+        assertFalse(ManagerScanner.isSelectable(magisk, nonGki = false))
+    }
+
+    @Test
+    fun `picker exposes only Magisk on non-gki until show-all and never on gki`() {
+        val magisk = Candidate(ManagerScanner.MAGISK_PACKAGE, "Magisk", false, false, ManagerScanner.Kind.MAGISK)
+        val ksu = Candidate("me.weishu.kernelsu", "KernelSU", true, true, ManagerScanner.Kind.KERNELSU)
+        assertTrue(ManagerScanner.isVisibleInPicker(magisk, nonGki = true, showAll = false))
+        assertTrue(!ManagerScanner.isVisibleInPicker(ksu, nonGki = true, showAll = false))
+        assertTrue(ManagerScanner.isVisibleInPicker(ksu, nonGki = true, showAll = true))
+        assertTrue(ManagerScanner.isVisibleInPicker(magisk, nonGki = false, showAll = true))
+        assertTrue(ManagerScanner.isVisibleInPicker(ksu, nonGki = false, showAll = false))
     }
 }

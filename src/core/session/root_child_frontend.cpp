@@ -11,8 +11,13 @@
 #include "route/route_api.hpp"
 #include "session/exploit_session.hpp"
 #include "session/handoff_probe.hpp"
+#include "session/session_markers.h"
 
 #include <unistd.h>
+
+#include <fstream>
+#include <iterator>
+#include <string>
 
 #include <cerrno>
 #include <cstdint>
@@ -65,6 +70,68 @@ namespace lsprivilege::session::frontend {
         }
         pipes.uid_read.reset();
 
+        /* Magisk owns module activation in the detached session script. Wait
+         * for its terminal marker before this process disarms; the KSU probe's
+         * wait in the A build was an incidental settle window. A timeout falls
+         * back to the original probe, so the worst case equals A. */
+        if (config::runtime_config_snapshot().manager_package == "com.topjohnwu.magisk") {
+            const std::string &log_path = config::runtime_config_snapshot().ksu_log_path;
+            bool settled = false;
+            /* Only a marker appended after this invocation may settle C. A
+             * reused CLI log otherwise satisfies the wait with a previous
+             * run's success. A truncated log resets the boundary. */
+            std::streamoff start_offset = 0;
+            {
+                std::ifstream initial(log_path, std::ios::binary | std::ios::ate);
+                if (initial) {
+                    const std::streampos end = initial.tellg();
+                    if (end > 0) start_offset = static_cast<std::streamoff>(end);
+                }
+            }
+            /* Hold the profile's post-dispatch budget; a marker-only early
+             * exit left the root child/disarm race (variant B panicked 3/3).
+             * The budget is the generic handoff window, so tuning it never
+             * needs a code change. A profile without handoff tuning skips the
+             * settle and keeps the probe fallback. */
+            const uint64_t settle_ms =
+                    session::g_exploit_session.profile.session_settle_ms();
+            uint32_t poll_ms =
+                    session::g_exploit_session.profile.handoff_module_poll_interval_ms();
+            if (settle_ms == 0 || poll_ms == 0) {
+                pr_warning("handoff: session settle tuning missing; using the probe\n");
+            } else {
+                if (poll_ms < 10) poll_ms = 10;
+                if (poll_ms > 1000) poll_ms = 1000;
+                pr_info("handoff: session settle window=%llums poll=%ums\n",
+                        static_cast<unsigned long long>(settle_ms), poll_ms);
+                for (uint64_t waited = 0; waited < settle_ms; waited += poll_ms) {
+                    if (!settled) {
+                        std::ifstream log(log_path, std::ios::binary);
+                        if (log) {
+                            log.seekg(0, std::ios::end);
+                            const std::streampos end = log.tellg();
+                            if (static_cast<std::streamoff>(end) < start_offset)
+                                start_offset = 0;
+                            log.seekg(start_offset);
+                            const std::string text((std::istreambuf_iterator<char>(log)),
+                                                   std::istreambuf_iterator<char>());
+                            if (text.find(session::kSessionDoneMarker) != std::string::npos &&
+                                text.find(session::kSessionEnforceMarker) !=
+                                        std::string::npos) {
+                                settled = true;
+                            }
+                        }
+                    }
+                    usleep(static_cast<useconds_t>(poll_ms) * 1000U);
+                }
+            }
+            if (settled) {
+                pr_info("handoff: Magisk session settled; KernelSU probe skipped\n");
+                return StageResult::Done;
+            }
+            pr_warning("handoff: Magisk settle marker missing; falling back to the handoff probe\n");
+        }
+
         HandoffPollPolicy handoff_policy;
         handoff_policy.module_poll_attempts =
                 session::g_exploit_session.profile.handoff_module_poll_attempts();
@@ -84,10 +151,7 @@ namespace lsprivilege::session::frontend {
 
         /* Fixup: permissive, load_policy, late-load. Module init re-enforces;
          * policy reload keeps it working after enforcing is back. */
-        const char *mgr_name =
-                (config::runtime_config_snapshot().is_apatch() || handoff_result.is_apatch)
-                    ? "APatch"
-                    : "KernelSU";
+        const char *mgr_name = config::runtime_config_snapshot().manager_name();
         if (kernelsu_ready)
             pr_success("%s ready\n", mgr_name);
         else if (handoff_result.ksu_log_failed)

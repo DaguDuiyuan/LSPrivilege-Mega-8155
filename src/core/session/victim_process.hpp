@@ -12,6 +12,20 @@ namespace lsprivilege::session::victim {
         VictimContext &pipes;
     };
 
+    /* Complete credential readback for W2: a uid-only probe accepts a
+     * credential whose caps write failed after uid was already zeroed. */
+    struct W2Probe {
+        uint32_t ruid;
+        uint32_t euid;
+        uint32_t suid;
+        uint32_t rgid;
+        uint32_t egid;
+        uint32_t sgid;
+        uint32_t securebits;
+        uint32_t reserved; /* align cap_effective to 8 bytes; always zero */
+        uint64_t cap_effective;
+    };
+
     struct w3_stage_context {
         VictimContext &pipes;
         int32_t leaf_to_target8; /* 1: leaf write lands on [target+8], 0: [target] */
@@ -30,6 +44,10 @@ namespace lsprivilege::session::victim {
     int32_t verify_selinux_stage(void *context);
 
     int32_t verify_w2_stage(void *context);
+
+    /* Legacy uid-only verification for the ptimer child (98260). That child
+     * writes the fake uid mode and its 'C' probe returns four bytes. */
+    int32_t verify_w2_uid_stage(void *context);
 
     int32_t verify_seccomp_probe_stage(void *context);
 

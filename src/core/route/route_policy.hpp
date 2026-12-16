@@ -25,6 +25,15 @@ namespace lsprivilege::route {
 
     RouteStatus do_posix_timer_write_route(const memory::WriteRequest *request);
 
+    RouteStatus do_sigreturn_fake_lock_route(const memory::WriteRequest *request);
+
+    namespace sigreturn_stack {
+        /* Middleware hooks with side effects, defined in the route unit. */
+        bool sigreturn_prepare(session::ExploitSession &exploit_session);
+        bool sigreturn_write_handoff(session::ExploitSession &exploit_session);
+        void sigreturn_finalize(session::ExploitSession &exploit_session);
+    } // namespace sigreturn_stack
+
     using RouteKind = lsprivilege::profile::RouteKind;
 
     /* Native middleware catalog (Batch 3): each policy is one selectable
@@ -141,6 +150,18 @@ namespace lsprivilege::route {
             { P::w2_fast_repair_activate(exploit_session) } -> std::same_as<bool>;
         };
 
+    struct SigreturnPolicy : RoutePolicyDefaults {
+        static constexpr RouteKind kind = RouteKind::SigreturnStack;
+
+        static bool supported(const profile::TargetProfile &profile) noexcept {
+            return profile.supports(kind);
+        }
+
+        static RouteStatus run(const memory::WriteRequest *request) {
+            return do_sigreturn_fake_lock_route(request);
+        }
+    };
+
     /* The tick-timer write is a route, but it is not part of the PI-window
      * dispatch set: 43499 only instantiates PiRoutePolicyList, while the full
      * registry below includes this policy for generic consumers and tests. */
@@ -160,13 +181,14 @@ namespace lsprivilege::route {
     static_assert(MiddlewarePolicy<TcpPolicy>);
     static_assert(MiddlewarePolicy<MulticastPolicy>);
     static_assert(MiddlewarePolicy<PosixTimerPolicy>);
+    static_assert(MiddlewarePolicy<SigreturnPolicy>);
 
     /* Canonical registry: every route lives here so generic consumers and
      * agreement tests see the complete catalogue. The PI attack window uses the
      * explicit subset below; instantiating a non-PI route there changes the
      * race functions' LTO shape and fails cmp_disasm. */
-    using RoutePolicyList =
-            std::tuple<SelectPolicy, TcpPolicy, MulticastPolicy, PosixTimerPolicy>;
+    using RoutePolicyList = std::tuple<SelectPolicy, TcpPolicy, MulticastPolicy,
+                                       PosixTimerPolicy, SigreturnPolicy>;
     using PiRoutePolicyList = std::tuple<SelectPolicy, TcpPolicy, MulticastPolicy>;
 
     template<class... Ps>

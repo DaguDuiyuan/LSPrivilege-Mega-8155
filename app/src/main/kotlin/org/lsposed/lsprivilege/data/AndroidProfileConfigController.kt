@@ -8,6 +8,7 @@ import org.lsposed.lsprivilege.data.profile.CpuPairView
 import org.lsposed.lsprivilege.data.profile.ProfileMerger
 import org.lsposed.lsprivilege.data.profile.ProfileResolver
 import org.lsposed.lsprivilege.data.route.PosixTimerConfig
+import org.lsposed.lsprivilege.data.route.SigreturnConfig
 import org.lsposed.lsprivilege.data.route.RouteKind
 import org.lsposed.lsprivilege.domain.model.CpuPair
 import org.lsposed.lsprivilege.domain.model.ExecutionFieldValue
@@ -69,7 +70,13 @@ internal class AndroidProfileConfigController(
          * editable `null` row instead of being invisible. */
         val complete = completeProfileFields(full, route, fallbackTo)
         val roots = buildTree(complete, "", baseline, advanced)
-        cache(deviceRelease, buildNativeDocument(deviceRelease, full))
+        /* Do not construct or cache a native document from an invalid
+         * profile: the editor must show the invalid field instead of the
+         * navigation throwing on the invalid conversion. */
+        cache(
+            deviceRelease,
+            if (invalidPaths.isEmpty()) buildNativeDocument(deviceRelease, full) else null,
+        )
         return ProfileConfig(
             release = deviceRelease,
             hasProfile = true,
@@ -107,7 +114,7 @@ internal class AndroidProfileConfigController(
 
         requireNonZero(*RouteCommonRequired.toTypedArray())
         val major = value("kernel_major")
-        if (major != 5L && major != 6L) invalid += "kernel_major"
+        if (major != 4L && major != 5L && major != 6L) invalid += "kernel_major"
 
         val copySize = value("cred.copy_size")
         if (copySize == null || copySize == 0L) invalid += "cred.copy_size"
@@ -170,6 +177,39 @@ internal class AndroidProfileConfigController(
                     ) {
                         invalid += path
                     }
+                }
+            }
+
+            "sigreturn_stack" -> {
+                for (field in SigreturnConfig.Fields) {
+                    val path = "$routePrefix.${field.name}"
+                    val current = value(path)
+                    if (current == null) {
+                        invalid += path
+                        continue
+                    }
+                    if (field.name == "waiter_off") {
+                        if (current < Int.MIN_VALUE.toLong() ||
+                            current > Int.MAX_VALUE.toLong() ||
+                            current < 0L || current + 0x50L > 0x200L
+                        ) {
+                            invalid += path
+                        }
+                    } else if (current < 0L ||
+                        (!field.wide && current > UInt.MAX_VALUE.toLong())
+                    ) {
+                        invalid += path
+                    }
+                }
+                val probeLow = value("$routePrefix.probe_low")
+                val probeHigh = value("$routePrefix.probe_high")
+                if (probeLow != null && probeHigh != null && probeLow >= probeHigh) {
+                    invalid += "$routePrefix.probe_low"
+                    invalid += "$routePrefix.probe_high"
+                }
+                val capsSlots = value("$routePrefix.caps_slots")
+                if (capsSlots != null && (capsSlots <= 0L || capsSlots > 5L)) {
+                    invalid += "$routePrefix.caps_slots"
                 }
             }
 
@@ -723,6 +763,7 @@ internal class AndroidProfileConfigController(
         val out = profile.copyValue().asValueMap() ?: return profile
         if (!out.containsKey("kernel_phys_load")) out["kernel_phys_load"] = null
         if (!out.containsKey("kernel_phys_offset")) out["kernel_phys_offset"] = null
+        if (!out.containsKey("image_text_base")) out["image_text_base"] = null
         completeSection(out, "task_struct", TaskStructFieldNames)
         completeSection(out, "cred", CredFieldNames)
         completeSection(out, "offset", OffsetFieldNames)
@@ -894,6 +935,7 @@ internal class AndroidProfileConfigController(
                 "compact_waiter",
             ),
             "posix_timer_uaf" to PosixTimerConfig.Fields.map { it.name },
+            "sigreturn_stack" to SigreturnConfig.Fields.map { it.name },
         )
         private val RouteMulticastFields = listOf(
             "buffer_size", "task_offset", "lock_offset",

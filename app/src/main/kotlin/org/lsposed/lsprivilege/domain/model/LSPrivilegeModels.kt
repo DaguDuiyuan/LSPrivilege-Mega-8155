@@ -84,7 +84,10 @@ data class ProfileConfig(
 ) {
     companion object {
         /** Routes a profile may declare ("" is the inference fallback). */
-        val Routes = listOf("tcp_zerocopy", "select_stack", "multicast_waiter", "posix_timer_uaf")
+        val Routes = listOf(
+            "tcp_zerocopy", "select_stack", "multicast_waiter", "posix_timer_uaf",
+            "sigreturn_stack",
+        )
 
         /**
          * Route-independent execution tuning paths the general editor always
@@ -93,6 +96,7 @@ data class ProfileConfig(
          * profile never shows another route's knobs.
          */
         val GeneralPaths = listOf(
+            "image_text_base",
             "execution.selected_cpus.main",
             "execution.selected_cpus.consumer",
             "execution.heap.prepare_max_attempts",
@@ -152,4 +156,23 @@ sealed interface ParseResult {
     data object AlreadyPresent : ParseResult
 
     data class Failed(val code: Int, val reason: String? = null) : ParseResult
+}
+
+/** Root-side session state written by post-process.sh; read back by the app. */
+data class SessionStatus(
+    val mode: String = "",
+    val magisk: String = "",
+    val zygiskBuiltin: Boolean = false,
+    val zygiskModules: Boolean = false,
+    /** A provider is actually serving zygote now, not merely installed. */
+    val zygiskActive: Boolean = false,
+    val lspModule: Boolean = false,
+    val lspRunning: Boolean = false,
+    val enforce: String = "",
+) {
+    /* An enabled provider that is still pending zygote injection must also
+     * start the countdown; the disabled-module false positive is excluded by
+     * the provider-module scan, not by requiring active state. */
+    val hasZygiskProvider: Boolean get() = zygiskBuiltin || zygiskModules || zygiskActive
+    val needsPostProcess: Boolean get() = !hasZygiskProvider || !lspModule || !lspRunning
 }

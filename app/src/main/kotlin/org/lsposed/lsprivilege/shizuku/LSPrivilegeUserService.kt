@@ -2,10 +2,17 @@ package org.lsposed.lsprivilege.shizuku
 
 import android.content.Context
 import android.os.Process
+import android.util.Log
 import androidx.annotation.Keep
+import org.lsposed.lsprivilege.data.CpuAffinity
 import org.lsposed.lsprivilege.data.ManagerScanner
 import org.lsposed.lsprivilege.data.NativeProfileDocument
+import org.lsposed.lsprivilege.data.PostProcessCommand
+import org.lsposed.lsprivilege.data.RootLauncher
 import org.lsposed.lsprivilege.data.RunArtifacts
+import org.lsposed.lsprivilege.data.SessionManager
+import org.lsposed.lsprivilege.data.SessionPayloads
+import org.lsposed.lsprivilege.data.SessionPlanner
 import java.io.File
 import java.io.RandomAccessFile
 import java.util.concurrent.atomic.AtomicBoolean
@@ -57,6 +64,13 @@ class LSPrivilegeUserService(private val context: Context) : ILSPrivilegeUserSer
                     "Shizuku UserService is still seccomp-filtered"
                 }
                 val release = System.getProperty("os.version", "").orEmpty()
+                val allowedCpus = CpuAffinity.allowed()
+                callback.onLog("<s> allowed_cpus=${CpuAffinity.describe(allowedCpus)}")
+                require(CpuAffinity.contains(allowedCpus, primaryCpu, consumerCpu)) {
+                    "CPU pair $primaryCpu,$consumerCpu is outside the allowed cpuset " +
+                        "(${CpuAffinity.describe(allowedCpus)}); bring the app to the " +
+                        "foreground, unlock the screen, and retry"
+                }
                 require(profileBlob.size >= 16) { "profile blob is too short" }
                 // PROFILE-SUGGEST-01: recommend_shizuku is a suggestion; the
                 // blob's meta section carries it, and the app already chose the
@@ -71,16 +85,24 @@ class LSPrivilegeUserService(private val context: Context) : ILSPrivilegeUserSer
                 val workDir = File(RunArtifacts.ShizukuWorkDir).apply {
                     require(isDirectory || mkdirs()) { "cannot create $absolutePath" }
                 }
+                val nonGki = ManagerScanner.isNonGki(release)
+                val ksudPath = if (nonGki) {
+                    null
+                } else {
+                    ManagerScanner.resolveDaemonBinary(context.packageManager, managerPackage)
+                }
+                val plan = SessionPlanner.plan(release, managerPackage, ksudPath)
+                if (!SessionPayloads.prepare(context, workDir, plan.magiskSession)) {
+                    callback.onLog("<s> warning: session payloads unavailable; native default script")
+                }
                 callback.onLog("<s> Shizuku ready: uid=${Process.myUid()} Seccomp=0")
                 callback.onLog("<s> kernel: $release")
-                // Same resolution as the direct path: chosen manager first,
-                // then the built-ins. Native gets the path via LSPRIVILEGE_KSUD.
-                val ksudPath = ManagerScanner.resolveDaemonBinary(context.packageManager, managerPackage)
-                val isApatch = ManagerScanner.isApatch(ksudPath)
-                val daemonTag = if (isApatch) "[apd]" else "[ksu]"
-                if (ksudPath != null) {
-                    callback.onLog("<s> ${if (isApatch) "apd" else "ksud"} resolved: ${ksudPath.absolutePath}")
-                } else {
+                val daemonTag = plan.logTag
+                callback.onLog("<s> manager: ${plan.manager.label}")
+                if (plan.daemon != null) {
+                    val daemonName = if (plan.manager == SessionManager.APATCH) "apd" else "ksud"
+                    callback.onLog("<s> $daemonName resolved: ${plan.daemon.absolutePath}")
+                } else if (!plan.magiskSession) {
                     callback.onLog("<s> warning: ksud/apd not found")
                 }
                 val nativeLog = File(workDir, ".lsprivilege_native.log").apply { writeText("") }
@@ -106,8 +128,9 @@ class LSPrivilegeUserService(private val context: Context) : ILSPrivilegeUserSer
                 if (!debugDir.isNullOrEmpty()) {
                     argv += listOf("--dump-kernel-log", debugDir)
                 }
-                if (!managerPackage.isNullOrEmpty()) {
-                    argv += listOf("--manager-package", managerPackage)
+                val effectiveManager = plan.nativeManagerPackage
+                if (!effectiveManager.isNullOrEmpty()) {
+                    argv += listOf("--manager-package", effectiveManager)
                 }
                 callback.onLog("<b> starting native: ${binary.absolutePath}")
                 ProcessBuilder(argv)
@@ -119,6 +142,11 @@ class LSPrivilegeUserService(private val context: Context) : ILSPrivilegeUserSer
                         environment()["TMPDIR"] = workDir.absolutePath
                         environment()["HOME"] = workDir.absolutePath
                         environment()["LSPRIVILEGE_KSU_LOG"] = ksuLog.absolutePath
+                        if (plan.manager == SessionManager.KERNELSU) {
+                            val noStart = SessionPayloads.managerNoStartDir(workDir)
+                            environment()["PATH"] = noStart.absolutePath + ":" +
+                                (environment()["PATH"] ?: "/system/bin:/system/xbin")
+                        }
                         if (ksudPath != null) {
                             environment()["LSPRIVILEGE_KSUD"] = ksudPath.absolutePath
                         }
@@ -158,7 +186,7 @@ class LSPrivilegeUserService(private val context: Context) : ILSPrivilegeUserSer
                         tailer.join(1000)
                         /* The app already archived/streamed the log; keep no
                          * run artifacts in /data/local/tmp. */
-                        if (!RunArtifacts.cleanupWorkDir(workDir)) {
+                        if (!RunArtifacts.cleanup(workDir)) {
                             callback.onLog("<s> warning: cannot remove ${workDir.absolutePath}")
                         }
                         runCatching { File("/data/local/tmp/.lsprivilege_kpatch.ko").delete() }
@@ -263,6 +291,56 @@ class LSPrivilegeUserService(private val context: Context) : ILSPrivilegeUserSer
                 }
             }
         }
+    }
+
+    override fun runPostProcess(
+        force: Boolean,
+        apply: Boolean,
+        managerPackage: String?,
+        callback: ILSPrivilegeCallback,
+    ) {
+        val workDir = File(RunArtifacts.ShizukuWorkDir)
+        val script = File(workDir, "post-process.sh")
+        if (!script.isFile) {
+            callback.onLog("<k> error: post-process script missing")
+            callback.onComplete(1)
+            return
+        }
+        if (!running.compareAndSet(false, true)) {
+            callback.onLog("<s> error: another LSPrivilege process is already running")
+            callback.onComplete(1)
+            return
+        }
+        val release = System.getProperty("os.version", "").orEmpty()
+        val nonGki = ManagerScanner.isNonGki(release)
+        val daemon = if (nonGki) {
+            null
+        } else {
+            ManagerScanner.resolveDaemonBinary(context.packageManager, managerPackage)
+        }
+        val plan = SessionPlanner.plan(release, managerPackage, daemon)
+        val command = PostProcessCommand.build(plan, workDir, script, force, apply)
+        Log.d("LSPrivilege", "post-process launcher=" + RootLauncher.command(command, plan))
+        Thread({
+            /* The detect-only pass may have left a status; only this apply's
+             * fresh write may be treated as its outcome. */
+            File(workDir, "session.status").delete()
+            val exitCode = runCatching {
+                val process = ProcessBuilder(RootLauncher.command(command, plan))
+                    .redirectErrorStream(true)
+                    .start()
+                RootLauncher.feed(process, command, plan)
+                process.inputStream.bufferedReader().useLines { lines ->
+                    lines.forEach { callback.onLog("<k> $it") }
+                }
+                process.waitFor()
+            }.getOrElse { error ->
+                runCatching { callback.onLog("<k> error: post-process failed: ${error.message}") }
+                1
+            }
+            running.set(false)
+            runCatching { callback.onComplete(exitCode) }
+        }, "lsprivilege-postprocess").start()
     }
 
     override fun destroy() {

@@ -112,6 +112,7 @@ namespace lsprivilege::binary_profile {
         constexpr Field kKernel[] = {
             OPT("kernel_phys_load", misc.kernel_phys_load),
             OPT("kernel_phys_offset", misc.kernel_phys_offset),
+            OPT("image_text_base", misc.image_text_base),
             OPT("compact_waiter", misc.compact_waiter),
             OPT("kernelsnitch_collisions", misc.kernelsnitch_collisions),
             OPT("mm_struct_sz", misc.mm_struct_sz),
@@ -188,6 +189,32 @@ namespace lsprivilege::binary_profile {
             OPT("lock_offset", geometry.mcast_lock_offset),
         };
 
+        constexpr Field kRouteSigreturn[] = {
+            OPT("waiter_off", geometry.sigreturn.waiter_off),
+            OPT("probe_low", geometry.sigreturn.probe_low),
+            OPT("probe_high", geometry.sigreturn.probe_high),
+            OPT("holder_get_fd_set_off", geometry.sigreturn.holder_get_fd_set_off),
+            OPT("holder_core_select_off", geometry.sigreturn.holder_core_select_off),
+            OPT("holder_do_select_off", geometry.sigreturn.holder_do_select_off),
+            OPT("ashmem_misc_fops", geometry.sigreturn.ashmem_misc_fops),
+            OPT("ashmem_fops", geometry.sigreturn.ashmem_fops),
+            OPT("cred_uid_off", geometry.sigreturn.cred_uid_off),
+            OPT("cred_securebits_off", geometry.sigreturn.cred_securebits_off),
+            OPT("cred_caps_off", geometry.sigreturn.cred_caps_off),
+            OPT("caps_slots", geometry.sigreturn.caps_slots),
+            OPT("futex_wake_off", geometry.sigreturn.futex_wake_off),
+            OPT("futex_wake_size", geometry.sigreturn.futex_wake_size),
+            OPT("kaslr_align", geometry.sigreturn.kaslr_align),
+            OPT("configfs_read_off", geometry.sigreturn.configfs_read_off),
+            OPT("configfs_write_off", geometry.sigreturn.configfs_write_off),
+            OPT("ashmem_ioctl_off", geometry.sigreturn.ashmem_ioctl_off),
+            OPT("ashmem_compat_ioctl_off", geometry.sigreturn.ashmem_compat_ioctl_off),
+            OPT("ashmem_mmap_off", geometry.sigreturn.ashmem_mmap_off),
+            OPT("ashmem_open_off", geometry.sigreturn.ashmem_open_off),
+            OPT("ashmem_release_off", geometry.sigreturn.ashmem_release_off),
+            OPT("noop_llseek_off", geometry.sigreturn.noop_llseek_off),
+        };
+
         constexpr Field kRoutePosixTimer[] = {
             OPT("timer_create_low", geometry.ptimer_create_low),
             OPT("timer_site_offset", geometry.ptimer_timer_site_offset),
@@ -225,6 +252,7 @@ namespace lsprivilege::binary_profile {
             {"route.select_stack", kRouteSelect, std::size(kRouteSelect)},
             {"route.multicast_waiter", kRouteMulticast, std::size(kRouteMulticast)},
             {"route.posix_timer_uaf", kRoutePosixTimer, std::size(kRoutePosixTimer)},
+            {"route.sigreturn_stack", kRouteSigreturn, std::size(kRouteSigreturn)},
         };
 #undef PLAIN
 #undef OPT
@@ -241,6 +269,8 @@ namespace lsprivilege::binary_profile {
                     return "route.multicast_waiter";
                 case profile::kRoutePosixTimerUaf:
                     return "route.posix_timer_uaf";
+                case profile::kRouteSigreturnStack:
+                    return "route.sigreturn_stack";
                 default:
                     return {};
             }
@@ -296,7 +326,8 @@ namespace lsprivilege::binary_profile {
             if (out->route != profile::kRouteTcpZerocopy &&
                 out->route != profile::kRouteSelectStack &&
                 out->route != profile::kRouteMulticastWaiter &&
-                out->route != profile::kRoutePosixTimerUaf) {
+                out->route != profile::kRoutePosixTimerUaf &&
+                out->route != profile::kRouteSigreturnStack) {
                 return -1;
             }
 

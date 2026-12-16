@@ -34,6 +34,9 @@ CXX_SRCS := \
   core/race/threads.cpp \
   core/route/tcp_zerocopy_route.cpp \
   core/route/select_stack_route.cpp \
+  core/route/sigreturn_stack_route.cpp \
+  core/route/sigreturn/sigreturn_holder.cpp \
+  core/route/sigreturn/kaslr_slide.cpp \
   core/route/multicast_waiter_route.cpp \
   core/route/posix_timer_route.cpp \
   core/memory/payload_builder.cpp \
@@ -42,7 +45,9 @@ CXX_SRCS := \
   core/support/util.cpp \
   core/session/exploit_session.cpp \
   core/session/root_child_frontend.cpp \
+  core/session/backend/backend_steps.cpp \
   core/session/backend/cve_2026_43499_backend.cpp \
+  core/session/backend/cve_2026_43499_sigreturn_backend.cpp \
   core/session/backend/cve_2026_98260_backend.cpp \
   core/session/manager_handoff.cpp \
   core/session/handoff_probe.cpp \
@@ -61,7 +66,8 @@ OBJS := $(C_OBJS) $(CXX_OBJS)
 
 # Native interface and target headers also trigger a rebuild.
 HDRS := $(wildcard core/*.h core/*.hpp core/*/*.h core/*/*.hpp) \
-  core/route/posix_timer/posix_timer_internal.h
+  core/route/posix_timer/posix_timer_internal.h \
+  core/route/sigreturn/kaslr_slide.h
 
 # Device offsets are selected at runtime from uname -r.
 TARGET_CONFIG ?= kernel/target.h
@@ -124,7 +130,7 @@ NATIVE_HOST_TESTS := \
   route_catalog_test component_catalog_test backend_contract_test route_policy_test \
   route_lifecycle_test runtime_time_test \
   kernelsnitch_scan_bounds_test route_controller_test pi_race_test \
-  tcp_zerocopy_route_test select_stack_route_test \
+  tcp_zerocopy_route_test select_stack_route_test sigreturn_stack_route_test \
   target_constants_test native_resource_test \
   profile_binary_test futex_hash_test number_parse_test \
   runtime_paths_test handoff_probe_test victim_context_test \
@@ -148,7 +154,9 @@ HOST_ATTACK_DATAFLOW_SOURCES := \
   core/tests/host/victim_stub.cpp \
   core/tests/host/handoff_stub.cpp \
   core/tests/host/glue_stub.cpp \
+  core/session/backend/backend_steps.cpp \
   core/session/backend/cve_2026_43499_backend.cpp \
+  core/route/sigreturn_stack_route.cpp \
   core/session/root_child_frontend.cpp \
   core/session/exploit_session.cpp \
   core/session/runtime_config.cpp \
@@ -233,6 +241,10 @@ $(HOST_BUILD_DIR)/component_catalog_test: core/tests/component_catalog_test.cpp 
 $(HOST_BUILD_DIR)/route_policy_test: core/tests/route_policy_test.cpp core/route/route_policy.hpp core/route/route_status.h core/profile/model.h core/memory/payload_builder.h
 	@mkdir -p $(HOST_BUILD_DIR)
 	$(HOST_CXX) $(HOST_CXXFLAGS) -ffunction-sections -fdata-sections $(HOST_LD_GC) -Icore core/tests/route_policy_test.cpp -o $@
+
+$(HOST_BUILD_DIR)/sigreturn_stack_route_test: core/tests/sigreturn_stack_route_test.cpp core/route/sigreturn_stack_route.h core/route/sigreturn_stack_route.cpp core/route/route_lifecycle.hpp core/route/route_status.h core/profile/model.h core/memory/payload_builder.h core/race/pi_race.h core/support/native_resource.cpp
+	@mkdir -p $(HOST_BUILD_DIR)
+	$(HOST_CXX) $(HOST_CXXFLAGS) -pthread -Icore core/tests/sigreturn_stack_route_test.cpp core/route/sigreturn_stack_route.cpp core/support/native_resource.cpp -o $@
 
 $(HOST_BUILD_DIR)/route_lifecycle_test: core/tests/route_lifecycle_test.cpp core/route/route_lifecycle.hpp core/route/route_status.h
 	@mkdir -p $(HOST_BUILD_DIR)

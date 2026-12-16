@@ -143,21 +143,6 @@ gradle.projectsEvaluated {{
         self.assertNotEqual(0, result.returncode, result.stdout)
         self.assertNotIn("ALLURE_GATE=PASS", result.stdout)
 
-    def test_build_pollution_cleanup_preserves_report_dependencies(self):
-        dependency = self.root / "node_modules/fixture/no-conflict.js"
-        dependency.parent.mkdir(parents=True)
-        dependency.write_text("package-managed file")
-        original = self.root / "resource.xml"
-        duplicate = self.root / "resource 2.xml"
-        original.write_text("original")
-        duplicate.write_text("sync copy")
-        self.init.write_text("")
-        result = self.gradle("cleanBuildPollution")
-        self.assertEqual(0, result.returncode, result.stdout)
-        self.assertTrue(dependency.is_file())
-        self.assertTrue(original.is_file())
-        self.assertFalse(duplicate.exists())
-
     def test_prepare_allure_repairs_missing_cli(self):
         self.init.write_text("")
         result = self.gradle("prepareAllure")

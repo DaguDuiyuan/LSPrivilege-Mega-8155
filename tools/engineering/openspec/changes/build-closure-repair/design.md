@@ -21,7 +21,7 @@
 
 提交拆分审计发现，本设计实施时消费了一个更早、已获批准但未迁入计划系统的 Allure 报告门基线，并与 `gl-dek` 同时修改未跟踪 Diagnose package build script、根／App Gradle及 host contract 接线。现按 [E-BUILD-X-002 三候选与唯一 hunk owner](../allure-reporting-gates/design.md#record-allure-reporting-gates) 修订：
 
-- `prepareAllure` 的真实输出存在判据与 `cleanBuildPollution` 的 `node_modules` 边界归 Allure 基线；本批继续验证 clean 后可重建，但不再拥有相应源码。
+- `prepareAllure` 的真实输出存在判据归 Allure 基线；历史 `cleanBuildPollution` 已由 [E-BUILD-X-003 工作树污染清理设计](../workspace-pollution-and-plugin-gates/design.md)取代，本批不再拥有相应源码。
 - `plugin/packages/diagnose/build.gradle.kts` 的最终整文件、`nativeTestContractsHost` moved-source 接线、tools CMake／ABI include、plugin assets Provider 与 `nativeBuildAndroid` plugin boundary 总入口归 `gl-dek`；本批继续验证其 build closure，但不产生第二个 owner。
 - 本批独占旧 ONDK／NDK resolver、`glCmakeCommon`、`checkAll`、profile/LKM断边、stale settings、CI闭包、`.cxx`规则和对应 current-build 文档清理。
 

@@ -6,9 +6,10 @@ Run manually from the repository root with:
     python3 tools/engineering/cleanup_space_number_files.py --dry-run
     python3 tools/engineering/cleanup_space_number_files.py
 
-The scan includes hidden, ignored, build, and Git metadata paths. It never follows
-directory symlinks and never removes directories. Deletion is intentional and
-only occurs when this script is explicitly run without ``--dry-run``.
+The scan includes hidden, ignored, and build paths, but skips Git metadata and
+``node_modules`` owner boundaries. It never follows symlinks or removes
+directories. Deletion is intentional and only occurs when this script is
+explicitly run without ``--dry-run``.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ import sys
 from typing import Callable
 
 
-GARBAGE_BASENAME = re.compile(r" [0-9]+(?:\.[^.\s]+)*$")
+GARBAGE_BASENAME = re.compile(r"^.+ [0-9]+(?:\..+)?$")
 
 
 @dataclass(frozen=True)
@@ -31,12 +32,13 @@ class CleanupResult:
     scanned_entries: int
     matched_files: int
     deleted_files: int
+    blocked_directories: int
     failures: int
 
 
 def is_garbage_basename(name: str) -> bool:
     """Return whether a basename ends with a space-number suffix."""
-    return GARBAGE_BASENAME.search(name) is not None
+    return GARBAGE_BASENAME.fullmatch(name) is not None
 
 
 def git_worktree_root(path: Path) -> Path:
@@ -81,12 +83,13 @@ def cleanup(
     verbose: bool = False,
     emit: Callable[[str], None] = print,
 ) -> CleanupResult:
-    """Scan the full worktree and optionally unlink matching files/symlinks."""
+    """Inventory the worktree, then optionally unlink matching files/symlinks."""
     scanned = 0
-    matched = 0
     deleted = 0
     failures = 0
     pending = [root]
+    candidates: list[Path] = []
+    blocked: list[Path] = []
 
     while pending:
         directory = pending.pop()
@@ -96,32 +99,20 @@ def cleanup(
                     scanned += 1
                     path = Path(entry.path)
                     try:
+                        if entry.name in {".git", "node_modules"}:
+                            continue
                         if entry.is_symlink():
-                            # Do not descend into a directory symlink. A dangling
-                            # link or a link to a file is itself safe to unlink.
-                            if entry.is_dir(follow_symlinks=True):
-                                continue
-                            eligible_file = True
+                            if is_garbage_basename(entry.name):
+                                candidates.append(path)
+                            continue
                         elif entry.is_dir(follow_symlinks=False):
-                            pending.append(path)
+                            if is_garbage_basename(entry.name):
+                                blocked.append(path)
+                            else:
+                                pending.append(path)
                             continue
-                        else:
-                            eligible_file = entry.is_file(follow_symlinks=False)
-
-                        if not eligible_file or not is_garbage_basename(entry.name):
-                            continue
-
-                        matched += 1
-                        if verbose:
-                            action = "would delete" if dry_run else "deleting"
-                            emit(f"{action}: {path}")
-                        if not dry_run:
-                            try:
-                                path.unlink()
-                                deleted += 1
-                            except OSError as error:
-                                failures += 1
-                                emit(f"failed to delete {path}: {error}")
+                        elif entry.is_file(follow_symlinks=False) and is_garbage_basename(entry.name):
+                            candidates.append(path)
                     except OSError as error:
                         failures += 1
                         emit(f"failed to inspect {path}: {error}")
@@ -129,12 +120,30 @@ def cleanup(
             failures += 1
             emit(f"failed to scan {directory}: {error}")
 
+    for path in blocked:
+        emit(f"blocked matching directory: {path}")
+
+    if not blocked and not failures:
+        for path in candidates:
+            if verbose:
+                action = "would delete" if dry_run else "deleting"
+                emit(f"{action}: {path}")
+            if not dry_run:
+                try:
+                    path.unlink()
+                    deleted += 1
+                except OSError as error:
+                    failures += 1
+                    emit(f"failed to delete {path}: {error}")
+
+    matched = len(candidates) + len(blocked)
     emit(
         "cleanup summary: "
-        f"scanned={scanned} matched={matched} deleted={deleted} failures={failures} "
+        f"scanned={scanned} matched={matched} deleted={deleted} "
+        f"blocked_directories={len(blocked)} failures={failures} "
         f"mode={'dry-run' if dry_run else 'delete'}"
     )
-    return CleanupResult(scanned, matched, deleted, failures)
+    return CleanupResult(scanned, matched, deleted, len(blocked), failures)
 
 
 def default_worktree_root() -> Path:
@@ -157,9 +166,9 @@ def main(argv: list[str] | None = None) -> int:
             "Run manually from the repository root:\n"
             "  python3 tools/engineering/cleanup_space_number_files.py --dry-run\n"
             "  python3 tools/engineering/cleanup_space_number_files.py\n\n"
-            "The scan includes hidden, ignored, build, and Git metadata paths. It does not follow\n"
-            "directory symlinks or remove directories. Without --dry-run, matching files and\n"
-            "file symlinks are deleted."
+            "The scan includes hidden, ignored, and build paths, but skips .git and node_modules.\n"
+            "It does not follow symlinks or remove directories. Without --dry-run, matching files\n"
+            "and symlinks are deleted; a matching real directory blocks all deletion."
         ),
     )
     parser.add_argument(
@@ -183,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     result = cleanup(root, dry_run=arguments.dry_run, verbose=arguments.verbose)
-    return 1 if result.failures else 0
+    return 1 if result.failures or result.blocked_directories else 0
 
 
 if __name__ == "__main__":

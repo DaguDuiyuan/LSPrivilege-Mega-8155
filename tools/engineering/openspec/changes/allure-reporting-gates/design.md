@@ -50,7 +50,7 @@ flowchart LR
 - host native 允许既有 disabled 用例，但必须报告为 skipped／`PASS_WITH_SKIPS`，不得计作 passed；缺少任一声明 module 或 runner failure 仍失败。
 - 失败测试可以生成诊断报告，但原门仍以非零退出；报告不存在或生成失败也不得复用旧报告冒充本轮结果。
 - Allure CLI 固定为 3.33.0，只安装到根 `build/tooling/allure`；根 `clean` 删除它。`prepareAllure` 必须同时检查 package metadata 与 executable 的实际存在，缺任一文件即重新 provision。
-- `cleanBuildPollution` 不跟随 symlink，也不得进入 package manager 拥有的 `node_modules`；它仍可按既有规则删除 `build/**` 中真实同步冲突副本。
+- 历史 `cleanBuildPollution` 边界已由 [E-BUILD-X-003 工作树污染清理设计](../workspace-pollution-and-plugin-gates/design.md)取代；当前唯一入口不跟随 symlink、不进入 package manager 拥有的 `node_modules` 或 Git metadata。
 
 ### 2. 失败语义
 
@@ -70,7 +70,7 @@ flowchart LR
 
 | path／scope | `E-BUILD-X-002/批次01`／`T-A` owner | `E-BUILD-X-002/批次02`／`T-R` owner | `gl-dek`／`T-B` owner | `gl-4on`／`T-C` owner |
 |---|---|---|---|---|
-| `build.gradle.kts` | `cleanBuildPollution` 的 `node_modules` 边界；`AllureReportTask`、`prepareAllure`（含实际输出存在判据）、`NativeTestResults`；三个host CTest task的report/current-run接线与`nativeTestHost` summary；`VerifyNativeTestInventoryTask`只把固定结果文字改为实际group投影，并去掉`nativeTest43499GluedHost`／`nativeTestHost`描述与日志中的预写PASS数字，`expectedHostCounts`机器完整性约束保持HEAD字节 | — | AGP `9.1.0` 固定值；`nativeTestContractsHost` 的 plugin-owned source inputs；`nativeBuildAndroid` 的 plugin ZIP／debug+release APK boundary 总入口 | 删除无 caller 的旧 ONDK／root NDK resolver、`glCmakeCommon`、`checkAll`及其它只属于构建闭环清理的 hunk；验证前三批任务但不重复拥有 |
+| `build.gradle.kts` | 历史 `cleanBuildPollution` 的 `node_modules` 边界已由 E-BUILD-X-003 取代；`AllureReportTask`、`prepareAllure`（含实际输出存在判据）、`NativeTestResults`；三个host CTest task的report/current-run接线与`nativeTestHost` summary；`VerifyNativeTestInventoryTask`只把固定结果文字改为实际group投影，并去掉`nativeTest43499GluedHost`／`nativeTestHost`描述与日志中的预写PASS数字，`expectedHostCounts`机器完整性约束保持HEAD字节 | — | AGP `9.1.0` 固定值；`nativeTestContractsHost` 的 plugin-owned source inputs；当时的 `nativeBuildAndroid` plugin ZIP／debug+release APK boundary 总入口 | 删除无 caller 的旧 ONDK／root NDK resolver、`glCmakeCommon`、`checkAll`及其它只属于构建闭环清理的 hunk；验证前三批任务但不重复拥有 |
 | `app/build.gradle.kts` | Allure 所需 imports；`UnitTestXmlRuns`、`UnitTestAllureReportTask`；以 debug/release variant loop 替换旧固定数量 verifier，并保留 runner failure/finalizer/current-run 证明 | 保持T-A整文件字节；历史P-RUN-CORE固定总数行已被动态Allure门取代，不产生T-R diff | builtin plugin asset／APK boundary producer与imports；`:plugin:api`／`:plugin:core`消费；移除 App JNA／active native owner；唯一 assets Provider 及其 test input/property 接线 | 删除断开的 profile/LKM declarations、旧 App NDK resolver与 stale profile 注释；不拥有 Allure 或 plugin producer 代码 |
 | `tools/allure_report.py` | 整文件最终字节 | — | — | — |
 | `tools/tests/test_native_test_summary.py` | 整文件最终字节；覆盖 runner failure、module completeness、status、corrupt input 与 pollution cleanup | — | — | — |

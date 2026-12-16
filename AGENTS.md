@@ -54,6 +54,7 @@
 - **已获准且互不依赖的任务可在独立工作树并行编码；同一工作树仍只允许一条写入流。** 委派与整合按 [协作细则](/docs/development/engineering-standards.md#engineering-delegation)，共享构建按 [排他规则](/docs/development/engineering-standards.md#engineering-build-writers)。
 - **保全用户及他人的工作树改动。** 禁止 `checkout/restore/stash/reset/clean` 等改变工作树的 Git 命令及等效写回；不擅自恢复。
 - **禁止冗余副本、流程包装与 rollback 准备/演练**，不论文件名或存放位置；正常产品产物、已有测试与必要原始门禁日志保留。编辑完整性及产物边界按 [文件操作细则](/docs/development/engineering-standards.md#engineering-file-operations)。
+- **空格加数字后缀是垃圾文件名。** 正常仓库文件和目录禁止使用该形态；一旦干扰源码、计划或门禁，运行 `python3 tools/engineering/cleanup_space_number_files.py` 批量清理，不以 ignore、source exclusion、兼容读取或复制工作树掩盖。脚本遇到匹配目录时 fail-closed、不递归删除；Git metadata 同类污染停下后定点修复，不交给工作树清理脚本。
 
 <a id="agents-review"></a>
 

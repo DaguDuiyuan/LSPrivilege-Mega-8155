@@ -9,9 +9,10 @@
 - 将唯一污染清理入口升级为工作树级 `cleanWorkspacePollution`：删除匹配“名称主体＋空格＋十进制数字＋可选扩展名”的普通文件或符号链接本身，不跟随符号链接，不进入 `.git` 或 package-manager dependency tree；遇到匹配目录或删除失败立即 fail-closed。
 - 在 `AGENTS.md` 写入强制规则：正常文件和目录不得使用该命名形态；发现后使用唯一清理任务批量删除，不手工制造忽略、兼容或门禁排除。
 - 更新清理任务的现有测试与直接文档引用；不保留 `cleanBuildPollution` 兼容 alias。
-- 从已确认的十个 Android WebView assets 及其两级目录移除 `com.apple.provenance`，使 JDK/AGP 可以复制真实源资产；不改变文件内容。
+- 按授权尝试从十个 Android WebView assets 及其两级目录移除 `com.apple.provenance`；若当前 OS 以成功退出但仍保留该属性，则如实记录并以真实 asset merge 门判断是否阻断，不新增提权、source 改写或构建绕行。
 - 将普通 Android plugin package 构建门改为同时运行 Diagnose 与 Diagnose Plan Provider 的 `verifyAndroidArm64GlPluginPackage`；不恢复 `nativeBuildAndroid`。
-- 删除运行时枚举到的全部工作树垃圾副本；两个同类无效 remote ref 在确认无 Git writer 且旧目标提交仍可达后作一次性定点 metadata repair，不纳入常驻工作树清理任务。随后重新执行被它们阻断的适用门禁；删除数按执行时实际 inventory 报告，不预写固定值。
+- 修复 package Gradle plugin 向 KSP 参数传入 extension-backed Provider 导致的 configuration-cache `Project` 序列化失败，使正式 package gate 在仓库默认配置下可重复运行；不改变 manifest 或 package 内容合同。
+- 删除运行时枚举到的全部工作树垃圾副本；同类 Git metadata 在确认无 Git writer、ref 旧目标仍可达且其它非数字权威文件存在后作一次性定点 repair，不纳入常驻工作树清理任务。随后重新执行被它们阻断的适用门禁；删除数按执行时实际 inventory 报告，不预写固定值。
 
 不在本批实现新的插件能力，不改变 `plugin.conf` 合同，不修改产品运行时、攻击路径或真机判据，也不把 package verification 外推为进程加载或攻击成功。
 
@@ -22,7 +23,7 @@
 
 ## Impact
 
-- 构建与测试：`build.gradle.kts`、`tools/tests/test_native_test_summary.py`。
+- 构建与测试：`build.gradle.kts`、`tools/tests/test_native_test_summary.py`、package Gradle plugin 的 KSP 参数接线与 TestKit coverage。
 - 治理与现行命令：`AGENTS.md`、`docs/development/engineering-standards.md`，以及直接描述旧清理入口的活跃 OpenSpec 正文。
-- 本机文件元数据：`androidApp/src/main/assets/**` 的 `com.apple.provenance` 被移除；Git 内容不变。
+- 本机文件元数据：尝试移除 `androidApp/src/main/assets/**` 的 `com.apple.provenance` 并记录当前 OS 的真实结果；Git 内容不变，属性不作为 source 或构建合同。
 - 执行状态、批准与实际证据由本 change 对应 Beads 任务维护；`gl-sgd` 继续持有 HOCON 实现批状态。

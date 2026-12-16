@@ -58,7 +58,7 @@ private fun resolveTool(name: String): String {
 // single root `clean` resets all of them.
 tasks.register<Delete>("clean") {
     description = "Delete every module build/ directory."
-    dependsOn(gradle.includedBuild("plugin-devel/package-gradle-plugin").task(":clean"))
+    dependsOn(gradle.includedBuild("package-gradle-plugin").task(":clean"))
     delete(layout.buildDirectory)
     subprojects.forEach { delete(it.layout.buildDirectory) }
 }

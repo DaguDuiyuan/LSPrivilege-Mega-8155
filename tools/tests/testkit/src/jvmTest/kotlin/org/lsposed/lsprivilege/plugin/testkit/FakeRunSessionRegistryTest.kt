@@ -7,11 +7,9 @@ import org.lsposed.lsprivilege.plugin.api.OperationCall
 import org.lsposed.lsprivilege.plugin.api.OperationCallResult
 import org.lsposed.lsprivilege.plugin.api.OperationDescriptor
 import org.lsposed.lsprivilege.plugin.api.OperationDispatcher
-import org.lsposed.lsprivilege.plugin.api.OperationId
 import org.lsposed.lsprivilege.plugin.api.OperationOutcome
 import org.lsposed.lsprivilege.plugin.api.OperationRef
 import org.lsposed.lsprivilege.plugin.api.OperationSurfaceDescriptor
-import org.lsposed.lsprivilege.plugin.api.OperationSurfaceId
 import org.lsposed.lsprivilege.plugin.api.OperationTerminal
 import org.lsposed.lsprivilege.plugin.api.OperationType
 import org.lsposed.lsprivilege.plugin.api.OperationValue
@@ -103,13 +101,13 @@ class FakeRunSessionRegistryTest {
 
         val missingSurface = registry.invoke(
             OperationCall(
-                OperationRef(OperationSurfaceId("dev.other", "attack"), OperationId("run")),
+                OperationRef<Any, Any>("dev.other.attack", "run"),
                 OperationValue.Null,
             ),
         )
         val missing = registry.invoke(
             OperationCall(
-                OperationRef(SURFACE_ID, OperationId("missing")),
+                OperationRef<Any, Any>(CONTRACT_ID, "missing"),
                 OperationValue.Null,
             ),
         )
@@ -251,12 +249,12 @@ class FakeRunSessionRegistryTest {
     }
 
     private companion object {
-        val SURFACE_ID = OperationSurfaceId("dev.fixture", "attack")
-        val REF = OperationRef(SURFACE_ID, OperationId("run"))
+        const val CONTRACT_ID = "dev.fixture.attack"
+        val REF = OperationRef<Any, Any>(CONTRACT_ID, "run")
         val SURFACE = OperationSurfaceDescriptor(
-            SURFACE_ID,
-            "surface.attack",
+            CONTRACT_ID,
             "dev.fixture.AttackOperations",
+            "surface.attack",
             listOf(
                 OperationDescriptor(
                     REF,

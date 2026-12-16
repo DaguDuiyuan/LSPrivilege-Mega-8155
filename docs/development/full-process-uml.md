@@ -645,7 +645,7 @@ log	call	backend	stage	false	true	true	key	true	256
 
 | 件 | 位置 | 职责 |
 |---|---|---|
-| Kotlin | `app/` | 当前 App owner；旧 `profile-core/` module 已删除，下述能力草图不表示 current implementation |
+| Kotlin | `androidApp/` + `shared/` | `androidApp/` 是当前 APK 入口 owner，`shared/` 是产品逻辑 owner；下述能力草图不表示 current implementation |
 | Rust | removed on 2026-12-02 | legacy boot.img / OTA profile extraction; no replacement currently |
 
 **Kotlin 能力契约（2026-10-14，接口已编译；backend 尚未接线）**：

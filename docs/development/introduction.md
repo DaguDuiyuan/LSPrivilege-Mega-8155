@@ -122,7 +122,7 @@ current architecture fixture已登记`core/log`、focused Android run adapters�
 ./gradlew nativeTestHost --console=plain
 ./gradlew nativeBuildAndroid --console=plain
 ./gradlew :androidApp:verifyDebugUnitTestXml :androidApp:verifyReleaseUnitTestXml --console=plain
-python3 tools/kotlin_architecture_d0.py verify --repo . --fixtures app/src/test/resources/architecture --section all
+python3 tools/kotlin_architecture_d0.py verify --repo . --fixtures androidApp/src/test/resources/architecture --section all
 ~~~
 
 BXP3-B1当前source证据（2026-11-21，工作树未提交）：plugin API/core/Diagnose debug+release unit均通过；App debug/release unit各`232/232`且failed/broken/unknown/skipped全0；`nativeTestHost`为`31/31`；architecture为`D0_VERIFY=PASS`、`ARCH_VIOLATIONS=0`、`RUNHOST_OWNER_BOUNDARY=0`、`PLUGIN_OWNER_BOUNDARY=0`、`UNCLASSIFIED=0`；`.glplugin.zip` semantic root=`fbd50adff210976b1d6b182c2d1db73685bb4650a2f52f9193ec394bf42db1fb`，debug/release APK boundary均PASS；`nativeBuildAndroid`以及debug/release/App AndroidTest APK assembly均成功。AGP固定为9.1.0，但compileSdk 37.2高于该AGP已测试到的36.1，只认当前树实测，不宣称官方完整支持。AVD、Shizuku runtime、真实kernel PFD/Binder跨进程和具名ARM64真机仍为`NOT_RUN`；这些source/build结果不关闭BXP3-B1 V1/V2/V3。

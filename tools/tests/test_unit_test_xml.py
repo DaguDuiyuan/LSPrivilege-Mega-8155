@@ -48,7 +48,7 @@ public class Fixture {
 '''.replace("FAIL", 'org.junit.Assert.fail("fixture failure");' if fail else ""))
         self.init.write_text('''
 gradle.beforeProject { app ->
-    if (app.path != ':app') return
+    if (app.path != ':androidApp') return
     app.afterEvaluate {
     def root = new File(ROOT)
     def classes = new File(root, 'classes')

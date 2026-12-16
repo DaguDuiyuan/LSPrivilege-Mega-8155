@@ -143,7 +143,7 @@ L 级改动**必须**先给出设计并获得用户认可，再写代码。计�
 ### 2.1 三层与依赖方向
 
 ```
-app/ (Kotlin, UI/domain/data/shizuku)
+androidApp/ + shared/ (Kotlin, UI/domain/data/shizuku)
   │  JNI（当前生产边界）：POD 参数 + fd/ByteBuffer；无 wire 文档
   ▼
 App legacy native source 与 Rust extractor 已于 2026-12-02 按用户明确要求删除；Plugin/Host 当前 owner 见活跃设计。
@@ -425,7 +425,7 @@ setup → W1（SELinux）→ W2（凭据）→ W3（seccomp）→ handoff（root
 
 <a id="engineering-kotlin"></a>
 
-### 6.2 Kotlin（`app/`）
+### 6.2 Kotlin（`androidApp/`、`shared/`）
 
 - 遵循官方 Kotlin Coding Conventions（4 空格、trailing comma、表达式体、modifier 顺序、
   命名规则）；项目内额外约定：

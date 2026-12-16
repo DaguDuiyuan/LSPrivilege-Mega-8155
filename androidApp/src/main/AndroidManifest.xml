@@ -35,7 +35,7 @@
         <!-- 最小临时 UI（用户裁定 2026-10-14：旧 Kotlin UI 全面废弃，测试只用临时界面）。
              组件清单从此只保留这一个 activity；恢复生产 UI 时另开批次。
              旧注释块（Shizuku service / TempLaunchActivity / ui.MainActivity）此前是**注释嵌套**，
-             在 XML 里非法 ⇒ 解析在第 37 行失败 ⇒ :app:processDebugMainManifest 一直是红的。 -->
+             在 XML 里非法 ⇒ 解析在第 37 行失败 ⇒ :androidApp:processDebugMainManifest 一直是红的。 -->
         <!-- LSPrivilege production UI：同一语义页面按 LocalUiMode 选择 Material/Miuix renderer。 -->
         <activity
             android:name="org.lsposed.lsprivilege.ui.MainActivity"

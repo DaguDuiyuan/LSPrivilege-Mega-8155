@@ -10,7 +10,7 @@
 
 ### 1. 唯一清理任务与匹配语法
 
-将 `cleanBuildPollution` 原位替换为工作树级 `cleanWorkspacePollution`，不保留 alias。匹配针对每个路径段的 basename，语法为：
+仓库在本批设计前已经由 `ac1aa80f` 提交 `tools/engineering/cleanup_space_number_files.py` 及其单测；它才是用户所称的现有“清理脚本”。因此保留并收紧该脚本作为唯一工作树级入口，删除旧 `cleanBuildPollution` Gradle task，不再新增 `cleanWorkspacePollution` 或兼容 alias。匹配针对每个路径段的 basename，语法为：
 
 ```text
 ^.+ [0-9]+(?:\..+)?$
@@ -20,13 +20,13 @@
 
 任务只扫描仓库工作树根，包含 tracked/untracked/ignored build 输出，但跳过整个 `.git` 和任意 `node_modules` 子树。Git metadata 不属于通用工作树清理 owner。
 
-原任务对显式 `的冲突副本`、`conflicted copy`、`conflict` 标记的删除能力只在根 `build/` 内保留；它不扩大到源码树，避免删除合法业务文字。
+旧 Gradle task 对显式 `的冲突副本`、`conflicted copy`、`conflict` 标记的额外解释随 task 一并退役；脚本只执行用户裁定的空格数字后缀规则，不把普通业务文字扩成第二套删除语义。
 
-扫描不跟随符号链接。匹配符号链接时只删除链接本身；遇到匹配真实目录时记录路径、跳过其整棵子树并使任务失败，绝不递归删除目录后代。普通文件与 symlink 候选先做 lexical root containment 核验再删除。任一匹配目录或删除失败都抛出 `GradleException`，输出 `POLLUTION matched/deleted/blockedDirectories/failed/scanned` 与有限样本；只有 blockedDirectories=0 且 failed=0 才成功。
+扫描不跟随符号链接。匹配符号链接时只删除链接本身；遇到匹配真实目录时记录路径、跳过其整棵子树并使整次脚本失败，绝不递归删除目录后代。脚本先完成 inventory；任一匹配目录或扫描失败时不删除任何候选。删除阶段任一失败都以非零退出，并输出 `scanned/matched/deleted/blocked_directories/failures/mode`；只有 blocked_directories=0、failures=0 且 delete 模式下 deleted=matched 才成功。
 
 ### 2. Agent 纪律只写触发、禁止与唯一入口
 
-`AGENTS.md` §6 增加一条强制纪律：正常仓库文件/目录禁止该命名形态；遇到工作树干扰运行 `./gradlew cleanWorkspacePollution --no-configuration-cache --console=plain`；不得通过 ignore、source exclusion、兼容读取或复制到另一工作树掩盖。Git metadata 同类污染须停下并作定点 repair，不交给通用脚本。匹配细节只在本 design/spec 和任务实现维护，AGENTS 不复制实现算法。
+`AGENTS.md` §6 增加一条强制纪律：正常仓库文件/目录禁止该命名形态；遇到工作树干扰运行 `python3 tools/engineering/cleanup_space_number_files.py`；不得通过 ignore、source exclusion、兼容读取或复制到另一工作树掩盖。Git metadata 同类污染须停下并作定点 repair，不交给通用脚本。匹配细节只在本 design/spec 和脚本实现维护，AGENTS 不复制实现算法。
 
 ### 3. provenance 不再作为构建恢复前提
 
@@ -76,10 +76,10 @@ TestKit 使用真实 KSP fixture 打开 configuration cache，连续两次运行
 
 实施后按单一 build writer 串行验证：
 
-1. 在单一 build writer 下运行 `cleanWorkspacePollution`，核当次输出 `deleted=matched`、`blockedDirectories=0`、`failed=0`；随后确认完整工作树与 Git untracked inventory 匹配数均为零，并确认四个 HOCON 新文件仍在。
+1. 在单一 writer 下运行 `python3 tools/engineering/cleanup_space_number_files.py`，核当次输出 `deleted=matched`、`blocked_directories=0`、`failures=0`；随后确认完整工作树与 Git untracked inventory 匹配数均为零，并确认四个 HOCON 新文件仍在。
 2. 只读证明两个异常 ref 的目标提交仍从有效分支历史可达，并对其它异常 metadata 确认非数字权威文件存在；确认无活动 Git writer 后定点删除十个异常文件，再确认 Git metadata 匹配数为零；通用任务不得触及 `.git`。
 3. 记录 provenance 删除命令的实际结果；若命令以 0 退出但属性仍存在，不把它记为移除成功，也不以提权、source asset 改写或构建绕行替代。以 Android asset merge 的实际门禁结果判断它是否仍是阻断。
-4. 运行清理任务现有单测，覆盖源码、ignored build、多扩展名、匹配目录 fail-closed、符号链接、protected roots 和删除失败。
+4. 运行 `python3 -m unittest tools.tests.test_cleanup_space_number_files`，覆盖源码、ignored build、多扩展名、匹配目录 preflight fail-closed、符号链接、protected roots、Git metadata 跳过和删除失败；确认 Gradle 不再注册旧/新清理 task。
 5. 运行 OpenSpec strict：本 change、`plugin-sdk-exact-design`。
 6. 运行 `:package-gradle-plugin:test`，其中 configuration-cache fixture 连续两次通过且第二次确认 reuse；再按现行命令直接运行两个正式 v2 package verification tasks，不附加 `--no-configuration-cache`。
 7. 运行 `:shared:jvmTest`、`:androidApp:testDebugUnitTest` 与 `nativeTestHost`；按结构化结果计数，不用定点测试冒充全量。组合诊断命令若因无关 configuration-cache 问题失败，不用已完成 task 冒充整命令 PASS，须回到各正式门分别验证。

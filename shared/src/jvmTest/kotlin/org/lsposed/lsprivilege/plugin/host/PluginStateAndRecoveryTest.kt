@@ -1,6 +1,5 @@
 package org.lsposed.lsprivilege.plugin.host
 
-import org.lsposed.lsprivilege.plugin.testkit.PluginPackageFixtures
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
@@ -8,6 +7,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,8 +17,26 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.lsposed.lsprivilege.plugin.testkit.PluginPackageFixtures
 
 class PluginStateAndRecoveryTest {
+    @Test
+    fun `installer rejects legacy manifest json instead of falling back`() {
+        val root = createTempDirectory("plugin-host-legacy-manifest")
+        val archive = root.resolve("legacy.glplugin.zip")
+        ZipOutputStream(Files.newOutputStream(archive)).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json"))
+            zip.write("{}".encodeToByteArray())
+            zip.closeEntry()
+        }
+
+        val failure = assertFailsWith<IllegalArgumentException> {
+            PluginPackageInstaller(root, ANDROID_ARM64_HOST).install(archive)
+        }
+
+        assertTrue(failure.message.orEmpty().contains("plugin.conf"))
+    }
+
     @Test
     fun `same pluginId under different groups retains separate install selection and disable state`() {
         val root = createTempDirectory("plugin-coordinate-collision")
@@ -189,7 +208,7 @@ class PluginStateAndRecoveryTest {
         val firstInstalled = PluginDirectoryReader.read(
             root.resolve("plugins/dev.fixture/dev.fixture.bundle.first/1-android-arm64-31"),
         )
-        assertTrue(Files.isRegularFile(firstInstalled.directory.resolve("manifest.json")))
+        assertTrue(Files.isRegularFile(firstInstalled.directory.resolve("plugin.conf")))
         assertEquals(selectionsBefore, manager.selectionSnapshot())
         assertEquals(2, PluginInventoryScanner(root).scan().packages.size)
 
@@ -237,7 +256,7 @@ class PluginStateAndRecoveryTest {
         val installedA = manager.installExternal(archiveA)
         val active = manager.buildPluginSet()
         val retainedA = active.pluginSet.plugins.single().installed
-        val manifestBytesA = Files.readAllBytes(installedA.directory.resolve("manifest.json"))
+        val manifestBytesA = Files.readAllBytes(installedA.directory.resolve("plugin.conf"))
         val inventoryA = PluginInventoryScanner(root).scan()
         val installer = PluginPackageInstaller(
             root,
@@ -248,7 +267,7 @@ class PluginStateAndRecoveryTest {
         val failure = assertFailsWith<IllegalArgumentException> { installer.install(archiveB) }
 
         assertTrue(failure.message.orEmpty().contains("retained by an active PluginSet"))
-        assertEquals(manifestBytesA.toList(), Files.readAllBytes(installedA.directory.resolve("manifest.json")).toList())
+        assertEquals(manifestBytesA.toList(), Files.readAllBytes(installedA.directory.resolve("plugin.conf")).toList())
         assertEquals(payloadA.toList(), Files.readAllBytes(installedA.directory.resolve("payload.bin")).toList())
         assertEquals(retainedA.admitted.manifest, PluginDirectoryReader.read(installedA.directory).admitted.manifest)
         assertEquals(inventoryA, PluginInventoryScanner(root).scan())
@@ -385,7 +404,7 @@ class PluginStateAndRecoveryTest {
         manager.markReady(readyV1Set.pluginSet)
         readyV1Set.pluginSet.close()
         manager.select(v2.identity, PluginSelectionSource.EXTERNAL)
-        Files.writeString(v2.directory.resolve("manifest.json"), "damaged")
+        Files.writeString(v2.directory.resolve("plugin.conf"), "damaged")
         val unavailable = manager.buildPluginSet()
         assertTrue(v1.identity.coordinate in unavailable.unavailable)
         val failedSelection = manager.selectionSnapshot().selections.getValue(v1.identity.coordinate)
@@ -393,7 +412,7 @@ class PluginStateAndRecoveryTest {
         assertEquals(v1.identity, failedSelection.lastKnownGood)
         unavailable.pluginSet.close()
 
-        Files.writeString(v1.directory.resolve("manifest.json"), "damaged")
+        Files.writeString(v1.directory.resolve("plugin.conf"), "damaged")
         assertFailsWith<IllegalArgumentException> { manager.rollbackToLastKnownGood(v1.identity.coordinate) }
     }
 
@@ -455,7 +474,7 @@ class PluginStateAndRecoveryTest {
         }
         val tombstone = marker.resolveSibling(marker.fileName.toString().removeSuffix(".pending") + ".payload")
         Files.move(installed.directory, tombstone)
-        Files.writeString(tombstone.resolve("manifest.json"), "damaged")
+        Files.writeString(tombstone.resolve("plugin.conf"), "damaged")
 
         InstalledDirectoryRetention.resetForProcessRestartForTest(root.resolve("plugins"))
         val failures = InstalledDirectoryRetention(root.resolve("plugins")).recoverPendingDeletions()
@@ -537,7 +556,7 @@ class PluginStateAndRecoveryTest {
             newSet.pluginSet.plugins.single().installed.admitted.manifest.main.target?.minimumPlatformVersion,
         )
         assertEquals(installedB.admitted.manifest, newSet.pluginSet.plugins.single().installed.admitted.manifest)
-        assertTrue(Files.isRegularFile(installedB.directory.resolve("manifest.json")))
+        assertTrue(Files.isRegularFile(installedB.directory.resolve("plugin.conf")))
         newSet.pluginSet.close()
     }
 
@@ -559,7 +578,7 @@ class PluginStateAndRecoveryTest {
             installedA.admitted.manifest,
             PluginDirectoryReader.read(installedA.directory).admitted.manifest,
         )
-        assertTrue(Files.isRegularFile(installedA.directory.resolve("manifest.json")))
+        assertTrue(Files.isRegularFile(installedA.directory.resolve("plugin.conf")))
 
         installer.beforeReplacementPublishForTest = null
         val backup = installedA.directory.resolveSibling(
@@ -571,7 +590,7 @@ class PluginStateAndRecoveryTest {
         assertEquals(installedA.identity, installedB.identity)
         assertEquals(32, installedB.admitted.manifest.main.target?.minimumPlatformVersion)
         assertTrue(Files.notExists(backup))
-        assertTrue(Files.isRegularFile(installedB.directory.resolve("manifest.json")))
+        assertTrue(Files.isRegularFile(installedB.directory.resolve("plugin.conf")))
     }
 
     @Test

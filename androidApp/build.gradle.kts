@@ -125,7 +125,7 @@ val stageBundledPluginArchives = tasks.register<StageBundledPluginArchives>("sta
     assetsDirectory.set(bundledPluginAssets)
 }
 
-tasks.withType<Test>().matching { it.name == "testDebugUnitTest" }.configureEach {
+tasks.withType<Test>().matching { it.name == "testDebugUnitTest" || it.name == "testReleaseUnitTest" }.configureEach {
     dependsOn(stageBundledPluginArchives)
     systemProperty("lsprivilege.bundledPluginAssets", bundledPluginAssets.get().asFile.absolutePath)
     systemProperty("android.sdkDirectory", androidComponents.sdkComponents.sdkDirectory.get().asFile.absolutePath)

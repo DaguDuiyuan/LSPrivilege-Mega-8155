@@ -80,7 +80,7 @@ object PluginMetadataCodec {
         JcsCanonicalizer.canonicalize(parseJsonObject(source, "plugin v2"))
 
     private fun parseManifest(source: String): PluginPackageManifest =
-        ManifestParser.parse(parseJsonObject(source, "plugin v2 manifest"))
+        ManifestParser.parse(HoconManifestParser.parse(source))
 }
 
 private object ManifestParser {

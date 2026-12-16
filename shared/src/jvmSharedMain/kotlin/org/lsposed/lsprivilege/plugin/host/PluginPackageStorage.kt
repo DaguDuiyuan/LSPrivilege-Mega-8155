@@ -1,6 +1,7 @@
 package org.lsposed.lsprivilege.plugin.host
 
 import org.lsposed.lsprivilege.plugin.core.PlatformModel
+import org.lsposed.lsprivilege.plugin.core.PLUGIN_MANIFEST_PATH
 import org.lsposed.lsprivilege.plugin.core.PluginMetadataCodec
 import java.io.ByteArrayInputStream
 import java.nio.channels.FileChannel
@@ -175,7 +176,7 @@ class PluginPackageInstaller(
                 }
             }
         }
-        require("manifest.json" in seen) { "ZIP is missing manifest.json" }
+        require(PLUGIN_MANIFEST_PATH in seen) { "ZIP is missing $PLUGIN_MANIFEST_PATH" }
     }
 
     private fun sealAndroidCodeRoots(plugin: InstalledPluginPackage) {
@@ -235,7 +236,7 @@ class PluginInventoryScanner(private val root: Path) {
 
 internal object PluginDirectoryReader {
     fun readIdentity(directory: Path): PluginPackageIdentity {
-        val manifestPath = directory.resolve("manifest.json")
+        val manifestPath = directory.resolve(PLUGIN_MANIFEST_PATH)
         require(Files.isRegularFile(manifestPath, LinkOption.NOFOLLOW_LINKS)) {
             "manifest is not a regular file"
         }
@@ -249,7 +250,7 @@ internal object PluginDirectoryReader {
 
     fun read(directory: Path, requireSealedAndroidCodeRoots: Boolean = true): InstalledPluginPackage {
         require(Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) { "installed package is not a directory" }
-        val manifestPath = directory.resolve("manifest.json")
+        val manifestPath = directory.resolve(PLUGIN_MANIFEST_PATH)
         require(Files.isRegularFile(manifestPath, LinkOption.NOFOLLOW_LINKS)) { "manifest is not a regular file" }
         val manifestSource = manifestPath.readUtf8Text()
         val decoded = PluginMetadataCodec.decodeManifest(manifestSource)
@@ -270,7 +271,7 @@ internal object PluginDirectoryReader {
             paths.peek { path -> require(!Files.isSymbolicLink(path)) { "installed package contains a symbolic link" } }
                 .filter { Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) }
                 .map { directory.relativize(it).joinToString("/") }
-                .filter { it != "manifest.json" && it !in runtimeProfileSidecars }
+                .filter { it != PLUGIN_MANIFEST_PATH && it !in runtimeProfileSidecars }
                 .toList()
                 .toSet()
         }

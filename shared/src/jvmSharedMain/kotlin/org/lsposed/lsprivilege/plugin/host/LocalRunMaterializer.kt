@@ -2,6 +2,7 @@ package org.lsposed.lsprivilege.plugin.host
 
 import org.lsposed.lsprivilege.plugin.api.ArtifactRef
 import org.lsposed.lsprivilege.plugin.api.ExecutionDomain
+import org.lsposed.lsprivilege.plugin.core.PLUGIN_MANIFEST_PATH
 import org.lsposed.lsprivilege.plugin.core.PluginMetadataCodec
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
@@ -136,7 +137,7 @@ class LocalRunMaterializer(private val root: Path) {
             }
             val plugins = preparation.modules.map(FrozenRunModule::plugin).distinct().map { identity ->
                 val directory = pluginPath(destination, identity)
-                val manifestSource = directory.resolve("manifest.json").readUtf8Text()
+                val manifestSource = directory.resolve(PLUGIN_MANIFEST_PATH).readUtf8Text()
                 val decoded = PluginMetadataCodec.decodeManifest(manifestSource)
                 val included = preparation.modules.filter { it.plugin == identity }
                 val includedIds = included.mapTo(linkedSetOf()) { it.id.moduleId }
@@ -159,7 +160,7 @@ class LocalRunMaterializer(private val root: Path) {
                         frozen.model.nativeLibraries.map { it.path } +
                         frozen.model.resources.map { it.path } +
                         frozen.model.i18n.map { it.path }
-                } + "manifest.json"
+                } + PLUGIN_MANIFEST_PATH
                 val actualPaths = preparation.files.asSequence()
                     .filter { it.plugin == identity }
                     .mapTo(linkedSetOf(), FrozenRunFile::relativePath)
@@ -228,7 +229,7 @@ internal fun validateFrozenPhysicalPreparation(preparation: FrozenPhysicalRunPre
     preparation.modules.groupBy { it.plugin }.forEach { (identity, modules) ->
         val pluginFiles = preparation.files.filter { it.plugin == identity }
         val manifestFile = pluginFiles.singleOrNull {
-            it.role == FrozenRunFileRole.MANIFEST && it.relativePath == "manifest.json"
+            it.role == FrozenRunFileRole.MANIFEST && it.relativePath == PLUGIN_MANIFEST_PATH
         } ?: throw IllegalArgumentException("run plugin must have exactly one manifest")
         val manifestSource = manifestFile.source.readUtf8Text()
         val decoded = PluginMetadataCodec.decodeManifest(manifestSource)
@@ -259,7 +260,7 @@ internal fun validateFrozenPhysicalPreparation(preparation: FrozenPhysicalRunPre
         val expectedPaths = modules.flatMapTo(linkedSetOf()) { frozen ->
             frozen.model.codeRoots + frozen.model.nativeLibraries.map { it.path } +
                 frozen.model.resources.map { it.path } + frozen.model.i18n.map { it.path }
-        } + "manifest.json"
+        } + PLUGIN_MANIFEST_PATH
         require(pluginFiles.mapTo(linkedSetOf()) { it.relativePath } == expectedPaths) {
             "run file closure differs from included module declarations"
         }

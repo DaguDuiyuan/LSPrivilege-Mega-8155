@@ -42,7 +42,7 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
         val output = generatedOperationsFile.get().asFile
         Files.deleteIfExists(output.toPath())
         val authorBytes = sourceManifestFile.get().asFile.readBytes()
-        val root = parseObject(authorBytes, "source manifest")
+        val root = HoconManifestCodec.parseObject(authorBytes, "source manifest")
         val pluginId = root.path("plugin").path("pluginId").textValue()
         val fragments = operationFragments.files.filter { it.isFile }.sortedBy { it.name }
         val descriptors = operationDescriptors.files.filter { it.isFile }.sortedBy { it.name }
@@ -76,7 +76,7 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
 
         val descriptorByName = linkedMapOf<String, Pair<java.io.File, ObjectNode>>()
         descriptors.forEach { file ->
-            val parsed = parseObject(file.readBytes(), file.name)
+            val parsed = parseJsonObject(file.readBytes(), file.name)
             requireBuild(descriptorByName.put(file.name, file to parsed) == null) {
                 "duplicate generated operation descriptor filename: ${file.name}"
             }
@@ -85,7 +85,7 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
         val generatedIds = linkedSetOf<String>()
         val generatedExtensionsByModule = linkedMapOf<String, MutableList<ObjectNode>>()
         fragments.forEach { file ->
-            val fragment = parseObject(file.readBytes(), file.name)
+            val fragment = parseJsonObject(file.readBytes(), file.name)
             requireBuild(fragment.fieldNames().asSequence().toSet() == setOf("moduleId", "point", "id", "properties")) {
                 "generated operation fragment has unexpected fields: ${file.name}"
             }
@@ -161,7 +161,7 @@ abstract class MergeOperationFragmentsTask : DefaultTask() {
         output.writeBytes(MAPPER.writeValueAsBytes(outputRoot))
     }
 
-    private fun parseObject(bytes: ByteArray, label: String): ObjectNode = try {
+    private fun parseJsonObject(bytes: ByteArray, label: String): ObjectNode = try {
         MAPPER.readTree(bytes)?.takeIf(JsonNode::isObject) as? ObjectNode
             ?: fail("$label must contain one JSON object")
     } catch (failure: GradleException) {

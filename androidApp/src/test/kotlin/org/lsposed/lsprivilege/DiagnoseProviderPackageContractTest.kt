@@ -8,12 +8,29 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.lsposed.lsprivilege.plugin.core.ArchitectureModel
+import org.lsposed.lsprivilege.plugin.core.PlatformModel
+import org.lsposed.lsprivilege.plugin.core.PluginMetadataCodec
+import org.lsposed.lsprivilege.plugin.core.PluginPackageManifest
+import org.lsposed.lsprivilege.plugin.host.HostCompatibility
+import org.lsposed.lsprivilege.plugin.host.PluginPackageInstaller
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DiagnoseProviderPackageContractTest {
+    @Test
+    fun runtimeManifestParserRejectsExternalAuthority() {
+        assertThrows(IllegalArgumentException::class.java) {
+            PluginMetadataCodec.decodeManifest("include \"other.conf\"")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            PluginMetadataCodec.decodeManifest("plugin.groupId = ${'$'}{user.home}")
+        }
+    }
+
     @Test
     fun providerIsASeparatePackageDependingOnCoreAndCoreDoesNotShipItsImplementation() {
         val assetsDirectory = Path.of(requireNotNull(System.getProperty("lsprivilege.bundledPluginAssets")))
@@ -24,20 +41,31 @@ class DiagnoseProviderPackageContractTest {
         assertEquals(setOf("archives"), index.keys)
         val archivePaths = index.getValue("archives").jsonArray.map { it.jsonPrimitive.content }
         assertTrue("bundled-plugin index must list archives", archivePaths.isNotEmpty())
-        val packages = archivePaths.map { archivePath ->
+        val archives = archivePaths.map { archivePath ->
             val archive = assetsDirectory.resolve(archivePath).normalize()
             assertTrue("indexed archive must exist: $archivePath", archive.startsWith(assetsDirectory) && Files.isRegularFile(archive))
-            readPackage(archive)
+            archive
+        }
+        val packages = archives.map(::readPackage)
+
+        val installRoot = Files.createTempDirectory("diagnose-plugin-conf-install-")
+        try {
+            val installer = PluginPackageInstaller(
+                installRoot,
+                HostCompatibility(PlatformModel.ANDROID, ArchitectureModel.ARM64, 31, 2, 0),
+            )
+            archives.map(installer::install).forEach { installed ->
+                assertTrue(Files.isRegularFile(installed.directory.resolve("plugin.conf")))
+                assertFalse(Files.exists(installed.directory.resolve("manifest.json")))
+            }
+        } finally {
+            installRoot.toFile().deleteRecursively()
         }
 
         val core = packages.single { it.coordinate == Coordinate(CORE_GROUP, CORE_PLUGIN) }
         val provider = packages.single { it.coordinate == Coordinate(CORE_GROUP, PROVIDER_PLUGIN) }
-        assertTrue(core.manifest.getValue("main").jsonObject.getValue("extensionPoints").jsonArray.any {
-            it.jsonObject.getValue("id").jsonPrimitive.content == "diagnose.planProviders"
-        })
-        assertTrue(core.manifest.getValue("main").jsonObject.getValue("extensions").jsonArray.none {
-            it.jsonObject["implementationClass"]?.jsonPrimitive?.content == PROVIDER_CLASS
-        })
+        assertTrue(core.manifest.main.extensionPoints.any { it.id == "diagnose.planProviders" })
+        assertTrue(core.manifest.main.extensions.none { it.implementationClass == PROVIDER_CLASS })
 
         val coreClasses = core.classDefinitions
         val providerClasses = provider.classDefinitions
@@ -46,27 +74,26 @@ class DiagnoseProviderPackageContractTest {
         assertTrue("provider DEX must define DiagnosePlanProviderDefinition", PROVIDER_CLASS in providerClasses)
         assertFalse("provider DEX must not define DiagnoseAttackDefinition", ATTACK_CLASS in providerClasses)
 
-        val providerDependencies = provider.manifest.getValue("main").jsonObject.getValue("dependencies").jsonArray
         assertTrue(
             "provider must declare the core module as a required dependency",
-            providerDependencies.any { dependency ->
-                val value = dependency.jsonObject
-                value.getValue("groupId").jsonPrimitive.content == CORE_GROUP &&
-                    value.getValue("pluginId").jsonPrimitive.content == CORE_PLUGIN &&
-                    value.getValue("moduleId").jsonPrimitive.content == CORE_MODULE
+            provider.manifest.main.dependencies.any { dependency ->
+                dependency.coordinate.groupId == CORE_GROUP &&
+                    dependency.coordinate.pluginId == CORE_PLUGIN &&
+                    dependency.moduleId == CORE_MODULE
             },
         )
     }
 
     private fun readPackage(path: Path): PackageArchive = ZipFile(path.toFile()).use { zip ->
-        val manifestEntry = requireNotNull(zip.getEntry("manifest.json")) {
-            "${path.fileName} must contain manifest.json"
+        val manifestEntry = requireNotNull(zip.getEntry("plugin.conf")) {
+            "${path.fileName} must contain plugin.conf"
         }
-        val manifest = Json.parseToJsonElement(zip.getInputStream(manifestEntry).bufferedReader().use { it.readText() }).jsonObject
-        val plugin = manifest.getValue("plugin").jsonObject
+        val manifest = PluginMetadataCodec.decodeManifest(
+            zip.getInputStream(manifestEntry).bufferedReader().use { it.readText() },
+        )
         val coordinate = Coordinate(
-            plugin.getValue("groupId").jsonPrimitive.content,
-            plugin.getValue("pluginId").jsonPrimitive.content,
+            manifest.plugin.coordinate.groupId,
+            manifest.plugin.coordinate.pluginId,
         )
         val dexEntries = zip.entries().asSequence()
             .filter { !it.isDirectory && it.name.endsWith(".jar") }
@@ -90,7 +117,11 @@ class DiagnoseProviderPackageContractTest {
     private fun dexdumpDefinitions(pluginId: String, dexName: String, dexBytes: ByteArray): Set<String> {
         val sdkDirectory = Path.of(requireNotNull(System.getProperty("android.sdkDirectory")))
         val buildToolsVersion = requireNotNull(System.getProperty("android.buildToolsVersion"))
-        val executableName = if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) "dexdump.exe" else "dexdump"
+        val executableName = if (requireNotNull(System.getProperty("os.name")).startsWith("Windows", ignoreCase = true)) {
+            "dexdump.exe"
+        } else {
+            "dexdump"
+        }
         val dexdump = sdkDirectory.resolve("build-tools").resolve(buildToolsVersion).resolve(executableName)
         assertTrue("Android SDK dexdump must exist: $dexdump", Files.isExecutable(dexdump))
 
@@ -115,7 +146,7 @@ class DiagnoseProviderPackageContractTest {
 
     private data class PackageArchive(
         val coordinate: Coordinate,
-        val manifest: kotlinx.serialization.json.JsonObject,
+        val manifest: PluginPackageManifest,
         val classDefinitions: Set<String>,
     )
 

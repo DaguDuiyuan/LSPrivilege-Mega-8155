@@ -54,7 +54,7 @@ internal fun dataPluginArchive(
         {"format":2,"apiVersion":2,"plugin":{"groupId":"$groupId","pluginId":"$id","versionCode":$versionCode,"versionName":"$versionCode"},"target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},$files"main":{"id":"main","loading":"REQUIRED",$mainTarget"dependencies":$dependencyArray,"codeRoots":[],"extensionPoints":[],"extensions":[],"nativeLibraries":[],$resources,"i18n":[]},"content":[$content]}
     """.trimIndent()
     ZipOutputStream(Files.newOutputStream(path)).use { zip ->
-        zip.putNextEntry(ZipEntry("manifest.json"))
+        zip.putNextEntry(ZipEntry("plugin.conf"))
         zip.write(manifest.encodeToByteArray())
         zip.closeEntry()
         payload?.let {

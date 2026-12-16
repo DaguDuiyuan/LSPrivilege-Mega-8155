@@ -59,7 +59,7 @@ class FixtureHostAcquisitionOrchestratorTest {
         }
 
         override fun createFixture(profileValue: String): Fixture {
-            directory.resolve("manifest.json").writeText("test fixture")
+            directory.resolve("plugin.conf").writeText("test fixture")
             fail("createFixture")
             return Fixture(directory)
         }

@@ -81,17 +81,16 @@ abstract class PackageGlPluginTask @Inject constructor(
         try {
             val sourceBytes = sourceManifestFile.get().asFile.readBytes()
             val sourceText = decodeUtf8Strict(sourceBytes)
-            val source = parseStrict(sourceText)
+            val source = HoconManifestCodec.parseObject(sourceText, "source manifest")
             validateSourceManifest(source)
             val bindings = parseBindings(bindingsJson.get())
             val manifest = deriveManifest(source, bindings, stage)
             stageOperationDescriptors(stage)
-            val manifestBytes = MAPPER.writeValueAsBytes(manifest)
             val payloadFiles = collectPayloadFiles(stage)
             val declarations = fileTable(payloadFiles)
             manifest.set<JsonNode>("files", MAPPER.valueToTree(declarations))
-            val finalManifestBytes = MAPPER.writeValueAsBytes(manifest)
-            validateSchema(decodeUtf8Strict(finalManifestBytes))
+            validateSchema(MAPPER.writeValueAsString(manifest))
+            val finalManifestBytes = HoconManifestCodec.renderObject(manifest)
             Files.write(stage.resolve(MANIFEST_PATH).toPath(), finalManifestBytes)
             output.parentFile.mkdirs()
             ZipOutputStream(temporary.outputStream()).use { zip ->
@@ -172,7 +171,7 @@ abstract class PackageGlPluginTask @Inject constructor(
         val moduleNodes = modules(result).associateBy { it.path("id").textValue() }
         val operationData = operationsFile.orNull?.asFile?.let { file ->
             requireBuild(file.isFile) { "generated operation facts are missing: ${file.name}" }
-            parseStrict(decodeUtf8Strict(file.readBytes()))
+            parseStrictJson(decodeUtf8Strict(file.readBytes()))
         }
         operationData?.let { generated ->
             generated.path("modules").forEach { generatedModule ->
@@ -443,17 +442,18 @@ abstract class PackageGlPluginTask @Inject constructor(
         return ElfFacts(elfClass, if (littleEndian) a or (b shl 8) else (a shl 8) or b)
     }
 
+    private fun parseStrictJson(json: String): JsonNode = try {
+        MAPPER.readTree(json) ?: fail("generated operation facts must contain one JSON object")
+    } catch (failure: Exception) {
+        fail("generated operation facts are not strict JSON: ${failure.message}", failure)
+    }.also { requireBuild(it.isObject) { "generated operation facts must be a JSON object" } }
+
     private fun validateElfTarget(facts: ElfFacts) {
         val expected = when (targetArchitecture.get()) { "ARM64" -> 64 to 183; "ARMV7" -> 32 to 40; "X86" -> 32 to 3; "X86_64" -> 64 to 62; else -> fail("native output requires a concrete architecture") }
         requireBuild(facts.elfClass == expected.first && facts.machine == expected.second) {
             "ELF facts do not match ${targetPlatform.get()}/${targetArchitecture.get()}: ${facts.elfClass}/${facts.machine}"
         }
     }
-
-    private fun parseStrict(json: String): JsonNode = try {
-        MAPPER.readTree(json) ?: fail("manifest must contain one JSON object")
-    } catch (failure: Exception) { fail("manifest is not strict JSON: ${failure.message}", failure) }
-        .also { requireBuild(it.isObject) { "manifest must be a JSON object" } }
 
     private fun decodeUtf8Strict(bytes: ByteArray): String = try {
         Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
@@ -507,7 +507,7 @@ abstract class PackageGlPluginTask @Inject constructor(
     private data class FileDeclaration(val path: String, val usage: String, val sha256: String)
     private data class ElfFacts(val elfClass: Int, val machine: Int)
     private companion object {
-        const val MANIFEST_PATH = "manifest.json"
+        const val MANIFEST_PATH = "plugin.conf"
         val MAPPER = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build()
     }

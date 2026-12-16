@@ -14,6 +14,7 @@ dependencies {
     implementation("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.14")
     implementation("com.networknt:json-schema-validator:3.0.9")
     implementation("com.fasterxml.jackson.core:jackson-databind:2.20.1")
+    implementation("com.typesafe:config:1.4.9")
 
     testImplementation(gradleTestKit())
     testImplementation("org.junit.jupiter:junit-jupiter:6.0.1")

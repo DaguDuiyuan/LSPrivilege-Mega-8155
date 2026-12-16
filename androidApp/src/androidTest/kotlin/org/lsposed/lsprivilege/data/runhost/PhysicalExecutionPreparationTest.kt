@@ -39,11 +39,11 @@ class PhysicalExecutionPreparationTest {
         """.trimIndent()
         val manifestBytes = manifest.encodeToByteArray()
         val digest = sha256(manifestBytes)
-        val manifestFileId = "dev.lsprivilege.preparefixture:1:manifest.json"
+        val manifestFileId = "dev.lsprivilege.preparefixture:1:plugin.conf"
         val descriptor = """
             {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"ATTACK_ROOT","executionDomain":"HOST","locale":"en",
              "modules":[{"pluginId":"dev.lsprivilege.preparefixture","moduleId":"main"}],
-             "files":[{"id":"$manifestFileId","pluginId":"dev.lsprivilege.preparefixture","relativePath":"manifest.json","role":"MANIFEST","size":${manifestBytes.size},"sha256":"$digest"}],
+             "files":[{"id":"$manifestFileId","pluginId":"dev.lsprivilege.preparefixture","relativePath":"plugin.conf","role":"MANIFEST","size":${manifestBytes.size},"sha256":"$digest"}],
              "artifacts":[]}
         """.trimIndent().encodeToByteArray()
         val source = Files.write(context.cacheDir.toPath().resolve("physical-$runId.json"), manifestBytes)
@@ -74,7 +74,7 @@ class PhysicalExecutionPreparationTest {
                 }
                 assertEquals(RunHostCode.OK.wireValue, host.prepareExecution(request))
             }
-            assertTrue(Files.isRegularFile(workspace.resolve("plugins/dev.lsprivilege.preparefixture/1-android-arm64-31/manifest.json")))
+            assertTrue(Files.isRegularFile(workspace.resolve("plugins/dev.lsprivilege.preparefixture/1-android-arm64-31/plugin.conf")))
             assertEquals(RunHostCode.OK.wireValue, host.requestClose(runId, generation))
             assertFalse(Files.exists(workspace))
             host.destroy()

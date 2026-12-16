@@ -4,11 +4,11 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-class PluginPackageFixture internal constructor(private val manifestJson: String) {
+class PluginPackageFixture internal constructor(private val manifestSource: String) {
     fun archiveBytes(): ByteArray = ByteArrayOutputStream().also { output ->
         ZipOutputStream(output).use { zip ->
-            zip.putNextEntry(ZipEntry("manifest.json"))
-            zip.write(manifestJson.encodeToByteArray())
+            zip.putNextEntry(ZipEntry("plugin.conf"))
+            zip.write(manifestSource.encodeToByteArray())
             zip.closeEntry()
         }
     }.toByteArray()

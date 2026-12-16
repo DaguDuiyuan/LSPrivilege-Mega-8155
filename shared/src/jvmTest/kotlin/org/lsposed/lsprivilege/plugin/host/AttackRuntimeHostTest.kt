@@ -677,7 +677,7 @@ class AttackRuntimeHostTest {
                ],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
         ZipOutputStream(Files.newOutputStream(path)).use { zip ->
-            zip.putNextEntry(ZipEntry("manifest.json")); zip.write(manifest.encodeToByteArray()); zip.closeEntry()
+            zip.putNextEntry(ZipEntry("plugin.conf")); zip.write(manifest.encodeToByteArray()); zip.closeEntry()
             zip.putNextEntry(ZipEntry("fixture.jar")); zip.write(codeBytes); zip.closeEntry()
             zip.putNextEntry(ZipEntry(descriptorPath)); zip.write(descriptorBytes); zip.closeEntry()
         }
@@ -709,7 +709,7 @@ class AttackRuntimeHostTest {
                ],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
         ZipOutputStream(Files.newOutputStream(path)).use { zip ->
-            zip.putNextEntry(ZipEntry("manifest.json")); zip.write(manifest.encodeToByteArray()); zip.closeEntry()
+            zip.putNextEntry(ZipEntry("plugin.conf")); zip.write(manifest.encodeToByteArray()); zip.closeEntry()
             zip.putNextEntry(ZipEntry("fixture-ui.jar")); zip.write(uiCode); zip.closeEntry()
         }
         return path
@@ -743,7 +743,7 @@ class AttackRuntimeHostTest {
                ],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
         ZipOutputStream(Files.newOutputStream(path)).use { zip ->
-            zip.putNextEntry(ZipEntry("manifest.json")); zip.write(manifest.encodeToByteArray()); zip.closeEntry()
+            zip.putNextEntry(ZipEntry("plugin.conf")); zip.write(manifest.encodeToByteArray()); zip.closeEntry()
             zip.putNextEntry(ZipEntry("provider.jar")); zip.write(codeBytes); zip.closeEntry()
         }
         return path

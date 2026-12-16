@@ -1,23 +1,40 @@
 package org.lsposed.lsprivilege.buildlogic.pluginpackage
 
-import com.fasterxml.jackson.databind.json.JsonMapper
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import org.gradle.api.GradleException
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 class LSPrivilegePluginPackagePluginTest {
     @TempDir lateinit var temporaryDirectory: Path
+
+    @Test
+    fun `manifest codec accepts HOCON syntax and rejects includes`() {
+        val parsed = HoconManifestCodec.parseObject(
+            """
+                plugin { groupId = fixture.group, pluginId = fixture.plugin }
+                files = []
+            """.trimIndent(),
+            "source manifest",
+        )
+
+        assertEquals("fixture.plugin", parsed.path("plugin").path("pluginId").textValue())
+        assertThrows(GradleException::class.java) {
+            HoconManifestCodec.parseObject("include \"other.conf\"", "source manifest")
+        }
+    }
 
     @Test
     fun `clean provider graph builds target code and derives final manifest and hashes`() {
@@ -150,7 +167,7 @@ class LSPrivilegePluginPackagePluginTest {
         assertEquals(TaskOutcome.SUCCESS, result.task(":produceOperations")?.outcome)
         assertTrue(manifest(project.resolve("build/outputs/glplugin/androidArm64/fixture.glplugin.zip"))
             .path("main").path("extensions").single().path("point").asText() == "lsprivilege.operationSurface")
-        assertFalse(Files.readString(project.resolve("manifest-source.json")).contains("lsprivilege.operationSurface"))
+        assertFalse(Files.readString(project.resolve("manifest-source.conf")).contains("lsprivilege.operationSurface"))
     }
 
     @Test
@@ -178,6 +195,26 @@ class LSPrivilegePluginPackagePluginTest {
             }
         }
         assertPayloadHashes(archive, manifest)
+    }
+
+    @Test
+    fun `KSP package verification stores and reuses configuration cache`() {
+        val project = kspFixture("ksp-configuration-cache")
+
+        val first = run(project, "verifyAndroidArm64GlPluginPackage", "--configuration-cache")
+        assertEquals(TaskOutcome.SUCCESS, first.task(":kspKotlin")?.outcome, first.output)
+        assertEquals(TaskOutcome.SUCCESS, first.task(":packageAndroidArm64GlPlugin")?.outcome, first.output)
+        assertEquals(TaskOutcome.SUCCESS, first.task(":verifyAndroidArm64GlPluginPackage")?.outcome, first.output)
+        assertTrue(first.output.contains("Configuration cache entry stored."), first.output)
+
+        val second = run(project, "verifyAndroidArm64GlPluginPackage", "--configuration-cache")
+        assertTrue(second.output.contains("Reusing configuration cache."), second.output)
+        assertTrue(
+            second.task(":packageAndroidArm64GlPlugin")?.outcome in
+                setOf(TaskOutcome.UP_TO_DATE, TaskOutcome.FROM_CACHE),
+            second.output,
+        )
+        assertEquals(TaskOutcome.UP_TO_DATE, second.task(":verifyAndroidArm64GlPluginPackage")?.outcome, second.output)
     }
 
     @Test
@@ -279,7 +316,7 @@ class LSPrivilegePluginPackagePluginTest {
         val schema = Path.of(requireNotNull(System.getProperty("lsprivilege.repository.root")))
             .resolve("tools/engineering/openspec/changes/plugin-sdk-exact-design/schemas/plugin-package.schema.json")
         Files.writeString(project.resolve("settings.gradle.kts"), "rootProject.name = \"fixture\"\n${if (includeConsumer) "include(\":consumer\")" else ""}")
-        Files.writeString(project.resolve("manifest-source.json"), source)
+        Files.writeString(project.resolve("manifest-source.conf"), source)
         Files.writeString(project.resolve("source-code.txt"), "compiled-code")
         writeSdkLocalProperties(project)
         writeCodeClassInput(project)
@@ -314,7 +351,7 @@ class LSPrivilegePluginPackagePluginTest {
                     doLast {
                         val archive = pluginArtifact.singleFile
                         java.util.zip.ZipFile(archive).use { zip ->
-                            val manifest = zip.getInputStream(zip.getEntry("manifest.json")).bufferedReader().readText()
+                            val manifest = zip.getInputStream(zip.getEntry("plugin.conf")).bufferedReader().readText()
                             check(manifest.contains("modules/main/code/main.jar"))
                             val payload = zip.getInputStream(zip.getEntry("modules/main/code/main.jar")).readBytes()
                             java.io.File.createTempFile("code-root-", ".jar").let { codeFile ->
@@ -424,7 +461,7 @@ class LSPrivilegePluginPackagePluginTest {
         val manifestSource = if (completeConsumer) {
             manifestWithOperations.replace("\"resources\":[]", "\"resources\":[{\"id\":\"asset\",\"mediaType\":\"application/octet-stream\"},{\"id\":\"profile\",\"mediaType\":\"application/json\"}]")
         } else manifestWithOperations
-        Files.writeString(project.resolve("manifest-source.json"), manifestSource)
+        Files.writeString(project.resolve("manifest-source.conf"), manifestSource)
         if (completeConsumer) {
             Files.createDirectories(project.resolve("native"))
             Files.write(project.resolve("native/fake-elf.so"), fakeArm64Elf())
@@ -531,7 +568,7 @@ class LSPrivilegePluginPackagePluginTest {
                 doLast { dataOutput.get().asFile.apply { parentFile.mkdirs(); writeBytes("data-provider-bytes".toByteArray()) } }
             }
             lsprivilegePluginPackage {
-                sourceManifest.set(layout.projectDirectory.file("manifest-source.json"))
+                sourceManifest.set(layout.projectDirectory.file("manifest-source.conf"))
                 schemaFile.set(file("$schema"))
                 targets {
                     register("$targetName") {
@@ -566,7 +603,7 @@ class LSPrivilegePluginPackagePluginTest {
                     doLast {
                         val archive = pluginArtifact.singleFile
                         java.util.zip.ZipFile(archive).use { zip ->
-                            val manifest = zip.getInputStream(zip.getEntry("manifest.json")).bufferedReader().readText()
+                            val manifest = zip.getInputStream(zip.getEntry("plugin.conf")).bufferedReader().readText()
                             check(manifest.contains("fixture_private"))
                             check(manifest.contains("fixture.Ops"))
                             check(zip.getInputStream(zip.getEntry("modules/main/code/fixture.jar")).readBytes().take(2) == listOf(0x50.toByte(), 0x4b.toByte()))
@@ -628,7 +665,7 @@ class LSPrivilegePluginPackagePluginTest {
             }
         }
         lsprivilegePluginPackage {
-            sourceManifest.set(layout.projectDirectory.file("manifest-source.json"))
+            sourceManifest.set(layout.projectDirectory.file("manifest-source.conf"))
             schemaFile.set(file("${schema.toString().replace("\\", "\\\\")}"))
             targets { $target }
         }
@@ -654,14 +691,17 @@ class LSPrivilegePluginPackagePluginTest {
     }
 
     private fun manifest(archive: Path) = ZipFile(archive.toFile()).use { zip ->
-        JsonMapper.builder().build().readTree(zip.getInputStream(zip.getEntry("manifest.json")))
+        HoconManifestCodec.parseObject(
+            zip.getInputStream(zip.getEntry("plugin.conf")).bufferedReader().readText(),
+            "produced plugin.conf",
+        )
     }
 
     private fun assertPayloadHashes(archive: Path, manifest: com.fasterxml.jackson.databind.JsonNode) {
         ZipFile(archive.toFile()).use { zip ->
             val declarations = manifest.path("files").toList()
             val declaredPaths = declarations.map { it.path("path").asText() }
-            val payloadEntries = zip.entries().asSequence().map { it.name }.filter { it != "manifest.json" }.toList()
+            val payloadEntries = zip.entries().asSequence().map { it.name }.filter { it != "plugin.conf" }.toList()
             assertEquals(declaredPaths.size, declaredPaths.toSet().size, "manifest files[] contains duplicate paths")
             assertEquals(declaredPaths.toSet(), payloadEntries.toSet(), "ZIP payload entry set must equal manifest files[] path set")
             assertEquals(payloadEntries.size, payloadEntries.toSet().size, "ZIP contains duplicate payload entries")

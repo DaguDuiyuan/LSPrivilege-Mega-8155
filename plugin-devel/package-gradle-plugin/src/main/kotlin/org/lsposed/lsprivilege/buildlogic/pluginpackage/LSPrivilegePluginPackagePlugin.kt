@@ -1,6 +1,5 @@
 package org.lsposed.lsprivilege.buildlogic.pluginpackage
 
-import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.json.JsonMapper
 import com.google.devtools.ksp.gradle.KspAATask
 import com.google.devtools.ksp.gradle.KspExtension
@@ -73,8 +72,7 @@ class LSPrivilegePluginPackagePlugin : Plugin<Project> {
             "tools/engineering/openspec/changes/plugin-sdk-exact-design/schemas/plugin-package.schema.json",
         ))
         val sourcePluginCoordinate = providers.fileContents(extension.sourceManifest).asText.map { text ->
-            val plugin = JsonMapper.builder().build().readTree(text)?.path("plugin")
-                ?: throw org.gradle.api.GradleException("source manifest must declare plugin")
+            val plugin = HoconManifestCodec.parseObject(text, "source manifest").path("plugin")
             val groupId = plugin.path("groupId").textValue()
                 ?: throw org.gradle.api.GradleException("source manifest must declare plugin.groupId")
             val pluginId = plugin.path("pluginId").textValue()
@@ -82,8 +80,7 @@ class LSPrivilegePluginPackagePlugin : Plugin<Project> {
             groupId to pluginId
         }
         val operationModuleId = providers.fileContents(extension.sourceManifest).asText.map { text ->
-            val root = JsonMapper.builder().build().readTree(text)
-                ?: throw org.gradle.api.GradleException("source manifest must be JSON")
+            val root = HoconManifestCodec.parseObject(text, "source manifest")
             val modules = buildList {
                 root.path("main").takeIf { it.isObject }?.let(::add)
                 root.path("content").takeIf { it.isArray }?.forEach(::add)
@@ -119,11 +116,6 @@ class LSPrivilegePluginPackagePlugin : Plugin<Project> {
             if (kspApplied) return
             kspApplied = true
             pluginManager.apply("com.google.devtools.ksp")
-            extensions.configure(KspExtension::class.java) {
-                arg("lsprivilege.groupId", sourcePluginCoordinate.map { it.first })
-                arg("lsprivilege.pluginId", sourcePluginCoordinate.map { it.second })
-                arg("lsprivilege.moduleId", operationModuleId)
-            }
         }
         listOf(
             "org.jetbrains.kotlin.jvm",
@@ -134,6 +126,15 @@ class LSPrivilegePluginPackagePlugin : Plugin<Project> {
         ).forEach { pluginId -> pluginManager.withPlugin(pluginId) { activateKsp() } }
 
         gradle.projectsEvaluated {
+            if (kspApplied) {
+                val (groupId, pluginId) = sourcePluginCoordinate.get()
+                val moduleId = operationModuleId.get()
+                project.extensions.configure(KspExtension::class.java) {
+                    arg("lsprivilege.groupId", groupId)
+                    arg("lsprivilege.pluginId", pluginId)
+                    arg("lsprivilege.moduleId", moduleId)
+                }
+            }
         extension.targets.forEach { target ->
             val targetName = target.name
             val capitalized = targetName.replaceFirstChar(Char::uppercase)

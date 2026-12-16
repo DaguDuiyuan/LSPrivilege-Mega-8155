@@ -21,7 +21,8 @@ internal object ManifestSemanticValidator {
         }
 
         val files = manifest.files.associateUnique(FileModel::path, "file path")
-        require("manifest.json" !in files) { "manifest.json must not be declared in files" }
+        require(PLUGIN_MANIFEST_PATH !in files) { "$PLUGIN_MANIFEST_PATH must not be declared in files" }
+        require(LEGACY_MANIFEST_PATH !in files) { "$LEGACY_MANIFEST_PATH is not a plugin payload path" }
         val modules = manifest.modules.associateUnique(ModuleModel::id, "module id")
         val extensionPoints = manifest.modules.flatMap { module ->
             module.extensionPoints.map { point -> point.id to (module to point) }
@@ -378,5 +379,7 @@ internal object ManifestSemanticValidator {
 
     private const val OPERATION_DESCRIPTOR_PREFIX = "META-INF/lsprivilege/operation-descriptors/"
 }
+
+private const val LEGACY_MANIFEST_PATH = "manifest.json"
 
 private val STABLE_CODE = Regex("[A-Za-z0-9][A-Za-z0-9._:/-]*")

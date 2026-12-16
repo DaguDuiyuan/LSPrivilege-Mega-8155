@@ -106,7 +106,7 @@ class PluginDirectoryReaderRuntimeProfileTest {
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[$roots],
                "extensionPoints":[],"extensions":[],"nativeLibraries":[],"resources":[$resources],"i18n":[]},"content":[]}
         """.trimIndent()
-        Files.writeString(root.resolve("manifest.json"), manifest)
+        Files.writeString(root.resolve("plugin.conf"), manifest)
         return root
     }
 

@@ -225,7 +225,7 @@ class PhysicalRunCarrierTest {
     fun duplicatePhysicalInputIdentityIsRejected() {
         val decoded = PhysicalRunCarrierCodec.decode(
             minimalDescriptor(files = """
-                [{"id":"same","plugin":{"groupId":"com.example","pluginId":"fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"relativePath":"manifest.json","role":"MANIFEST","size":1,"sha256":"${"0".repeat(64)}"},
+                [{"id":"same","plugin":{"groupId":"com.example","pluginId":"fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"relativePath":"plugin.conf","role":"MANIFEST","size":1,"sha256":"${"0".repeat(64)}"},
                  {"id":"same","plugin":{"groupId":"com.example","pluginId":"fixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"relativePath":"classes.zip","role":"CODE","size":1,"sha256":"${"1".repeat(64)}"}]
             """.trimIndent()).encodeToByteArray(),
         )
@@ -287,10 +287,10 @@ class PhysicalRunCarrierTest {
              "target":{"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31},"hostApi":{"major":2,"minMinor":0},"files":[],
              "main":{"id":"main","loading":"REQUIRED","dependencies":[],"codeRoots":[],"extensionPoints":[],"extensions":[],"nativeLibraries":[],"resources":[],"i18n":[]},"content":[]}
         """.trimIndent()
-        val manifestPath = Files.writeString(root.resolve("manifest.json"), manifest)
+        val manifestPath = Files.writeString(root.resolve("plugin.conf"), manifest)
         val admitted = PluginMetadataCodec.admitManifestClosure(manifest, setOf("main")) { _, _ -> null }
         val identity = PluginPackageIdentity.from(admitted)
-        val manifestFile = FrozenRunFile(fileId(identity, "manifest.json"), identity, "manifest.json",
+        val manifestFile = FrozenRunFile(fileId(identity, "plugin.conf"), identity, "plugin.conf",
             FrozenRunFileRole.MANIFEST, Files.size(manifestPath), runSha256(manifestPath), manifestPath)
         val module = FrozenRunModule(RuntimeModuleId(identity, "main"), identity,
             admitted.manifest.main, emptyList())

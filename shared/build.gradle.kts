@@ -70,6 +70,7 @@ kotlin {
                 implementation("androidx.compose.runtime:runtime:1.12.1")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
                 implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
+                implementation("com.typesafe:config:1.4.9")
                 implementation("org.jetbrains.kotlinx:kotlinx-rpc-krpc-core:0.10.4")
                 implementation("org.jetbrains.kotlinx:kotlinx-rpc-krpc-client:0.10.4")
                 implementation("org.jetbrains.kotlinx:kotlinx-rpc-krpc-server:0.10.4")

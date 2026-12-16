@@ -838,14 +838,14 @@ class RunHostBinderEndpointTest {
         """.trimIndent()
         val bytes = manifest.encodeToByteArray()
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        val manifestFileId = "dev.lsprivilege.preparefixture:dev.lsprivilege.preparefixture:1:ANDROID:ARM64:31:manifest.json"
+        val manifestFileId = "dev.lsprivilege.preparefixture:dev.lsprivilege.preparefixture:1:ANDROID:ARM64:31:plugin.conf"
         val packageIdentity = """{"groupId":"dev.lsprivilege.preparefixture","pluginId":"dev.lsprivilege.preparefixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31}"""
         val descriptor = """
             {"format":2,"hostApiMajor":2,"hostApiMinor":0,"kind":"ATTACK_ROOT","executionDomain":"APP_UID",
              "activationRootPlugin":$packageIdentity,"activationRootModuleId":"main","activationRootExtensionPointId":"lsprivilege.attack",
              "activationRootExtensionId":"fixture-attack","hostDomainId":"test-domain","locale":"en",
              "modules":[{"plugin":$packageIdentity,"moduleId":"main","dependencies":[]}],
-             "files":[{"id":"$manifestFileId","plugin":$packageIdentity,"relativePath":"manifest.json","role":"MANIFEST","size":${bytes.size},"sha256":"$digest"}],
+             "files":[{"id":"$manifestFileId","plugin":$packageIdentity,"relativePath":"plugin.conf","role":"MANIFEST","size":${bytes.size},"sha256":"$digest"}],
              "artifacts":[],"domainEnabledInstallations":[$packageIdentity]}
         """.trimIndent().encodeToByteArray()
         val path = Files.write(Files.createTempFile(context.cacheDir.toPath(), "physical", ".json"), bytes)
@@ -878,7 +878,7 @@ class RunHostBinderEndpointTest {
         val manifestBytes = manifest.encodeToByteArray()
         val manifestDigest = MessageDigest.getInstance("SHA-256").digest(manifestBytes)
             .joinToString("") { "%02x".format(it) }
-        val manifestId = "dev.lsprivilege.preparefixture:dev.lsprivilege.preparefixture:1:ANDROID:ARM64:31:manifest.json"
+        val manifestId = "dev.lsprivilege.preparefixture:dev.lsprivilege.preparefixture:1:ANDROID:ARM64:31:plugin.conf"
         val i18nId = "dev.lsprivilege.preparefixture:dev.lsprivilege.preparefixture:1:ANDROID:ARM64:31:i18n/en.json"
         val packageIdentity = """{"groupId":"dev.lsprivilege.preparefixture","pluginId":"dev.lsprivilege.preparefixture","versionCode":1,"platform":"ANDROID","architecture":"ARM64","minimumPlatformVersion":31}"""
         val descriptor = """
@@ -887,7 +887,7 @@ class RunHostBinderEndpointTest {
              "activationRootExtensionId":"fixture-attack","hostDomainId":"test-domain","locale":"en-CA",
              "modules":[{"plugin":$packageIdentity,"moduleId":"main","dependencies":[]}],
              "files":[
-               {"id":"$manifestId","plugin":$packageIdentity,"relativePath":"manifest.json","role":"MANIFEST","size":${manifestBytes.size},"sha256":"$manifestDigest"},
+               {"id":"$manifestId","plugin":$packageIdentity,"relativePath":"plugin.conf","role":"MANIFEST","size":${manifestBytes.size},"sha256":"$manifestDigest"},
                {"id":"$i18nId","plugin":$packageIdentity,"relativePath":"i18n/en.json","role":"I18N","size":${i18nBytes.size},"sha256":"$i18nDigest"}],
              "artifacts":[],"domainEnabledInstallations":[$packageIdentity]}
         """.trimIndent().encodeToByteArray()

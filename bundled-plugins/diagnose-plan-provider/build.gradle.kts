@@ -16,7 +16,7 @@ dependencies {
 }
 
 lsprivilegePluginPackage {
-    sourceManifest.set(layout.projectDirectory.file("plugin-manifest.json"))
+    sourceManifest.set(layout.projectDirectory.file("plugin.conf"))
     operationModuleId.set("diagnosePlanProvider")
     targets {
         register("androidArm64") {

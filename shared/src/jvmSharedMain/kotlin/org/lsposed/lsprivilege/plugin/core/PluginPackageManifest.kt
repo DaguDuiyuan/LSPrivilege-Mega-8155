@@ -2,6 +2,8 @@ package org.lsposed.lsprivilege.plugin.core
 
 import kotlinx.serialization.json.JsonObject
 
+const val PLUGIN_MANIFEST_PATH: String = "plugin.conf"
+
 data class PluginPackageManifest(
     val apiVersion: Int,
     val format: Int,

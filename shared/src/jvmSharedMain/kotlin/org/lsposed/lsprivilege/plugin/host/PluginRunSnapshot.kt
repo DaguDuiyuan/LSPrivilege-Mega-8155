@@ -18,6 +18,7 @@ import org.lsposed.lsprivilege.plugin.api.OperationValue
 import org.lsposed.lsprivilege.plugin.api.PluginTypeId
 import org.lsposed.lsprivilege.plugin.core.ModuleModel
 import org.lsposed.lsprivilege.plugin.core.OperationRefModel
+import org.lsposed.lsprivilege.plugin.core.PLUGIN_MANIFEST_PATH
 import org.lsposed.lsprivilege.plugin.api.ReadablePayload
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -697,7 +698,7 @@ class PluginRunCoordinator internal constructor(
             )
         }
         closure.map { it.plugin }.distinctBy { it.identity }.forEach { installed ->
-            val relative = "manifest.json"
+            val relative = PLUGIN_MANIFEST_PATH
             val path = installed.directory.resolve(relative)
             val id = fileId(installed.identity, relative)
             files[id] = FrozenRunFile(

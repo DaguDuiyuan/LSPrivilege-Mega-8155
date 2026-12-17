@@ -188,6 +188,13 @@ namespace lsprivilege::binary_profile {
             OPT("lock_offset", geometry.mcast_lock_offset),
         };
 
+        constexpr Field kRouteSigreturn[] = {
+            OPT("vregs_off", geometry.sig_vregs_off),
+            OPT("stamp_len", geometry.sig_stamp_len),
+            OPT("task_word_off", geometry.sig_task_word_off),
+            OPT("lock_word_off", geometry.sig_lock_word_off),
+        };
+
         struct Section {
             std::string_view name;
             const Field *fields;
@@ -209,6 +216,7 @@ namespace lsprivilege::binary_profile {
             {"route.tcp_zerocopy", kRouteTcp, std::size(kRouteTcp)},
             {"route.select_stack", kRouteSelect, std::size(kRouteSelect)},
             {"route.multicast_waiter", kRouteMulticast, std::size(kRouteMulticast)},
+            {"route.sigreturn_waiter", kRouteSigreturn, std::size(kRouteSigreturn)},
         };
 #undef PLAIN
 #undef OPT
@@ -223,6 +231,8 @@ namespace lsprivilege::binary_profile {
                     return "route.select_stack";
                 case profile::kRouteMulticastWaiter:
                     return "route.multicast_waiter";
+                case profile::kRouteSigreturnWaiter:
+                    return "route.sigreturn_waiter";
                 default:
                     return {};
             }
@@ -277,7 +287,8 @@ namespace lsprivilege::binary_profile {
              * is rejected instead of being inferred. */
             if (out->route != profile::kRouteTcpZerocopy &&
                 out->route != profile::kRouteSelectStack &&
-                out->route != profile::kRouteMulticastWaiter) {
+                out->route != profile::kRouteMulticastWaiter &&
+                out->route != profile::kRouteSigreturnWaiter) {
                 return -1;
             }
 

@@ -8,7 +8,7 @@ using namespace lsprivilege;
 #include <type_traits>
 
 
-static_assert(lsprivilege::kernel::KIMAGE_TEXT_BASE == 0xffffffc080000000ULL);
+static_assert(lsprivilege::kernel::KIMAGE_TEXT_BASE == 0xffffffc010080000ULL);
 static_assert(lsprivilege::kernel::MTK_VADDR_BASE == 0xffffffc000000000ULL);
 static_assert(lsprivilege::kernel::P0_PAGE_OFFSET == 0xffffff8000000000ULL);
 static_assert(lsprivilege::kernel::P0_PHYS_OFFSET == 0x80000000ULL);
@@ -53,7 +53,7 @@ static_assert(lsprivilege::kernel::FAKE_WAITER_TASK_OFF == 0x50);
 static_assert(lsprivilege::kernel::FAKE_WAITER_LOCK_OFF == 0x58);
 static_assert(lsprivilege::kernel::FAKE_WAITER_WAKE_STATE_OFF == 0x60);
 static_assert(lsprivilege::kernel::FAKE_WAITER_WW_CTX_OFF == 0x68);
-static_assert(lsprivilege::kernel::FAKE_TASK_USAGE_OFF == 0x40);
+static_assert(lsprivilege::kernel::FAKE_TASK_USAGE_OFF == 0x38);
 static_assert(lsprivilege::kernel::FAKE_TASK_PRIO_OFF == 0x84);
 static_assert(lsprivilege::kernel::FAKE_TASK_NORMAL_PRIO_OFF == 0x8c);
 static_assert(lsprivilege::kernel::FAKE_TASK_TASK_GROUP_OFF == 0x348);

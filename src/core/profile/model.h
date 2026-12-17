@@ -42,6 +42,7 @@ namespace lsprivilege::profile {
         TcpZerocopy = 1,
         SelectStack = 2,
         MulticastWaiter = 3,
+        SigreturnWaiter = 4,
     };
 
     /* Wire values for the v2 binary transport and the v1 JSON converter. */
@@ -52,6 +53,8 @@ namespace lsprivilege::profile {
             std::to_underlying(RouteKind::SelectStack);
     inline constexpr uint8_t kRouteMulticastWaiter =
             std::to_underlying(RouteKind::MulticastWaiter);
+    inline constexpr uint8_t kRouteSigreturnWaiter =
+            std::to_underlying(RouteKind::SigreturnWaiter);
 
     /* Single native route catalog: token <-> wire value. Adding a route means
      * one entry here plus its RoutePolicy / procedure. */
@@ -64,6 +67,7 @@ namespace lsprivilege::profile {
         {"tcp_zerocopy", kRouteTcpZerocopy},
         {"select_stack", kRouteSelectStack},
         {"multicast_waiter", kRouteMulticastWaiter},
+        {"sigreturn_waiter", kRouteSigreturnWaiter},
     };
 
     [[nodiscard]] inline uint8_t route_kind_from_string(std::string_view name) {
@@ -126,6 +130,10 @@ namespace lsprivilege::profile {
         std::optional<uint32_t> mcast_buffer_size;
         std::optional<uint32_t> mcast_task_offset;
         std::optional<uint32_t> mcast_lock_offset;
+        std::optional<uint32_t> sig_vregs_off;
+        std::optional<uint32_t> sig_stamp_len;
+        std::optional<uint32_t> sig_task_word_off;
+        std::optional<uint32_t> sig_lock_word_off;
     };
 
     /* Native transport representation of one Kotlin-resolved profile. */
@@ -158,6 +166,13 @@ namespace lsprivilege::profile {
 
     struct TcpZerocopyLayout {
         std::optional<uint8_t> compact_waiter;
+    };
+
+    struct SigreturnWaiterLayout {
+        std::optional<uint32_t> vregs_off;
+        std::optional<uint32_t> stamp_len;
+        std::optional<uint32_t> task_word_off;
+        std::optional<uint32_t> lock_word_off;
     };
 
 
@@ -296,6 +311,17 @@ namespace lsprivilege::profile {
 
         [[nodiscard]] TcpZerocopyLayout tcp_zerocopy_layout() const noexcept {
             return (TcpZerocopyLayout){.compact_waiter = values_.misc.compact_waiter};
+        }
+
+        [[nodiscard]] SigreturnWaiterLayout sigreturn_waiter_layout() const noexcept {
+            return loaded_
+                       ? (SigreturnWaiterLayout){
+                           .vregs_off = values_.geometry.sig_vregs_off,
+                           .stamp_len = values_.geometry.sig_stamp_len,
+                           .task_word_off = values_.geometry.sig_task_word_off,
+                           .lock_word_off = values_.geometry.sig_lock_word_off,
+                       }
+                       : SigreturnWaiterLayout{};
         }
 
         [[nodiscard]] uint32_t or_default(uint32_t value, uint32_t fallback)

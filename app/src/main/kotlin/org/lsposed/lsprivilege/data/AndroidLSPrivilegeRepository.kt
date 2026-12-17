@@ -44,6 +44,7 @@ class AndroidLSPrivilegeRepository(context: Context) : LSPrivilegeRepository {
         const val UserProfilesDirectoryName = "user_profiles"
         const val EditSessionPreferences = "lsprivilege_edit_session"
         const val ExtractBinaryName = "libextract.so"
+        const val KernelsuModuleName = "kernelsu.ko"
         const val DefaultDebugLocation = "Download/lsprivilege-debug-log"
         const val PrefForceAttackTest = "force_attack_test"
         const val PrefDebugExportEnabled = "debug_export_enabled"
@@ -110,6 +111,19 @@ class AndroidLSPrivilegeRepository(context: Context) : LSPrivilegeRepository {
     /** The old JSON offsets cache is not compatible and is discarded. */
     private fun dropLegacyOffsetsCache() {
         runCatching { File(filesDir, LegacyOffsetsFileName).delete() }
+    }
+
+    private fun stageKernelsuModule(workDir: File, onLog: (String) -> Unit) {
+        runCatching {
+            val target = File(workDir, KernelsuModuleName)
+            appContext.assets.open(KernelsuModuleName).use { input ->
+                FileOutputStream(target).use { output -> input.copyTo(output) }
+            }
+            target.setReadable(true, false)
+            onLog("<k> kernelsu.ko staged: ${target.absolutePath} (${target.length()} bytes)")
+        }.onFailure { error ->
+            onLog("<k> warning: cannot stage kernelsu.ko: ${error.message}")
+        }
     }
 
     /**
@@ -593,6 +607,7 @@ class AndroidLSPrivilegeRepository(context: Context) : LSPrivilegeRepository {
         return try {
             val binary = File(appContext.applicationInfo.nativeLibraryDir, binaryName)
             require(binary.isFile) { "missing native binary: ${binary.absolutePath}" }
+            stageKernelsuModule(workDir, onLog)
             val ksud = resolveKsudPath(onLog)
             val isApatch = ManagerScanner.isApatch(ksud)
             val daemonTag = if (isApatch) "[apd]" else "[ksu]"

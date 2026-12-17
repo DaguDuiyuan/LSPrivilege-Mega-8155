@@ -83,7 +83,7 @@ namespace lsprivilege::kernel {
     inline constexpr int32_t FAKE_WAITER_WAKE_STATE_OFF = 0x60;
     inline constexpr int32_t FAKE_WAITER_WW_CTX_OFF = 0x68;
 
-    inline constexpr int32_t FAKE_TASK_USAGE_OFF = 0x40;
+    inline constexpr int32_t FAKE_TASK_USAGE_OFF = 0x38;
     inline constexpr int32_t FAKE_TASK_PRIO_OFF = 0x84;
     inline constexpr int32_t FAKE_TASK_NORMAL_PRIO_OFF = 0x8c;
     inline constexpr int32_t FAKE_TASK_TASK_GROUP_OFF = 0x348;

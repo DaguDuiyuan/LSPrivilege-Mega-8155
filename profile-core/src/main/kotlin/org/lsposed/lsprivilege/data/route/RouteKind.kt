@@ -16,6 +16,9 @@ enum class RouteKind(
     MULTICAST_WAITER(3u, "multicast_waiter", MulticastConfig.EMPTY, { value ->
         MulticastConfig.from(value)
     }),
+    SIGRETURN_WAITER(4u, "sigreturn_waiter", SigreturnConfig.EMPTY, { value ->
+        SigreturnConfig.from(value)
+    }),
     ;
 
     fun emptyConfig(): RouteConfig = empty

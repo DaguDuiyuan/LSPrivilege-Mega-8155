@@ -43,7 +43,8 @@ namespace lsprivilege::runtime {
     [[nodiscard]] constexpr bool middleware_available(MiddlewareKind kind) noexcept {
         return kind == MiddlewareKind::TcpZerocopy ||
                kind == MiddlewareKind::SelectStack ||
-               kind == MiddlewareKind::MulticastWaiter;
+               kind == MiddlewareKind::MulticastWaiter ||
+               kind == MiddlewareKind::SigreturnWaiter;
     }
 
     /* Per-id availability pre-check: the three ids are each selectable. This
@@ -80,6 +81,7 @@ namespace lsprivilege::runtime {
         RootChild_Cve43499_SelectStack,
         RootChild_Cve43499_TcpZerocopy,
         RootChild_Cve43499_MulticastWaiter,
+        RootChild_Cve43499_SigreturnWaiter,
     };
 
     [[nodiscard]] constexpr DispatchTarget dispatch_target_of(
@@ -96,6 +98,8 @@ namespace lsprivilege::runtime {
                 return DispatchTarget::RootChild_Cve43499_TcpZerocopy;
             case MiddlewareKind::MulticastWaiter:
                 return DispatchTarget::RootChild_Cve43499_MulticastWaiter;
+            case MiddlewareKind::SigreturnWaiter:
+                return DispatchTarget::RootChild_Cve43499_SigreturnWaiter;
             default:
                 return DispatchTarget::None;
         }
@@ -121,6 +125,7 @@ namespace lsprivilege::runtime {
             case MiddlewareKind::TcpZerocopy: return "tcp_zerocopy";
             case MiddlewareKind::SelectStack: return "select_stack";
             case MiddlewareKind::MulticastWaiter: return "multicast_waiter";
+            case MiddlewareKind::SigreturnWaiter: return "sigreturn_waiter";
             default: return "auto";
         }
     }

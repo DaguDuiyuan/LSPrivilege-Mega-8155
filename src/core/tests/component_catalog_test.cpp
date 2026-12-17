@@ -23,7 +23,8 @@ int32_t main(void) {
     assert(!runtime::backend_available(BackendKind::Cve2026_64560));
 
     for (MiddlewareKind kind : {MiddlewareKind::TcpZerocopy, MiddlewareKind::SelectStack,
-                                MiddlewareKind::MulticastWaiter}) {
+                                MiddlewareKind::MulticastWaiter,
+                                MiddlewareKind::SigreturnWaiter}) {
         assert(runtime::middleware_available(kind));
     }
     assert(!runtime::middleware_available(MiddlewareKind::Auto));
@@ -44,7 +45,8 @@ int32_t main(void) {
     const FrontendKind frontends[] = {FrontendKind::RootChild, FrontendKind::UmhForward};
     const BackendKind backends[] = {BackendKind::Cve2026_43499, BackendKind::Cve2026_64560};
     const MiddlewareKind middlewares[] = {MiddlewareKind::TcpZerocopy, MiddlewareKind::SelectStack,
-                                          MiddlewareKind::MulticastWaiter, MiddlewareKind::Auto};
+                                          MiddlewareKind::MulticastWaiter,
+                                          MiddlewareKind::SigreturnWaiter, MiddlewareKind::Auto};
     int32_t catalogued = 0;
     for (FrontendKind f : frontends) {
         for (BackendKind b : backends) {
@@ -57,7 +59,7 @@ int32_t main(void) {
             }
         }
     }
-    assert(catalogued == 3);
+    assert(catalogued == 4);
     assert(runtime::combination_supported(
         {FrontendKind::RootChild, BackendKind::Cve2026_43499, MiddlewareKind::TcpZerocopy}));
     assert(runtime::combination_supported(

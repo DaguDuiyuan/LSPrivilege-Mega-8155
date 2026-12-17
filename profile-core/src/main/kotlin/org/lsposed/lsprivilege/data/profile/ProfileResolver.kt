@@ -68,6 +68,16 @@ object ProfileResolver {
             }
             profile.getLongAt("mcast.$field")?.let { return it }
         }
+        if (path.startsWith("sigreturn.")) {
+            val field = path.removePrefix("sigreturn.")
+            route?.let { name ->
+                profile.getLongAt("route.$name.$field")?.let { return it }
+            }
+            if (fallbackTo != null && fallbackTo != "none") {
+                profile.getLongAt("fallback.route.$fallbackTo.$field")?.let { return it }
+            }
+            profile.getLongAt("sigreturn.$field")?.let { return it }
+        }
         return profile.getLongAt(path)
     }
 

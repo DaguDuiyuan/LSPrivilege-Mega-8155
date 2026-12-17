@@ -11,6 +11,8 @@
 namespace lsprivilege::support {
     void read_first_line(const char *path, char *buf, size_t len);
 
+    void checkpoint(char tag) noexcept;
+
     void log_startup_context(void);
 
     void log_sync(void);
@@ -19,6 +21,8 @@ namespace lsprivilege::support {
                                            int32_t error_number) noexcept;
 
     void disable_rseq_for_thread(void);
+
+    void touch_fpu(void);
 
     void init_p0_profile(void);
 

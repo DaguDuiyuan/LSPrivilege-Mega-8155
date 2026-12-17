@@ -55,6 +55,11 @@ namespace lsprivilege::route {
         state.multicast_calls++;
         return state.multicast_status;
     }
+
+    RouteStatus do_sigreturn_fake_lock_route(const memory::WriteRequest *request) {
+        assert(request);
+        return RouteStatus{.code = ROUTE_OK};
+    }
 } // namespace lsprivilege::route
 
 int32_t main(void) {

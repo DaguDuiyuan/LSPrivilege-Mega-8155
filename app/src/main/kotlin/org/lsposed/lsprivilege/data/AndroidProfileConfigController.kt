@@ -197,6 +197,49 @@ internal class AndroidProfileConfigController(
                     invalid += "$routePrefix.buffer_size"
                 }
             }
+
+            "sigreturn_waiter" -> {
+                val vregsOff = value("$routePrefix.vregs_off")
+                val stampLen = value("$routePrefix.stamp_len")
+                val taskWord = value("$routePrefix.task_word_off")
+                val lockWord = value("$routePrefix.lock_word_off")
+                if (vregsOff == null || vregsOff < 0L || vregsOff > SigreturnVregsBytes) {
+                    invalid += "$routePrefix.vregs_off"
+                }
+                if (stampLen == null || stampLen < 0x40L || stampLen > SigreturnVregsBytes) {
+                    invalid += "$routePrefix.stamp_len"
+                }
+                if (taskWord == null || taskWord < 0L || taskWord > UInt.MAX_VALUE.toLong()) {
+                    invalid += "$routePrefix.task_word_off"
+                }
+                if (lockWord == null || lockWord < 0L || lockWord > UInt.MAX_VALUE.toLong()) {
+                    invalid += "$routePrefix.lock_word_off"
+                }
+                if (vregsOff != null && stampLen != null &&
+                    vregsOff >= 0L && stampLen >= 0L && vregsOff + stampLen > SigreturnVregsBytes
+                ) {
+                    invalid += "$routePrefix.vregs_off"
+                    invalid += "$routePrefix.stamp_len"
+                }
+                if (taskWord != null && stampLen != null &&
+                    (taskWord and 7L) == 0L && taskWord >= 0L && stampLen >= 0L &&
+                    taskWord + SizeofU64 > stampLen
+                ) {
+                    invalid += "$routePrefix.task_word_off"
+                }
+                if (lockWord != null && stampLen != null &&
+                    (lockWord and 7L) == 0L && lockWord >= 0L && stampLen >= 0L &&
+                    lockWord + SizeofU64 > stampLen
+                ) {
+                    invalid += "$routePrefix.lock_word_off"
+                }
+                val compact = value("$routePrefix.compact_waiter")
+                if (compact == null || compact == 0L) {
+                    invalid += "$routePrefix.compact_waiter"
+                } else if (compact < 0L || compact > 0xffL) {
+                    invalid += "$routePrefix.compact_waiter"
+                }
+            }
         }
         if (fallbackTo != null && fallbackTo != "none" && fallbackTo !in ProfileConfig.Routes) {
             invalid += "fallback.to"
@@ -226,6 +269,17 @@ internal class AndroidProfileConfigController(
                         if (current == null || current == 0L) {
                             invalid += "$fallbackPrefix.$field"
                         } else if (current < 0L || current > UInt.MAX_VALUE.toLong()) {
+                            invalid += "$fallbackPrefix.$field"
+                        }
+                    }
+                }
+
+                "sigreturn_waiter" -> {
+                    for (field in RouteSigreturnFields) {
+                        val current = value("$fallbackPrefix.$field")
+                        if (current == null || current < 0L) {
+                            invalid += "$fallbackPrefix.$field"
+                        } else if (current > UInt.MAX_VALUE.toLong()) {
                             invalid += "$fallbackPrefix.$field"
                         }
                     }
@@ -879,10 +933,18 @@ internal class AndroidProfileConfigController(
                 "waiter_off", "buffer_size", "task_offset", "lock_offset",
                 "compact_waiter",
             ),
+            "sigreturn_waiter" to listOf(
+                "vregs_off", "stamp_len", "task_word_off", "lock_word_off",
+                "compact_waiter",
+            ),
         )
         private val RouteMulticastFields = listOf(
             "buffer_size", "task_offset", "lock_offset",
         )
+        private val RouteSigreturnFields = listOf(
+            "vregs_off", "stamp_len", "task_word_off", "lock_word_off",
+        )
+        private const val SigreturnVregsBytes = 0x200L
         private const val SizeofU32 = 4L
         private const val SizeofU64 = 8L
         private const val PrefBuiltinRelease = "debug_builtin_release"

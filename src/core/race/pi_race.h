@@ -77,6 +77,9 @@ namespace lsprivilege::race {
         std::atomic<int32_t> consumer_calls;
         std::atomic<int32_t> consumer_success;
         std::atomic<int32_t> consumer_inflight;
+        std::atomic<int32_t> waiter_in_gap;
+        std::atomic<int32_t> consumer_nice_offset;
+        std::atomic<int32_t> consumer_seq;
         std::atomic<uint32_t> route_delay_usec;
         std::atomic<int32_t> fast_repair;
         int32_t main_cpu = 0;

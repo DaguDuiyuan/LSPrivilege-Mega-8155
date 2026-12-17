@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+> 适配说明：适用于 Mega Deepal OS 8155 芯片。仅在 22 款增程版 SL03 上测试通过。
+
 LSPrivilege 是一款面向 Android 的模块化内核临时提权工具，用于在支持的内核上获取临时 root 并加载 KernelSU、APatch 等 root 管理器。项目设计为支持多个漏洞利用后端而非仅针对单一漏洞（当前已内置 CVE-2026-43499，后续将接入更多后端）。
 
 ## 使用

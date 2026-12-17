@@ -2,6 +2,8 @@
 
 [中文](README_ZH.md)
 
+> Compatibility: For Mega Deepal OS 8155 chips. Tested only on the 2022 SL03 EREV (extended-range) model.
+
 LSPrivilege is a modular Android kernel privilege-escalation app for gaining temporary root on supported kernels and loading root managers such as KernelSU or APatch. It is designed to support multiple exploit backends rather than targeting a single vulnerability (currently shipping CVE-2026-43499, with additional backends planned).
 
 ## Use the app
